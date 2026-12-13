@@ -1,0 +1,15 @@
+[package]
+name = "transaction-rules-browser"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+transaction-rules = "=0.3.1"
+rust_decimal = { version = "1.43", default-features = false, features = ["std", "serde-with-str"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "=0.2.130"

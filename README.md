@@ -1,0 +1,35 @@
+# Transaction Rules
+
+Browser-only application built with React, TypeScript, shadcn/ui, Tailwind, Zustand, Bun, and Vite. The worker calls the pinned `transaction-rules 0.3.1` engine through WASM. See [the implementation plan](PLAN.md) and [information architecture](INFORMATION-ARCHITECTURE.md).
+
+[Open the GitHub Pages app](https://freesidenomad.github.io/transaction-rules-demo/).
+
+## Run locally
+
+Install Bun, Rust with the `wasm32-unknown-unknown` target, and `wasm-bindgen-cli` 0.2.130. Then run these commands from the project directory.
+
+```sh
+bun install --frozen-lockfile
+bun run build:engine
+bun run dev
+```
+
+`bun run build` checks TypeScript and outputs a static site in `dist/`. Build the engine first so the static site includes its WASM assets. `cargo test --locked --manifest-path engine/Cargo.toml` runs native regression cases.
+
+## Current implementation
+
+- **Tiered Savings** previews a back-valued deposit or a dated margin change through the actual engine. Applying saves the resulting snapshot and posting history together in IndexedDB.
+- **Fixed Mortgage** solves a 360-payment fixture with one user-fixed instalment in the UI. The engine API accepts multiple fixed instalments.
+- **Product Studio** validates editable Account Type JSON against the same Rust engine and provides a month grid for a sample calendar. Structured Account Type editors and catalog management are planned.
+
+## API boundary
+
+`src/engine-api.ts` defines the typed request and response contract consumed by React. Its browser transport sends request IDs and commands to `src/engine.worker.ts`. The worker loads the generated WASM module and forwards each request to the Rust adapter. Requests carry civil dates and decimals as strings. Account snapshots and replay history travel as opaque JSON strings so JavaScript preserves Rust’s 64-bit engine identifiers exactly. Financial positions and posting results come from Rust.
+
+The adapter accepts account snapshots and history as input and returns a candidate snapshot and ledger. A preview never writes storage. `src/persistence.ts` commits the accepted result against its expected revision. Zustand owns navigation state. A future HTTP transport can implement the same application-facing contract.
+
+## Deployment
+
+GitHub Actions runs the native and WebAssembly tests, builds the static app with the Pages base path, and deploys it on pushes to `main`. A deployment can also be triggered manually from the Actions tab.
+
+Third-party notices for the bundled mortgage fixture and shadcn/ui components are in `LICENSES/`.

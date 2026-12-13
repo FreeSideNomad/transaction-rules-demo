@@ -1,0 +1,79 @@
+# Transaction Rules Demo
+
+Build a browser-only financial application that lets someone work an account, inspect how the engine arrived at its numbers, and change the product rules that drive the result. Use React, TypeScript, shadcn/ui, and Tailwind for the interface. Use Zustand for UI state and Bun with Vite for development. Pin the Rust adapter to `transaction-rules = "=0.3.1"`.
+
+The first polished release centers on tiered savings, a fixed-rate mortgage, and a revolving credit card. The full scope includes all 20 products from [PRODUCTS.md at v0.3.1](https://github.com/FreeSideNomad/transaction-rules/blob/v0.3.1/PRODUCTS.md). The catalog refers to 0.3.0 because that release introduced the features. The [0.3.1 changelog](https://github.com/FreeSideNomad/transaction-rules/blob/v0.3.1/CHANGELOG.md) records a documentation metadata change.
+
+The [information architecture](INFORMATION-ARCHITECTURE.md) defines the self-directed product experience and approved visual direction. The walkthroughs below are optional scenario overlays.
+
+## The two workspaces
+
+### Accounts
+
+Open on a seeded portfolio with account balances, next events, and entry points into the three featured scenarios. Each account has an overview, activity ledger, schedule or forecast, and effective terms. Keep the simulation date visible and let the viewer move it with account-appropriate commands.
+
+- **Overview** shows the product's key positions and a balance, cash flow, or payoff chart. Use distinct styling for posted history and projected values. Surface the next business-day-adjusted event with its nominal and effective dates where relevant.
+- **Activity** shows value date, posting order, transaction type, amount, and affected positions. Expand a posting to inspect its parent and triggered children, its reported position changes, and any replay adjustment. Explain frozen entries in the context of the affected period. Offer filters for external, scheduled, triggered, and adjustment entries, with low-level daily accruals available on demand.
+- **Forecast and schedule** shows baseline and scenario side by side, with an instalment table and changes in payment, total interest, and payoff timing where those figures apply. Give fixed slots, holiday gaps, and a final adjusted instalment visibly different states. On live products, show a day-end preview and offer longer projections only when the scenario defines the future inputs.
+- **Effective terms** shows active product rules, the account's dated values, and account overrides on a selected date. Use engine resolution to explain which source supplied the rule. Account override actions include previewing and applying dated changes, with a direct link to the corresponding configuration.
+- **Actions** match the engine mode. Live accounts support posting, back-valuing with a preview, and advancing or closing a day. Forecast accounts support solving, fixing or unfixing an instalment, and running what-if changes on a copy.
+
+### Product Studio
+
+Use a single configuration workspace for the 20 templates, product drafts, calendars, rate tables, and account rules. Drive it from the serializable `AccountType` and runtime settings. Provide structured editors with raw JSON for inspection and import/export.
+
+- **Product editor** covers positions, properties and dates, transaction types, validations and constraints, schedules, formulas, triggers, and rounding, internal, and frozen settings. Show relationships among rules and postings. Compile formulas through the engine and attach actionable diagnostics to the relevant field.
+- **Rates** shows effective-date versions and tiers in an editable grid with a rate curve. Test a date and balance in the engine and show which tier or tiers contributed. Include product tables, account replacements, and account-local `accountRate` tables.
+- **Calendars** uses a full month control with date selection and month navigation. It edits holidays and weekend masks, previews joint working days, and compares nominal and adjusted occurrences for all five engine conventions. Show schedule → account → runtime-default precedence. Use labeled fixture holiday data and expose the date coverage used by each demo.
+- **Account rules** edits effective periods for Add, Replace, and Suppress across schedules, scheduled transactions, triggers, and rates. Test the batch with `check_rules_with_calendars` where applicable and show `resolved_on` at dates inside and outside the period. Use `apply_changes` for a validated preview and commit, including atomic Close + Attach batches and dated property or maturity changes.
+- **Account properties** get an as-of view, value history, and a typed editor for effective-dated changes. A backdated change on a Live account previews replay and the resulting adjustments, then links the saved change to those postings in History. On Forecast accounts with instalments, preview the re-solved payment schedule.
+- **Configuration-only walkthrough** duplicates the savings template, edits rate tiers, withholding, and the payout calendar, validates the draft, and runs the same inputs against both versions. Show the configuration diff beside the changed rate, payout date and ledger. Save the draft as a new immutable product revision and open an account from it without rebuilding the app. Register supported host extensions in the Rust adapter, including the Goal Saver loyalty extension, and expose their inputs as editable demo data.
+
+## Optional walkthroughs
+
+| Scenario | What the presenter does | What the audience sees |
+|---|---|---|
+| Tiered savings · #2 | Preview a back-valued deposit across a closed period, then apply it. | Original frozen capitalization and tax postings remain intact. Dated adjustment rows explain the resulting accrual and balance. The catalog fixture checks two +1.00 adjustments, 8.50 withheld, and a 20,034.00 balance. |
+| Fixed mortgage · #5 | Solve the 30-year payment, fix an instalment, then preview a payment holiday and maturity extension. | Compare baseline and revised cash flows, see the calendar move a repayment, and inspect the re-solved schedule and projected ending principal. Reuse the catalog's exact-zero solve and business-day assertions. |
+| Revolving credit card · #14 | Post a payment and apply a dated late-fee waiver to one account. | The ledger shows the payment waterfall by parent and child posting, interest by balance bucket, and the waiver's effective period. Compare against a second account on the same product revision. |
+
+Keep each walkthrough replayable from a known seed, with the next action available from the account screen. Provide a reset for each scenario and let users continue exploring after the guided steps.
+
+## Visual direction
+
+Use the account balance and the changed financial outcome as the focal points. On desktop, pair a spacious balance or cash-flow chart with an event rail, then give the ledger a full-width working area and a detail drawer. Use Private Banking’s left sidebar and workspace switcher with Operations Desk’s cool blue-gray surfaces, compact tables, and monospaced figures. Right-align amounts and use restrained color to surface adjustments and warnings.
+
+Make the chart crosshair select the corresponding day in the ledger or schedule. In Product Studio, put the editor and its live results next to each other, with differences highlighted in context. On smaller screens, stack the chart and event timeline, use a full-screen posting detail panel, and keep scenario actions reachable. Design empty, loading, rejected, and validation-error states alongside populated views. Support keyboard navigation, accessible chart data tables, textual delta indicators, and reduced motion.
+
+## Browser architecture
+
+1. **Static app.** Use React, TypeScript, and Vite. Serve bundled HTML, JS, CSS, fixtures, and WASM from a static host. All calculations and data writes happen inside the browser. Bundle demo assets and calendars with the app so calculations can continue after loading without a network connection.
+2. **Engine adapter.** Create a Rust `cdylib` with `wasm-bindgen`, targeting `wasm32-unknown-unknown`. Load it inside a dedicated Web Worker. Use a typed request/reply API for product validation, account operations, calendar queries, and scenario comparisons. Keep the transport behind that contract so React can also use an HTTP adapter if a server-backed version is introduced. Pass decimal amounts and civil dates as strings. Keep engine arithmetic and financial totals in Rust, and convert only chart coordinates to display numbers. Preserve typed rejection outcomes separately from engine errors in the protocol. [Rust to WASM](https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Rust_to_Wasm)
+3. **Persistence.** Use IndexedDB for demo workspaces, immutable product and calendar revisions, account snapshots, extension inputs, and posting history. Reserve `localStorage` for small preferences. Load live accounts via `load_state` and forecast accounts via serde and `reopen`, restoring supported extensions and binding the exact product and calendar revisions. Use versioned JSON exports and a deterministic seed reset. [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+4. **History and previews.** Persist drained live postings from `take_postings` in engine sequence order alongside account state. Retain the external, frozen, and adjustment history needed to rebuild `History` for back-valuation and back-dated rule changes. Use isolated copies for previews and compare against the committed baseline. Recheck the account revision on apply and commit the new snapshot and posting batch in one IndexedDB transaction. If the write fails, discard the speculative state. For day-end previews, use `pending` and `roll`, and regenerate stale previews after an intervening edit.
+5. **Revisions.** Bind accounts to the product and calendar revisions they opened with. Editing a shared calendar or product makes a new draft and comparing it uses a fresh account or explicit scenario rerun. An account's dated terms and overrides change through engine operations. Product upgrades of existing live accounts can be added after the engine's compatibility and replay behavior is demonstrated.
+6. **Read models.** Return bounded posting pages, chart series, and schedule windows to React. Use engine results for projection, calendar adjustment, and valuation differences. Expose only provenance the engine reports or the adapter can establish, such as a posting's parent or the rule resolved on a date.
+
+See the [engine guide for v0.3.1](https://github.com/FreeSideNomad/transaction-rules/blob/v0.3.1/GUIDE.md) for engine persistence, rule resolution, and replay behavior.
+
+## Delivery order
+
+| Milestone | Deliverable and exit check |
+|---|---|
+| 1. Browser feasibility | Compile the exact release and locked dependencies to WASM and execute it in a browser worker. Port reference cases for a savings backdate and a 30-year mortgage solve. Compare exact results with native Rust, restore a live and forecast account after reload, and measure initial WASM load and worker execution on Chrome and Safari. Build the polished flows after this check passes. |
+| 2. Account demos | Implement the shared account shell and the three opening walkthroughs, including ledger inspection, account rules, and baseline/scenario comparison. Verify rejected commands leave the snapshot and ledger intact and that a repeat backdate uses the persisted adjustments. |
+| 3. Product Studio | Deliver structured editors, JSON import/export, rate and calendar previews, point-in-time rule inspection, and side-by-side runs of the configuration-only walkthrough. Keep the portfolio's version bindings intact across reloads and prove that a draft configuration can open a new account. |
+| 4. Full catalog | Port the remaining 17 products to configuration fixtures. Each gets a seeded account, a runnable scenario, an expected engine outcome, and a product-appropriate view in the shared UI. |
+| 5. Demo polish | Verify the features in current Chrome, Safari, and Firefox, including keyboard navigation and narrow layouts. Exercise offline operation after load, export/import, stale preview handling, and reset/replay. Tune worker payloads and responsiveness using the 30-year forecast and the largest ledger fixture. |
+
+## Full catalog coverage
+
+| Products | Showcase beyond the opening demo |
+|---|---|
+| #1 Checking, #3 CD, #4 Goal Saver | Waive a fee or attach a standing order, apply early-withdrawal and rollover rules, and show a conditional bonus with an account-specific loyalty input. |
+| #6 Tracker, #7 Interest-only, #8 Balloon mortgages | Re-solve from a margin reset, transition into amortisation, and preserve a fixed balloon while solving regular payments. |
+| #9 Personal loan, #10 Finance lease, #11 Deferred-interest financing, #12 Student loan | Trace origination fees and a payment holiday, compare instalments with a residual buyout, branch on promotional payoff, and show capitalisation at grace-period end. |
+| #13 Overdraft, #15 Revolving credit facility, #16 Factoring | Demonstrate a rejected limit breach, negotiated rates with undrawn commitment fees, and movement between invoice advance and reserve on a joint calendar. |
+| #17 Escrow, #18 Treasury bond, #19 Brokerage margin, #20 Treasury sweep | Show joint-calendar disbursement, coupon accrual and redemption, back-dated custody-fee adjustments, and cash movement between operating and reserve positions. |
+
+The first implementation task is the worker-based WASM feasibility check. Browser compilation, reload parity, and runtime performance remain to be verified.

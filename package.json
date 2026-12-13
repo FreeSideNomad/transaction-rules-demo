@@ -1,0 +1,30 @@
+{
+  "name": "transaction-rules-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "build:engine": "cargo build --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir public/engine engine/target/wasm32-unknown-unknown/release/transaction_rules_browser.wasm"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.91.0",
+    "radix-ui": "^1.8.4",
+    "react": "^19",
+    "react-day-picker": "^9.14.0",
+    "react-dom": "^19",
+    "tailwind-merge": "^3",
+    "zustand": "^5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vite": "^7"
+  }
+}
