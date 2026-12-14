@@ -739,15 +739,17 @@ pub fn router(service: std::sync::Arc<Service>) -> axum::Router; // nested under
 - Delete: `scripts/check-wasm.mjs`
 - Modify: `engine/src/lib.rs` (remove the `dispatch` export), `.github/workflows/pages.yml` (drop the `bun scripts/check-wasm.mjs` step)
 
-- [ ] **Step 1: Port every assertion of `scripts/check-wasm.mjs`, in order,** to a `#[test] fn engine_regression()`:
+- [x] **Step 1: Port every assertion of `scripts/check-wasm.mjs`, in order,** to a `#[test] fn engine_regression()`:
   - Use `let call = |request: Value| engine_call(request)`.
   - Load the fixtures with `include_str!`.
   - `assert.throws(..., /re/)` becomes `assert!(call(..).unwrap_err().contains("..."))`.
   - `Number(x)` comparisons become `rust_decimal::Decimal::from_str` comparisons.
   - If the branch has gained new cases from the overrides work by the time you rebase, port those too.
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml engine_regression`. Expected: PASS against the unchanged engine. A failure means the port is wrong, not the engine.
-- [ ] **Step 3: Remove `dispatch`** and the `check-wasm` CI step, then run `cargo test` and `bun run build:engine`. Expected: both pass.
-- [ ] **Step 4: Commit** with the message "Move engine regression checks to native Rust tests" and push.
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml engine_regression`. Expected: PASS against the unchanged engine. A failure means the port is wrong, not the engine.
+- [x] **Step 3: Remove `dispatch`** and the `check-wasm` CI step, then run `cargo test` and `bun run build:engine`. Expected: both pass.
+- [x] **Step 4: Commit** with the message "Move engine regression checks to native Rust tests" and push.
+
+> **Deviations (Task 8):** the `dispatch` export stays until Task 9, because the deployed TypeScript service worker still calls it.
 
 ### Task 9: WASM entry, dedicated worker, and the React client switch (first browser-visible slice)
 
