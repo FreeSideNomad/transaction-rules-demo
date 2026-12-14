@@ -2,13 +2,16 @@ import { AccountOverrideForm } from './account-override-form';
 import { EffectiveTerms } from './effective-terms';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
-import { accountCurrencies, formatAccountAmount, normalizeDecimal } from '../lib/account-money';
+import { formatAccountAmount, normalizeDecimal } from '../lib/account-money';
+import { formatUnitValue, labelOf, positionLabel, transactionLabel, type Display } from '../lib/presentation';
 import { displayModelName } from '../lib/model-name';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountMode, type AccountOpening,
-  type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type PreviewResource, type PublishedAccountType,
+  AccountHttpError, AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountOpening,
+  type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
+  type PreviewResource, type PublishedAccountType,
 } from '../account-api';
+import { OpeningForm } from './opening-form';
 import { Button } from './ui/button';
 
 export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
@@ -24,9 +27,11 @@ function AccountAlert({ error }: { error: string }) {
   return error ? <p className="notice error" role="alert">{error}</p> : null;
 }
 
-function PositionSummary({ positions, currency }: { positions: AccountView['positions']; currency: string }) {
+function PositionSummary({ positions, currency, label = displayModelName }: {
+  positions: AccountView['positions']; currency: string; label?: (name: string) => string;
+}) {
   return <div className="metrics">{positions.map(position => <section key={position.name}>
-    <span>{displayModelName(position.name)}</span><strong>{formatAccountAmount(position.amount, currency, position.fullPrecision)}</strong>
+    <span>{label(position.name)}</span><strong>{formatAccountAmount(position.amount, currency, position.fullPrecision)}</strong>
   </section>)}</div>;
 }
 
@@ -79,49 +84,66 @@ function PostingTable({ rows, operations = [], traces = [], currency }: {
   </PagedRows>;
 }
 
+function DerivedTerms({ display, inputs, currency }: { display: Display; inputs: AccountOpening; currency: string }) {
+  const terms = [
+    ...display.properties.flatMap(({ name, label, unit }) => {
+      const value = inputs.properties?.[name];
+      return value === undefined ? [] : [{ label, value: formatUnitValue(value, unit, currency) }];
+    }),
+    ...display.dates.flatMap(({ name, label }) => {
+      const value = inputs.dates?.[name];
+      return value === undefined ? [] : [{ label, value }];
+    }),
+  ];
+  const posting = inputs.opening_posting;
+  if (posting) {
+    terms.push({ label: transactionLabel(display, posting.transaction_type), value: formatAccountAmount(posting.amount, currency) });
+  }
+  if (inputs.calendars?.length) {
+    terms.push({ label: 'Account calendars', value: inputs.calendars.map(name => labelOf(display.opening.calendars.available, name)).join(', ') });
+  }
+  if (!terms.length) return null;
+  return <>
+    <h3>Derived terms</h3>
+    <dl className="posting-facts">{terms.map(term => <div key={term.label}><dt>{term.label}</dt><dd>{term.value}</dd></div>)}</dl>
+  </>;
+}
+
 export function OpenConfiguredAccount({ revision, api }: { revision: string; api: AccountApi }) {
   const [product, setProduct] = useState<PublishedAccountType>();
-  const [mode, setMode] = useState<AccountMode>();
-  const [openingType, setOpeningType] = useState('');
   const [candidate, setCandidate] = useState<{ label: string; preview: PreviewResource }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     let active = true;
-    void api.getType(revision).then(record => {
-      if (!active) return;
-      setProduct(record);
-      setMode(record.descriptor.modes[0]);
-    }).catch(failure => { if (active) setError(String(failure)); });
+    void api.getType(revision).then(record => { if (active) setProduct(record); })
+      .catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, [api, revision]);
 
-  async function review(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!product || !mode || busy) return;
-    const form = new FormData(event.currentTarget);
-    const label = message(form, 'label');
+  function clear() {
+    setCandidate(undefined);
+    setError('');
+    setFieldErrors({});
+  }
+
+  async function review(label: string, form: OpeningFormValues) {
+    if (busy) return;
+    clear();
     if (!label) { setError('Enter an account name.'); return; }
     setBusy(true);
-    setError('');
-    setCandidate(undefined);
     try {
-      const opening: AccountOpening = {
-        mode,
-        opened_on: message(form, 'opened'),
-        currency: message(form, 'currency'),
-        properties: Object.fromEntries(product.descriptor.properties.map(name => [name, message(form, 'property:' + name)])),
-        dates: Object.fromEntries(product.descriptor.dates.map(name => [name, message(form, 'date:' + name)]).filter(entry => entry[1])),
-      };
-      const calendars = form.getAll('calendar').map(String);
-      if (calendars.length) opening.calendars = calendars;
-      if (mode === 'live' && openingType) {
-        opening.opening_posting = { transaction_type: openingType, amount: message(form, 'opening-amount') };
-      }
-      setCandidate({ label, preview: await api.previewOpening(revision, opening) });
+      setCandidate({ label, preview: await api.previewOpeningForm(revision, form) });
     } catch (failure) {
-      setError(String(failure));
+      if (failure instanceof AccountHttpError && failure.diagnostics.length) {
+        const byPath: Record<string, string> = {};
+        for (const { path, message } of failure.diagnostics) byPath[path] = byPath[path] ? byPath[path] + ' ' + message : message;
+        setFieldErrors(byPath);
+      } else {
+        setError(String(failure));
+      }
     } finally {
       setBusy(false);
     }
@@ -140,49 +162,21 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
     }
   }
 
+  const display = product?.display;
+  const snapshot = candidate?.preview.snapshot;
   return <>
     <header className="page-title"><div><h1>Open account</h1>
-      {product && <p>{displayModelName(product.descriptor.name)}</p>}</div></header>
+      {display && <p>{display.account_type.label}</p>}</div></header>
     <AccountAlert error={error} />
-    {product && <form className="panel panel-body account-operation-form" onSubmit={review}
-      onInput={() => { setCandidate(undefined); setError(''); }}>
-      <div className="field-grid">
-        <label>Account name<input name="label" required disabled={busy} /></label>
-        <label>Currency<select name="currency" defaultValue="USD" disabled={busy}>
-          {accountCurrencies.map(code => <option key={code}>{code}</option>)}
-        </select></label>
-        <label>Opening date<input name="opened" type="date" required disabled={busy} /></label>
-        <label>Account mode<select value={mode} disabled={busy} onChange={event => setMode(event.target.value as AccountMode)}>
-          {product.descriptor.modes.map(option => <option key={option} value={option}>{displayModelName(option)}</option>)}
-        </select></label>
-        {product.descriptor.properties.map(name => <label key={name}>{displayModelName(name)}
-          <input name={'property:' + name} inputMode="decimal" disabled={busy} required />
-        </label>)}
-        {product.descriptor.dates.map(name => <label key={name}>{displayModelName(name)}
-          <input name={'date:' + name} type="date" disabled={busy} />
-        </label>)}
-        {mode === 'live' && product.descriptor.transactionTypes.length > 0 && <label>Opening transaction
-          <select value={openingType} onChange={event => setOpeningType(event.target.value)} disabled={busy}>
-            <option value="">No opening transaction</option>
-            {product.descriptor.transactionTypes.map(name => <option key={name} value={name}>{displayModelName(name)}</option>)}
-          </select>
-        </label>}
-        {mode === 'live' && openingType && <label>Opening amount
-          <input name="opening-amount" inputMode="decimal" required disabled={busy} />
-        </label>}
-      </div>
-      {product.descriptor.calendars.length > 0 && <fieldset className="actions" disabled={busy}>
-        <legend>Account calendars (optional)</legend>
-        {product.descriptor.calendars.map(name => <label key={name} className="inline-checkbox">
-          <input type="checkbox" name="calendar" value={name} /> {displayModelName(name)}
-        </label>)}
-      </fieldset>}
-      <div className="actions"><Button type="submit" variant="outline" disabled={busy}>Review opening</Button></div>
-    </form>}
-    {candidate && <section className="panel">
+    {display && <OpeningForm display={display} busy={busy} errors={fieldErrors} onEdit={clear}
+      onSubmit={(label, form) => void review(label, form)} />}
+    {display && candidate && snapshot && <section className="panel">
       <div className="panel-head"><h2>Opening preview</h2></div>
-      <div className="panel-body"><PositionSummary positions={candidate.preview.snapshot.positions} currency={candidate.preview.snapshot.currency} /></div>
-      {candidate.preview.snapshot.mode === 'live' && <PostingTable rows={candidate.preview.snapshot.postings} currency={candidate.preview.snapshot.currency} />}
+      <div className="panel-body">
+        <PositionSummary positions={snapshot.positions} currency={snapshot.currency} label={name => positionLabel(display, name)} />
+        {candidate.preview.opening && <DerivedTerms display={display} inputs={candidate.preview.opening.inputs} currency={snapshot.currency} />}
+      </div>
+      {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} currency={snapshot.currency} />}
       <div className="panel-footer"><Button type="button" onClick={() => void open()} disabled={busy}>Open account</Button></div>
     </section>}
   </>;

@@ -68,6 +68,13 @@ h2 { font-size: 16px; font-weight: 730; letter-spacing: -.018em; }
 .account-operation-form { display: grid; gap: 14px; }
 .account-operation-form .inline-checkbox { display: flex; align-items: center; gap: 8px; max-width: none; min-height: 36px; }
 .inline-checkbox input { width: auto; margin: 0; }
+.field { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.field-grid > label { align-content: start; }
+.field-input { display: flex; align-items: center; gap: 8px; }
+.field-unit { color: var(--muted); font-size: 12px; }
+.field-error { color: #8a3034; font-size: 12px; }
+[aria-invalid="true"] { border-color: #8a3034; }
+.account-operation-form legend { margin-bottom: 6px; font-size: 12px; font-weight: 730; }
 .mortgage-fixed { padding-top: 12px; border-top: 1px solid var(--line); }
 .account-sections { display: flex; gap: 18px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .account-sections a { padding: 8px 3px; color: var(--muted); font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; }
