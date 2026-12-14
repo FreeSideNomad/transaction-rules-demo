@@ -1,0 +1,45 @@
+import { expect, resetWorkspace, savingsLink, test } from './fixtures';
+
+test.beforeEach(({ page }) => resetWorkspace(page));
+
+test('a relabelled savings revision opens new accounts while the seeded one stays on revision 1', async ({ page }) => {
+  await page.goto('#/studio/account-types');
+  await page.getByRole('link', { name: 'Tiered savings' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 1');
+  await page.getByRole('link', { name: 'Edit as new revision' }).click();
+  const presentation = page.getByLabel('Presentation document JSON');
+  await expect(presentation).not.toHaveValue('');
+  const document = JSON.parse(await presentation.inputValue());
+  document.account_type.label = 'Tiered savings plus';
+  await presentation.fill(JSON.stringify(document, null, 2));
+  await page.getByLabel('Note').fill('Relabelled');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings plus · revision 2');
+
+  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.getByLabel('Account name').fill('Second savings');
+  await page.getByLabel('Opening date').fill('2027-01-01');
+  await page.getByLabel('Initial deposit').fill('1000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+  await expect(page.getByText('Tiered savings plus · revision 2')).toBeVisible();
+
+  await page.goto('#/accounts');
+  await savingsLink(page).click();
+  await page.reload();
+  await expect(page.getByText(/· revision 1$/)).toBeVisible();
+});
+
+test('publishing from a stale base explains the conflict', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const field = page.getByLabel('Account Type configuration JSON');
+  await expect(field).not.toHaveValue('');
+  const configuration = JSON.parse(await field.inputValue());
+  // Another tab publishes first.
+  const other = await page.evaluate(body => window.__postApi!('account-type-revisions', body),
+    { configuration, base_revision: 'fixed-mortgage-v1' });
+  expect(other.status).toBe(201);
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('alert')).toContainText('Another revision of this Account Type was published first.');
+  await expect(page.getByRole('link', { name: 'Open the latest revision' })).toBeVisible();
+});

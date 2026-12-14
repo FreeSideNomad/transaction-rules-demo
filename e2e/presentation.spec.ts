@@ -260,10 +260,11 @@ test('an unknown position is rejected with its path', async ({ page }) => {
 });
 
 test('an Account Type without a document opens and works with engine names', async ({ page }) => {
-  await page.goto('#/studio/account-types');
-  await page.getByLabel('Account Type JSON').fill(JSON.stringify(reserve));
+  await page.goto('#/studio/account-types/new');
+  await page.getByLabel('Account Type configuration JSON').fill(JSON.stringify(reserve));
   await page.getByRole('button', { name: 'Publish revision' }).click();
-  await page.getByRole('row').filter({ hasText: 'Field and equipment reserve' }).getByRole('link', { name: 'Open account' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Field and equipment reserve · revision 1');
+  await page.getByRole('link', { name: 'Open account' }).click();
 
   await page.getByLabel('Account name').fill('Reserve');
   await page.getByLabel('Opening date').fill('2027-01-03');
