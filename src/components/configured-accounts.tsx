@@ -376,13 +376,14 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
   const origins = originChoice ?? display.ledger.default_filters.origins;
   const showAccruals = accrualChoice ?? display.ledger.default_filters.show_accruals;
   // Filtering only hides rows. Each row keeps the running totals it was posted with, and a change of a
-  // traced position is judged against the posting before it, shown or not. Accruals move positions that
-  // are not traced by default, so their own toggle decides about them.
+  // traced position is judged against the posting before it, shown or not. Accruals follow their own
+  // toggle, except that a trace always has the ones that move its positions.
   const visiblePostings = snapshot.mode === 'live' ? snapshot.postings.filter((row, index, rows) => {
     if (!origins.includes(originOf(row))) return false;
-    if (isAccrual(display, row.type)) return showAccruals;
-    return !traces.length || traces.some(({ name }) =>
+    const movesTrace = traces.some(({ name }) =>
       normalizeDecimal(row.positions?.[name] ?? '0') !== normalizeDecimal(rows[index - 1]?.positions?.[name] ?? '0'));
+    if (isAccrual(display, row.type)) return showAccruals || movesTrace;
+    return !traces.length || movesTrace;
   }) : [];
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const forecast = preview?.mode === 'forecast' ? preview.projection : undefined;

@@ -103,6 +103,32 @@ test('savings shows its actions, ledger columns and filters without changing the
     .toHaveText(['Change margin', 'Account override']);
 });
 
+test('tracing a position shows the accruals that move it', async ({ page }) => {
+  await openSavings(page);
+  const ledger = history(page);
+  const interest = ledger.getByRole('cell', { name: 'Daily interest' });
+  await expect(ledger.getByLabel('Show accruals')).not.toBeChecked();
+  await expect(interest).toHaveCount(0);
+
+  const trace = async (position: string) => {
+    await ledger.getByRole('button', { name: /^Trace positions/ }).click();
+    await page.getByRole('menuitemcheckbox', { name: position }).click();
+    await page.keyboard.press('Escape');
+  };
+  await trace('Interest earned');
+  await expect(ledger.getByRole('columnheader', { name: 'Running Interest earned' })).toBeVisible();
+  await expect(interest.first()).toBeVisible();
+  // Only the rows the trace needs: the toggle still says off.
+  await expect(ledger.getByLabel('Show accruals')).not.toBeChecked();
+  // The origin filter still decides about them.
+  await ledger.getByLabel('Engine').uncheck();
+  await expect(interest).toHaveCount(0);
+  await ledger.getByLabel('Engine').check();
+
+  await trace('Interest earned');
+  await expect(interest).toHaveCount(0);
+});
+
 test('a deposit posts through its own action and survives a reload', async ({ page }) => {
   await openSavings(page);
   await page.getByRole('button', { name: 'Deposit', exact: true }).click();
