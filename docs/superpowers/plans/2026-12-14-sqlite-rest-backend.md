@@ -26,7 +26,7 @@ Spec: [2026-12-14-sqlite-rest-backend-design.md](../specs/2026-12-14-sqlite-rest
 | Path | Responsibility |
 |---|---|
 | `engine/Cargo.toml` | Dependencies per target |
-| `engine/.cargo/config.toml` | wasm test runner and wasm C compiler |
+| `.cargo/config.toml` | wasm test runner and wasm C compiler |
 | `engine/src/lib.rs` | Module wiring; crate-private `engine_call` dispatcher, which replaces the `dispatch` export |
 | `engine/src/api_error.rs` | `ApiError` → JSON error response |
 | `engine/src/repo/mod.rs` | Domain records, `RepoError`, repository traits, `Store` |
@@ -58,8 +58,8 @@ Deleted in Task 9: `account-api-worker.ts`, `src/account-rest.ts`, `src/account-
 
 **Interfaces:** Produces the dependency set every later task uses.
 
-- [ ] **Step 1: Install the wasm C compiler (one-time, local).** Apple clang cannot target wasm32. Run `brew install llvm` and `rustup target add wasm32-unknown-unknown`, then check with `/opt/homebrew/opt/llvm/bin/clang --target=wasm32-unknown-unknown -c -x c /dev/null -o /dev/null`. Expected: exit 0.
-- [ ] **Step 2: Add dependencies.** Replace the `[dependencies]` block of `engine/Cargo.toml` and add the blocks below:
+- [x] **Step 1: Install the wasm C compiler (one-time, local).** Apple clang cannot target wasm32. Run `brew install llvm` and `rustup target add wasm32-unknown-unknown`, then check with `/opt/homebrew/opt/llvm/bin/clang --target=wasm32-unknown-unknown -c -x c /dev/null -o /dev/null`. Expected: exit 0.
+- [x] **Step 2: Add dependencies.** Replace the `[dependencies]` block of `engine/Cargo.toml` and add the blocks below:
 
 ```toml
 [dependencies]
@@ -92,7 +92,7 @@ jsonschema = "0.66"
 wasm-bindgen-test = "0.3"
 ```
 
-- [ ] **Step 3: Configure the wasm compiler and test runner** in `engine/.cargo/config.toml`:
+- [x] **Step 3: Configure the wasm compiler and test runner** in `engine/.cargo/config.toml`:
 
 ```toml
 [target.wasm32-unknown-unknown]
@@ -105,7 +105,7 @@ AR_wasm32_unknown_unknown = { value = "/opt/homebrew/opt/llvm/bin/llvm-ar", forc
 
 `force = false` lets CI override both with its own `clang` and `llvm-ar` through environment variables.
 
-- [ ] **Step 4: Prove both targets link SQLite.** Add to `engine/src/lib.rs`, temporarily, until Task 3:
+- [x] **Step 4: Prove both targets link SQLite.** Add to `engine/src/lib.rs`, temporarily, until Task 3:
 
 ```rust
 #[cfg(test)]
@@ -118,9 +118,11 @@ fn sqlite_links() {
 ```
 
 Run `cargo test --locked --manifest-path engine/Cargo.toml sqlite_links` (refresh the lock first with `cargo generate-lockfile` and then `cargo build`). Expected: PASS. Then run `bun run build:engine`. Expected: success, with `public/engine/transaction_rules_browser_bg.wasm` updated.
-- [ ] **Step 5: Document.** In `README.md`, add a "Local toolchain" section with the two commands from Step 1, and note that CI sets `CC_wasm32_unknown_unknown=clang` and `AR_wasm32_unknown_unknown=llvm-ar`.
-- [ ] **Step 6: Update CI.** In `.github/workflows/pages.yml`, under "Set up Rust and wasm-bindgen", add `sudo apt-get install -y --no-install-recommends clang llvm` and export `CC_wasm32_unknown_unknown=clang` and `AR_wasm32_unknown_unknown=llvm-ar` through `$GITHUB_ENV`.
-- [ ] **Step 7: Commit, push, verify.** Commit `engine/Cargo.toml engine/Cargo.lock engine/.cargo/config.toml engine/src/lib.rs README.md .github/workflows/pages.yml` with the message "Link SQLite into the engine crate for native and wasm targets". Rebase on `origin/main`, push to `main`, and wait for `gh run watch` to report success.
+- [x] **Step 5: Document.** In `README.md`, add a "Local toolchain" section with the two commands from Step 1, and note that CI sets `CC_wasm32_unknown_unknown=clang` and `AR_wasm32_unknown_unknown=llvm-ar`.
+- [x] **Step 6: Update CI.** In `.github/workflows/pages.yml`, under "Set up Rust and wasm-bindgen", add `sudo apt-get install -y --no-install-recommends clang llvm` and export `CC_wasm32_unknown_unknown=clang` and `AR_wasm32_unknown_unknown=llvm-ar` through `$GITHUB_ENV`.
+- [x] **Step 7: Commit, push, verify.** Commit `engine/Cargo.toml engine/Cargo.lock engine/.cargo/config.toml engine/src/lib.rs README.md .github/workflows/pages.yml` with the message "Link SQLite into the engine crate for native and wasm targets". Rebase on `origin/main`, push to `main`, and wait for `gh run watch` to report success.
+
+> **Deviations (Task 1):** the cargo config lives at the repository root, `.cargo/config.toml`, because Cargo finds config from the working directory, not from `--manifest-path`. CI also runs `apt-get update`. Homebrew has disabled the `chromedriver` cask (it fails Gatekeeper), so the local wasm test in Task 9 runs with `NO_HEADLESS=1` in a browser instead; CI uses the runner's chromedriver.
 
 ### Task 2: OpenAPI contract and generated types
 
