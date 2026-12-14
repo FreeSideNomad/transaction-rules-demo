@@ -8,7 +8,9 @@ test('a transaction type is added with a rule and appears in the JSON', async ({
   await expect(config.getByRole('tab', { name: 'Names', selected: true })).toBeVisible();
   await config.getByRole('tab', { name: 'Transactions' }).click();
   await page.getByRole('button', { name: 'Add transaction type' }).click();
-  await page.getByRole('textbox', { name: 'Name of transaction type transaction1' }).fill('bonus');
+  await page.getByRole('button', { name: 'Rename transaction type transaction1' }).click();
+  await page.getByRole('textbox', { name: 'New name for transaction type transaction1' }).fill('bonus');
+  await page.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('button', { name: 'Add rule to bonus' }).click();
   await page.getByRole('combobox', { name: 'Rule 1 position of bonus' }).selectOption('balance');
   await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
@@ -220,4 +222,19 @@ test('a new Account Type is named in the Names tab and an existing one is read-o
   const name = page.getByRole('textbox', { name: 'Account Type name' });
   await expect(name).toHaveAttribute('readonly', '');
   await expect(page.getByText('The name is the lineage; it cannot change in a new revision.')).toBeVisible();
+});
+
+test('renaming a transaction type follows the instalment and the presentation label without JSON', async ({ page }) => {
+  const tabs = page.getByRole('tablist', { name: 'Configuration sections' });
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await tabs.getByRole('tab', { name: 'Transactions' }).click();
+  await page.getByRole('button', { name: 'Rename transaction type redemption' }).click();
+  await page.getByRole('textbox', { name: 'New name for transaction type redemption' }).fill('repayment');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('group', { name: 'Transaction type repayment' })).toBeVisible();
+  await tabs.getByRole('tab', { name: 'Instalment & constraints' }).click();
+  await expect(page.getByRole('combobox', { name: 'Transaction type', exact: true })).toHaveValue('repayment');
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
+  await expect(page.getByRole('textbox', { name: 'Label for transaction type repayment' })).toHaveValue('Repayment');
+  await expect(page.getByRole('textbox', { name: 'Label for transaction type redemption' })).toHaveCount(0);
 });

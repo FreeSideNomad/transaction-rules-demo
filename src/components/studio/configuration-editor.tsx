@@ -6,7 +6,7 @@ import { studioRatesPath } from './studio-paths';
 import { asConfiguration, configurationProblem, type Configuration } from '../../lib/configuration-doc';
 import { locateConfiguration } from '../../lib/configuration-diagnostics';
 import { DiagnosticsProvider } from './diagnostics-context';
-import { NamesEditor } from './names-editor';
+import { NamesEditor, type Renamed } from './names-editor';
 import { SchedulesEditor } from './schedules-editor';
 import { InstalmentEditor } from './instalment-editor';
 import { TransactionsEditor } from './transactions-editor';
@@ -32,6 +32,7 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
 }) {
   const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
   const { vocabulary, failure: vocabularyFailure } = useVocabulary(api, configuration);
+  const applyRename = (next: Renamed) => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); };
   const write = (next: Configuration) => onText(JSON.stringify(next, null, 2));
   const structured = (editor: ReactNode) => configuration
     // Enter in a text box must not submit (publish) the surrounding form.
@@ -52,12 +53,12 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
       </Tabs.List>
       <Tabs.Content value="names">{structured(configuration && <NamesEditor configuration={configuration} document={document} busy={busy}
         ratesHref={base ? studioRatesPath(base) : undefined} nameReadOnly={Boolean(base)} onChange={write}
-        onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
+        onRename={applyRename} />)}</Tabs.Content>
       <Tabs.Content value="schedules">{structured(configuration && <SchedulesEditor configuration={configuration} bound={bound} document={document} busy={busy} api={api}
         vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write}
-        onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
-      <Tabs.Content value="transactions">{structured(configuration && <TransactionsEditor configuration={configuration} busy={busy} api={api}
-        vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write} />)}</Tabs.Content>
+        onRename={applyRename} />)}</Tabs.Content>
+      <Tabs.Content value="transactions">{structured(configuration && <TransactionsEditor configuration={configuration} document={document} busy={busy} api={api}
+        vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write} onRename={applyRename} />)}</Tabs.Content>
       <Tabs.Content value="instalment">{structured(configuration && <InstalmentEditor configuration={configuration} busy={busy} api={api}
         vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write} />)}</Tabs.Content>
       <Tabs.Content value="advanced">

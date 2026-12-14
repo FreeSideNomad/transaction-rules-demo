@@ -6,8 +6,11 @@ import type { AccountApi, ExpressionVocabulary } from '../../account-api';
 import { Button } from '../ui/button';
 import { ExpressionEditor } from './expression-editor';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
+import { NameCell, type Renamed } from './names-editor';
+import type { Presentation } from '../../lib/presentation-doc';
 
 type Change = (next: Configuration) => void;
+interface Renaming { document: Presentation | undefined; onRename: (next: Renamed) => void }
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
 export const TIMINGS: { value: Timing; label: string }[] = [{ value: 'StartOfDay', label: 'Start of day' }, { value: 'EndOfDay', label: 'End of day' }];
@@ -72,17 +75,16 @@ function ValidationRow({ c, index, rule, at, onChange, disabled, api, vocabulary
   </tr>;
 }
 
-function TypeBlock({ c, index, onChange, disabled, api, vocabulary, vocabularyFailure }: Expressions & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
+function TypeBlock({ c, index, onChange, disabled, document, onRename, api, vocabulary, vocabularyFailure }: Expressions & Renaming & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
   const type = c.transaction_types[index];
   const base = `/configuration/transaction_types/${index}`;
-  const dName = useDiagnostics(base + '/name');
   const validations = type.validations ?? [];
   const patch = (change: Partial<TransactionType>) => onChange(updateItem(c, 'transaction_types', index, change));
   const setKind = (kind: Kind) => patch({ frozen: kind === 'frozen' ? true : undefined, internal: kind === 'internal' ? true : undefined });
   return <fieldset className="panel-body" aria-label={`Transaction type ${type.name}`}>
-    <input aria-label={`Name of transaction type ${type.name}`} value={type.name} disabled={disabled} {...dName.props}
-      onChange={event => patch({ name: event.target.value })} />
-    <DiagnosticText pointer={base + '/name'} />
+    <div className="names-row">
+      <NameCell kind="transaction_type" noun="transaction type" name={type.name} pointer={base + '/name'} c={c} document={document} disabled={disabled} onRename={onRename} />
+    </div>
     <div className="table-scroll"><table aria-label={`Rules of ${type.name}`}>
       <thead><tr><th>Op</th><th>Position</th><th><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{type.rules.map((rule, at) => <RuleRow key={at} c={c} index={index} rule={rule} at={at}
@@ -110,15 +112,13 @@ function TypeBlock({ c, index, onChange, disabled, api, vocabulary, vocabularyFa
   </fieldset>;
 }
 
-function ScheduledRow({ c, index, onChange, disabled, api, vocabulary, vocabularyFailure }: Expressions & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
+function ScheduledRow({ c, index, onChange, disabled, document, onRename, api, vocabulary, vocabularyFailure }: Expressions & Renaming & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
   const item = c.scheduled_transactions[index];
   const base = `/configuration/scheduled_transactions/${index}`;
-  const dName = useDiagnostics(base + '/name');
   const patch = (change: Partial<typeof item>) => onChange(updateItem(c, 'scheduled_transactions', index, change));
   const types = c.transaction_types.map(t => ({ value: t.name }));
   return <tr>
-    <td><input aria-label={`Name of scheduled transaction ${item.name}`} value={item.name} disabled={disabled} {...dName.props}
-      onChange={event => patch({ name: event.target.value })} /><DiagnosticText pointer={base + '/name'} /></td>
+    <td><NameCell kind="scheduled_transaction" noun="scheduled transaction" name={item.name} pointer={base + '/name'} c={c} document={document} disabled={disabled} onRename={onRename} /></td>
     <td><Choice label={`Schedule of ${item.name}`} value={item.schedule} options={c.schedule_types.map(s => ({ value: s.name }))} disabled={disabled}
       onChange={value => patch({ schedule: value })} /><DiagnosticText pointer={base + '/schedule'} /></td>
     <td><Choice label={`Timing of ${item.name}`} value={item.timing} options={TIMINGS} disabled={disabled}
@@ -133,15 +133,13 @@ function ScheduledRow({ c, index, onChange, disabled, api, vocabulary, vocabular
   </tr>;
 }
 
-function TriggeredRow({ c, index, onChange, disabled, api, vocabulary, vocabularyFailure }: Expressions & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
+function TriggeredRow({ c, index, onChange, disabled, document, onRename, api, vocabulary, vocabularyFailure }: Expressions & Renaming & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
   const item = c.triggered_transactions[index];
   const base = `/configuration/triggered_transactions/${index}`;
-  const dName = useDiagnostics(base + '/name');
   const patch = (change: Partial<typeof item>) => onChange(updateItem(c, 'triggered_transactions', index, change));
   const types = c.transaction_types.map(t => ({ value: t.name }));
   return <tr>
-    <td><input aria-label={`Name of triggered transaction ${item.name}`} value={item.name} disabled={disabled} {...dName.props}
-      onChange={event => patch({ name: event.target.value })} /><DiagnosticText pointer={base + '/name'} /></td>
+    <td><NameCell kind="triggered_transaction" noun="triggered transaction" name={item.name} pointer={base + '/name'} c={c} document={document} disabled={disabled} onRename={onRename} /></td>
     <td><Choice label={`When of ${item.name}`} value={item.trigger} options={types} disabled={disabled}
       onChange={value => patch({ trigger: value })} /><DiagnosticText pointer={base + '/trigger'} /></td>
     <td><Choice label={`Posts of ${item.name}`} value={item.generated} options={types} disabled={disabled}
@@ -154,24 +152,24 @@ function TriggeredRow({ c, index, onChange, disabled, api, vocabulary, vocabular
   </tr>;
 }
 
-export function TransactionsEditor({ configuration: c, onChange, busy, api, vocabulary, vocabularyFailure }: Expressions & { configuration: Configuration; onChange: Change; busy: boolean }) {
+export function TransactionsEditor({ configuration: c, onChange, busy, document, onRename, api, vocabulary, vocabularyFailure }: Expressions & Renaming & { configuration: Configuration; onChange: Change; busy: boolean }) {
   const add = (key: ListKey) => onChange(addItem(c, key));
   return <div className="transactions-editor">
     <fieldset className="panel-body"><legend>Transaction types</legend>
-      {c.transaction_types.map((type, index) => <TypeBlock key={index} c={c} index={index} onChange={onChange} disabled={busy} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}
+      {c.transaction_types.map((type, index) => <TypeBlock key={index} c={c} index={index} onChange={onChange} disabled={busy} document={document} onRename={onRename} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => add('transaction_types')}><Plus />Add transaction type</Button>
     </fieldset>
     <fieldset className="panel-body"><legend>Scheduled transactions</legend>
       {c.scheduled_transactions.length > 0 && <div className="table-scroll"><table className="compact-table" aria-label="Scheduled transactions">
         <thead><tr><th>Name</th><th>Schedule</th><th>Timing</th><th>Transaction type</th><th>Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>{c.scheduled_transactions.map((item, index) => <ScheduledRow key={index} c={c} index={index} onChange={onChange} disabled={busy} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}</tbody>
+        <tbody>{c.scheduled_transactions.map((item, index) => <ScheduledRow key={index} c={c} index={index} onChange={onChange} disabled={busy} document={document} onRename={onRename} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}</tbody>
       </table></div>}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => add('scheduled_transactions')}><Plus />Add scheduled transaction</Button>
     </fieldset>
     <fieldset className="panel-body"><legend>Triggered transactions</legend>
       {c.triggered_transactions.length > 0 && <div className="table-scroll"><table className="compact-table" aria-label="Triggered transactions">
         <thead><tr><th>Name</th><th>When</th><th>Posts</th><th>Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>{c.triggered_transactions.map((item, index) => <TriggeredRow key={index} c={c} index={index} onChange={onChange} disabled={busy} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}</tbody>
+        <tbody>{c.triggered_transactions.map((item, index) => <TriggeredRow key={index} c={c} index={index} onChange={onChange} disabled={busy} document={document} onRename={onRename} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}</tbody>
       </table></div>}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => add('triggered_transactions')}><Plus />Add triggered transaction</Button>
     </fieldset>
