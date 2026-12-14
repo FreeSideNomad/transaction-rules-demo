@@ -31,6 +31,8 @@ import treasuryBond from '../engine/fixtures/catalog/18-treasury-bond.seed.json'
 
 import brokerageMargin from '../engine/fixtures/catalog/19-brokerage-margin.seed.json';
 
+import treasurySweep from '../engine/fixtures/catalog/20-treasury-sweep.seed.json';
+
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
@@ -54,4 +56,5 @@ export const demoAccountIds: string[] = [
   escrow.id,
   treasuryBond.id,
   brokerageMargin.id,
+  treasurySweep.id,
 ];

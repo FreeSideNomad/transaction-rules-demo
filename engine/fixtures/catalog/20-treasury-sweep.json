@@ -1,0 +1,178 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "New Year's Day",
+          "value": "2027-01-01"
+        },
+        {
+          "description": "MLK Day",
+          "value": "2027-01-18"
+        }
+      ],
+      "is_default": true,
+      "name": "US"
+    },
+    {
+      "holidays": [
+        {
+          "description": "Neujahr",
+          "value": "2027-01-01"
+        }
+      ],
+      "is_default": true,
+      "name": "DE"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "treasury_zba_sweep",
+  "positions": [
+    "operating",
+    "sweep_reserve",
+    "accrued"
+  ],
+  "properties": [
+    "target_balance"
+  ],
+  "rates": [
+    {
+      "name": "reserve_yield",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.0365",
+            "to": "100000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "business_day",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "max(0, account.operating - account.target_balance)",
+      "name": "sweep_excess",
+      "schedule": "business_day",
+      "timing": "EndOfDay",
+      "transaction_type": "sweep_out"
+    },
+    {
+      "amount_expression": "min(account.sweep_reserve, max(0, account.target_balance - account.operating))",
+      "name": "pull_shortfall",
+      "schedule": "business_day",
+      "timing": "EndOfDay",
+      "transaction_type": "sweep_in"
+    },
+    {
+      "amount_expression": "account.sweep_reserve * accountType.reserve_yield.get_rate(value_date, account.sweep_reserve) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cash_in",
+      "rules": [
+        [
+          "Credit",
+          "operating"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cash_out",
+      "rules": [
+        [
+          "Debit",
+          "operating"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "sweep_out",
+      "rules": [
+        [
+          "Debit",
+          "operating"
+        ],
+        [
+          "Credit",
+          "sweep_reserve"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "sweep_in",
+      "rules": [
+        [
+          "Debit",
+          "sweep_reserve"
+        ],
+        [
+          "Credit",
+          "operating"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

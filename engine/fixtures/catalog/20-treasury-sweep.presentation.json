@@ -1,0 +1,39 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Treasury Sweep",
+    "description": "A corporate cash-management account that sweeps cash above a target balance into a yield-bearing reserve at the end of each shared US and German business day, pulls funds back when operating cash falls short, and accrues reserve yield every calendar day with an optional negotiated bonus rate added per account. A newly opened account has no bonus rate; the seeded account adds one in Terms." },
+  "positions": {
+    "operating": { "label": "Operating balance", "unit": "currency" },
+    "sweep_reserve": { "label": "Sweep reserve", "unit": "currency" },
+    "accrued": { "label": "Reserve yield accrued", "unit": "currency" }
+  },
+  "properties": { "target_balance": { "label": "Target balance", "unit": "currency" } },
+  "transaction_types": {
+    "cash_in": { "label": "Cash in" }, "cash_out": { "label": "Cash out" },
+    "sweep_out": { "label": "Sweep to reserve" }, "sweep_in": { "label": "Pull back from reserve" },
+    "accrual": { "label": "Daily reserve yield", "accrual": true }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "initial_deposit", "label": "Initial cash in", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" },
+      { "id": "target_balance", "label": "Target balance", "type": "decimal", "unit": "currency", "required": true, "min": "0",
+        "help": "Operating cash above this is swept to the reserve at the end of each business day." }
+    ],
+    "properties": { "target_balance": { "source": "field", "field": "target_balance" } },
+    "opening_transaction": { "transaction_type": "cash_in", "amount": { "source": "field", "field": "initial_deposit" } }
+  },
+  "overview": { "featured_positions": ["operating", "sweep_reserve", "accrued"], "summary_position": "sweep_reserve" },
+  "actions": [
+    { "id": "cash_in", "kind": "post", "label": "Cash in", "transaction_type": "cash_in" },
+    { "id": "cash_out", "kind": "post", "label": "Cash out", "transaction_type": "cash_out" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "target", "kind": "property", "label": "Change target balance", "property": "target_balance", "placement": "terms",
+      "inputs": { "value": { "label": "New target balance", "type": "decimal", "unit": "currency" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:operating", "running:sweep_reserve"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}
