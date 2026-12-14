@@ -175,6 +175,23 @@ pub(crate) fn inspect(
     )
 }
 
+pub(crate) fn inspect_terms(
+    configuration: AccountType,
+    revision: &str,
+    state: &str,
+    date: Date,
+) -> EngineResult<Value> {
+    let runtime = AccountTypeRuntime::new(configuration)?;
+    match restore(revision, state)?.account {
+        StoredMode::Live { snapshot, .. } => {
+            crate::terms::inspect(&runtime, &*runtime.load_state(*snapshot)?, date)
+        }
+        StoredMode::Forecast { snapshot } => {
+            crate::terms::inspect(&runtime, &*runtime.reopen(*snapshot)?, date)
+        }
+    }
+}
+
 fn restore(product_revision: &str, serialized: &str) -> EngineResult<StoredAccount> {
     let stored: StoredAccount = serde_json::from_str(serialized)?;
     if stored.product_revision != product_revision {

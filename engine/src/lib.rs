@@ -2,6 +2,7 @@ mod accounts;
 mod journal;
 mod mortgage;
 mod savings;
+mod terms;
 
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -28,6 +29,12 @@ enum Request {
         configuration: AccountType,
         product_revision: String,
         state: String,
+    },
+    InspectAccountTerms {
+        configuration: AccountType,
+        product_revision: String,
+        state: String,
+        date: Date,
     },
     PreviewAccount {
         configuration: AccountType,
@@ -95,6 +102,12 @@ fn handle(request: &str) -> EngineResult<String> {
             product_revision,
             state,
         } => accounts::inspect(configuration, &product_revision, &state)?,
+        Request::InspectAccountTerms {
+            configuration,
+            product_revision,
+            state,
+            date,
+        } => accounts::inspect_terms(configuration, &product_revision, &state, date)?,
         Request::PreviewAccount {
             configuration,
             product_revision,
