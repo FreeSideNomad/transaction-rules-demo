@@ -33,13 +33,17 @@ bun run dev
 
 ```sh
 cargo test --locked --manifest-path engine/Cargo.toml   # native engine, service, router and OpenAPI conformance
-bunx playwright install chromium webkit                  # once
-bunx playwright test                                     # browser end-to-end (Chromium and WebKit)
+bunx playwright install chromium webkit firefox          # once
+bunx playwright test                                     # browser end-to-end (Chromium, WebKit and Firefox)
 ```
 
-The end-to-end suite builds the app under the Pages base path into `dist-e2e/`, serves it with `vite preview` on port 4317, and drives both demos: a backdated deposit and a day end on savings, a saved mortgage scenario and a rate override, reloads, and the second-tab lock. Before each test it restores the seed data with `window.__resetWorkspace()`, which the app defines only when served from `localhost` or `127.0.0.1`. CI runs the Chromium project. WebKit runs in a persistent context, because its private contexts have no OPFS.
+The end-to-end suite builds the app under the Pages base path into `dist-e2e/`, serves it with `vite preview` on port 4317, and drives both demos: a backdated deposit and a day end on savings, a saved mortgage scenario and a rate override, reloads, and the second-tab lock. Before each test it restores the seed data with `window.__resetWorkspace()`, which the app defines only when served from `localhost` or `127.0.0.1`. CI runs Chromium before the deploy, and Firefox and WebKit in a separate job that does not gate it. WebKit runs in a persistent context, because its private contexts have no OPFS.
 
 The repository contract test also runs against OPFS in a browser: `CHROMEDRIVER=/path/to/chromedriver cargo test --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --lib repository_contract`. Without chromedriver, set `NO_HEADLESS=1` and open the printed address in a browser.
+
+## Offline
+
+The app keeps working offline after it loads: the engine, the database and every page run in the browser, and `e2e/offline.spec.ts` checks that nothing is fetched once the workspace is ready. Reloading the page needs the network, because the app has no service worker.
 
 ## Current implementation
 
