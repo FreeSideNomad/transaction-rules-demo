@@ -1,0 +1,84 @@
+//! Catalog products from transaction-rules 0.3.1 PRODUCTS.md. Each module keeps the
+//! catalog's builder code (`catalog()`), checks the bundled fixture equals it, and replays
+//! the catalog's doc-test assertions on a runtime built from the bundled fixture.
+
+#![allow(dead_code)] // the product modules of later tasks use the helpers
+
+use crate::accounts::{build_runtime, configuration_parts};
+use crate::repo::sqlite::SqliteStore;
+use crate::service::Service;
+use futures::executor::block_on;
+use serde_json::Value;
+use std::path::PathBuf;
+use std::sync::Arc;
+use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
+
+fn path(file: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixtures/catalog")
+        .join(file)
+}
+
+pub(super) fn fixture(file: &str) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(path(file)).unwrap()).unwrap()
+}
+
+pub(super) fn d(y: i16, m: i8, day: i8) -> Date {
+    Date::new(y, m, day).unwrap()
+}
+
+/// The bundled configuration equals the catalog's builder output. With
+/// UPDATE_CATALOG=1 the fixture is rewritten from the builder instead.
+pub(super) fn check_fixture(file: &str, product: AccountType, calendars: Vec<Calendar>) {
+    let mut expected = serde_json::to_value(&product).unwrap();
+    if !calendars.is_empty() {
+        expected["calendars"] = serde_json::to_value(&calendars).unwrap();
+    }
+    if std::env::var_os("UPDATE_CATALOG").is_some() {
+        // Keep demo-only keys the builder does not know about.
+        if let Ok(text) = std::fs::read_to_string(path(file)) {
+            let old: Value = serde_json::from_str(&text).unwrap();
+            if let Some(minimums) = old.get("replay_minimums") {
+                expected["replay_minimums"] = minimums.clone();
+            }
+        }
+        std::fs::write(
+            path(file),
+            serde_json::to_string_pretty(&expected).unwrap() + "\n",
+        )
+        .unwrap();
+        return;
+    }
+    let mut actual = fixture(file);
+    actual.as_object_mut().unwrap().remove("replay_minimums");
+    assert_eq!(
+        actual, expected,
+        "{file} differs from the catalog builder; rerun with UPDATE_CATALOG=1"
+    );
+}
+
+/// A runtime built from the bundled fixture through the adapter.
+pub(super) fn runtime(file: &str) -> AccountTypeRuntime {
+    let (product, calendars) = configuration_parts(&fixture(file)).unwrap();
+    build_runtime(product, &calendars).unwrap()
+}
+
+/// (seed account id, position, amount after the seed scenario). One row per catalog bundle.
+const SEEDED: &[(&str, &str, &str)] = &[];
+
+#[test]
+fn every_bundle_seeds_its_expected_outcome() {
+    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    block_on(service.ensure_seeded()).unwrap();
+    for (id, position, amount) in SEEDED {
+        let account = block_on(service.get_account(id)).unwrap();
+        let positions = account["record"]["snapshot"]["positions"]
+            .as_array()
+            .unwrap();
+        let found = positions
+            .iter()
+            .find(|item| item["name"] == *position)
+            .unwrap_or_else(|| panic!("{id} has no position {position}"));
+        assert_eq!(found["amount"], *amount, "{id} {position}");
+    }
+}

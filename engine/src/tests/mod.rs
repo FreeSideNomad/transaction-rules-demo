@@ -1,5 +1,7 @@
 #[cfg(not(target_family = "wasm"))]
 mod conformance;
+#[cfg(not(target_family = "wasm"))]
+mod catalog;
 mod credit_card;
 mod regression;
 mod router;

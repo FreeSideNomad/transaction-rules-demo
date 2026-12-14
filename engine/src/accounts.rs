@@ -18,12 +18,21 @@ pub(crate) struct ProductConfiguration {
     calendars: Vec<Calendar>,
 }
 
-fn build_runtime(product: AccountType, calendars: &[Calendar]) -> EngineResult<AccountTypeRuntime> {
+pub(crate) fn build_runtime(product: AccountType, calendars: &[Calendar]) -> EngineResult<AccountTypeRuntime> {
     let mut builder = AccountTypeRuntime::builder(product);
     for calendar in calendars {
         builder = builder.calendar(calendar.clone());
     }
     Ok(builder.build()?)
+}
+
+/// The engine model and calendars of a stored configuration, read the way
+/// every request reads them.
+#[cfg(test)]
+pub(crate) fn configuration_parts(value: &Value) -> EngineResult<(AccountType, Vec<Calendar>)> {
+    let configuration: ProductConfiguration = serde_json::from_value(value.clone())?;
+    check_replay_positions(&configuration.product, &configuration.replay_minimums)?;
+    Ok((configuration.product, configuration.calendars))
 }
 
 fn check_replay_positions(
