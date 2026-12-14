@@ -75,6 +75,10 @@ h2 { font-size: 16px; font-weight: 730; letter-spacing: -.018em; }
 .field-error { color: #8a3034; font-size: 12px; }
 [aria-invalid="true"] { border-color: #8a3034; }
 .account-operation-form legend { margin-bottom: 6px; font-size: 12px; font-weight: 730; }
+.ledger-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.ledger-filters fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding: 0; border: 0; }
+.ledger-filters legend { float: left; margin-right: 14px; font-size: 12px; font-weight: 730; }
+.ledger-filters label { display: flex; align-items: center; gap: 6px; min-height: 28px; }
 .mortgage-fixed { padding-top: 12px; border-top: 1px solid var(--line); }
 .account-sections { display: flex; gap: 18px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .account-sections a { padding: 8px 3px; color: var(--muted); font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; }

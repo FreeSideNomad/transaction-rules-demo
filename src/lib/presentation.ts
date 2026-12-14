@@ -1,7 +1,14 @@
-import type { AccountTypeDisplay } from '../account-api';
+import type { AccountMode, AccountPosting, AccountTypeDisplay } from '../account-api';
 import { formatAccountAmount, normalizeDecimal } from './account-money';
 
 export type Display = AccountTypeDisplay;
+export type Origin = Display['ledger']['default_filters']['origins'][number];
+
+export const modeLabels: Record<AccountMode, string> = { live: 'Live', forecast: 'Forecast' };
+export const originLabels: Record<Origin, string> = { external: 'External', engine: 'Engine', adjustment: 'Adjustment' };
+
+export const originOf = (row: AccountPosting): Origin =>
+  row.adjustment ? 'adjustment' : row.systemGenerated ? 'engine' : 'external';
 
 export function labelOf(list: { name: string; label: string }[], name: string): string {
   return list.find(item => item.name === name)?.label ?? name;
@@ -21,6 +28,19 @@ function hundredfold(value: string) {
   const digits = fraction.padEnd(2, '0');
   const moved = (whole + digits.slice(0, 2)).replace(/^0+(?=\d)/, '');
   return (sign === '-' ? sign : '') + moved + (digits.length > 2 ? '.' + digits.slice(2) : '');
+}
+
+/**
+ * A percentage as the fraction the engine takes: "1.25" becomes "0.0125". Anything but a plain
+ * decimal gives nothing, so that it is never sent on without being divided.
+ */
+export function fromPercent(value: string) {
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(value);
+  if (!match || !(match[2] + (match[3] ?? ''))) return undefined;
+  const [, sign, whole, fraction = ''] = match;
+  const digits = whole.padStart(3, '0');
+  const units = digits.slice(0, -2).replace(/^0+(?=\d)/, '');
+  return normalizeDecimal((sign === '-' ? sign : '') + units + '.' + digits.slice(-2) + fraction);
 }
 
 export function formatUnitValue(value: string, unit: string | undefined, currency: string): string {

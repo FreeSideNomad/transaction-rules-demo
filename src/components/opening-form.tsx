@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AccountMode, AccountTypeDisplay, OpeningForm as OpeningFormValues } from '../account-api';
 import { accountCurrencies } from '../lib/account-money';
+import { modeLabels } from '../lib/presentation';
 import { Button } from './ui/button';
 
 type Field = AccountTypeDisplay['opening']['fields'][number];
-
-const modeLabels: Record<AccountMode, string> = { live: 'Live', forecast: 'Forecast' };
 
 function localToday() {
   const now = new Date();

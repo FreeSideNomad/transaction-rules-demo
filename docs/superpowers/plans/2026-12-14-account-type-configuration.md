@@ -83,11 +83,11 @@ impl EngineNames { pub fn new(configuration: &serde_json::Value, descriptor: &se
 pub fn display_name(name: &str) -> String
 ```
 
-- [ ] **Step 1: Add dependencies.** In `engine/Cargo.toml` `[dependencies]` add `jiff = "1.1"` (must resolve to the `1.1.1` already locked; run `cargo tree -i jiff --manifest-path engine/Cargo.toml` and confirm one version) and `serde_path_to_error = "0.1"`.
+- [x] **Step 1: Add dependencies.** In `engine/Cargo.toml` `[dependencies]` add `jiff = "1.1"` (must resolve to the `1.1.1` already locked; run `cargo tree -i jiff --manifest-path engine/Cargo.toml` and confirm one version) and `serde_path_to_error = "0.1"`.
 
-- [ ] **Step 2: Write the two fixtures.** Copy the mortgage and savings examples from the spec's *The presentation document* section verbatim into `engine/fixtures/mortgage.presentation.json` and `engine/fixtures/tiered-savings.presentation.json`.
+- [x] **Step 2: Write the two fixtures.** Copy the mortgage and savings examples from the spec's *The presentation document* section verbatim into `engine/fixtures/mortgage.presentation.json` and `engine/fixtures/tiered-savings.presentation.json`.
 
-- [ ] **Step 3: Write failing tests** in `engine/src/presentation/tests.rs`:
+- [x] **Step 3: Write failing tests** in `engine/src/presentation/tests.rs`:
 
 ```rust
 use super::*;
@@ -149,9 +149,9 @@ fn engine_names_come_from_descriptor_and_configuration() {
 
   If the landed `engine_call` request for describing uses a different `operation` string, use the one `Service::validate_type` sends.
 
-- [ ] **Step 4: Run** `cargo test --manifest-path engine/Cargo.toml presentation`. Expected: compile failure (module missing).
+- [x] **Step 4: Run** `cargo test --manifest-path engine/Cargo.toml presentation`. Expected: compile failure (module missing).
 
-- [ ] **Step 5: Implement `model.rs`.** Every struct has `#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]` and `#[serde(deny_unknown_fields)]`; every optional field has `#[serde(default, skip_serializing_if = "Option::is_none")]` (or `Vec::is_empty` / `BTreeMap::is_empty`).
+- [x] **Step 5: Implement `model.rs`.** Every struct has `#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]` and `#[serde(deny_unknown_fields)]`; every optional field has `#[serde(default, skip_serializing_if = "Option::is_none")]` (or `Vec::is_empty` / `BTreeMap::is_empty`).
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -285,11 +285,11 @@ pub struct DisplaySchedule { pub columns: Vec<String>, pub fixable: bool }
 
   The `Display*` and `Named*` structs do not need `deny_unknown_fields`, only `Serialize`.
 
-- [ ] **Step 6: Implement `mod.rs`.** `EngineNames::new` reads `descriptor["name"|"positions"|"properties"|"dates"|"transactionTypes"|"modes"]` and `descriptor["capabilities"]["instalments"]`, and `configuration["transaction_types"][*]["name"]` (if the configuration nests the type under `product`, read `configuration["product"]["transaction_types"]`). `display_name` reproduces `displayModelName` in `src/components/configured-accounts.tsx` exactly: insert a space between a lowercase letter or digit and a following uppercase letter, replace every `_` with a space, and uppercase the first character. It changes no other case, so `interestAccrued` becomes `Interest Accrued` and `interest_capitalized` becomes `Interest capitalized`. Create empty `validate.rs`, `resolve.rs`, `recipe.rs` files so the module compiles.
+- [x] **Step 6: Implement `mod.rs`.** `EngineNames::new` reads `descriptor["name"|"positions"|"properties"|"dates"|"transactionTypes"|"modes"]` and `descriptor["capabilities"]["instalments"]`, and `configuration["transaction_types"][*]["name"]` (if the configuration nests the type under `product`, read `configuration["product"]["transaction_types"]`). `display_name` reproduces `displayModelName` in `src/components/configured-accounts.tsx` exactly: insert a space between a lowercase letter or digit and a following uppercase letter, replace every `_` with a space, and uppercase the first character. It changes no other case, so `interestAccrued` becomes `Interest Accrued` and `interest_capitalized` becomes `Interest capitalized`. Create empty `validate.rs`, `resolve.rs`, `recipe.rs` files so the module compiles.
 
-- [ ] **Step 7: Run** `cargo test --manifest-path engine/Cargo.toml presentation`. Expected: PASS.
+- [x] **Step 7: Run** `cargo test --manifest-path engine/Cargo.toml presentation`. Expected: PASS.
 
-- [ ] **Step 8: Commit** "Model the Account Type presentation document", rebase, push.
+- [x] **Step 8: Commit** "Model the Account Type presentation document", rebase, push.
 
 ### Task 2: Validation against the engine names
 
@@ -299,7 +299,7 @@ pub struct DisplaySchedule { pub columns: Vec<String>, pub fixable: bool }
 - Consumes: `Presentation`, `EngineNames`, `Diagnostic` (Task 1).
 - Produces: `pub fn validate(document: &serde_json::Value, names: &EngineNames) -> Result<Presentation, Vec<Diagnostic>>`.
 
-- [ ] **Step 1: Write failing tests.** Add a helper and one test per row of the spec's validation table:
+- [x] **Step 1: Write failing tests.** Add a helper and one test per row of the spec's validation table:
 
 ```rust
 use super::validate::validate;
@@ -402,9 +402,9 @@ fn columns_and_values() {
 }
 ```
 
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml presentation`. Expected: FAIL (validate missing).
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml presentation`. Expected: FAIL (validate missing).
 
-- [ ] **Step 3: Implement `validate`.**
+- [x] **Step 3: Implement `validate`.**
   1. If `document["presentation_version"]` is not the number `1`, return `[Diagnostic("/presentation_version", "unsupported_version", "Use presentation_version 1.")]`.
   2. Parse with `serde_path_to_error::deserialize::<_, Presentation>(document)`. On error, convert the path to a JSON Pointer (`.` and `[n]` segments become `/name` and `/n`; use `error.path().iter()` and match `Segment::Map { key }`, `Segment::Seq { index }`, `Segment::Enum { variant }` → skip, `Segment::Unknown` → stop) and append the unknown field name when the message is `unknown field \`x\``. Return one `invalid_shape` diagnostic with `error.inner().to_string()` as the message.
   3. Run every check below into one `Vec<Diagnostic>` and return `Err` if non-empty. Messages are full sentences naming the engine type (`format!("{x} is not a position of {}.", names.name)`).
@@ -420,9 +420,9 @@ fn columns_and_values() {
   - Ledger columns must be one of `value_date`, `action_date`, `transaction_type`, `origin`, `amount`, or `running:<position>`; schedule columns one of `due_date`, `status`, `amount`. Else `invalid_column` at `/<section>/columns/<i>`.
   - Field values: for `decimal`, `default`, `fixed`, `min`, `max` must parse as `rust_decimal::Decimal`; for `integer`, as a decimal with no fraction; for `date`, as `jiff::civil::Date`; for `choice`, `default`/`fixed` must be an option value. `min > max` → `invalid_value` at `/opening/fields/<i>/max`. `opened_on_default` must be `today` or a date (`invalid_value` at `/opening/opened_on_default`). Currency codes (`default`, `fixed`) must be three ASCII uppercase letters.
 
-- [ ] **Step 4: Run** the tests. Expected: PASS.
+- [x] **Step 4: Run** the tests. Expected: PASS.
 
-- [ ] **Step 5: Commit** "Validate presentation documents against the engine descriptor", rebase, push.
+- [x] **Step 5: Commit** "Validate presentation documents against the engine descriptor", rebase, push.
 
 ### Task 3: Fallback resolution (`display`)
 
@@ -432,7 +432,7 @@ fn columns_and_values() {
 - Consumes: Task 1 types.
 - Produces: `pub fn resolve(presentation: Option<&Presentation>, names: &EngineNames) -> Display`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```rust
 use super::resolve::resolve;
@@ -495,9 +495,9 @@ fn opening_transaction_fields_are_live_only() {
 }
 ```
 
-- [ ] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 2: Run.** Expected: FAIL.
 
-- [ ] **Step 3: Implement `resolve`** (`p = presentation.cloned().unwrap_or_default()`, so derive `Default` on `Presentation` and `Opening`):
+- [x] **Step 3: Implement `resolve`** (`p = presentation.cloned().unwrap_or_default()`, so derive `Default` on `Presentation` and `Opening`):
   - Labels: for each engine name in engine order, take the document entry's `label` or `display_name(name)`, plus `description`/`unit`. Transaction types also get `accrual` (default `false`) and `external` (`names.external_transaction_types.contains`). `account_type.name = names.name`.
   - Opening: `modes` = document modes or `names.modes`; `currency_default` = `currency.default` or `"USD"`; `currency_fixed` as authored. Fields = authored fields, then for each unbound property a field `{id: "property:<name>", label: <property label>, type: decimal, unit: <property unit>, required: true}` with a `Field` source added to `properties`, then for each unbound date `{id: "date:<name>", type: date, required: false}` with a `Field` source added to `dates`. If no `opening_transaction` is authored, `Live` is offered and `external_transaction_types` is non-empty, add `{id: "opening:transaction_type", label: "Opening transaction", type: choice, options: one per external type with its resolved label}` and `{id: "opening:amount", label: "Opening amount", type: decimal, unit: currency}`, and set `opening_transaction = {transaction_type: Source(Field opening:transaction_type), amount: Field opening:amount}`.
   - Field modes: a field gets every offered mode if any property or date source references it; otherwise `Live` if the opening transaction or an `advance` step references it; plus `Forecast` if a `solve` step references it. Keep offered-mode order.
@@ -507,9 +507,9 @@ fn opening_transaction_fields_are_live_only() {
   - Ledger: columns or `["value_date", "action_date", "transaction_type", "origin", "amount"]`; filters or `{origins: [External, Engine, Adjustment], show_accruals: true}`.
   - Schedule: columns or `["due_date", "status", "amount"]`; `fixable` or `names.instalments`, and always `false` when `!names.instalments`.
 
-- [ ] **Step 4: Run** the tests. Expected: PASS.
+- [x] **Step 4: Run** the tests. Expected: PASS.
 
-- [ ] **Step 5: Commit** "Resolve presentation documents with engine-name fallbacks", rebase, push.
+- [x] **Step 5: Commit** "Resolve presentation documents with engine-name fallbacks", rebase, push.
 
 ### Task 4: Opening recipe expansion
 
@@ -533,7 +533,7 @@ pub struct Expansion { pub inputs: serde_json::Value /* AccountOpening */, pub s
 pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Diagnostic>>;
 ```
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```rust
 use super::recipe::{expand, OpeningForm};
@@ -606,9 +606,9 @@ fn fallback_opening_transaction_is_optional_but_needs_an_amount() {
 }
 ```
 
-- [ ] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 2: Run.** Expected: FAIL.
 
-- [ ] **Step 3: Implement `expand`.**
+- [x] **Step 3: Implement `expand`.**
   1. Mode: `form.mode` or `display.opening.modes[0]`; not offered → `mode_unavailable` at `/form/mode`, and continue checking with `modes[0]` so every other diagnostic is still reported.
   2. Currency: `currency_fixed` wins; else `form.currency` or `currency_default`. A form currency that differs from a fixed one → `invalid_value` at `/form/currency`.
   3. `opened_on` must parse as `jiff::civil::Date` (`invalid_value` at `/form/opened_on`).
@@ -618,9 +618,9 @@ fn fallback_opening_transaction_is_optional_but_needs_an_amount() {
   7. Opening transaction, live mode only: resolve the type (`Name` literal or the choice field's value) and the amount. Both present → `"opening_posting": {"transaction_type", "amount"}`. Type present, amount missing → `required` at `/form/values/<amount field id>` (or `/form/values` if the amount is not a field source). Type missing → skip.
   8. Steps, filtered by mode (`solve` forecast, `advance` live): `solve` → `{"kind": "solve", "from": <date>, "fixed": {}, "adjust_final": b}`; `advance` → `{"kind": "advance", "to": <date>}`.
 
-- [ ] **Step 4: Run** the tests. Expected: PASS.
+- [x] **Step 4: Run** the tests. Expected: PASS.
 
-- [ ] **Step 5: Commit** "Expand opening forms through the Account Type recipe", rebase, push.
+- [x] **Step 5: Commit** "Expand opening forms through the Account Type recipe", rebase, push.
 
 ### Task 5: Store the document with each revision
 
@@ -639,7 +639,7 @@ pub struct NewAccountType { pub revision: Option<String>, pub configuration: Val
 async fn backfill_presentation(&self, revision: &str, presentation: Value) -> RepoResult<bool>;
 ```
 
-- [ ] **Step 1: Write failing contract cases** in `repo/contract.rs`, added to `run_all`:
+- [x] **Step 1: Write failing contract cases** in `repo/contract.rs`, added to `run_all`:
 
 ```rust
 pub async fn account_type_presentation_round_trips(store: &dyn Store) {
@@ -656,9 +656,9 @@ pub async fn account_type_presentation_round_trips(store: &dyn Store) {
 }
 ```
 
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml repo`. Expected: compile failure.
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml repo`. Expected: compile failure.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - `0002_account_type_presentation.sql`: `ALTER TABLE account_types ADD COLUMN presentation TEXT;`
   - Register it after `0001_init.sql` in the migration list in `repo/sqlite.rs` (the same mechanism that applies `0001`, recorded in `schema_migrations`).
   - Insert and select `presentation` (`NULL` ↔ `None`, otherwise `serde_json::to_string`/`from_str`).
@@ -666,9 +666,9 @@ pub async fn account_type_presentation_round_trips(store: &dyn Store) {
   - Add a test that opens a store, applies only `0001`, inserts a type, then reopens and checks the migration ran and the old row reads `presentation: None` (use the store's existing open-from-path test helper; for in-memory, call the migration runner twice on one connection).
   - Fix every other constructor with `presentation: None` for now.
 
-- [ ] **Step 4: Run** `cargo test --manifest-path engine/Cargo.toml`. Expected: PASS. Run the OPFS contract test from backend Task 9 Step 2. Expected: PASS.
+- [x] **Step 4: Run** `cargo test --manifest-path engine/Cargo.toml`. Expected: PASS. Run the OPFS contract test from backend Task 9 Step 2. Expected: PASS.
 
-- [ ] **Step 5: Commit** "Store a presentation document with each Account Type revision", rebase, push.
+- [x] **Step 5: Commit** "Store a presentation document with each Account Type revision", rebase, push.
 
 ### Task 6: Service, diagnostics and seeds
 
@@ -693,7 +693,7 @@ pub async fn preview_opening(&self, revision: &str, request: OpeningRequest) -> 
 // PublishedAccountType = {product_revision, configuration, descriptor, presentation: doc|null, display}
 ```
 
-- [ ] **Step 1: Switch the seed fixtures.** `engine/fixtures/mortgage.seed.json`:
+- [x] **Step 1: Switch the seed fixtures.** `engine/fixtures/mortgage.seed.json`:
 
 ```json
 {
@@ -717,15 +717,15 @@ pub async fn preview_opening(&self, revision: &str, request: OpeningRequest) -> 
 }
 ```
 
-- [ ] **Step 2: Write failing service tests** in `tests/service.rs`:
+- [x] **Step 2: Write failing service tests** in `tests/service.rs`:
   - `seeded_accounts_equal_the_raw_input_openings`: on a seeded service, `get_account("fixed-mortgage")` instalments and positions equal those of an account opened with `OpeningRequest::Inputs` `{mode: forecast, opened_on: 2025-01-15, currency: USD, properties: {advance: "500000", payment: "0"}, dates: {end_date: "2055-01-15"}}` followed by `preview_action`/`apply_action` with `{kind: solve, from: 2025-01-15, fixed: {}, adjust_final: true}`. Do the same for savings with `{mode: live, opened_on: 2027-01-01, properties: {margin: "0"}, opening_posting: {transaction_type: deposit, amount: "10000"}}` plus `advance` to `2027-01-04`, comparing positions and posting `(type, valueDate, amount)` triples. Compare decimals with `Decimal::from_str(..).normalize()`.
   - `form_preview_echoes_the_expansion`: `preview_opening("fixed-mortgage-v1", Form{..loan 250000, term 25..})` returns `opening.inputs.dates.end_date == "2050-01-15"`, `opening.steps[0].kind == "solve"`, and a snapshot whose first instalment amount is positive.
   - `form_errors_are_422_opening_invalid`: missing `loan_amount` returns status 422, code `opening_invalid`, a diagnostic at `/form/values/loan_amount`, and stores no preview (the previews count is unchanged; use the repository directly).
   - `invalid_presentation_is_rejected_and_not_stored`: `publish_type(mortgage, Some({presentation_version: 1, positions: {nope: {label: "x"}}}))` returns 422 `presentation_invalid` with a diagnostic at `/positions/nope`, and `list_types` still has two entries. `validate_type` with the same input returns the same error.
   - `types_without_a_document_fall_back`: `publish_type(reserve, None)` returns `presentation: null` and `display.positions[0].label` equal to `display_name` of the first position; opening it with `Form{values: {"property:...": ...}}` works.
   - `upgrade_backfills_bundled_documents`: seed, set both bundled rows to `NULL` with raw SQL (`UPDATE account_types SET presentation = NULL`), publish a user type without a document, call `ensure_seeded` again: the bundled types have documents, the user type does not, and the user type and its account still exist.
-- [ ] **Step 3: Run** `cargo test --manifest-path engine/Cargo.toml tests::service`. Expected: FAIL.
-- [ ] **Step 4: Implement.**
+- [x] **Step 3: Run** `cargo test --manifest-path engine/Cargo.toml tests::service`. Expected: FAIL.
+- [x] **Step 4: Implement.**
   - `ApiError` gains `diagnostics` (empty from `new` and from `From<RepoError>`). Serialize as `json!({"code", "detail"})` and insert `"diagnostics"` when non-empty.
   - A private `fn published(record: &AccountTypeRecord) -> ApiResult<Value>` builds `PublishedAccountType`: parse `record.presentation` into `Presentation` (it was validated at publish; a parse failure is a 500 `internal_error`), build `EngineNames::new(&record.configuration, &record.descriptor)`, and add `presentation` and `display: resolve(..)`. `get_type`, `list_types`, `publish_type` and `get_account`'s `product` all use it.
   - `validate_type` / `publish_type`: describe through the engine (422 `engine_rejected` on failure, as before), then if `presentation` is `Some`, run `validate`; `Err(d)` → `ApiError::invalid("presentation_invalid", format!("The presentation document has {} problem(s).", d.len()), d)`. Publish stores the authored JSON as submitted.
@@ -735,21 +735,21 @@ pub async fn preview_opening(&self, revision: &str, request: OpeningRequest) -> 
   - `seed.rs`: seeds deserialize `{id, label, product_revision, form: OpeningForm, actions: Vec<Value>}`. Insert each bundled type with `presentation: Some(<fixture document>)` (`include_str!` the two `*.presentation.json`). Open via `preview_opening(.., OpeningRequest::Form(seed.form))` and `open_account`, then run the actions as before.
   - `ensure_seeded`: when already seeded, call `backfill_presentation` for both bundled revisions with their fixture documents. When not seeded, behave as before.
   - `src/demo-catalog.ts`: if it still exists after the backend plan, change `inputs: AccountOpening` to `form: { mode?: AccountMode; opened_on: string; currency?: string; values: Record<string, string> }` and fix its users (`grep -rn "seed.inputs\|bundledAccounts" src`). If nothing imports it any more, delete it.
-- [ ] **Step 5: Run** `cargo test --manifest-path engine/Cargo.toml` and `bunx tsc --noEmit`. Expected: PASS.
-- [ ] **Step 6: Commit** "Open accounts from Account Type recipes and seed through them", rebase, push.
+- [x] **Step 5: Run** `cargo test --manifest-path engine/Cargo.toml` and `bunx tsc --noEmit`. Expected: PASS.
+- [x] **Step 6: Commit** "Open accounts from Account Type recipes and seed through them", rebase, push.
 
 ### Task 7: Router, OpenAPI contract and conformance
 
 **Files:** Modify `engine/src/router.rs`, `engine/src/tests/router.rs`, `engine/src/tests/conformance.rs`, `api/openapi.yaml`; regenerate `api/openapi.json` and `src/api/schema.d.ts`; modify `src/account-api.ts`, `src/account-browser-api.ts`.
 
-- [ ] **Step 1: Write failing router tests:**
+- [x] **Step 1: Write failing router tests:**
   - `POST /api/v1/account-type-revisions` with `{configuration: <reserve>, presentation: {presentation_version: 1, positions: {nope: {}}}}` returns 422, body code `presentation_invalid`, `diagnostics[0].path == "/positions/nope"`.
   - The same route with a valid document returns 201 and a body whose `display.account_type.label` is the document's label.
   - `POST /api/v1/account-opening-previews` with both `inputs` and `form` returns 400 `invalid_body`; with neither, 400 `invalid_body`; with `form: {opened_on: "2025-01-15", values: {}}` on `fixed-mortgage-v1`, 422 `opening_invalid`; with a valid form, 201 and an `opening` object.
   - `GET /api/v1/account-type-revisions/fixed-mortgage-v1` returns `presentation.presentation_version == 1` and `display`.
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml tests::router`. Expected: FAIL.
-- [ ] **Step 3: Router.** The two type routes read `configuration` (required object) and `presentation` (optional; when present it must be an object, else 400 `invalid_field` "Provide a valid presentation."). The opening route requires `productRevision` and exactly one of `inputs` (object) and `form`; `form` is deserialized into `OpeningForm` (failure → 400 `invalid_field` "Provide a valid form."). Exactly-one failures return 400 `invalid_body` "Provide either inputs or form.".
-- [ ] **Step 4: OpenAPI.** In `api/openapi.yaml`:
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml tests::router`. Expected: FAIL.
+- [x] **Step 3: Router.** The two type routes read `configuration` (required object) and `presentation` (optional; when present it must be an object, else 400 `invalid_field` "Provide a valid presentation."). The opening route requires `productRevision` and exactly one of `inputs` (object) and `form`; `form` is deserialized into `OpeningForm` (failure → 400 `invalid_field` "Provide a valid form."). Exactly-one failures return 400 `invalid_body` "Provide either inputs or form.".
+- [x] **Step 4: OpenAPI.** In `api/openapi.yaml`:
   - `Error`: add `diagnostics: {type: array, items: {$ref: Diagnostic}}` (optional). `Diagnostic {path: string, code: string, message: string}`, all required, `additionalProperties: false`.
   - `Mode`: reuse `AccountMode`. Add `Unit`, `FieldType`, `ActionKind`, `Placement`, `Origin` enums with the spec's values.
   - `PresentationSource`: `oneOf` five objects discriminated by `source` (`field {field}`, `fixed {value}`, `opened_on {}`, `date_offset {from, years?, months?, days?}`, `percent {of}`), each `additionalProperties: false`, nested sources as `$ref: PresentationSource`.
@@ -760,9 +760,9 @@ pub async fn preview_opening(&self, revision: &str, request: OpeningRequest) -> 
   - `OpeningForm {mode?, opened_on: date, currency?, values: map<string>}`. The opening request becomes `oneOf [{productRevision, inputs: AccountOpening}, {productRevision, form: OpeningForm}]`, each `additionalProperties: false`.
   - `PreviewResource` gains optional `opening: {inputs: AccountOpening, steps: AccountAction[]}`.
   - Add 422 (already present) descriptions naming `presentation_invalid` and `opening_invalid`.
-- [ ] **Step 5: Regenerate** with `bun run lint:api && bun run generate:api`. Update `src/account-api.ts` with aliases `AccountTypePresentation`, `AccountTypeDisplay`, `OpeningForm`, `Diagnostic`, and add `previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>` to `AccountApi` and `account-browser-api.ts`. `AccountHttpError` gains `diagnostics: Diagnostic[]` (default `[]`), filled from the error body.
-- [ ] **Step 6: Conformance.** Add cases for every new `(method, template, status)` pair and for both opening request variants, the two 422 codes, and a published type with and without a document. Run `cargo test --manifest-path engine/Cargo.toml tests::conformance`. Expected: PASS. Run `bunx tsc --noEmit`. Expected: PASS.
-- [ ] **Step 7: Commit** "Carry presentation documents and opening forms through the REST contract", rebase, push. Wait for the Pages deploy (served UI unchanged).
+- [x] **Step 5: Regenerate** with `bun run lint:api && bun run generate:api`. Update `src/account-api.ts` with aliases `AccountTypePresentation`, `AccountTypeDisplay`, `OpeningForm`, `Diagnostic`, and add `previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>` to `AccountApi` and `account-browser-api.ts`. `AccountHttpError` gains `diagnostics: Diagnostic[]` (default `[]`), filled from the error body.
+- [x] **Step 6: Conformance.** Add cases for every new `(method, template, status)` pair and for both opening request variants, the two 422 codes, and a published type with and without a document. Run `cargo test --manifest-path engine/Cargo.toml tests::conformance`. Expected: PASS. Run `bunx tsc --noEmit`. Expected: PASS.
+- [x] **Step 7: Commit** "Carry presentation documents and opening forms through the REST contract", rebase, push. Wait for the Pages deploy (served UI unchanged).
 
 ### Task 8: Opening form from the recipe (first browser-visible slice)
 
@@ -795,15 +795,15 @@ export function OpeningForm({ display, busy, onSubmit, errors }: {
 }): JSX.Element;
 ```
 
-- [ ] **Step 1: Implement `presentation.ts`.** Shift `rate` values by moving the decimal point two places with string arithmetic on `normalizeDecimal` output (no floating point), for example `"0.015"` → `"1.5%"`, `"0"` → `"0%"`.
-- [ ] **Step 2: Implement `opening-form.tsx`.**
+- [x] **Step 1: Implement `presentation.ts`.** Shift `rate` values by moving the decimal point two places with string arithmetic on `normalizeDecimal` output (no floating point), for example `"0.015"` → `"1.5%"`, `"0"` → `"0%"`.
+- [x] **Step 2: Implement `opening-form.tsx`.**
   - State: `mode` (default `display.opening.modes[0]`).
   - Render, in order: account name (required); currency `<select>` from `accountCurrencies` defaulting to `currency_default`, or a read-only value when `currency_fixed`; opening date (`type="date"`, default `opened_on_default === 'today'` → local ISO date, a literal date → that date); a mode `<select>` only when `modes.length > 1`, labelled "Account mode" with `displayModelName`-free labels `Live` and `Forecast`.
   - Then each layout group as `<fieldset>` with `<legend>` (when titled) containing the group's fields whose `modes` include `mode`. `decimal` and `integer` → `<input inputMode="decimal|numeric">`; `date` → `type="date"`; `choice` → `<select>` with an empty option when not required. `fixed` → `readOnly` with the fixed value. `default` → `defaultValue`. `help` → `<small id>` referenced by `aria-describedby`. `unit` → suffix text (currency code for `currency`, `%` for `percent`, the unit word otherwise). `required` → `required`.
   - Errors: show `errors['/form/values/' + id]` under its field with `aria-invalid`, and `errors['/form/mode' | '/form/currency' | '/form/opened_on']` under those controls.
   - Submit builds `{ mode, opened_on, currency, values }` from the inputs of visible fields (skip fixed ones; the server applies them) and calls `onSubmit(label, form)`.
   - Key the form on `mode` so hidden fields' values do not leak across modes.
-- [ ] **Step 3: Rewrite `OpenConfiguredAccount`** to render `<OpeningForm display={product.display} …/>`, call `api.previewOpeningForm(revision, form)`, map `AccountHttpError.diagnostics` to the `errors` record (falling back to `setError(String(failure))` when there are none), and render the opening preview with:
+- [x] **Step 3: Rewrite `OpenConfiguredAccount`** to render `<OpeningForm display={product.display} …/>`, call `api.previewOpeningForm(revision, form)`, map `AccountHttpError.diagnostics` to the `errors` record (falling back to `setError(String(failure))` when there are none), and render the opening preview with:
   - a "Derived terms" list from `preview.opening.inputs`: each property and date with its display label and unit-formatted value, and the opening transaction (`transactionLabel` + amount), when present;
   - positions labelled through `positionLabel`;
   - the existing posting table for live previews.
@@ -835,27 +835,27 @@ export function ActionFields({ action, display, defaults, busy }: {
 export function buildAction(action: DisplayAction, form: FormData): AccountAction; // applies convert: 'percent'
 ```
 
-- [ ] **Step 1: Implement `account-actions.tsx`.**
+- [x] **Step 1: Implement `account-actions.tsx`.**
   - `actionsFor` filters by `modes.includes(mode)` and `placement`, keeping order.
   - `ActionFields` renders per kind, using `action.inputs[key]` for label, help, default and unit, with today's labels as defaults (`Value date`, `Amount`, `Target business date`, `Forecast through`, `Solve from`, `Effective from`, `Value`). Default tokens map to `defaults[token]`; a literal default is used as is. `post` with `transaction_type` renders no type picker; without it, a picker of `display.transaction_types.filter(t => t.external)` with their labels. `property` with `property` renders no property picker; without it, a picker of `display.properties`. `post` keeps `max={business_date}` on the value date.
   - `buildAction` builds today's `AccountAction` shapes (see `propose` in `configured-accounts.tsx`); for an input with `convert: 'percent'`, divide the string by 100 with the same string decimal shift as `presentation.ts` (`"1.25"` → `"0.0125"`). `solve` keeps the existing fixed-instalment editor, which stays in `configured-accounts.tsx` and is shown when `display.schedule.fixable`.
-- [ ] **Step 2: Rewire `ConfiguredAccountDetail`.**
+- [x] **Step 2: Rewire `ConfiguredAccountDetail`.**
   - Replace the `Editor` union and `actionLabels` with the selected `DisplayAction` (state holds its `id`). Header buttons: `actionsFor(display, snapshot.mode, 'header')`. Terms buttons: `actionsFor(.., 'terms')`; the `override` action still requires `terms.overrideOptions` to be non-empty, as today.
   - The editor panel title is `action.label`; the form body is `<ActionFields>` plus the solve editor; `propose` calls `buildAction`.
   - `PositionSummary` takes `display` and renders `display.overview.featured_positions` in order with `positionLabel` (positions not featured are not shown on the overview; previews still show every position).
   - Page subtitle: `display.account_type.label`.
   - Terms: property names through `propertyLabel`; resolved rules keep their engine names (rules are not labelled in this release).
-- [ ] **Step 3: Ledger.** `PostingTable` takes `display` and renders `display.ledger.columns` in order: `value_date`, `action_date`, `transaction_type` (via `transactionLabel`), `origin`, `amount`, `running:<position>` (via `positionLabel`). Add an origin filter (three checkboxes, initial state `default_filters.origins`) and a "Show accruals" toggle (initial `default_filters.show_accruals`) above the history table; a row's origin is `adjustment`, `engine` (`systemGenerated`) or `external`; accrual rows are those with `isAccrual(display, row.type)`. The trace menu's initial selection is the `running:` columns' positions; when there are none, keep today's first-position default and do not add running columns beyond the selected traces.
-- [ ] **Step 4: Schedule.** The instalment table renders `display.schedule.columns` (`due_date` "Due date", `status`, `amount` "Current") plus the preview column when a preview is open. The fix and unfix controls show only when `display.schedule.fixable`.
-- [ ] **Step 5: Account list.** In `src/main.tsx`, load the published types once (`api.listTypes()`), and for each account summary show `display.account_type.label` and the amount of `display.overview.summary_position`, labelled by `positionLabel`. Delete `displayModelName` and its imports once `grep -rn displayModelName src` finds no callers.
-- [ ] **Step 6: End-to-end test.** `e2e/presentation.spec.ts`, using `window.__resetWorkspace` in `beforeEach`:
+- [x] **Step 3: Ledger.** `PostingTable` takes `display` and renders `display.ledger.columns` in order: `value_date`, `action_date`, `transaction_type` (via `transactionLabel`), `origin`, `amount`, `running:<position>` (via `positionLabel`). Add an origin filter (three checkboxes, initial state `default_filters.origins`) and a "Show accruals" toggle (initial `default_filters.show_accruals`) above the history table; a row's origin is `adjustment`, `engine` (`systemGenerated`) or `external`; accrual rows are those with `isAccrual(display, row.type)`. The trace menu's initial selection is the `running:` columns' positions; when there are none, keep today's first-position default and do not add running columns beyond the selected traces.
+- [x] **Step 4: Schedule.** The instalment table renders `display.schedule.columns` (`due_date` "Due date", `status`, `amount` "Current") plus the preview column when a preview is open. The fix and unfix controls show only when `display.schedule.fixable`.
+- [x] **Step 5: Account list.** In `src/main.tsx`, load the published types once (`api.listTypes()`), and for each account summary show `display.account_type.label` and the amount of `display.overview.summary_position`, labelled by `positionLabel`. Delete `displayModelName` and its imports once `grep -rn displayModelName src` finds no callers.
+- [x] **Step 6: End-to-end test.** `e2e/presentation.spec.ts`, using `window.__resetWorkspace` in `beforeEach`:
   1. Open a mortgage from Loan amount 300000 and Term 25 only; expect the "Outstanding principal" label, a non-empty instalment schedule, and a maturity date 25 years after the chosen opening date in Derived terms.
   2. Open the seeded savings account; expect header buttons "Deposit", "Withdraw", "Run day ends"; ledger header "Running Balance" (from `running:balance`); no "Daily interest" rows until "Show accruals" is ticked.
   3. Post a Deposit through the "Deposit" action (no type picker), apply it, reload, and see it.
   4. Publish a document with an unknown position through the API helper; expect a 422 whose diagnostics include `/positions/<name>`.
   5. Publish the reserve type without a document and open it with engine-name fields.
   Run `bunx playwright test --project chromium`. Expected: PASS, along with the existing `e2e/smoke.spec.ts`.
-- [ ] **Step 7: Docs.** In `PLAN.md`, mark *Account Type presentation* shipped in the releases table and status line, and replace "The Account Type presentation document gets its own spec." with a link to the spec and this plan.
+- [x] **Step 7: Docs.** In `PLAN.md`, mark *Account Type presentation* shipped in the releases table and status line, and replace "The Account Type presentation document gets its own spec." with a link to the spec and this plan.
 - [ ] **Step 8: Commit** "Drive account labels, actions, ledger and schedule from the presentation document", rebase, push, wait for the Pages deploy, and check on the deployed site: the seeded savings and mortgage screens show configured labels; reload keeps them; the account list shows "Balance" and "Outstanding principal".
 
 ---
@@ -880,3 +880,14 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
 - **The opening form has `noValidate`.** The `required` attributes stay, but the browser's own validation would stop the submit before the server could report its field diagnostics. React checks the account name.
 - **`OpeningForm` takes `onEdit`**, called from the form's `onChange`, to clear the preview and the errors. `onInput` re-rendered between a select's `input` and `change` events and put the old value back.
 - **Only the opening form's field groups are keyed on the mode**, not the whole form, so the account name, currency and opening date survive a mode change.
+- **Task 8 Steps 4 and 5 are unticked.** The dev-server check in the built-in browser needed an approval nobody could give, so Playwright covered the scenarios. d07ec5c and f9cd77d were pushed and their Pages runs succeeded, but checks 1 and 2 were not repeated on the deployed site.
+- **`displayModelName` stays.** Account override rules, effective rates and calendar bindings, the override form and the Account types screen still name things the document does not label.
+- **The override editor keeps the heading "Account override"** instead of `action.label`: the fallback labels its button "Add account override", and the screen looked different before.
+- **The override button needs loaded terms only in Terms.** A document may place `override` in the header, where choosing it loads the terms. The button is shown as before whenever terms are loaded, since `overrideOptions` is always present and "Add rule" is always possible.
+- **"Show accruals" decides about accrual rows by itself,** not the trace. Accruals move positions that are not traced by default, so under the trace's row filter the toggle would show nothing. The toggle is left out for a type with no accrual transaction; the origin filter shows for every type.
+- **`ActionFields` also takes `currency`,** for the unit of a currency input.
+- **A `convert: "percent"` input that is not a plain decimal is refused in the browser.** Sent on unchanged it would not be divided, and the engine reads `1_25` as 125.
+- **The override form and the action form clear the preview on `onChange`,** as the opening form does. With `onInput`, a keyboard choice in "Override type" or a fixed instalment's date was put back while a preview was open. Changing the Terms as-of date now drops the preview too, and the date is disabled while the server answers.
+- **`window.__postApi`** (localhost only, next to `__resetWorkspace`) lets the end-to-end test publish a presentation document, which no screen does. The shared Playwright fixture moved to `e2e/fixtures.ts`.
+- **`e2e/smoke.spec.ts` follows the document's labels:** "Deposit" (no type picker), "Run through", "Re-solve instalments", "Account override", "Interest earned", and it ticks "Show accruals" before looking for adjustments.
+- **Task 9 Step 8 is unticked:** committed only, not rebased, pushed or checked on the deployed site.

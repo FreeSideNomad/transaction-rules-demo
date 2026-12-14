@@ -10,7 +10,8 @@ import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath, 
 import { Button } from './components/ui/button';
 import { Calendar } from './components/ui/calendar';
 import { browserAccountApi } from './account-browser-api';
-import type { AccountSummaryResource, PublishedAccountType } from './account-api';
+import type { AccountSummaryResource, AccountTypeDisplay, PublishedAccountType } from './account-api';
+import { modeLabels, positionLabel } from './lib/presentation';
 import { demoAccountIds } from './demo-catalog';
 import { RequestLogPanel } from './components/request-log';
 import { onWorkspaceStatus, workerFetch, type WorkspaceStatus } from './worker-fetch';
@@ -142,26 +143,29 @@ function Accounts() {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState('');
   const [configured, setConfigured] = useState<AccountSummaryResource[]>([]);
-  const [productNames, setProductNames] = useState<Record<string, string>>({});
+  const [displays, setDisplays] = useState<Record<string, AccountTypeDisplay>>({});
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
     void Promise.all([browserAccountApi.listAccounts(), browserAccountApi.listTypes()]).then(([generic, revisions]) => {
       if (!active) return;
       setConfigured(generic);
-      setProductNames(Object.fromEntries(revisions.map(revision => [revision.product_revision, displayModelName(revision.descriptor.name)])));
+      setDisplays(Object.fromEntries(revisions.map(revision => [revision.product_revision, revision.display])));
     }).catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, []);
-  const records = [
-    ...configured.map(account => ({
+  const records = configured.map(account => {
+    const display = displays[account.snapshot.productRevision];
+    const position = account.snapshot.positions.find(item => item.name === display?.overview.summary_position);
+    return {
       path: configuredAccountPath(account.id), label: account.label, id: account.id.slice(0, 8),
-      type: productNames[account.snapshot.productRevision] ?? 'Account',
-      mode: displayModelName(account.snapshot.mode), amount: account.snapshot.positions[0] && formatAccountAmount(account.snapshot.positions[0].amount, account.snapshot.currency, account.snapshot.positions[0].fullPrecision),
-      position: account.snapshot.positions[0]?.name && displayModelName(account.snapshot.positions[0].name),
+      type: display?.account_type.label ?? 'Account',
+      mode: modeLabels[account.snapshot.mode],
+      amount: position && formatAccountAmount(position.amount, account.snapshot.currency, position.fullPrecision),
+      position: position && display && positionLabel(display, position.name),
       icon: Landmark,
-    })),
-  ] as const;
+    };
+  });
   const filtered = records.filter(record => (!mode || mode === record.mode) &&
     (record.label + ' ' + record.id).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
@@ -284,8 +288,16 @@ void navigator.serviceWorker?.getRegistrations().then(registrations => Promise.a
 
 // End-to-end tests restore the seed data through the app's own transport. Never on GitHub Pages.
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  const post = (path: string, body?: unknown) => workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/' + path, location.origin), {
+    method: 'POST', ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  }));
   Object.assign(window, {
-    __resetWorkspace: async () => (await workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/workspace/reset', location.origin), { method: 'POST' }))).status,
+    __resetWorkspace: async () => (await post('workspace/reset')).status,
+    // For requests no screen makes, such as publishing a presentation document.
+    __postApi: async (path: string, body: unknown) => {
+      const response = await post(path, body);
+      return { status: response.status, body: await response.json() as unknown };
+    },
   });
 }
 

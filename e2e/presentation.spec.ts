@@ -1,0 +1,224 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, panel, resetWorkspace, test } from './fixtures';
+
+test.beforeEach(({ page }) => resetWorkspace(page));
+
+const reserve = {
+  name: 'field_and_equipment_reserve',
+  positions: ['cash_on_hand'],
+  properties: ['operating_allowance'],
+  dates: ['review_date'],
+  rates: [],
+  transaction_types: [{ name: 'receive_grant', rules: [['Credit', 'cash_on_hand']], maximum_precision: false }],
+  schedule_types: [],
+  scheduled_transactions: [],
+  triggered_transactions: [],
+  instalment: null,
+};
+
+const headerButtons = (page: Page) => page.locator('header.page-title').getByRole('button');
+const history = (page: Page) => panel(page, 'Posting history');
+
+async function openSavings(page: Page) {
+  await page.getByRole('link', { name: 'Open Tiered Savings' }).click();
+  await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
+}
+
+/** The text of every cell of the rows that are not accruals. */
+async function ordinaryRows(table: Locator) {
+  const rows = await table.getByRole('row').allInnerTexts();
+  return rows.slice(1).filter(row => !row.includes('Daily interest'));
+}
+
+test('a mortgage opens from its loan amount and term with its labels and schedule', async ({ page }) => {
+  await page.goto('#/accounts/new/fixed-mortgage-v1');
+  await page.getByLabel('Account name').fill('Presented mortgage');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Loan amount').fill('300000');
+  await page.getByLabel('Term').fill('25');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  const opening = panel(page, 'Opening preview');
+  await expect(opening.locator('dl div').filter({ hasText: 'Maturity date' }).locator('dd')).toHaveText('2052-03-15');
+  await page.getByRole('button', { name: 'Open account' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Presented mortgage', level: 1 })).toBeVisible();
+  await expect(page.getByText('Fixed-rate mortgage · USD · Forecast')).toBeVisible();
+  const metrics = page.locator('.metrics').first();
+  await expect(metrics.getByText('Outstanding principal')).toBeVisible();
+  await expect(metrics.getByText('Interest charged')).toBeVisible();
+  // Accrued interest is not featured on the overview.
+  await expect(metrics.getByText('Accrued interest')).toHaveCount(0);
+  await expect(headerButtons(page)).toHaveText(['Run forecast', 'Re-solve instalments']);
+  const schedule = panel(page, 'Instalment schedule');
+  await expect(schedule.getByRole('columnheader')).toHaveText(['Due date', 'Status', 'Current']);
+  await expect(schedule.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'All accounts' }).last().click();
+  const row = page.getByRole('row').filter({ hasText: 'Presented mortgage' });
+  await expect(row).toContainText('Fixed-rate mortgage');
+  await expect(row).toContainText('Outstanding principal');
+  await page.getByLabel('Search accounts').fill('presented');
+  await expect(page.getByText('1 of 4 accounts')).toBeVisible();
+  await page.getByLabel('Account mode').selectOption('Live');
+  await expect(page.getByText('0 of 4 accounts')).toBeVisible();
+});
+
+test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {
+  await expect(page.getByRole('row').filter({ hasText: 'Tiered Savings' })).toContainText('Balance');
+  await openSavings(page);
+  await expect(headerButtons(page)).toHaveText(['Deposit', 'Withdraw', 'Run day ends']);
+  const ledger = history(page);
+  await expect(ledger.getByRole('columnheader')).toHaveText(
+    ['Value date', 'Action date', 'Posting', 'Origin', 'Amount (USD)', 'Running Balance']);
+  const interest = ledger.getByRole('cell', { name: 'Daily interest' });
+  await expect(ledger.getByRole('cell', { name: 'Deposit', exact: true }).first()).toBeVisible();
+  await expect(interest).toHaveCount(0);
+
+  const metrics = page.locator('.metrics').first();
+  const totals = await metrics.innerText();
+  const rows = await ordinaryRows(ledger);
+  await ledger.getByLabel('Show accruals').check();
+  await expect(interest.first()).toBeVisible();
+  expect(await ordinaryRows(ledger)).toEqual(rows);
+  await ledger.getByLabel('External').uncheck();
+  await expect(ledger.getByRole('cell', { name: 'Deposit', exact: true })).toHaveCount(0);
+  await expect(metrics).toHaveText(totals, { useInnerText: true });
+  await ledger.getByLabel('External').check();
+  await ledger.getByLabel('Show accruals').uncheck();
+  expect(await ordinaryRows(ledger)).toEqual(rows);
+  for (const origin of ['External', 'Engine', 'Adjustment']) await ledger.getByLabel(origin).uncheck();
+  await expect(ledger.getByText('No postings match the filters.')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Terms', exact: true }).click();
+  await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))
+    .toHaveText(['Change margin', 'Account override']);
+});
+
+test('a deposit posts through its own action and survives a reload', async ({ page }) => {
+  await openSavings(page);
+  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
+  const editor = panel(page, 'Deposit');
+  await expect(editor.getByLabel('Transaction type')).toHaveCount(0);
+  await expect(editor.getByLabel('Value date')).toHaveValue('2027-01-04');
+  await editor.getByLabel('Amount', { exact: true }).fill('1234.56');
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  const preview = panel(page, 'Preview');
+  await expect(preview.getByRole('cell', { name: 'Deposit', exact: true })).toBeVisible();
+  // A preview belongs to the inputs that made it.
+  await editor.getByLabel('Amount', { exact: true }).fill('1234.57');
+  await expect(preview).toHaveCount(0);
+  await editor.getByLabel('Amount', { exact: true }).fill('1234.56');
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  await preview.getByRole('button', { name: 'Apply preview' }).click();
+  await expect(preview).toHaveCount(0);
+
+  const posted = history(page).getByRole('cell', { name: '$1,234.56' });
+  await expect(posted).toBeVisible();
+  await page.reload();
+  await expect(posted).toBeVisible();
+});
+
+test('a percentage is sent as a fraction and a changed as-of date drops the preview', async ({ page }) => {
+  await openSavings(page);
+  await page.getByRole('link', { name: 'Terms', exact: true }).click();
+  await page.getByRole('button', { name: 'Change margin' }).click();
+  const editor = panel(page, 'Change margin');
+  await expect(editor.getByLabel('Property')).toHaveCount(0);
+  await expect(editor.getByLabel('New margin')).toHaveAccessibleDescription('%');
+  await editor.getByLabel('New margin').fill('1_25');
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('New margin must be a number');
+
+  await editor.getByLabel('New margin').fill('1.25');
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  const preview = panel(page, 'Preview');
+  await expect(preview).toBeVisible();
+  const asOf = page.getByLabel('As-of date');
+  await asOf.fill('2027-01-03');
+  await expect(preview).toHaveCount(0);
+  await asOf.fill('2027-01-04');
+  await editor.getByLabel('Effective from').fill('2027-01-04');
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  await preview.getByRole('button', { name: 'Apply preview' }).click();
+  await expect(panel(page, 'Account terms').getByText('Bonus margin · 0.0125')).toBeVisible();
+});
+
+// `selectOption` fires `input` and `change` together; a keystroke fires them apart, with a render between.
+test('selects keep what is chosen at the keyboard while a preview is open', async ({ page }) => {
+  await openSavings(page);
+  await page.getByRole('link', { name: 'Terms', exact: true }).click();
+  await page.getByRole('button', { name: 'Account override', exact: true }).click();
+  const preview = panel(page, 'Preview');
+  const type = page.getByLabel('Override type');
+  await expect(type).toHaveValue('rate');
+  await page.getByRole('button', { name: 'Preview override' }).click();
+  await expect(preview).toBeVisible();
+  await type.focus();
+  await page.keyboard.press('c');
+  await expect(type).toHaveValue('rule');
+  await expect(preview).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'All accounts' }).last().click();
+  await page.getByRole('link', { name: 'Open Fixed Mortgage' }).click();
+  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
+  await page.getByRole('button', { name: 'Fix an instalment' }).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(preview).toBeVisible();
+  const instalment = page.getByLabel('Instalment 1');
+  await instalment.focus();
+  // One keystroke: after a first one had dropped the preview, later ones would stick anyway.
+  await page.keyboard.press('2');
+  await expect(instalment).toHaveValue('2025-03-15');
+  await expect(preview).toHaveCount(0);
+});
+
+test('an unknown position is rejected with its path', async ({ page }) => {
+  const response = await page.evaluate(configuration => window.__postApi!('account-type-revisions', {
+    configuration,
+    presentation: { presentation_version: 1, positions: { nowhere: { label: 'Nowhere' } } },
+  }), reserve);
+  expect(response.status).toBe(422);
+  expect(response.body).toMatchObject({
+    code: 'presentation_invalid',
+    diagnostics: [{ path: '/positions/nowhere', code: 'unknown_position' }],
+  });
+});
+
+test('an Account Type without a document opens and works with engine names', async ({ page }) => {
+  await page.goto('#/studio/account-types');
+  await page.getByLabel('Account Type JSON').fill(JSON.stringify(reserve));
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await page.getByRole('row').filter({ hasText: 'Field and equipment reserve' }).getByRole('link', { name: 'Open account' }).click();
+
+  await page.getByLabel('Account name').fill('Reserve');
+  await page.getByLabel('Opening date').fill('2027-01-03');
+  await page.getByLabel('Operating allowance').fill('10');
+  await page.getByLabel('Review date').fill('2027-06-01');
+  await page.getByLabel('Opening transaction').selectOption('receive_grant');
+  await page.getByLabel('Opening amount').fill('125');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+
+  await expect(page.getByText('Field and equipment reserve · USD · Business date 2027-01-03')).toBeVisible();
+  await expect(page.locator('.metrics').first()).toContainText('Cash on hand');
+  await expect(headerButtons(page)).toHaveText(['Post transaction', 'Run day ends']);
+  const ledger = history(page);
+  await expect(ledger.getByRole('columnheader')).toHaveText(
+    ['Value date', 'Action date', 'Posting', 'Origin', 'Amount (USD)', 'Running Cash on hand']);
+  await expect(ledger.getByRole('cell', { name: 'Receive grant' })).toBeVisible();
+  await expect(ledger.getByLabel('Show accruals')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Post transaction' }).click();
+  await page.getByLabel('Transaction type').selectOption('receive_grant');
+  await page.getByLabel('Amount', { exact: true }).fill('5');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await expect(ledger.getByRole('cell', { name: '$130.00' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Terms', exact: true }).click();
+  await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))
+    .toHaveText(['Add account override', 'Set dated property']);
+  await page.getByRole('button', { name: 'Set dated property' }).click();
+  await expect(page.getByLabel('Property')).toHaveValue('operating_allowance');
+  await expect(page.getByLabel('Value', { exact: true })).toBeVisible();
+});

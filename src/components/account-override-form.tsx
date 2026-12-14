@@ -45,7 +45,8 @@ export function AccountOverrideForm({ options, openedOn, effectiveDate, busy, on
     onPreview({ kind: 'override', from, to: value('to') || undefined, change });
   }
 
-  return <form className="panel-body account-operation-form" onSubmit={submit} onInput={onEdit}>
+  // onChange, not onInput: re-rendering between the two would put a select back to its old value.
+  return <form className="panel-body account-operation-form" onSubmit={submit} onChange={onEdit}>
     <div className="field-grid">
       <label>Override type<select disabled={busy} value={mode} onChange={event => setMode(event.target.value as typeof mode)}>
         {options.rates.length > 0 && <option value="rate">Replace rate table</option>}
