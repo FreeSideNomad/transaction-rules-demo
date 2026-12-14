@@ -24,6 +24,7 @@ describe('configuration summary', () => {
   });
   test('settings list only what is set', () => {
     expect(describeSettings(mortgage)).toEqual([]);
+    expect(describeSettings({ ...mortgage, version: null, max_back_value_days: null, replay_minimums: null })).toEqual([]);
     expect(describeSettings({ ...mortgage, version: 2, compatible_versions: [1], max_back_value_days: 5, replay_minimums: { principal: '0' } })).toEqual(
       ['Version 2; compatible with 1.', 'Postings may be back-valued up to 5 days.', 'Replay keeps principal at least 0.']);
   });

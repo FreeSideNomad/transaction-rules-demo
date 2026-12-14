@@ -44,7 +44,7 @@ export function describeInstalment(instalment: Instalment, label: NameLabel): st
 
 export function describeSettings(configuration: Configuration): string[] {
   const lines: string[] = [];
-  if (configuration.version !== undefined) {
+  if (configuration.version != null) {
     const compatible = configuration.compatible_versions ?? [];
     lines.push(
       compatible.length > 0
@@ -52,7 +52,7 @@ export function describeSettings(configuration: Configuration): string[] {
         : `Version ${configuration.version}.`,
     );
   }
-  if (configuration.max_back_value_days !== undefined) {
+  if (configuration.max_back_value_days != null) {
     lines.push(`Postings may be back-valued up to ${configuration.max_back_value_days} days.`);
   }
   for (const [position, value] of Object.entries(configuration.replay_minimums ?? {})) {

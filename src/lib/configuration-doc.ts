@@ -28,8 +28,8 @@ export interface Configuration {
   name: string; positions: string[]; properties: string[]; dates: string[]; rates: RateType[];
   transaction_types: TransactionType[]; schedule_types: ScheduleType[];
   scheduled_transactions: ScheduledTransaction[]; triggered_transactions: TriggeredTransaction[];
-  instalment?: Instalment | null; version?: number; compatible_versions?: number[];
-  max_back_value_days?: number; constraints?: Rule[]; replay_minimums?: Record<string, string>;
+  instalment?: Instalment | null; version?: number | null; compatible_versions?: number[] | null;
+  max_back_value_days?: number | null; constraints?: Rule[]; replay_minimums?: Record<string, string> | null;
   calendars?: unknown[];
   [key: string]: unknown;
 }
