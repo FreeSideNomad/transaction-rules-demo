@@ -60,6 +60,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// A JS number such as 0.05 stringifies to its shortest decimal text; exponent forms stay as-is.
+function percentOf(rate: unknown): string {
+  const text = typeof rate === 'number' ? String(rate) : rate;
+  return isDecimal(text) ? shiftDecimal(text, 2) : String(rate ?? '');
+}
+
 export function toRateTables(rates: unknown): RateTable[] {
   if (!Array.isArray(rates)) return [];
   const tables: RateTable[] = [];
@@ -75,7 +81,7 @@ export function toRateTables(rates: unknown): RateTable[] {
           tiers: rows.filter(isRecord).map(row => ({
             from: String(row.from ?? ''),
             to: String(row.to ?? ''),
-            percent: isDecimal(row.rate) ? shiftDecimal(row.rate, 2) : String(row.rate ?? ''),
+            percent: percentOf(row.rate),
           })),
         };
       });
@@ -98,7 +104,7 @@ export function fromRateTables(tables: RateTable[]): unknown[] {
   });
 }
 
-function isRealDate(date: string): boolean {
+export function isRealDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
@@ -135,14 +141,25 @@ function canonical(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+// Both sides go through the model so non-canonical spellings ("0.050", 0.05) compare equal.
+function normalised(rates: unknown): unknown {
+  try {
+    return fromRateTables(toRateTables(rates));
+  } catch {
+    return rates;
+  }
+}
+
 export function changedTables(before: unknown, after: unknown): string[] {
   const byName = new Map<string, string>();
-  if (Array.isArray(before)) {
-    for (const entry of before) if (isRecord(entry)) byName.set(String(entry.name), canonical(entry));
+  const baseline = normalised(before);
+  if (Array.isArray(baseline)) {
+    for (const entry of baseline) if (isRecord(entry)) byName.set(String(entry.name), canonical(entry));
   }
   const changed: string[] = [];
-  if (Array.isArray(after)) {
-    for (const entry of after) {
+  const edited = normalised(after);
+  if (Array.isArray(edited)) {
+    for (const entry of edited) {
       if (!isRecord(entry)) continue;
       const name = String(entry.name);
       if (byName.get(name) !== canonical(entry)) changed.push(name);

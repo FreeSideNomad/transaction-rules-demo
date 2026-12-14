@@ -71,3 +71,17 @@ test('key order alone is not a change', () => {
   ] }, name: 'interest' }];
   expect(changedTables(savings, reordered)).toEqual([]);
 });
+
+test('non-canonical base rates are not changes unless edited', () => {
+  const base = [{ name: 'interest', tiers: { '2027-01-01': [{ from: '0', to: '10', rate: '0.050' }] } }];
+  const tables = toRateTables(base);
+  expect(changedTables(base, fromRateTables(tables))).toEqual([]);
+  tables[0].versions[0].tiers[0].percent = '6';
+  expect(changedTables(base, fromRateTables(tables))).toEqual(['interest']);
+});
+
+test('a numeric rate converts to an exact percentage', () => {
+  const base = [{ name: 'r', tiers: { '2027-01-01': [{ from: '0', to: '10', rate: 0.05 }] } }];
+  expect(toRateTables(base)[0].versions[0].tiers[0].percent).toBe('5');
+  expect(changedTables(base, fromRateTables(toRateTables(base)))).toEqual([]);
+});

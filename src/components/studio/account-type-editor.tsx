@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
-import { AccountHttpError, LineageConflict, type AccountApi, type Diagnostic } from '../../account-api';
+import type { AccountApi, Diagnostic } from '../../account-api';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { studioRevisionPath } from './studio-paths';
+import { describePublishFailure, latestRevisionOf, PublishErrors } from './publish-failure';
 
 const template = JSON.stringify({
   name: '', positions: [], properties: [], dates: [], rates: [], transaction_types: [], schedule_types: [],
@@ -70,15 +71,10 @@ export function AccountTypeEditor({ base, api }: { base?: string; api: AccountAp
       const { descriptor, display } = await api.describeType(config!, document);
       setStatus('Valid. ' + display.account_type.label + ' has ' + descriptor.positions.length + ' positions.');
     } catch (failure) {
-      if (failure instanceof LineageConflict) {
-        setError(failure.message);
-        if (base) void api.getType(base).then(found => api.listTypes(found.lineage)).then(list =>
-          setLatest(list.reduce((best, item) => item.number > best.number ? item : best).product_revision)).catch(() => undefined);
-      } else if (failure instanceof AccountHttpError && failure.diagnostics.length) {
-        setDiagnostics(failure.diagnostics);
-      } else {
-        setError(failure instanceof Error ? failure.message : String(failure));
-      }
+      const failed = describePublishFailure(failure);
+      setError(failed.message);
+      setDiagnostics(failed.diagnostics);
+      if (failed.conflict && base) void api.getType(base).then(found => latestRevisionOf(api, found.lineage)).then(setLatest).catch(() => undefined);
     } finally {
       setBusy(false);
     }
@@ -92,11 +88,7 @@ export function AccountTypeEditor({ base, api }: { base?: string; api: AccountAp
       <Button type="submit" disabled={busy || loading}>Publish revision</Button>
     </PageTitle>
     <Notice text={status} />
-    {error && <div role="alert" className="notice error"><span>{error}{latest && <>{' '}
-      <a href={studioRevisionPath(latest)}>Open the latest revision</a></>}</span></div>}
-    {diagnostics.length > 0 && <div role="alert" className="notice error"><ul>
-      {diagnostics.map((item, index) => <li key={index}><code>{item.path}</code> {item.message}</li>)}
-    </ul></div>}
+    <PublishErrors error={error} latest={latest} diagnostics={diagnostics} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}

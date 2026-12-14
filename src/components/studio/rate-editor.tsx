@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { AccountHttpError, LineageConflict, type AccountApi, type Diagnostic, type PublishedAccountType } from '../../account-api';
-import { changedTables, fromRateTables, rateProblems, toRateTables, type RateTable, type TierRow } from '../../lib/rate-tables';
+import type { AccountApi, Diagnostic, PublishedAccountType } from '../../account-api';
+import { changedTables, fromRateTables, isRealDate, rateProblems, toRateTables, type RateTable, type RateVersion, type TierRow } from '../../lib/rate-tables';
 import { displayModelName } from '../../lib/model-name';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { studioRevisionPath } from './studio-paths';
+import { describePublishFailure, latestRevisionOf, PublishErrors } from './publish-failure';
 
 export function RateEditor({ revision, api }: { revision: string; api: AccountApi }) {
   const [base, setBase] = useState<PublishedAccountType>();
@@ -51,9 +52,10 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
       return { date: next.date ?? version.date, tiers: next.tiers ?? version.tiers };
     }) }));
 
+  const canPublish = !busy && problems.length === 0 && changed.length > 0;
   async function publish(event: FormEvent) {
     event.preventDefault();
-    if (!base || !rates) return;
+    if (!base || !rates || !canPublish) return;
     setError(''); setDiagnostics([]); setLatest(undefined);
     setBusy(true);
     try {
@@ -64,32 +66,22 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
       });
       window.location.hash = studioRevisionPath(published.product_revision);
     } catch (failure) {
-      if (failure instanceof LineageConflict) {
-        setError(failure.message);
-        void api.listTypes(base.lineage).then(list =>
-          setLatest(list.reduce((best, item) => item.number > best.number ? item : best).product_revision)).catch(() => undefined);
-      } else if (failure instanceof AccountHttpError && failure.diagnostics.length) {
-        setDiagnostics(failure.diagnostics);
-      } else {
-        setError(failure instanceof Error ? failure.message : String(failure));
-      }
+      const failed = describePublishFailure(failure);
+      setError(failed.message);
+      setDiagnostics(failed.diagnostics);
+      if (failed.conflict) void latestRevisionOf(api, base.lineage).then(setLatest).catch(() => undefined);
     } finally {
       setBusy(false);
     }
   }
 
-  const canPublish = !busy && problems.length === 0 && changed.length > 0;
   return <form onSubmit={event => void publish(event)}>
     <PageTitle title={'Rates · ' + label + ' revision ' + base.number}
       description="Rates are part of the Account Type. Publishing makes a new revision; accounts stay on the one they opened with.">
       {tables.length > 0 && <Button type="submit" disabled={!canPublish}>Publish revision</Button>}
     </PageTitle>
     {tables.length > 0 && changed.length === 0 && problems.length === 0 && <p role="status">No changes yet.</p>}
-    {error && <div role="alert" className="notice error"><span>{error}{latest && <>{' '}
-      <a href={studioRevisionPath(latest)}>Open the latest revision</a></>}</span></div>}
-    {diagnostics.length > 0 && <div role="alert" className="notice error"><ul>
-      {diagnostics.map((item, index) => <li key={index}><code>{item.path}</code> {item.message}</li>)}
-    </ul></div>}
+    <PublishErrors error={error} latest={latest} diagnostics={diagnostics} />
     {tables.length === 0 && <p className="empty">This Account Type has no rate tables.</p>}
     {tables.map((table, t) => {
       const tableProblems = problems.filter(problem => problem.table === table.name);
@@ -126,7 +118,8 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
               <Plus />Add tier</Button></div>
           </fieldset>)}
           <div><Button type="button" variant="outline" onClick={() => edit(t, current => {
-            const last = current.versions[current.versions.length - 1];
+            const valid = current.versions.filter(version => isRealDate(version.date));
+            const last = valid.reduce<RateVersion | undefined>((best, version) => !best || version.date > best.date ? version : best, undefined);
             return { ...current, versions: [...current.versions, { date: '', tiers: last ? last.tiers.map(row => ({ ...row })) : [] }] };
           })}><Plus />Add effective date</Button></div>
           {tableProblems.length > 0 && <div role="alert" className="notice error"><ul>
