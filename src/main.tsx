@@ -35,7 +35,7 @@ const pages = {
   'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string; section?: 'terms' };
+type Route = { page: Page; id?: string; section?: 'terms'; bind?: string };
 
 function currentRoute(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '').replace(/\/$/, '');
@@ -53,7 +53,11 @@ function currentRoute(): Route {
     }
     if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
     if (studioType[2] === '/rates') return { page: 'account-type-rates', id };
-    return { page: studioType[2] ? 'account-type-edit' : 'account-type-revision', id };
+    if (studioType[2] === '/edit') {
+      const raw = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('bind');
+      return { page: 'account-type-edit', id, bind: raw || undefined };
+    }
+    return { page: 'account-type-revision', id };
   }
   const studioCalendar = /^studio\/calendars\/([^/]+)$/.exec(path);
   if (studioCalendar) {
@@ -151,7 +155,7 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 }
 
 function App() {
-  const { page, id, section } = useNavigation();
+  const { page, id, section, bind } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
     const sync = () => useNavigation.setState(currentRoute(), true);
@@ -206,7 +210,7 @@ function App() {
           {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
           {page === 'account-type' && <AccountTypeList api={browserAccountApi} />}
           {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}
-          {page === 'account-type-edit' && <AccountTypeEditor base={id} api={browserAccountApi} key={id ?? 'new'} />}
+          {page === 'account-type-edit' && <AccountTypeEditor base={id} bind={bind} api={browserAccountApi} key={(id ?? 'new') + (bind ?? '')} />}
           {page === 'account-type-rates' && id && <RateEditor revision={id} api={browserAccountApi} key={id} />}
           {page === 'calendar' && <CalendarList api={browserAccountApi} />}
           {page === 'calendar-revision' && id && <CalendarRevision id={id} api={browserAccountApi} key={id} />}

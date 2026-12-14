@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
-import type { AccountApi, Diagnostic } from '../../account-api';
+import type { AccountApi, CalendarRevision, Diagnostic, PublishedAccountType } from '../../account-api';
+import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { studioRevisionPath } from './studio-paths';
@@ -24,10 +25,14 @@ function parse(text: string, what: string, optional = false): Record<string, unk
   }
 }
 
-export function AccountTypeEditor({ base, api }: { base?: string; api: AccountApi }) {
+export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: string; api: AccountApi }) {
   const [configuration, setConfiguration] = useState(base ? '' : template);
   const [presentation, setPresentation] = useState('');
-  const [note, setNote] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [noteEdited, setNoteEdited] = useState(false);
+  const [bindings, setBindings] = useState<PublishedAccountType['calendars']>([]);
+  const [options, setOptions] = useState<Record<string, CalendarRevision[]>>({});
+  const [chosen, setChosen] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(Boolean(base));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -41,10 +46,28 @@ export function AccountTypeEditor({ base, api }: { base?: string; api: AccountAp
       if (!active) return;
       setConfiguration(pretty(found.configuration));
       setPresentation(pretty(found.presentation));
-      setLoading(false);
+      const bound = found.calendars ?? [];
+      return Promise.all(bound.map(binding => api.listCalendars(binding.name))).then(lists => {
+        if (!active) return;
+        const byName: Record<string, CalendarRevision[]> = {};
+        const picks: Record<string, string> = {};
+        bound.forEach((binding, index) => {
+          const revisions = [...lists[index]].sort((a, b) => b.number - a.number);
+          byName[binding.name] = revisions;
+          picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
+        });
+        setBindings(bound);
+        setOptions(byName);
+        setChosen(picks);
+        setLoading(false);
+      });
     }).catch(failure => { if (active) { setError(String(failure)); setLoading(false); } });
     return () => { active = false; };
   }, [api, base]);
+  const changed = bindings.filter(binding => chosen[binding.name] !== binding.revision);
+  const numberOf = (name: string) => options[name]?.find(item => item.revision === chosen[name])?.number;
+  const autoNote = changed.map(binding => 'Calendars: ' + binding.name + ' revision ' + numberOf(binding.name)).join(', ');
+  const note = noteEdited ? noteText : autoNote;
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setLatest(undefined); };
 
   async function run(event: FormEvent | undefined, publish: boolean) {
@@ -63,7 +86,8 @@ export function AccountTypeEditor({ base, api }: { base?: string; api: AccountAp
     try {
       if (publish) {
         const published = await api.publishType(config!, {
-          ...(document && { presentation: document }), ...(base && { base_revision: base }), ...(note.trim() && { note: note.trim() }),
+          ...(document && { presentation: document }), ...(base && { base_revision: base }),
+          ...(bindings.length > 0 && { calendars: bindings.map(binding => chosen[binding.name]) }), ...(note.trim() && { note: note.trim() }),
         });
         window.location.hash = studioRevisionPath(published.product_revision);
         return;
@@ -94,6 +118,18 @@ export function AccountTypeEditor({ base, api }: { base?: string; api: AccountAp
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}
           disabled={busy || loading} onChange={event => { setConfiguration(event.target.value); reset(); }} /></label>
     </section>
+    {bindings.length > 0 && <section className="panel">
+      <div className="panel-head"><h2>Calendars</h2></div>
+      <div className="panel-body">
+        {bindings.map(binding => <label key={binding.name} className="note-field">{'Calendar ' + displayModelName(binding.name)}
+          <select value={chosen[binding.name]} disabled={busy || loading}
+            onChange={event => { setChosen({ ...chosen, [binding.name]: event.target.value }); reset(); }}>
+            {options[binding.name]?.map(item => <option key={item.revision} value={item.revision}>{'revision ' + item.number}</option>)}
+          </select>
+        </label>)}
+        <p className="hint">Publishing copies the selected calendar revisions into the configuration.</p>
+      </div>
+    </section>}
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Presentation document</h2></div><Badge>JSON, optional</Badge></div>
       <label className="code-field"><textarea aria-label="Presentation document JSON" value={presentation} spellCheck={false} rows={14}
@@ -101,7 +137,7 @@ export function AccountTypeEditor({ base, api }: { base?: string; api: AccountAp
     </section>
     <section className="panel"><div className="panel-body">
       <label className="note-field">Note
-        <input type="text" value={note} maxLength={200} disabled={busy || loading} onChange={event => setNote(event.target.value)} />
+        <input type="text" value={note} maxLength={200} disabled={busy || loading} onChange={event => { setNoteText(event.target.value); setNoteEdited(true); }} />
       </label>
     </div></section>
   </form>;

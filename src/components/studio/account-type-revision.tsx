@@ -4,7 +4,7 @@ import { configuredOpeningPath, displayModelName } from '../configured-accounts'
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { toRateTables } from '../../lib/rate-tables';
-import { studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
+import { studioCalendarPath, studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }) {
   const [revision, setRevision] = useState<PublishedAccountType>();
@@ -47,6 +47,10 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
         <dt>Revision id</dt><dd className="date-text">{revision.product_revision}</dd>
         <dt>Edited from</dt><dd>{base
           ? <a href={studioRevisionPath(base)}>{'revision ' + (number(base) ?? base.slice(0, 8))}</a> : '—'}</dd>
+        <dt>Calendars</dt><dd>{revision.calendars?.length
+          ? revision.calendars.map((binding, index) => <span key={binding.revision}>{index > 0 && ', '}
+            <a href={studioCalendarPath(binding.revision)}>{displayModelName(binding.name) + ' · revision ' + binding.number}</a></span>)
+          : '—'}</dd>
         <dt>Note</dt><dd>{revision.note || '—'}</dd>
       </dl>
     </section>
