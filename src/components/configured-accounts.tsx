@@ -3,7 +3,8 @@ import { AccountOverrideForm } from './account-override-form';
 import { EffectiveTerms } from './effective-terms';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
-import { formatAccountAmount, formatPreciseAmount, normalizeDecimal } from '../lib/account-money';
+import { formatAccountAmount, normalizeDecimal } from '../lib/account-money';
+import { formatPositionAmount } from '../lib/position-amount';
 import {
   formatUnitValue, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, transactionLabel,
   type Display, type Origin,
@@ -36,11 +37,8 @@ function PositionSummary({ positions, currency, display, featured = false }: {
   const shown = featured
     ? display.overview.featured_positions.flatMap(name => positions.filter(position => position.name === name))
     : positions;
-  // An unrounded position that the Account Type calls money is shown as money, with all its decimals.
   const money = (position: AccountView['positions'][number]) =>
-    position.fullPrecision && display.positions.find(known => known.name === position.name)?.unit === 'currency'
-      ? formatPreciseAmount(position.amount, currency)
-      : formatAccountAmount(position.amount, currency, position.fullPrecision);
+    formatPositionAmount(display, position.name, position.amount, currency, position.fullPrecision);
   return <div className="metrics">{shown.map(position => <section key={position.name}>
     <span>{positionLabel(display, position.name)}</span><strong>{money(position)}</strong>
   </section>)}</div>;

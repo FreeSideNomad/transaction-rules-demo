@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AccountHttpError, type AccountApi, type Comparison, type OpeningForm as OpeningFormValues, type PublishedAccountType,
 } from '../../account-api';
 import { formatAccountAmount } from '../../lib/account-money';
 import { compactJson, measureLabel, signedDifference } from '../../lib/comparison';
+import { formatPositionAmount } from '../../lib/position-amount';
 import { positionLabel } from '../../lib/presentation';
 import { configuredOpeningPath } from '../configured-accounts';
 import { OpeningForm } from '../opening-form';
@@ -21,6 +22,7 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [runError, setRunError] = useState('');
   const [result, setResult] = useState<Comparison>();
+  const sequence = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -38,6 +40,8 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
   }, [api, left]);
 
   function clear() {
+    sequence.current += 1;
+    setBusy(false);
     setResult(undefined);
     setRunError('');
     setFieldErrors({});
@@ -46,10 +50,13 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
   async function run(form: OpeningFormValues) {
     if (busy) return;
     clear();
+    const mine = sequence.current;
     setBusy(true);
     try {
-      setResult(await api.compareTypes(left, right, form, through || undefined));
+      const compared = await api.compareTypes(left, right, form, through || undefined);
+      if (mine === sequence.current) setResult(compared);
     } catch (failure) {
+      if (mine !== sequence.current) return;
       if (failure instanceof AccountHttpError && failure.status === 404) setRunError('That revision is unavailable.');
       else if (failure instanceof AccountHttpError && failure.diagnostics.length) {
         const byPath: Record<string, string> = {};
@@ -57,7 +64,7 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
         setFieldErrors(byPath);
       } else setRunError(String(failure));
     } finally {
-      setBusy(false);
+      if (mine === sequence.current) setBusy(false);
     }
   }
 
@@ -70,6 +77,10 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
   const display = leftType.display;
   const live = display.opening.modes.includes('live');
   const choose = (nextLeft: string, nextRight: string) => { window.location.hash = studioComparePath(nextLeft, nextRight); };
+  const options = (selected: string) => <>
+    {!history.some(item => item.product_revision === selected) && <option value={selected}>Unknown revision</option>}
+    {history.map(item => <option key={item.product_revision} value={item.product_revision}>revision {item.number}</option>)}
+  </>;
   return <>
     <PageTitle title="Compare revisions" description={'Lineage ' + leftType.lineage + ' · ' + display.account_type.label}>
       <a className="back-link" href={'#/studio/account-types/' + encodeURIComponent(right)}>Back to revision</a>
@@ -79,13 +90,13 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
         <div className="field">
           <label htmlFor="compare-left">Left revision</label>
           <select id="compare-left" value={left} onChange={event => choose(event.target.value, right)}>
-            {history.map(item => <option key={item.product_revision} value={item.product_revision}>revision {item.number}</option>)}
+            {options(left)}
           </select>
         </div>
         <div className="field">
           <label htmlFor="compare-right">Right revision</label>
           <select id="compare-right" value={right} onChange={event => choose(left, event.target.value)}>
-            {history.map(item => <option key={item.product_revision} value={item.product_revision}>revision {item.number}</option>)}
+            {options(right)}
           </select>
         </div>
       </div>
@@ -113,19 +124,20 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
   const fullPrecision = (name: string) =>
     [left.snapshot, right.snapshot].some(side => side?.positions.some(item => item.name === name && item.fullPrecision));
   const money = (amount: string | null, name: string, kind: string) => amount === null ? '—'
-    : formatAccountAmount(amount, currency, kind === 'position' && fullPrecision(name));
+    : kind === 'position' ? formatPositionAmount(display, name, amount, currency ?? 'USD', fullPrecision(name))
+      : formatAccountAmount(amount, currency);
   return <>
     <section className="panel" aria-labelledby="comparison-outcome">
       <div className="panel-head"><h2 id="comparison-outcome">Outcome</h2></div>
       {(left.error || right.error) && <div className="panel-body">
         {[left, right].filter(side => side.error).map(side => <div key={side.product_revision} className="notice error" role="alert">
           <p>Revision {side.number} could not open: {side.error?.detail}</p>
-          {side.error?.diagnostics?.map(item => <p key={item.path + item.code}><code>{item.path}</code> {item.message}</p>)}
+          {side.error?.diagnostics?.map((item, index) => <p key={index + item.path + item.code}><code>{item.path}</code> {item.message}</p>)}
         </div>)}
       </div>}
-      {result.outcomes.length > 0 && <div className="table-scroll"><table>
-        <thead><tr><th>Measure</th><th className="numeric">revision {left.number}</th>
-          <th className="numeric">revision {right.number}</th><th className="numeric">Difference</th></tr></thead>
+      {result.outcomes.length > 0 && <div className="table-scroll"><table aria-label="Outcome">
+        <thead><tr><th scope="col">Measure</th><th scope="col" className="numeric">revision {left.number}</th>
+          <th scope="col" className="numeric">revision {right.number}</th><th scope="col" className="numeric">Difference</th></tr></thead>
         <tbody>{result.outcomes.map(row => <tr key={row.kind + ':' + row.name}>
           <th scope="row">{measureLabel(row.kind, row.name, name => positionLabel(display, name))}</th>
           <td className="numeric">{money(row.left, row.name, row.kind)}</td>
@@ -137,8 +149,8 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
     </section>
     <section className="panel" aria-labelledby="comparison-changes">
       <div className="panel-head"><h2 id="comparison-changes">Configuration changes</h2></div>
-      {result.changes.length ? <div className="table-scroll"><table>
-        <thead><tr><th>Path</th><th>revision {left.number}</th><th>revision {right.number}</th></tr></thead>
+      {result.changes.length ? <div className="table-scroll"><table aria-label="Configuration changes">
+        <thead><tr><th scope="col">Path</th><th scope="col">revision {left.number}</th><th scope="col">revision {right.number}</th></tr></thead>
         <tbody>{result.changes.map(change => <tr key={change.path}>
           <td><code>{change.path}</code></td>
           <td><code>{compactJson(change.left)}</code></td>
