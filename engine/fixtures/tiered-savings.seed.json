@@ -3,6 +3,7 @@
   "label": "Tiered Savings",
   "product_revision": "tiered-savings-v2",
   "inputs": {
+    "currency": "USD",
     "mode": "live",
     "opened_on": "2027-01-01",
     "properties": { "margin": "0" },

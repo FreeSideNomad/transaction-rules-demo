@@ -1,3 +1,4 @@
+import { formatAccountAmount } from './lib/account-money';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -155,7 +156,7 @@ function Accounts() {
     ...configured.map(account => ({
       path: configuredAccountPath(account.id), label: account.label, id: account.id.slice(0, 8),
       type: productNames[account.snapshot.productRevision] ?? 'Account',
-      mode: displayModelName(account.snapshot.mode), amount: account.snapshot.positions[0]?.amount,
+      mode: displayModelName(account.snapshot.mode), amount: account.snapshot.positions[0] && formatAccountAmount(account.snapshot.positions[0].amount, account.snapshot.currency, account.snapshot.positions[0].fullPrecision),
       position: account.snapshot.positions[0]?.name && displayModelName(account.snapshot.positions[0].name),
       icon: Landmark,
     })),

@@ -85,6 +85,20 @@ const savingsModel = JSON.parse(await readFile(new URL('../engine/fixtures/tiere
 const savingsSeed = JSON.parse(await readFile(new URL('../engine/fixtures/tiered-savings.seed.json', import.meta.url), 'utf8'));
 const revision = { configuration: savingsModel, product_revision: savingsSeed.product_revision };
 const genericSeed = call({ operation: 'open_account', ...revision, inputs: savingsSeed.inputs });
+assert.equal(genericSeed.currency, 'USD');
+assert.deepEqual(call({ operation: 'describe_account_type', configuration: savingsModel }).transactionTypes, ['deposit', 'withdrawal']);
+assert.throws(() => call({
+  operation: 'open_account', ...revision,
+  inputs: { ...savingsSeed.inputs, opening_posting: { transaction_type: 'daily_interest', amount: '25' } },
+}), /unavailable for external posting/);
+assert.throws(() => call({
+  operation: 'preview_account', ...revision, state: genericSeed.state,
+  action: { kind: 'post', transaction_type: 'daily_interest', value_date: '2027-01-01', amount: '25' },
+}), /unavailable for external posting/);
+const cadOpening = call({ operation: 'open_account', ...revision, inputs: { ...savingsSeed.inputs, currency: 'CAD' } });
+assert.equal(call({ operation: 'inspect_account', ...revision, state: cadOpening.state }).currency, 'CAD');
+assert.equal(genericSeed.positions.find(position => position.name === 'balance').fullPrecision, false);
+assert.equal(genericSeed.positions.find(position => position.name === 'accrued').fullPrecision, true);
 const genericAdvanced = call({
   operation: 'preview_account', ...revision, state: genericSeed.state, action: savingsSeed.actions[0],
 });

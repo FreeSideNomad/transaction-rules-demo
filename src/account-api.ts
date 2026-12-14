@@ -18,6 +18,7 @@ export interface AccountTypeRevision {
 export interface AccountOpening {
   mode: AccountMode;
   opened_on: string;
+  currency?: string;
   properties: Record<string, string>;
   dates: Record<string, string>;
   opening_posting?: { transaction_type: string; amount: string };
@@ -34,6 +35,7 @@ export interface AccountPosting {
   amount: string;
   adjustment: boolean;
   systemGenerated: boolean;
+  fullPrecision?: boolean;
 }
 
 export interface AdjustmentAmounts { previousAmount: string; recalculatedAmount: string }
@@ -72,9 +74,10 @@ export type AccountPreview = AccountView & {
 
 export type AccountView = {
   productRevision: string;
+  currency: string;
   state: string;
   openedOn: string;
-  positions: { name: string; amount: string }[];
+  positions: { name: string; amount: string; fullPrecision?: boolean }[];
 } & (
   | { mode: 'live'; businessDate: string; postings: AccountPosting[]; operations: AccountOperation[] }
   | { mode: 'forecast'; instalments: { date: string; amount: string; fixed: boolean; adjusted: boolean }[] }

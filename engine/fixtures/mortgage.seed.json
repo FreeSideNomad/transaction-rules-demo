@@ -3,6 +3,7 @@
   "label": "Fixed Mortgage",
   "product_revision": "fixed-mortgage-v1",
   "inputs": {
+    "currency": "USD",
     "mode": "forecast",
     "opened_on": "2025-01-15",
     "properties": { "advance": "500000", "payment": "0" },

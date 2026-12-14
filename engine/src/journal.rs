@@ -184,6 +184,7 @@ impl Journal {
                     "adjustment": posting.adjustment,
                     "systemGenerated": posting.system_generated,
                     "frozen": tx_type.frozen,
+                "fullPrecision": tx_type.maximum_precision,
                     "positions": positions,
                     "reportedPositions": reported,
                     "legacyAdjustment": legacy_adjustment,

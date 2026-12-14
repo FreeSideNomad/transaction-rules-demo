@@ -5,7 +5,7 @@ import { commitPreview, storePreview } from './account-rest-storage';
 import { ensureSeedAccount, listConfiguredAccounts, listPublishedAccountTypes, publishAccountType, readAccountType, readConfiguredAccount } from './persistence';
 
 function resource({ snapshot: { state, ...view }, ...account }: ConfiguredAccount): AccountResource {
-  return { ...account, snapshot: view };
+  return { ...account, snapshot: { ...view, currency: view.currency ?? 'USD' } };
 }
 
 function previewResource(id: string, { state, ...snapshot }: AccountPreview): PreviewResource {
@@ -40,8 +40,21 @@ export function createBrowserRestBackend(engine: AccountEngineApi): AccountRestS
     return catalog;
   }
 
+  const publishedDescriptors = new Map<string, ReturnType<AccountEngineApi['describeType']>>();
+  async function refreshType(type: Awaited<ReturnType<typeof getStoredType>>) {
+    let descriptor = publishedDescriptors.get(type.product_revision);
+    if (!descriptor) {
+      descriptor = engine.describeType(type.configuration).catch(error => {
+        publishedDescriptors.delete(type.product_revision);
+        throw error;
+      });
+      publishedDescriptors.set(type.product_revision, descriptor);
+    }
+    return { ...type, descriptor: await descriptor };
+  }
+
   async function getType(revision: string) {
-    return (await bundledTypes()).find(type => type.product_revision === revision) ?? getStoredType(revision);
+    return (await bundledTypes()).find(type => type.product_revision === revision) ?? refreshType(await getStoredType(revision));
   }
 
   async function getOrSeedAccount(id: string) {
@@ -64,10 +77,16 @@ export function createBrowserRestBackend(engine: AccountEngineApi): AccountRestS
     async publishType(configuration) {
       return publishAccountType(configuration, await validate(engine.describeType(configuration)));
     },
-    async listTypes() { return [...await bundledTypes(), ...await listPublishedAccountTypes()]; },
+    async listTypes() {
+      const published = await listPublishedAccountTypes();
+      return [...await bundledTypes(), ...await Promise.all(published.map(refreshType))];
+    },
     getType,
     async previewOpening(revision, inputs) {
       const product = await getType(revision);
+      if (inputs.currency !== undefined && !Intl.supportedValuesOf('currency').includes(inputs.currency)) {
+        throw new AccountHttpError(422, 'invalid_currency', 'Select a supported ISO currency code.');
+      }
       const snapshot = await validate(engine.open(product, inputs));
       return previewResource(await storePreview({ kind: 'opening', snapshot }), snapshot);
     },

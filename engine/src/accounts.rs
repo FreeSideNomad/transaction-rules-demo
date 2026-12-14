@@ -93,6 +93,8 @@ struct OpeningPosting {
 #[derive(Deserialize)]
 pub(crate) struct OpenInputs {
     mode: Mode,
+    #[serde(default = "default_currency")]
+    currency: String,
     opened_on: Date,
     #[serde(default)]
     properties: BTreeMap<String, Decimal>,
@@ -149,6 +151,8 @@ pub(crate) enum AccountAction {
 #[derive(Deserialize, Serialize)]
 struct StoredAccount {
     product_revision: String,
+    #[serde(default = "default_currency")]
+    currency: String,
     #[serde(flatten)]
     account: StoredMode,
 }
@@ -170,6 +174,37 @@ enum StoredMode {
     },
 }
 
+fn default_currency() -> String {
+    "USD".into()
+}
+
+fn is_external(product: &AccountType, name: &str) -> bool {
+    product
+        .transaction_types
+        .iter()
+        .any(|kind| kind.name == name && !kind.internal)
+        && !product
+            .scheduled_transactions
+            .iter()
+            .any(|rule| rule.transaction_type == name)
+        && !product
+            .triggered_transactions
+            .iter()
+            .any(|rule| rule.generated == name)
+        && !product
+            .instalment
+            .as_ref()
+            .is_some_and(|rule| rule.transaction_type == name)
+}
+
+fn require_external(product: &AccountType, name: &str) -> EngineResult<()> {
+    if is_external(product, name) {
+        Ok(())
+    } else {
+        Err(format!("Transaction type {name} is unavailable for external posting.").into())
+    }
+}
+
 pub(crate) fn describe(configuration: ProductConfiguration) -> EngineResult<Value> {
     check_replay_positions(&configuration.product, &configuration.replay_minimums)?;
     let runtime = AccountTypeRuntime::new(configuration.product)?;
@@ -178,7 +213,7 @@ pub(crate) fn describe(configuration: ProductConfiguration) -> EngineResult<Valu
     let transaction_types = product
         .transaction_types
         .iter()
-        .filter(|transaction| !transaction.internal)
+        .filter(|transaction| is_external(product, &transaction.name))
         .map(|transaction| &transaction.name)
         .collect::<Vec<_>>();
     Ok(json!({
@@ -201,11 +236,20 @@ pub(crate) fn open(
     inputs: OpenInputs,
 ) -> EngineResult<Value> {
     let runtime = AccountTypeRuntime::new(configuration.product)?;
+    if inputs.currency.len() != 3
+        || !inputs
+            .currency
+            .bytes()
+            .all(|letter| letter.is_ascii_uppercase())
+    {
+        return Err("Enter a three-letter currency code.".into());
+    }
     let params = inputs.params();
     let account = match inputs.mode {
         Mode::Live => {
             let mut account = runtime.open_live(params)?;
             if let Some(transaction) = inputs.opening_transaction() {
+                require_external(runtime.product(), &transaction.transaction_type)?;
                 match runtime.post(&mut account, &transaction)? {
                     PostOutcome::Posted => {}
                     PostOutcome::Rejected { reason, .. } => return Err(reason.into()),
@@ -234,6 +278,7 @@ pub(crate) fn open(
         &runtime,
         StoredAccount {
             product_revision,
+            currency: inputs.currency,
             account,
         },
     )
@@ -290,6 +335,7 @@ pub(crate) fn preview(
             let action_date = account.open_day();
             match action {
                 AccountAction::Post(transaction) => {
+                    require_external(runtime.product(), &transaction.transaction_type)?;
                     let outcome = if transaction.value_date < account.open_day() {
                         {
                             let window = journal
@@ -472,6 +518,7 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
             })
         }
     };
+    result["currency"] = json!(stored.currency);
     result["productRevision"] = json!(product_revision);
     result["state"] = json!(state);
     Ok(result)
@@ -483,7 +530,12 @@ fn positions(runtime: &AccountTypeRuntime, account: &AccountCore) -> Vec<Value> 
         .positions
         .iter()
         .zip(account.positions())
-        .map(|(name, amount)| json!({ "name": name, "amount": amount.to_string() }))
+        .map(|(name, amount)| {
+            let full_precision = runtime.product().transaction_types.iter().any(|kind| {
+                kind.maximum_precision && kind.rules.iter().any(|(_, position)| position == name)
+            });
+            json!({ "name": name, "amount": amount.to_string(), "fullPrecision": full_precision })
+        })
         .collect()
 }
 
@@ -506,6 +558,7 @@ fn posting_rows(
                 "amount": posting.amount.to_string(),
                 "adjustment": posting.adjustment,
                 "systemGenerated": posting.system_generated,
+                "fullPrecision": product.transaction_types[usize::from(posting.transaction_type)].maximum_precision,
             }))
         })
         .collect()

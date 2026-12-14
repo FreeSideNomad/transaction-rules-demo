@@ -1,3 +1,6 @@
+import { DropdownMenu } from 'radix-ui';
+import { Check, ChevronDown } from 'lucide-react';
+import { accountCurrencies, formatAccountAmount, normalizeDecimal } from '../lib/account-money';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AccountRevisionConflict, type AccountAction, type AccountApi, type AccountMode, type AccountOpening,
@@ -22,9 +25,9 @@ function AccountAlert({ error }: { error: string }) {
   return error ? <p className="notice error" role="alert">{error}</p> : null;
 }
 
-function PositionSummary({ positions }: { positions: AccountView['positions'] }) {
+function PositionSummary({ positions, currency }: { positions: AccountView['positions']; currency: string }) {
   return <div className="metrics">{positions.map(position => <section key={position.name}>
-    <span>{displayModelName(position.name)}</span><strong>{position.amount}</strong>
+    <span>{displayModelName(position.name)}</span><strong>{formatAccountAmount(position.amount, currency, position.fullPrecision)}</strong>
   </section>)}</div>;
 }
 
@@ -53,11 +56,13 @@ function PagedRows<T>({ rows, columns, children }: {
   </>;
 }
 
-function PostingTable({ rows, operations = [], position }: { rows: AccountPosting[]; operations?: AccountOperation[]; position?: string }) {
+function PostingTable({ rows, operations = [], traces = [], currency }: {
+  rows: AccountPosting[]; operations?: AccountOperation[]; traces?: AccountView['positions']; currency: string;
+}) {
   if (!rows.length) return <p className="empty">No postings.</p>;
   const adjustments = Object.assign({}, ...operations.map(operation => operation.adjustments)) as AccountOperation['adjustments'];
   const sorted = rows.toSorted((a, b) => (a.actionDate ?? '').localeCompare(b.actionDate ?? '') || a.valueDate.localeCompare(b.valueDate));
-  return <PagedRows rows={sorted} columns={<tr><th>Value date</th><th>Action date</th><th>Posting</th><th>Origin</th><th className="numeric">Amount</th>{position && <th className="numeric">Running {displayModelName(position)}</th>}</tr>}>
+  return <PagedRows rows={sorted} columns={<tr><th>Value date</th><th>Action date</th><th>Posting</th><th>Origin</th><th className="numeric">Amount ({currency})</th>{traces.map(position => <th key={position.name} className="numeric">Running {displayModelName(position.name)}</th>)}</tr>}>
     {(row, index) => <tr key={index}>
       <td className="date-text">{row.valueDate}</td>
       <td className="date-text">{row.actionDate ?? '—'}</td>
@@ -66,8 +71,11 @@ function PostingTable({ rows, operations = [], position }: { rows: AccountPostin
         Previously {(adjustments[row.sequence] ?? row.legacyAdjustment)?.previousAmount} · Recalculated {(adjustments[row.sequence] ?? row.legacyAdjustment)?.recalculatedAmount}
       </details>}</td>
       <td>{row.adjustment ? 'Adjustment' : row.systemGenerated ? 'Engine' : 'External'}</td>
-      <td className="numeric">{row.amount}</td>
-      {position && <td className="numeric">{row.positions?.[position] ?? '—'}</td>}
+      <td className="numeric">{formatAccountAmount(row.amount, currency, row.fullPrecision)}</td>
+      {traces.map(position => {
+        const amount = row.positions?.[position.name];
+        return <td key={position.name} className="numeric">{amount === undefined ? '—' : formatAccountAmount(amount, currency, position.fullPrecision)}</td>;
+      })}
     </tr>}
   </PagedRows>;
 }
@@ -103,6 +111,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
       const opening: AccountOpening = {
         mode,
         opened_on: message(form, 'opened'),
+        currency: message(form, 'currency'),
         properties: Object.fromEntries(product.descriptor.properties.map(name => [name, message(form, 'property:' + name)])),
         dates: Object.fromEntries(product.descriptor.dates.map(name => [name, message(form, 'date:' + name)]).filter(entry => entry[1])),
       };
@@ -138,6 +147,9 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
       onInput={() => { setCandidate(undefined); setError(''); }}>
       <div className="field-grid">
         <label>Account name<input name="label" required disabled={busy} /></label>
+        <label>Currency<select name="currency" defaultValue="USD" disabled={busy}>
+          {accountCurrencies.map(code => <option key={code}>{code}</option>)}
+        </select></label>
         <label>Opening date<input name="opened" type="date" required disabled={busy} /></label>
         <label>Account mode<select value={mode} disabled={busy} onChange={event => setMode(event.target.value as AccountMode)}>
           {product.descriptor.modes.map(option => <option key={option} value={option}>{displayModelName(option)}</option>)}
@@ -162,8 +174,8 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
     </form>}
     {candidate && <section className="panel">
       <div className="panel-head"><h2>Opening preview</h2></div>
-      <div className="panel-body"><PositionSummary positions={candidate.preview.snapshot.positions} /></div>
-      {candidate.preview.snapshot.mode === 'live' && <PostingTable rows={candidate.preview.snapshot.postings} />}
+      <div className="panel-body"><PositionSummary positions={candidate.preview.snapshot.positions} currency={candidate.preview.snapshot.currency} /></div>
+      {candidate.preview.snapshot.mode === 'live' && <PostingTable rows={candidate.preview.snapshot.postings} currency={candidate.preview.snapshot.currency} />}
       <div className="panel-footer"><Button type="button" onClick={() => void open()} disabled={busy}>Open account</Button></div>
     </section>}
   </>;
@@ -189,7 +201,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
   const [fixed, setFixed] = useState<[string, string][]>([]);
   const [asOf, setAsOf] = useState('');
   const [terms, setTerms] = useState<AccountTerms>();
-  const [trace, setTrace] = useState<string>();
+  const [trace, setTrace] = useState<string[]>();
   const record = loaded?.record;
   const termsDate = asOf || (record?.snapshot.mode === 'live' ? record.snapshot.businessDate : record?.snapshot.openedOn);
 
@@ -277,17 +289,21 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
 
   if (!loaded) return error ? <AccountAlert error={error} /> : <p role="status">Loading account…</p>;
   const { product, record: { snapshot, label } } = loaded;
-  const position = trace ?? snapshot.positions.find(item => snapshot.mode === 'live' && snapshot.postings.some(row => row.positions?.[item.name] !== undefined))?.name ?? '';
-  const visiblePostings = snapshot.mode === 'live' && position ? snapshot.postings.filter((row, index) =>
-    row.positions?.[position] !== (snapshot.postings[index - 1]?.positions?.[position] ?? '0')) :
-    snapshot.mode === 'live' ? snapshot.postings : [];
+  const availableTraces = snapshot.mode === 'live'
+    ? snapshot.positions.filter(position => snapshot.postings.some(row => row.positions?.[position.name] !== undefined))
+    : [];
+  const selectedTraces = trace ?? availableTraces.slice(0, 1).map(position => position.name);
+  const traces = availableTraces.filter(position => selectedTraces.includes(position.name));
+  const visiblePostings = snapshot.mode === 'live' ? snapshot.postings.filter((row, index, rows) =>
+    !traces.length || traces.some(({ name }) =>
+      normalizeDecimal(row.positions?.[name] ?? '0') !== normalizeDecimal(rows[index - 1]?.positions?.[name] ?? '0'))) : [];
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const forecast = preview?.projection;
   const projectedRows = forecast && 'postings' in forecast ? forecast.postings :
     preview?.mode === 'live' && snapshot.mode === 'live' ? preview.postings.slice(snapshot.postings.length) : [];
   return <>
     <header className="page-title">
-      <div><h1>{label}</h1><p>{displayModelName(product.descriptor.name)} · {businessDate ? 'Business date ' + businessDate : 'Forecast'}</p></div>
+      <div><h1>{label}</h1><p>{displayModelName(product.descriptor.name)} · {snapshot.currency} · {businessDate ? 'Business date ' + businessDate : 'Forecast'}</p></div>
       <div className="actions">
         {snapshot.mode === 'live' ? <>
           {product.descriptor.transactionTypes.length > 0 && <Button variant="outline" onClick={() => select('post')} disabled={busy}>Post transaction</Button>}
@@ -303,7 +319,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
       <a href={configuredAccountPath(id) + '/terms'} aria-current={section ? 'page' : undefined}>Terms</a>
     </nav>
     <AccountAlert error={error} />
-    <PositionSummary positions={snapshot.positions} />
+    <PositionSummary positions={snapshot.positions} currency={snapshot.currency} />
     {section && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
         <label>As-of date<input type="date" min={snapshot.openedOn} value={termsDate ?? ''} onChange={event => { setTerms(undefined); setError(''); setAsOf(event.target.value); }} /></label>
@@ -363,28 +379,36 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
       <div className="panel-head"><h2>Preview</h2>
         {preview.mode === 'live' && <span className="date-text">{preview.businessDate}</span>}</div>
       <div className="panel-body">
-        <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : preview.positions} />
-        {forecast && 'payment' in forecast && <p>Regular payment {forecast.payment} · Final payment {forecast.finalPayment} · Ending position {forecast.endingPosition}</p>}
+        <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : preview.positions} currency={snapshot.currency} />
+        {forecast && 'payment' in forecast && <p>Regular payment {formatAccountAmount(forecast.payment, snapshot.currency)} · Final payment {formatAccountAmount(forecast.finalPayment, snapshot.currency)} · Ending position {formatAccountAmount(forecast.endingPosition, snapshot.currency)}</p>}
       </div>
-      {projectedRows.length > 0 && <PostingTable rows={projectedRows} operations={preview.mode === 'live' ? preview.operations : []} />}
+      {projectedRows.length > 0 && <PostingTable rows={projectedRows} currency={snapshot.currency} operations={preview.mode === 'live' ? preview.operations : []} />}
       {editor !== 'forecast' && <div className="panel-footer"><Button onClick={() => void apply()} disabled={busy}>Apply preview</Button></div>}
     </section>}
     {!section && (snapshot.mode === 'live' ? <section className="panel">
       <div className="panel-head"><h2>Posting history</h2>
-        <label>Trace position<select value={position} onChange={event => setTrace(event.target.value)}>
-          <option value="">All postings</option>
-          {snapshot.positions.filter(item => snapshot.postings.some(row => row.positions?.[item.name] !== undefined))
-            .map(item => <option key={item.name} value={item.name}>{displayModelName(item.name)}</option>)}
-        </select></label>
+        {availableTraces.length > 0 && <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild><Button variant="outline" size="sm">
+            Trace positions ({traces.length}) <ChevronDown aria-hidden="true" />
+          </Button></DropdownMenu.Trigger>
+          <DropdownMenu.Portal><DropdownMenu.Content className="trace-menu" align="end" sideOffset={6}>
+            {availableTraces.map(({ name }) => <DropdownMenu.CheckboxItem key={name} className="trace-menu-item"
+              checked={selectedTraces.includes(name)} onSelect={event => event.preventDefault()}
+              onCheckedChange={checked => setTrace(checked ? [...selectedTraces, name] : selectedTraces.filter(item => item !== name))}>
+              <span className="trace-menu-check"><DropdownMenu.ItemIndicator><Check size={14} /></DropdownMenu.ItemIndicator></span>
+              {displayModelName(name)}
+            </DropdownMenu.CheckboxItem>)}
+          </DropdownMenu.Content></DropdownMenu.Portal>
+        </DropdownMenu.Root>}
       </div>
-      <PostingTable rows={visiblePostings} operations={snapshot.operations} position={position} />
+      <PostingTable rows={visiblePostings} operations={snapshot.operations} traces={traces} currency={snapshot.currency} />
     </section> : snapshot.instalments.length > 0 && <section className="panel">
       <div className="panel-head"><h2>Instalment schedule</h2></div>
       <PagedRows rows={snapshot.instalments} columns={<tr><th>Due date</th><th>Status</th><th className="numeric">Current</th>{preview?.mode === 'forecast' && <th className="numeric">Preview</th>}</tr>}>
         {(row, index) => {
           const proposed = preview?.mode === 'forecast' ? preview.instalments[index] : undefined;
           const slot = proposed ?? row;
-          return <tr key={row.date}><td className="date-text">{row.date}</td><td>{slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td><td className="numeric">{row.amount}</td>{proposed && <td className="numeric">{proposed.amount}</td>}</tr>;
+          return <tr key={row.date}><td className="date-text">{row.date}</td><td>{slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td><td className="numeric">{formatAccountAmount(row.amount, snapshot.currency)}</td>{proposed && <td className="numeric">{formatAccountAmount(proposed.amount, snapshot.currency)}</td>}</tr>;
         }}
       </PagedRows>
     </section>)}
