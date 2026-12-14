@@ -1,0 +1,125 @@
+// A fetch-compatible transport to the account REST API in the backend worker.
+
+export type WorkspaceStatus =
+  | { state: 'starting' } | { state: 'ready' }
+  | { state: 'locked' } | { state: 'failed'; detail: string };
+
+export interface RequestLogEntry {
+  at: number;
+  method: string;
+  path: string;
+  status: number;
+  ms: number;
+  request: string | null;
+  response: string;
+}
+
+type Outbound =
+  | { type: 'status'; state: WorkspaceStatus['state']; detail: string }
+  | { type: 'response'; id: number; status: number; headers: [string, string][]; body: string }
+  | { type: 'log'; id: number; entries: RequestLogEntry[] };
+
+const base = new URL(import.meta.env.BASE_URL, location.origin);
+const listeners = new Set<(status: WorkspaceStatus) => void>();
+const pending = new Map<number, (reply: Extract<Outbound, { type: 'response' | 'log' }>) => void>();
+let status: WorkspaceStatus = { state: 'starting' };
+let worker: Worker | undefined;
+let unreachable = false;
+let nextId = 1;
+
+function publish(next: WorkspaceStatus) {
+  if (status.state === 'failed') return;
+  status = next;
+  for (const listener of listeners) listener(next);
+}
+
+function stopped(detail: string) {
+  publish({ state: 'failed', detail });
+  // The worker will not answer: settle everything still waiting.
+  for (const [id, settle] of pending) {
+    settle({ type: 'response', id, status: 500, headers: [['Content-Type', 'application/json']],
+      body: JSON.stringify({ code: 'internal_error', detail: 'The account service stopped. Reload the page.' }) });
+  }
+  pending.clear();
+}
+
+function connect(): Worker {
+  if (worker) return worker;
+  worker = new Worker(new URL('./backend-worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }: MessageEvent<Outbound>) => {
+    if (data.type === 'status') {
+      if (data.state === 'failed') stopped(data.detail);
+      else publish({ state: data.state } as WorkspaceStatus);
+      return;
+    }
+    pending.get(data.id)?.(data);
+    pending.delete(data.id);
+  };
+  worker.onerror = event => {
+    event.preventDefault();
+    unreachable = true;
+    stopped(event.message || 'The account service worker could not start.');
+  };
+  worker.onmessageerror = () => stopped('The account service sent an unreadable message.');
+  worker.postMessage({ type: 'boot', base: base.href });
+  return worker;
+}
+
+export function onWorkspaceStatus(listener: (status: WorkspaceStatus) => void): () => void {
+  connect();
+  listeners.add(listener);
+  listener(status);
+  return () => { listeners.delete(listener); };
+}
+
+function settled(): Promise<WorkspaceStatus> {
+  if (status.state !== 'starting') return Promise.resolve(status);
+  return new Promise(resolve => {
+    const listener = (next: WorkspaceStatus) => {
+      if (next.state === 'starting') return;
+      listeners.delete(listener);
+      resolve(next);
+    };
+    listeners.add(listener);
+  });
+}
+
+function send<T extends Outbound>(message: object): Promise<T> {
+  const id = nextId++;
+  return new Promise(resolve => {
+    pending.set(id, reply => resolve(reply as T));
+    connect().postMessage({ ...message, id });
+  });
+}
+
+function json(status: number, code: string, detail: string) {
+  return Response.json({ code, detail }, { status });
+}
+
+export async function workerFetch(request: Request): Promise<Response> {
+  connect();
+  const current = await settled();
+  if (current.state === 'failed') return json(500, 'internal_error', current.detail);
+  const url = new URL(request.url);
+  if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) {
+    return json(404, 'not_found', 'No such account API resource.');
+  }
+  const path = '/' + url.pathname.slice(base.pathname.length) + url.search;
+  const body = request.method === 'GET' || request.method === 'HEAD' ? null : await request.text();
+  const sent: [string, string][] = [];
+  request.headers.forEach((value, name) => sent.push([name, value]));
+  const reply = await send<Extract<Outbound, { type: 'response' }>>({
+    type: 'request', method: request.method, path, headers: sent, body,
+  });
+  const headers = new Headers(reply.headers);
+  const location = headers.get('Location');
+  if (location?.startsWith('/')) headers.set('Location', base.pathname + location.slice(1));
+  const empty = reply.status === 204 || reply.status === 205 || reply.status === 304;
+  return new Response(empty ? null : reply.body || null, { status: reply.status, headers });
+}
+
+/** The worker's record of its last 200 requests, for the dev request log. */
+export async function requestLog(): Promise<RequestLogEntry[]> {
+  if (unreachable) return [];
+  return (await send<Extract<Outbound, { type: 'log' }>>({ type: 'log' })).entries;
+}

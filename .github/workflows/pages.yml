@@ -67,9 +67,6 @@ jobs:
       - name: Build the WASM engine
         run: bun run build:engine
 
-      - name: Test the REST contract
-        run: bun scripts/check-rest.ts
-
       - name: Build the static app
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}

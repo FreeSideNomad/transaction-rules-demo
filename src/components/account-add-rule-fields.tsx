@@ -7,7 +7,7 @@ type Kind = 'scheduled_transaction' | 'trigger' | 'schedule' | 'rate';
 type Timing = 'StartOfDay' | 'EndOfDay';
 // Empty, so it cannot collide with a schedule name.
 const newSchedule = '';
-const adjustments: ScheduleDefinition['business_day_adjustment'][] = [
+const adjustments: NonNullable<ScheduleDefinition['business_day_adjustment']>[] = [
   'NoAdjustment', 'NextWorkingDay', 'PreviousWorkingDay', 'ClosestWorkingDay', 'NextWorkingDayThisMonthOrPrevious',
 ];
 

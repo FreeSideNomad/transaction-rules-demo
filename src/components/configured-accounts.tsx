@@ -6,10 +6,9 @@ import { accountCurrencies, formatAccountAmount, normalizeDecimal } from '../lib
 import { displayModelName } from '../lib/model-name';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  AccountRevisionConflict, type AccountAction, type AccountApi, type AccountMode, type AccountOpening,
-  type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type PublishedAccountType,
+  AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountMode, type AccountOpening,
+  type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type PreviewResource, type PublishedAccountType,
 } from '../account-api';
-import type { AccountDetailResource, PreviewResource } from '../account-rest';
 import { Button } from './ui/button';
 
 export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
@@ -323,7 +322,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
     !traces.length || traces.some(({ name }) =>
       normalizeDecimal(row.positions?.[name] ?? '0') !== normalizeDecimal(rows[index - 1]?.positions?.[name] ?? '0'))) : [];
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
-  const forecast = preview?.projection;
+  const forecast = preview?.mode === 'forecast' ? preview.projection : undefined;
   const appliedRows = appliedOverride?.previous.mode === 'live' && snapshot.mode === 'live'
     ? snapshot.postings.slice(appliedOverride.previous.postings.length) : [];
   const overrideComparison = editor === 'override' && preview?.mode === 'forecast' && snapshot.mode === 'forecast'

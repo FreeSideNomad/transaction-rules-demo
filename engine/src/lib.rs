@@ -8,10 +8,11 @@ pub mod router;
 mod seed;
 pub mod service;
 mod terms;
+#[cfg(target_family = "wasm")]
+mod wasm;
 
 use serde::Deserialize;
 use transaction_rules::Date;
-use wasm_bindgen::prelude::*;
 
 type EngineResult<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -43,15 +44,6 @@ enum Request {
         state: String,
         action: accounts::AccountAction,
     },
-}
-
-#[wasm_bindgen]
-pub fn dispatch(request: &str) -> Result<String, JsValue> {
-    serde_json::from_str(request)
-        .map_err(|error| error.to_string())
-        .and_then(engine_call)
-        .map(|result| result.to_string())
-        .map_err(|error| JsValue::from_str(&error))
 }
 
 /// Runs one engine operation. The error is the engine's message.

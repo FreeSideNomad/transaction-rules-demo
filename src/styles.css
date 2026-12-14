@@ -203,3 +203,10 @@ tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; backgr
 .trace-menu-item { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; cursor: pointer; outline: none; }
 .trace-menu-item[data-highlighted] { background: var(--active); }
 .trace-menu-check { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 3px; }
+
+.workspace-blocked .panel-body { display: grid; gap: 12px; justify-items: start; }
+.request-log { position: fixed; right: 12px; bottom: 12px; z-index: 50; max-width: min(640px, calc(100vw - 24px)); background: #fff; border: 1px solid #d8dde3; border-radius: 7px; box-shadow: 0 4px 16px rgb(0 0 0 / 12%); font-size: 12px; }
+.request-log > summary { cursor: pointer; padding: 6px 10px; font-weight: 600; }
+.request-log-body { max-height: 50vh; overflow: auto; padding: 0 10px 10px; display: grid; gap: 8px; justify-items: start; }
+.request-log-body ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; width: 100%; }
+.request-log-body pre { white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow: auto; background: #f5f6f8; padding: 6px; border-radius: 4px; }

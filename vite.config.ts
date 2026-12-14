@@ -28,7 +28,7 @@ function versionedEngine() {
 const glueModule = 'virtual:transaction-rules-glue';
 const gluePath = new URL('public/engine/transaction_rules_browser.js', import.meta.url);
 const gluePlugin: Plugin = {
-  name: 'service-worker-wasm-glue',
+  name: 'worker-wasm-glue',
   resolveId: id => id === glueModule ? '\0' + glueModule : undefined,
   load(id) {
     if (id === '\0' + glueModule) {
@@ -42,17 +42,7 @@ export default defineConfig(({ command }) => {
   const engine = command === 'build' ? versionedEngine() : undefined;
   return {
     plugins: [react(), tailwindcss(), gluePlugin, engine?.plugin],
-    build: {
-      rollupOptions: {
-        input: {
-          index: fileURLToPath(new URL('index.html', import.meta.url)),
-          'account-api-worker': fileURLToPath(new URL('account-api-worker.ts', import.meta.url)),
-        },
-        output: {
-          entryFileNames: chunk => chunk.name === 'account-api-worker' ? '[name].js' : 'assets/[name]-[hash].js',
-        },
-      },
-    },
+    worker: { format: 'es', plugins: () => [gluePlugin] },
     define: { __ENGINE_DIRECTORY__: JSON.stringify(engine?.directory ?? 'engine/') },
   };
 });

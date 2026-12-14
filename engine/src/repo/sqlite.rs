@@ -572,3 +572,23 @@ mod tests {
         assert_eq!(stored, 0);
     }
 }
+
+#[cfg(all(test, target_family = "wasm"))]
+mod opfs_tests {
+    use sqlite_wasm_rs::WasmOsCallback;
+    use sqlite_wasm_vfs::sahpool::{OpfsSAHPoolCfgBuilder, install};
+    use wasm_bindgen_test::{wasm_bindgen_test, wasm_bindgen_test_configure};
+
+    wasm_bindgen_test_configure!(run_in_dedicated_worker);
+
+    #[wasm_bindgen_test]
+    async fn sqlite_store_meets_the_repository_contract_on_opfs() {
+        let pool = OpfsSAHPoolCfgBuilder::new()
+            .directory("contract-tests")
+            .clear_on_init(true)
+            .build();
+        install::<WasmOsCallback>(&pool, true).await.unwrap();
+        let store = super::SqliteStore::open("contract.sqlite3").unwrap();
+        crate::repo::contract::run_all(&store).await;
+    }
+}

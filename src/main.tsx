@@ -10,9 +10,10 @@ import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath, 
 import { Button } from './components/ui/button';
 import { Calendar } from './components/ui/calendar';
 import { browserAccountApi } from './account-browser-api';
-import type { PublishedAccountType } from './account-api';
-import type { AccountResource } from './account-rest';
-import { bundledAccounts } from './demo-catalog';
+import type { AccountSummaryResource, PublishedAccountType } from './account-api';
+import { demoAccountIds } from './demo-catalog';
+import { RequestLogPanel } from './components/request-log';
+import { onWorkspaceStatus, type WorkspaceStatus } from './worker-fetch';
 import './styles.css';
 
 const pages = {
@@ -29,8 +30,8 @@ function currentRoute(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').replace(/\/$/, '');
   const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms)?$/i.exec(path);
   if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section: configured[3] ? 'terms' : undefined };
-  const demo = bundledAccounts.find(({ seed }) => path === 'accounts/' + seed.id || path === 'accounts/' + seed.id + '/terms');
-  if (demo) return { page: 'configured-account', id: demo.seed.id, section: path.endsWith('/terms') ? 'terms' : undefined };
+  const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms');
+  if (demo) return { page: 'configured-account', id: demo, section: path.endsWith('/terms') ? 'terms' : undefined };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
@@ -70,7 +71,7 @@ function AccountType() {
     setStatus('');
     setError('');
     try {
-      const model: unknown = JSON.parse(configuration);
+      const model = JSON.parse(configuration) as Record<string, unknown>;
       if (publish) {
         const revision = await browserAccountApi.publishType(model);
         setPublished(revisions => [...revisions, revision]);
@@ -140,7 +141,7 @@ function CalendarStudio() {
 function Accounts() {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState('');
-  const [configured, setConfigured] = useState<AccountResource[]>([]);
+  const [configured, setConfigured] = useState<AccountSummaryResource[]>([]);
   const [productNames, setProductNames] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   useEffect(() => {
@@ -194,8 +195,28 @@ function Accounts() {
   </>;
 }
 
+function useWorkspaceStatus() {
+  const [status, setStatus] = useState<WorkspaceStatus>({ state: 'starting' });
+  useEffect(() => onWorkspaceStatus(setStatus), []);
+  return status;
+}
+
+function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children: ReactNode }) {
+  if (status.state === 'ready') return children;
+  if (status.state === 'starting') return <p role="status">Opening the workspace…</p>;
+  return <section className="panel workspace-blocked" role="alert">
+    <div className="panel-head"><h2>{status.state === 'locked' ? 'Workspace open in another tab' : 'The workspace stopped'}</h2></div>
+    <div className="panel-body">
+      {status.state === 'locked'
+        ? <p>This workspace is open in another tab. Close it or use that tab.</p>
+        : <><p>{status.detail}</p><Button onClick={() => window.location.reload()}>Reload</Button></>}
+    </div>
+  </section>;
+}
+
 function App() {
   const { page, id, section } = useNavigation();
+  const workspace = useWorkspaceStatus();
   useEffect(() => {
     const sync = () => useNavigation.setState(currentRoute(), true);
     window.addEventListener('hashchange', sync);
@@ -240,15 +261,24 @@ function App() {
         <a className="source-link" href="https://github.com/FreeSideNomad/transaction-rules-demo" target="_blank" rel="noreferrer">Source <ArrowUpRight size={15} /></a>
       </header>
       <main id="workspace-content" tabIndex={-1}>
-        {accountPages.some(account => account === page) && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
-        {page === 'accounts' && <Accounts />}
-        {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} api={browserAccountApi} key={id} />}
-        {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
-        {page === 'account-type' && <AccountType />}
-        {page === 'calendar' && <CalendarStudio />}
+        <WorkspaceGate status={workspace}>
+          {accountPages.some(account => account === page) && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
+          {page === 'accounts' && <Accounts />}
+          {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} api={browserAccountApi} key={id} />}
+          {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
+          {page === 'account-type' && <AccountType />}
+          {page === 'calendar' && <CalendarStudio />}
+        </WorkspaceGate>
       </main>
     </div>
+    {import.meta.env.DEV && <RequestLogPanel />}
   </div>;
 }
+
+// Browsers that ran an earlier release still have its service worker. IndexedDB data is left alone.
+void navigator.serviceWorker?.getRegistrations().then(registrations => Promise.all(registrations
+  .filter(registration => [registration.active, registration.waiting, registration.installing]
+    .some(worker => worker?.scriptURL.includes('account-api-worker')))
+  .map(registration => registration.unregister()))).catch(() => undefined);
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
