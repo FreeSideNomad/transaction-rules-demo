@@ -51,7 +51,7 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
         <Tabs.Trigger value="advanced">Advanced (JSON)</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="names">{structured(configuration && <NamesEditor configuration={configuration} document={document} busy={busy}
-        ratesHref={base ? studioRatesPath(base) : undefined} onChange={write}
+        ratesHref={base ? studioRatesPath(base) : undefined} nameReadOnly={Boolean(base)} onChange={write}
         onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
       <Tabs.Content value="schedules">{structured(configuration && <SchedulesEditor configuration={configuration} document={document} busy={busy} api={api}
         vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write}

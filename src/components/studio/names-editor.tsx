@@ -121,12 +121,26 @@ function Settings({ c, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'on
   </section>;
 }
 
-export function NamesEditor({ configuration: c, document, busy, onChange, onRename, ratesHref }: {
+function AccountTypeName({ c, readOnly, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'onChange'> & { readOnly: boolean }) {
+  const pointer = '/configuration/name';
+  const { props } = useDiagnostics(pointer);
+  return <div className="names-section">
+    <label className="note-field">Name
+      <input type="text" aria-label="Account Type name" value={c.name} readOnly={readOnly} disabled={disabled} {...props}
+        onChange={event => onChange({ ...c, name: event.target.value })} />
+    </label>
+    {readOnly && <p className="hint">The name is the lineage; it cannot change in a new revision.</p>}
+    <DiagnosticText pointer={pointer} />
+  </div>;
+}
+
+export function NamesEditor({ configuration: c, document, busy, onChange, onRename, ratesHref, nameReadOnly }: {
   configuration: Configuration; document: Presentation | undefined; busy: boolean;
-  onChange: (next: Configuration) => void; onRename: (next: Renamed) => void; ratesHref?: string;
+  onChange: (next: Configuration) => void; onRename: (next: Renamed) => void; ratesHref?: string; nameReadOnly?: boolean;
 }) {
   const shared = { c, document, disabled: busy, onChange, onRename };
   return <div className="names-editor">
+    <AccountTypeName c={c} readOnly={Boolean(nameReadOnly)} disabled={busy} onChange={onChange} />
     <NameList title="Positions" noun="position" listKey="positions" kind="position" add="Add position" withMinimum {...shared} />
     <NameList title="Properties" noun="property" listKey="properties" kind="property" add="Add property" {...shared} />
     <NameList title="Dates" noun="date" listKey="dates" kind="date" add="Add date" {...shared} />

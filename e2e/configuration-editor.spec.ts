@@ -209,3 +209,15 @@ test('a month-end interest schedule and a savings constraint publish and read ba
   await expect(table.getByText('floor')).toBeVisible();
   await expect(table.getByText('No overdraft')).toBeVisible();
 });
+
+test('a new Account Type is named in the Names tab and an existing one is read-only', async ({ page }) => {
+  await page.goto('#/studio/account-types/new');
+  await page.getByRole('textbox', { name: 'Account Type name' }).fill('gold-saver');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await expect(page.getByRole('textbox', { name: 'Account Type configuration JSON' })).toContainText('"name": "gold-saver"');
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  const name = page.getByRole('textbox', { name: 'Account Type name' });
+  await expect(name).toHaveAttribute('readonly', '');
+  await expect(page.getByText('The name is the lineage; it cannot change in a new revision.')).toBeVisible();
+});
