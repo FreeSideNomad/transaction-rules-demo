@@ -22,6 +22,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
     command: `bun run build --base ${base} --outDir dist-e2e --emptyOutDir && bunx vite preview --base ${base} --outDir dist-e2e --host 127.0.0.1 --port ${port} --strictPort`,
