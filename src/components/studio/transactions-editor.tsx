@@ -2,10 +2,13 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { Configuration, Op, Rule, Timing, TransactionType } from '../../lib/configuration-doc';
 import { addItem, removeItem, setRules, setValidations, updateItem, type ListKey } from '../../lib/configuration-edit';
 import { moveItem } from '../../lib/presentation-edit';
+import type { AccountApi, ExpressionVocabulary } from '../../account-api';
 import { Button } from '../ui/button';
+import { ExpressionEditor } from './expression-editor';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 
 type Change = (next: Configuration) => void;
+interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary }
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
 const TIMINGS: { value: Timing; label: string }[] = [{ value: 'StartOfDay', label: 'Start of day' }, { value: 'EndOfDay', label: 'End of day' }];
 type Kind = 'external' | 'frozen' | 'internal';
@@ -45,14 +48,13 @@ function RuleRow({ c, index, rule, at, count, onChange, disabled }: {
   </tr>;
 }
 
-function ValidationRow({ c, index, rule, at, onChange, disabled }: {
+function ValidationRow({ c, index, rule, at, onChange, disabled, api, vocabulary }: Expressions & {
   c: Configuration; index: number; rule: Rule; at: number; onChange: Change; disabled: boolean;
 }) {
   const type = c.transaction_types[index];
   const base = `/configuration/transaction_types/${index}/validations/${at}`;
   const dName = useDiagnostics(base + '/name');
   const dReason = useDiagnostics(base + '/reason');
-  const dExpression = useDiagnostics(base + '/expression');
   const list = type.validations ?? [];
   const patch = (change: Partial<Rule>) => onChange(setValidations(c, index, list.map((r, i) => i === at ? { ...r, ...change } : r)));
   return <tr>
@@ -60,8 +62,9 @@ function ValidationRow({ c, index, rule, at, onChange, disabled }: {
       onChange={event => patch({ name: event.target.value })} /><DiagnosticText pointer={base + '/name'} /></td>
     <td><input aria-label={`Validation ${at + 1} reason of ${type.name}`} value={rule.reason} disabled={disabled} {...dReason.props}
       onChange={event => patch({ reason: event.target.value })} /><DiagnosticText pointer={base + '/reason'} /></td>
-    <td><input aria-label={`Validation ${at + 1} expression of ${type.name}`} value={rule.expression} disabled={disabled} {...dExpression.props}
-      onChange={event => patch({ expression: event.target.value })} /><DiagnosticText pointer={base + '/expression'} /></td>
+    <td><ExpressionEditor label={`Validation ${at + 1} expression of ${type.name}`} value={rule.expression} disabled={disabled}
+      place="validation" pointer={base + '/expression'} configuration={c} api={api} vocabulary={vocabulary}
+      onChange={expression => patch({ expression })} /></td>
     <td className="row-actions">
       <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove validation ${at + 1} of ${type.name}`} disabled={disabled}
         onClick={() => onChange(setValidations(c, index, list.filter((_, i) => i !== at)))}><Trash2 /></Button>
@@ -69,7 +72,7 @@ function ValidationRow({ c, index, rule, at, onChange, disabled }: {
   </tr>;
 }
 
-function TypeBlock({ c, index, onChange, disabled }: { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
+function TypeBlock({ c, index, onChange, disabled, api, vocabulary }: Expressions & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
   const type = c.transaction_types[index];
   const base = `/configuration/transaction_types/${index}`;
   const dName = useDiagnostics(base + '/name');
@@ -97,7 +100,7 @@ function TypeBlock({ c, index, onChange, disabled }: { c: Configuration; index: 
     {validations.length > 0 && <div className="table-scroll"><table aria-label={`Validations of ${type.name}`}>
       <thead><tr><th>Name</th><th>Reason</th><th>Expression</th><th><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{validations.map((rule, at) => <ValidationRow key={at} c={c} index={index} rule={rule} at={at}
-        onChange={onChange} disabled={disabled} />)}</tbody>
+        onChange={onChange} disabled={disabled} api={api} vocabulary={vocabulary} />)}</tbody>
     </table></div>}
     <Button type="button" variant="outline" size="sm" disabled={disabled} aria-label={`Add validation to ${type.name}`}
       onClick={() => onChange(setValidations(c, index, [...validations, { name: 'validation' + (validations.length + 1), reason: '', expression: 'true' }]))}>
@@ -107,11 +110,10 @@ function TypeBlock({ c, index, onChange, disabled }: { c: Configuration; index: 
   </fieldset>;
 }
 
-function ScheduledRow({ c, index, onChange, disabled }: { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
+function ScheduledRow({ c, index, onChange, disabled, api, vocabulary }: Expressions & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
   const item = c.scheduled_transactions[index];
   const base = `/configuration/scheduled_transactions/${index}`;
   const dName = useDiagnostics(base + '/name');
-  const dAmount = useDiagnostics(base + '/amount_expression');
   const patch = (change: Partial<typeof item>) => onChange(updateItem(c, 'scheduled_transactions', index, change));
   const types = c.transaction_types.map(t => ({ value: t.name }));
   return <tr>
@@ -123,18 +125,18 @@ function ScheduledRow({ c, index, onChange, disabled }: { c: Configuration; inde
       onChange={value => patch({ timing: value as Timing })} /></td>
     <td><Choice label={`Transaction type of ${item.name}`} value={item.transaction_type} options={types} disabled={disabled}
       onChange={value => patch({ transaction_type: value })} /><DiagnosticText pointer={base + '/transaction_type'} /></td>
-    <td><input aria-label={`Amount of ${item.name}`} value={item.amount_expression} disabled={disabled} {...dAmount.props}
-      onChange={event => patch({ amount_expression: event.target.value })} /><DiagnosticText pointer={base + '/amount_expression'} /></td>
+    <td><ExpressionEditor label={`Amount of ${item.name}`} value={item.amount_expression} disabled={disabled}
+      place="scheduled_amount" pointer={base + '/amount_expression'} configuration={c} api={api} vocabulary={vocabulary}
+      onChange={amount_expression => patch({ amount_expression })} /></td>
     <td className="row-actions"><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove scheduled transaction ${item.name}`} disabled={disabled}
       onClick={() => onChange(removeItem(c, 'scheduled_transactions', index))}><Trash2 /></Button></td>
   </tr>;
 }
 
-function TriggeredRow({ c, index, onChange, disabled }: { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
+function TriggeredRow({ c, index, onChange, disabled, api, vocabulary }: Expressions & { c: Configuration; index: number; onChange: Change; disabled: boolean }) {
   const item = c.triggered_transactions[index];
   const base = `/configuration/triggered_transactions/${index}`;
   const dName = useDiagnostics(base + '/name');
-  const dAmount = useDiagnostics(base + '/amount_expression');
   const patch = (change: Partial<typeof item>) => onChange(updateItem(c, 'triggered_transactions', index, change));
   const types = c.transaction_types.map(t => ({ value: t.name }));
   return <tr>
@@ -144,31 +146,32 @@ function TriggeredRow({ c, index, onChange, disabled }: { c: Configuration; inde
       onChange={value => patch({ trigger: value })} /><DiagnosticText pointer={base + '/trigger'} /></td>
     <td><Choice label={`Posts of ${item.name}`} value={item.generated} options={types} disabled={disabled}
       onChange={value => patch({ generated: value })} /><DiagnosticText pointer={base + '/generated'} /></td>
-    <td><input aria-label={`Amount of triggered transaction ${item.name}`} value={item.amount_expression} disabled={disabled} {...dAmount.props}
-      onChange={event => patch({ amount_expression: event.target.value })} /><DiagnosticText pointer={base + '/amount_expression'} /></td>
+    <td><ExpressionEditor label={`Amount of triggered transaction ${item.name}`} value={item.amount_expression} disabled={disabled}
+      place="triggered_amount" pointer={base + '/amount_expression'} configuration={c} api={api} vocabulary={vocabulary}
+      onChange={amount_expression => patch({ amount_expression })} /></td>
     <td className="row-actions"><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove triggered transaction ${item.name}`} disabled={disabled}
       onClick={() => onChange(removeItem(c, 'triggered_transactions', index))}><Trash2 /></Button></td>
   </tr>;
 }
 
-export function TransactionsEditor({ configuration: c, onChange, busy }: { configuration: Configuration; onChange: Change; busy: boolean }) {
+export function TransactionsEditor({ configuration: c, onChange, busy, api, vocabulary }: Expressions & { configuration: Configuration; onChange: Change; busy: boolean }) {
   const add = (key: ListKey) => onChange(addItem(c, key));
   return <div className="transactions-editor">
     <fieldset className="panel-body"><legend>Transaction types</legend>
-      {c.transaction_types.map((type, index) => <TypeBlock key={index} c={c} index={index} onChange={onChange} disabled={busy} />)}
+      {c.transaction_types.map((type, index) => <TypeBlock key={index} c={c} index={index} onChange={onChange} disabled={busy} api={api} vocabulary={vocabulary} />)}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => add('transaction_types')}><Plus />Add transaction type</Button>
     </fieldset>
     <fieldset className="panel-body"><legend>Scheduled transactions</legend>
       {c.scheduled_transactions.length > 0 && <div className="table-scroll"><table className="compact-table" aria-label="Scheduled transactions">
         <thead><tr><th>Name</th><th>Schedule</th><th>Timing</th><th>Transaction type</th><th>Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>{c.scheduled_transactions.map((item, index) => <ScheduledRow key={index} c={c} index={index} onChange={onChange} disabled={busy} />)}</tbody>
+        <tbody>{c.scheduled_transactions.map((item, index) => <ScheduledRow key={index} c={c} index={index} onChange={onChange} disabled={busy} api={api} vocabulary={vocabulary} />)}</tbody>
       </table></div>}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => add('scheduled_transactions')}><Plus />Add scheduled transaction</Button>
     </fieldset>
     <fieldset className="panel-body"><legend>Triggered transactions</legend>
       {c.triggered_transactions.length > 0 && <div className="table-scroll"><table className="compact-table" aria-label="Triggered transactions">
         <thead><tr><th>Name</th><th>When</th><th>Posts</th><th>Amount</th><th><span className="sr-only">Actions</span></th></tr></thead>
-        <tbody>{c.triggered_transactions.map((item, index) => <TriggeredRow key={index} c={c} index={index} onChange={onChange} disabled={busy} />)}</tbody>
+        <tbody>{c.triggered_transactions.map((item, index) => <TriggeredRow key={index} c={c} index={index} onChange={onChange} disabled={busy} api={api} vocabulary={vocabulary} />)}</tbody>
       </table></div>}
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => add('triggered_transactions')}><Plus />Add triggered transaction</Button>
     </fieldset>

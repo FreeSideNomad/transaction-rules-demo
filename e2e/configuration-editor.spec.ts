@@ -25,3 +25,42 @@ test('valid JSON with the wrong shape shows a problem instead of crashing', asyn
   await expect(page.getByText('Fix the JSON in Advanced (JSON) to edit here.')).toBeVisible();
   await expect(page.getByText('transaction_types[0] has no rules list.')).toBeVisible();
 });
+
+test('an expression is built from the palette, validated, broken and highlighted', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
+  const row = page.getByRole('row').filter({ has: amount });
+  // The End key moves the caret on Windows and Linux but scrolls the page on macOS, so place it directly.
+  const caretToEnd = () => amount.evaluate((input: HTMLInputElement) => {
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
+  await amount.fill('');
+  await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
+  const palette = (group: string) => row.getByRole('group', { name: group });
+  await palette('Account').getByRole('button', { name: 'account.principal', exact: true }).click();
+  await palette('Operators').getByRole('button', { name: '*', exact: true }).click();
+  await palette('Account type').getByRole('button', { name: /^accountType\.interest\.get_rate/ }).click();
+  // the call's first parameter is selected, so this replaces it
+  await palette('Variables').getByRole('button', { name: 'value_date', exact: true }).click();
+  // Buttons steal focus, so put the caret on the second parameter the way a user would select it.
+  await amount.evaluate((input: HTMLInputElement) => {
+    const at = input.value.indexOf('amount');
+    input.focus();
+    input.setSelectionRange(at, at + 'amount'.length);
+    input.dispatchEvent(new Event('select', { bubbles: true }));
+  });
+  await palette('Account').getByRole('button', { name: 'account.principal', exact: true }).click();
+  await caretToEnd();
+  await palette('Operators').getByRole('button', { name: '/', exact: true }).click();
+  await caretToEnd();
+  await amount.pressSequentially('365');
+  await expect(amount).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
+  await row.getByRole('button', { name: 'Validate expression' }).click();
+  await expect(row.getByRole('status').filter({ hasText: /Valid · (whole )?number/ })).toBeVisible();
+  await amount.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
+  await row.getByRole('button', { name: 'Validate expression' }).click();
+  const result = row.getByRole('status').filter({ has: page.locator('mark') });
+  await expect(result).toBeVisible();
+  await expect(result.locator('mark')).not.toHaveText('');
+});

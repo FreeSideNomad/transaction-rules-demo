@@ -151,7 +151,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <div className="panel-body">
-        <ConfigurationEditor text={configuration} onText={text => { setConfiguration(text); reset(); }} diagnostics={split.configuration}
+        <ConfigurationEditor api={api} text={configuration} onText={text => { setConfiguration(text); reset(); }} diagnostics={split.configuration}
           busy={busy || loading} loading={loading} hint={bindings.length > 0 ? 'Calendars are chosen above; edit holidays on the Calendars page.' : undefined} />
       </div>
     </section>

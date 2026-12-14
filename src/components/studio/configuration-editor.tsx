@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Tabs } from 'radix-ui';
-import type { Diagnostic } from '../../account-api';
+import type { AccountApi, Diagnostic } from '../../account-api';
 import { asConfiguration, configurationProblem, type Configuration } from '../../lib/configuration-doc';
 import { locateConfiguration } from '../../lib/configuration-diagnostics';
 import { DiagnosticsProvider } from './diagnostics-context';
 import { TransactionsEditor } from './transactions-editor';
+import { useVocabulary } from './use-vocabulary';
 
 type Parsed = { configuration?: Configuration; problem?: string };
 
@@ -20,10 +21,11 @@ function parseConfiguration(text: string): Parsed {
   return {};
 }
 
-export function ConfigurationEditor({ text, onText, diagnostics, busy, loading, hint }: {
-  text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
+export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint }: {
+  api: AccountApi; text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
 }) {
   const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
+  const { vocabulary } = useVocabulary(api, configuration);
   return <DiagnosticsProvider diagnostics={diagnostics}>
     {diagnostics.length > 0 && <div role="alert" className="notice error"><ul>
       {diagnostics.map((item, index) => <li key={index}><strong>{locateConfiguration(item.path, configuration)}</strong> {item.message}</li>)}
@@ -38,7 +40,7 @@ export function ConfigurationEditor({ text, onText, diagnostics, busy, loading, 
           ? <div onKeyDown={event => {
             // Enter in a text box must not submit (publish) the surrounding form.
             if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
-          }}><TransactionsEditor configuration={configuration} busy={busy}
+          }}><TransactionsEditor configuration={configuration} busy={busy} api={api} vocabulary={vocabulary}
             onChange={next => onText(JSON.stringify(next, null, 2))} /></div>
           : loading ? <p className="hint">Loading…</p>
             : <div className="notice error"><p>Fix the JSON in Advanced (JSON) to edit here.</p>{problem && <p>{problem}</p>}</div>}
