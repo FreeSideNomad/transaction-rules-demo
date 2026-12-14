@@ -180,6 +180,24 @@ for (const date of ['2027-01-03', '2027-01-04']) {
   }), /after the current business date/i);
 }
 
+const changedMargin = call({
+  operation: 'preview_savings', ...saved(withdrawal),
+  change: { kind: 'margin', date: '2027-01-02', value: '0.0365' },
+});
+const laterMargin = call({
+  operation: 'preview_savings', ...saved(changedMargin),
+  change: { kind: 'margin', date: '2027-01-09', value: '0.01' },
+});
+const marginOn = date => call({ operation: 'inspect_savings_terms', ...saved(laterMargin), date });
+assert.deepEqual(marginOn('2027-01-01').properties[0].active, { effectiveFrom: '2027-01-01', value: '0' });
+const january2 = marginOn('2027-01-02');
+assert.deepEqual(january2.properties[0].active, { effectiveFrom: '2027-01-02', value: '0.0365' });
+assert.deepEqual(january2.properties[0].timeline.map(row => row.effectiveFrom), [
+  '2027-01-01', '2027-01-02', '2027-01-09',
+]);
+assert.equal(marginOn('2027-01-09').properties[0].active.value, '0.01');
+assert.ok(january2.rules.some(row => row.kind === 'rate' && row.name === 'interest' && row.source === 'product'));
+
 const legacyForReplay = call({
   operation: 'open_savings_account', product_revision: 'tiered-savings-v1',
   opened_on: '2027-01-01', opening_deposit: '100', margin: '0',

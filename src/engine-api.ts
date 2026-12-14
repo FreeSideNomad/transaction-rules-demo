@@ -55,6 +55,17 @@ export type SavingsChange =
   | { kind: 'deposit' | 'withdrawal'; date: string; amount: string }
   | { kind: 'margin'; date: string; value: string };
 
+interface EffectivePropertyValue {
+  effectiveFrom: string;
+  value: string;
+}
+
+export interface SavingsTerms {
+  openedOn: string;
+  properties: { name: string; active: EffectivePropertyValue | null; timeline: EffectivePropertyValue[] }[];
+  rules: { name: string; kind: 'schedule' | 'scheduled_transaction' | 'trigger' | 'rate'; source: string; ruleId: string | null }[];
+}
+
 export type SavingsProductRevision = 'tiered-savings-v1' | 'tiered-savings-v2';
 export const savingsProductRevision = 'tiered-savings-v2';
 
@@ -84,6 +95,7 @@ interface Operations {
     output: SavingsSnapshot;
   };
   inspect_savings: { input: SavedSavingsPayload; output: SavingsSnapshot };
+  inspect_savings_terms: { input: SavedSavingsPayload & { date: string }; output: SavingsTerms };
   preview_savings_day_end: { input: SavedSavingsPayload & { target_open_date?: string }; output: { pending: string; snapshot: SavingsSnapshot } };
   confirm_savings_day_end: { input: SavedSavingsPayload & { pending: string }; output: SavingsSnapshot };
   solve_mortgage: {

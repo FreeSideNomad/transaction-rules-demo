@@ -27,6 +27,11 @@ enum Request {
         change: SavingsChange,
     },
     InspectSavings(SavedSavings),
+    InspectSavingsTerms {
+        #[serde(flatten)]
+        saved: SavedSavings,
+        date: Date,
+    },
     RunSavingsDayEnd(SavedSavings),
     PreviewSavingsDayEnd {
         #[serde(flatten)]
@@ -67,6 +72,7 @@ fn handle(request: &str) -> EngineResult<String> {
         } => savings::open_account(&product_revision, opened_on, opening_deposit, margin)?,
         Request::PreviewSavings { saved, change } => savings::preview_change(saved, change)?,
         Request::InspectSavings(saved) => savings::inspect(saved)?,
+        Request::InspectSavingsTerms { saved, date } => savings::inspect_terms(saved, date)?,
         Request::RunSavingsDayEnd(saved) => savings::day_end(saved, SavingsDayEnd::Run)?,
         Request::PreviewSavingsDayEnd {
             saved,

@@ -12,6 +12,7 @@ import { OpenSavingsDialog } from './components/open-savings-dialog';
 import { Button } from './components/ui/button';
 import { Calendar } from './components/ui/calendar';
 import { PostingDetails, PostingTable, ReplayDetails, SavingsLedger } from './components/savings-postings';
+import { SavingsTerms } from './components/savings-terms';
 import { engine, savedSavingsPayload, savingsProductRevision, type MortgageInputs, type MortgageSolution, type SavingsChange, type SavingsSnapshot } from './engine-api';
 import { listOpenedSavings, readMortgage, readSavings, saveMortgage, saveSavings, SavingsRevisionConflict, type OpenedSavings, type SavedAccount } from './persistence';
 import './styles.css';
@@ -24,12 +25,13 @@ const pages = {
   calendar: { path: 'studio/calendars', label: 'Calendars' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string };
+type Route = { page: Page; id?: string; section?: 'terms' };
 
 function currentRoute(): Route {
   const path = window.location.hash.replace(/^#\/?/, '').replace(/\/$/, '');
-  const openedAccount = /^accounts\/savings\/([0-9a-f-]+)$/i.exec(path);
-  if (openedAccount) return { page: 'savings', id: openedAccount[1] };
+  const openedAccount = /^accounts\/savings\/([0-9a-f-]+)(\/terms)?$/i.exec(path);
+  if (openedAccount) return { page: 'savings', id: openedAccount[1], section: openedAccount[2] ? 'terms' : undefined };
+  if (path === 'accounts/tiered-savings/terms') return { page: 'savings', section: 'terms' };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
@@ -75,11 +77,12 @@ async function loadLiveSavings(id?: string): Promise<SavedAccount | undefined> {
   return { ...saved, snapshot: await engine.call('inspect_savings', savedSavingsPayload(saved.snapshot)) };
 }
 
-function Savings({ id, businessDateTarget }: { id?: string; businessDateTarget: HTMLDivElement | null }) {
+function Savings({ id, businessDateTarget, section }: { id?: string; businessDateTarget: HTMLDivElement | null; section?: 'terms' }) {
   const [current, setCurrent] = useState<SavedAccount>();
   const [missing, setMissing] = useState(false);
   const [preview, setPreview] = useState<SavingsPreview>();
   const [kind, setKind] = useState<SavingsAction>();
+  const [marginDraft, setMarginDraft] = useState<{ date: string; value: string }>();
   const [detailSequence, setDetailSequence] = useState<string>();
   const [latestPosting, setLatestPosting] = useState<string>();
   const [status, setStatus] = useState('');
@@ -113,12 +116,13 @@ function Savings({ id, businessDateTarget }: { id?: string; businessDateTarget: 
     setError('');
   }
 
-  function openAction(action: SavingsAction, trigger: HTMLButtonElement) {
+  function openAction(action: SavingsAction, trigger: HTMLButtonElement, margin?: { date: string; value: string }) {
     changeTrigger.current = trigger;
     setError('');
     setStatus('');
     setLatestPosting(undefined);
     setPreview(undefined);
+    setMarginDraft(margin);
     setKind(action);
   }
 
@@ -210,6 +214,7 @@ function Savings({ id, businessDateTarget }: { id?: string; businessDateTarget: 
   nextDay.setUTCDate(nextDay.getUTCDate() + 1);
   const earliestTarget = nextDay.toISOString().split('T')[0];
   const title = identity?.name ?? (id ? 'Savings account' : 'Tiered Savings');
+  const historyLink = id ? savingsPath(id) : '#/' + pages.savings.path;
   const description = 'Live account · Open day ' + new Intl.DateTimeFormat('en-US', {
     year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
   }).format(new Date(openDay + 'T00:00:00Z'));
@@ -242,7 +247,16 @@ function Savings({ id, businessDateTarget }: { id?: string; businessDateTarget: 
       <section><span>Ledger balance</span><strong>{snapshot ? currency(snapshot.balance) : '—'}</strong></section>
       <section><span>Accrued interest</span><strong>{snapshot ? currency(snapshot.accrued) : '—'}</strong></section>
     </div>
-    <SavingsLedger snapshot={snapshot} onlyAdjustments={onlyAdjustments} setOnlyAdjustments={setOnlyAdjustments} onInspect={openDetails} />
+    <nav className="account-sections" aria-label="Account sections">
+      <a href={historyLink} aria-current={section ? undefined : 'page'}>History</a>
+      <a href={historyLink + '/terms'} aria-current={section ? 'page' : undefined}>Terms</a>
+    </nav>
+    <div hidden={Boolean(section)}>
+      <SavingsLedger snapshot={snapshot} onlyAdjustments={onlyAdjustments} setOnlyAdjustments={setOnlyAdjustments} onInspect={openDetails} />
+    </div>
+    {section && (snapshot ? <SavingsTerms snapshot={snapshot}
+      onChangeMargin={(trigger, date, value) => openAction('margin', trigger, { date, value })}
+      onInspect={openDetails} /> : <p className="empty" role="status">Loading account…</p>)}
     <Dialog.Root open={Boolean(kind || detailSequence)} onOpenChange={open => { if (!open && !busy) closeSheet(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="sheet-overlay" />
@@ -261,11 +275,11 @@ function Savings({ id, businessDateTarget }: { id?: string; businessDateTarget: 
             onInput={() => { setPreview(undefined); setError(''); }}>
             <div className="field-grid">
               <label>{kind === 'margin' ? 'Effective date' : 'Value date'}
-                <input name="date" type="date" defaultValue={openDay} min={snapshot?.earliestValueDate}
+                <input name="date" type="date" defaultValue={marginDraft?.date ?? openDay} min={snapshot?.earliestValueDate}
                   max={kind === 'margin' ? undefined : openDay} disabled={busy} required />
               </label>
               <label>{kind === 'margin' ? 'Annual margin (decimal)' : kind === 'withdrawal' ? 'Withdrawal amount (USD)' : 'Deposit amount (USD)'}
-                <input name="value" inputMode="decimal" defaultValue={kind === 'margin' ? '0.0365' : ''} disabled={busy} required />
+                <input name="value" inputMode="decimal" defaultValue={kind === 'margin' ? marginDraft?.value ?? '0.0365' : ''} disabled={busy} required />
               </label>
             </div>
             <p className="hint">{kind === 'margin' ? 'Enter a decimal fraction. For example, 0.0365 represents 3.65%.' :
@@ -575,7 +589,7 @@ function Accounts() {
 }
 
 function App() {
-  const { page, id } = useNavigation();
+  const { page, id, section } = useNavigation();
   const [businessDateTarget, setBusinessDateTarget] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     const sync = () => useNavigation.setState(currentRoute(), true);
@@ -624,7 +638,7 @@ function App() {
       <main id="workspace-content" tabIndex={-1}>
         {(page === 'savings' || page === 'mortgage') && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
         {page === 'accounts' && <Accounts />}
-        {page === 'savings' && <Savings id={id} key={id ?? 'seed'} businessDateTarget={businessDateTarget} />}
+        {page === 'savings' && <Savings id={id} section={section} key={id ?? 'seed'} businessDateTarget={businessDateTarget} />}
         {page === 'mortgage' && <Mortgage />}
         {page === 'account-type' && <AccountType />}
         {page === 'calendar' && <CalendarStudio />}

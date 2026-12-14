@@ -86,7 +86,8 @@ Publish each verified slice to `main`, wait for the Pages action, and exercise t
 |---|---|
 | Live savings | Open and reopen a savings account, post deposits and withdrawals, review a backdated adjustment, and preview and confirm multiple day ends. |
 | Mortgage solver | Compare baseline and scenario schedules, fix and unfix multiple instalments, try a payment holiday, and save and restore a solved forecast. |
-| Effective terms | Inspect dated properties, rates, rules, and calendars as of a selected date. Preview property replay on savings, apply account overrides, and re-solve the mortgage with a dated terms change. |
+| Savings dated properties | Inspect the effective margin and active rules on a selected date, apply a backdated margin change, and reopen its linked adjustment group. |
+| Account overrides and forecast terms | Apply account rules and rate overrides, inspect effective rate and calendar bindings, and re-solve the mortgage with a dated terms change. |
 | Product Studio | Edit and publish Account Type, rate, and calendar revisions. Compare two versions with the same inputs and open an account on the new revision. Verify the old account retains its bindings. |
 | Revolving credit card | Post a payment, trace the waterfall and interest buckets, and compare an account-specific fee waiver with an unchanged account. |
 | Catalog and polish | Ship the other 17 catalog products in functional groups, with an engine assertion per product. Verify browser compatibility, keyboard and narrow layouts, offline use after load, export/import, and reset. |
