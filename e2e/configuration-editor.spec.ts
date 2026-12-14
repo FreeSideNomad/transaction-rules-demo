@@ -5,7 +5,8 @@ test.beforeEach(({ page }) => resetWorkspace(page));
 test('a transaction type is added with a rule and appears in the JSON', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await expect(config.getByRole('tab', { name: 'Transactions', selected: true })).toBeVisible();
+  await expect(config.getByRole('tab', { name: 'Names', selected: true })).toBeVisible();
+  await config.getByRole('tab', { name: 'Transactions' }).click();
   await page.getByRole('button', { name: 'Add transaction type' }).click();
   await page.getByRole('textbox', { name: 'Name of transaction type transaction1' }).fill('bonus');
   await page.getByRole('button', { name: 'Add rule to bonus' }).click();
@@ -28,6 +29,7 @@ test('valid JSON with the wrong shape shows a problem instead of crashing', asyn
 
 test('an expression is built from the palette, validated, broken and highlighted', async ({ page }) => {
   await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Transactions' }).click();
   const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
   const row = page.getByRole('row').filter({ has: amount });
   // The End key moves the caret on Windows and Linux but scrolls the page on macOS, so place it directly.
@@ -78,4 +80,58 @@ test('the palette says when it is unavailable because the names are invalid', as
   const row = page.getByRole('row').filter({ has: amount });
   await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
   await expect(row.getByText('The palette is unavailable until the names are valid.')).toBeVisible();
+});
+
+test('renaming a position follows its rules, expressions and labels, publishes and opens an account', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await page.getByRole('button', { name: 'Rename position accrued' }).click();
+  await page.getByRole('textbox', { name: 'New name for position accrued' }).fill('accrued_interest');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Transactions' }).click();
+  await expect(page.getByRole('textbox', { name: 'Amount of interestCapitalized' })).toHaveValue('account.accrued_interest');
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
+  await expect(page.getByRole('textbox', { name: 'Label for position accrued_interest' })).toHaveValue('Accrued interest');
+  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue(/renamed position accrued to accrued_interest/);
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
+  await expect(page.getByText('Accrued interest').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.getByLabel('Account name').fill('Renamed mortgage');
+  await page.getByLabel('Opening date').fill('2027-01-01');
+  await page.getByLabel('Mortgage amount').or(page.getByLabel('Loan amount')).fill('200000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+  await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
+  // The renamed position works end to end: the engine solved the instalment through it.
+  await expect(page.getByRole('heading', { name: 'Instalment schedule' })).toBeVisible();
+  await expect(page.getByText('$1,104.76').first()).toBeVisible();
+});
+
+test('a refused rename names the problem and leaves the JSON unchanged', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
+  const before = await json.inputValue();
+  await config.getByRole('tab', { name: 'Names' }).click();
+  await page.getByRole('button', { name: 'Rename position accrued' }).click();
+  await page.getByRole('textbox', { name: 'New name for position accrued' }).fill('principal');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Another position is named principal.' })).toBeVisible();
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await expect(json).toHaveValue(before);
+});
+
+test('names, replay minimums and settings are edited in the Names tab', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await page.getByRole('button', { name: 'Add position' }).click();
+  await page.getByRole('textbox', { name: 'Replay minimum for position1' }).fill('0.01');
+  await page.getByRole('textbox', { name: 'Back-value days' }).fill('30');
+  await page.getByRole('button', { name: 'Remove position position1' }).click();
+  await expect(page.getByRole('button', { name: 'Rename position position1' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add rate' }).click();
+  await expect(page.getByRole('link', { name: 'Edit rate tiers' })).toBeVisible();
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await expect(page.getByRole('textbox', { name: 'Account Type configuration JSON' })).toContainText('"max_back_value_days": 30');
 });
