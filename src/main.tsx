@@ -1,3 +1,4 @@
+import { bindParam } from './lib/calendar-bindings';
 import { formatAccountAmount } from './lib/account-money';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -38,7 +39,8 @@ type Page = keyof typeof pages;
 type Route = { page: Page; id?: string; section?: 'terms'; bind?: string };
 
 function currentRoute(): Route {
-  const path = window.location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '').replace(/\/$/, '');
+  const hash = window.location.hash;
+  const path = hash.split('?')[0].replace(/^#\/?/, '').replace(/\/$/, '');
   const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms)?$/i.exec(path);
   if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section: configured[3] ? 'terms' : undefined };
   const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms');
@@ -54,8 +56,7 @@ function currentRoute(): Route {
     if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
     if (studioType[2] === '/rates') return { page: 'account-type-rates', id };
     if (studioType[2] === '/edit') {
-      const raw = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('bind');
-      return { page: 'account-type-edit', id, bind: raw || undefined };
+      return { page: 'account-type-edit', id, bind: bindParam(hash) };
     }
     return { page: 'account-type-revision', id };
   }

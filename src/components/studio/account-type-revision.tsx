@@ -1,10 +1,11 @@
+import { CalendarBindingLinks } from './calendar-binding-links';
 import { useEffect, useState } from 'react';
 import type { AccountApi, PublishedAccountType } from '../../account-api';
 import { configuredOpeningPath, displayModelName } from '../configured-accounts';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { toRateTables } from '../../lib/rate-tables';
-import { studioCalendarPath, studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
+import { studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }) {
   const [revision, setRevision] = useState<PublishedAccountType>();
@@ -48,8 +49,7 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
         <dt>Edited from</dt><dd>{base
           ? <a href={studioRevisionPath(base)}>{'revision ' + (number(base) ?? base.slice(0, 8))}</a> : '—'}</dd>
         <dt>Calendars</dt><dd>{revision.calendars?.length
-          ? revision.calendars.map((binding, index) => <span key={binding.revision}>{index > 0 && ', '}
-            <a href={studioCalendarPath(binding.revision)}>{displayModelName(binding.name) + ' · revision ' + binding.number}</a></span>)
+          ? <CalendarBindingLinks bindings={revision.calendars} />
           : '—'}</dd>
         <dt>Note</dt><dd>{revision.note || '—'}</dd>
       </dl>

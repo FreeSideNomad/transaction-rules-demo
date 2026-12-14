@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
 import type { AccountApi, CalendarRevision, Diagnostic, PublishedAccountType } from '../../account-api';
+import { calendarNote } from '../../lib/calendar-bindings';
 import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -34,6 +35,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const [options, setOptions] = useState<Record<string, CalendarRevision[]>>({});
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(Boolean(base));
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -42,32 +44,27 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   useEffect(() => {
     if (!base) return;
     let active = true;
-    api.getType(base).then(found => {
+    api.getType(base).then(async found => {
+      const bound = found.calendars ?? [];
+      const lists = await Promise.all(bound.map(binding => api.listCalendars(binding.name)));
       if (!active) return;
+      const byName: Record<string, CalendarRevision[]> = {};
+      const picks: Record<string, string> = {};
+      bound.forEach((binding, index) => {
+        const revisions = [...lists[index]].sort((a, b) => b.number - a.number);
+        byName[binding.name] = revisions;
+        picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
+      });
       setConfiguration(pretty(found.configuration));
       setPresentation(pretty(found.presentation));
-      const bound = found.calendars ?? [];
-      return Promise.all(bound.map(binding => api.listCalendars(binding.name))).then(lists => {
-        if (!active) return;
-        const byName: Record<string, CalendarRevision[]> = {};
-        const picks: Record<string, string> = {};
-        bound.forEach((binding, index) => {
-          const revisions = [...lists[index]].sort((a, b) => b.number - a.number);
-          byName[binding.name] = revisions;
-          picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
-        });
-        setBindings(bound);
-        setOptions(byName);
-        setChosen(picks);
-        setLoading(false);
-      });
-    }).catch(failure => { if (active) { setError(String(failure)); setLoading(false); } });
+      setBindings(bound);
+      setOptions(byName);
+      setChosen(picks);
+      setLoading(false);
+    }).catch(failure => { if (active) { setError(String(failure)); setLoadFailed(true); setLoading(false); } });
     return () => { active = false; };
-  }, [api, base]);
-  const changed = bindings.filter(binding => chosen[binding.name] !== binding.revision);
-  const numberOf = (name: string) => options[name]?.find(item => item.revision === chosen[name])?.number;
-  const autoNote = changed.map(binding => 'Calendars: ' + binding.name + ' revision ' + numberOf(binding.name)).join(', ');
-  const note = noteEdited ? noteText : autoNote;
+  }, [api, base, bind]);
+  const note = noteEdited ? noteText : calendarNote(bindings, chosen, options);
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setLatest(undefined); };
 
   async function run(event: FormEvent | undefined, publish: boolean) {
@@ -107,9 +104,9 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   return <form onSubmit={event => void run(event, true)}>
     <PageTitle title={base ? 'Edit Account Type' : 'New Account Type'}
       description="Publishing creates a new immutable revision. Existing accounts stay on the revision they opened with.">
-      <Button type="button" variant="outline" disabled={busy || loading} onClick={() => void run(undefined, false)}>
+      <Button type="button" variant="outline" disabled={busy || loading || loadFailed} onClick={() => void run(undefined, false)}>
         <CheckCircle2 />Validate</Button>
-      <Button type="submit" disabled={busy || loading}>Publish revision</Button>
+      <Button type="submit" disabled={busy || loading || loadFailed}>Publish revision</Button>
     </PageTitle>
     <Notice text={status} />
     <PublishErrors error={error} latest={latest} diagnostics={diagnostics} />
@@ -122,12 +119,14 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       <div className="panel-head"><h2>Calendars</h2></div>
       <div className="panel-body">
         {bindings.map(binding => <label key={binding.name} className="note-field">{'Calendar ' + displayModelName(binding.name)}
-          <select value={chosen[binding.name]} disabled={busy || loading}
+          <select value={chosen[binding.name]} disabled={busy || loading} aria-describedby="calendar-hint"
             onChange={event => { setChosen({ ...chosen, [binding.name]: event.target.value }); reset(); }}>
+            {options[binding.name]?.some(item => item.revision === chosen[binding.name]) === false
+              && <option value={chosen[binding.name]}>{'revision ' + binding.number}</option>}
             {options[binding.name]?.map(item => <option key={item.revision} value={item.revision}>{'revision ' + item.number}</option>)}
           </select>
         </label>)}
-        <p className="hint">Publishing copies the selected calendar revisions into the configuration.</p>
+        <p className="hint" id="calendar-hint">Publishing copies the selected calendar revisions into the configuration.</p>
       </div>
     </section>}
     <section className="panel">

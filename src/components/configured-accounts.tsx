@@ -1,3 +1,4 @@
+import { CalendarBindingLinks } from './studio/calendar-binding-links';
 import { AccountOverrideForm } from './account-override-form';
 import { EffectiveTerms } from './effective-terms';
 import { DropdownMenu } from 'radix-ui';
@@ -15,7 +16,7 @@ import {
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';
 import { OpeningForm } from './opening-form';
-import { studioCalendarPath, studioRevisionPath } from './studio/studio-paths';
+import { studioRevisionPath } from './studio/studio-paths';
 import { ActionFields, actionsFor, buildAction } from './account-actions';
 import { Button } from './ui/button';
 
@@ -402,8 +403,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
     <header className="page-title">
       <div><h1>{label}</h1><p>{display.account_type.label} · {snapshot.currency} · {businessDate ? 'Business date ' + businessDate : 'Forecast'}</p>
         <p className="revision-line"><a href={studioRevisionPath(product.product_revision)}>{display.account_type.label} · revision {product.number}</a></p>
-        {product.calendars && product.calendars.length > 0 && <p className="revision-line">Calendars: {product.calendars.map((binding, index) =>
-          <span key={binding.revision}>{index > 0 && ', '}<a href={studioCalendarPath(binding.revision)}>{displayModelName(binding.name) + ' · revision ' + binding.number}</a></span>)}</p>}</div>
+        {product.calendars && product.calendars.length > 0 && <p className="revision-line">Calendars: <CalendarBindingLinks bindings={product.calendars} /></p>}</div>
       <div className="actions">{actionsFor(display, snapshot.mode, 'header').map(actionButton)}</div>
     </header>
     <nav className="account-sections" aria-label="Account sections">
