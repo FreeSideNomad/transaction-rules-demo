@@ -1,9 +1,12 @@
 use super::*;
-use serde_json::json;
+use serde_json::{Value, json};
 
 pub async fn run_all(store: &dyn Store) {
     account_types_round_trip(store).await;
     workspace_seed_marker_and_reset(store).await;
+    action_commit_checks_revision_and_is_idempotent(store).await;
+    failed_commits_change_nothing(store).await;
+    forecast_accounts_keep_order_and_have_no_journal(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -56,4 +59,375 @@ async fn workspace_seed_marker_and_reset(store: &dyn Store) {
     store.reset().await.unwrap();
     assert!(!store.is_seeded().await.unwrap());
     assert!(store.account_types().await.unwrap().is_empty());
+}
+
+fn live_view(balance: &str, postings: usize) -> Value {
+    json!({
+        "mode": "live", "productRevision": "reserve-v1", "currency": "USD", "openedOn": "2027-01-01",
+        "businessDate": "2027-01-01", "state": format!("state-{balance}"),
+        "positions": [{ "name": "cash", "amount": balance, "fullPrecision": false }],
+        "postings": (0..postings).map(|i| json!({ "sequence": (i + 1).to_string(), "parent": null, "type": "deposit",
+            "valueDate": "2027-01-01", "amount": "1", "adjustment": false, "systemGenerated": false })).collect::<Vec<_>>(),
+        "operations": [{ "kind": "deposit", "valueDate": "2027-01-01", "actionDate": "2027-01-01", "input": "1",
+            "postings": [], "frozenPostings": [], "adjustments": {} }],
+    })
+}
+
+async fn opening_creates_account_once(store: &dyn Store) {
+    store.reset().await.unwrap();
+    store
+        .insert_account_type(sample_type(Some("reserve-v1")))
+        .await
+        .unwrap();
+    let preview = store
+        .store_preview(NewPreview {
+            kind: PreviewKind::Opening,
+            account_id: None,
+            base_revision: None,
+            product_revision: "reserve-v1".into(),
+            view: live_view("10", 1),
+        })
+        .await
+        .unwrap();
+    let opened = store
+        .commit_preview(
+            &preview,
+            Commit::Opening {
+                label: "Reserve".into(),
+                account_id: Some("acct-1".into()),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        (
+            opened.account.id.as_str(),
+            opened.account.revision,
+            opened.account.state.as_str()
+        ),
+        ("acct-1", 1, "state-10")
+    );
+    assert_eq!(opened.account.summary, summary_of(&live_view("10", 1)));
+    let again = store
+        .commit_preview(
+            &preview,
+            Commit::Opening {
+                label: "Other".into(),
+                account_id: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(again.account, opened.account);
+    assert_eq!(store.accounts().await.unwrap().len(), 1);
+    let page = store
+        .postings(
+            "acct-1",
+            Page {
+                offset: 0,
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!((page.items.len(), page.total), (1, 1));
+    assert_eq!(store.operations("acct-1").await.unwrap().len(), 1);
+}
+
+async fn action_commit_checks_revision_and_is_idempotent(store: &dyn Store) {
+    opening_creates_account_once(store).await;
+    let stale = store
+        .store_preview(NewPreview {
+            kind: PreviewKind::Action,
+            account_id: Some("acct-1".into()),
+            base_revision: Some(1),
+            product_revision: "reserve-v1".into(),
+            view: live_view("20", 3),
+        })
+        .await
+        .unwrap();
+    let fresh = store
+        .store_preview(NewPreview {
+            kind: PreviewKind::Action,
+            account_id: Some("acct-1".into()),
+            base_revision: Some(1),
+            product_revision: "reserve-v1".into(),
+            view: live_view("30", 2),
+        })
+        .await
+        .unwrap();
+    assert_eq!(
+        store
+            .commit_preview(
+                &fresh,
+                Commit::Action {
+                    account_id: "acct-1".into(),
+                    revision: 2
+                }
+            )
+            .await,
+        Err(RepoError::Conflict)
+    );
+    let applied = store
+        .commit_preview(
+            &fresh,
+            Commit::Action {
+                account_id: "acct-1".into(),
+                revision: 1,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(applied.account.revision, 2);
+    assert_eq!(
+        store
+            .commit_preview(
+                &fresh,
+                Commit::Action {
+                    account_id: "acct-1".into(),
+                    revision: 1
+                }
+            )
+            .await
+            .unwrap()
+            .account,
+        applied.account
+    );
+    assert_eq!(
+        store
+            .commit_preview(
+                &stale,
+                Commit::Action {
+                    account_id: "acct-1".into(),
+                    revision: 1
+                }
+            )
+            .await,
+        Err(RepoError::Conflict)
+    );
+    assert_eq!(
+        store
+            .postings(
+                "acct-1",
+                Page {
+                    offset: 1,
+                    limit: 1
+                }
+            )
+            .await
+            .unwrap(),
+        Paged {
+            items: vec![live_view("30", 2)["postings"][1].clone()],
+            offset: 1,
+            total: 2
+        }
+    );
+    assert_eq!(
+        store
+            .commit_preview(
+                "missing",
+                Commit::Action {
+                    account_id: "acct-1".into(),
+                    revision: 2
+                }
+            )
+            .await,
+        Err(RepoError::NotFound(Missing::Preview))
+    );
+    assert_eq!(
+        store
+            .commit_preview(
+                &fresh,
+                Commit::Action {
+                    account_id: "other".into(),
+                    revision: 1
+                }
+            )
+            .await,
+        Err(RepoError::NotFound(Missing::Preview))
+    );
+    assert_eq!(
+        store
+            .postings(
+                "missing",
+                Page {
+                    offset: 0,
+                    limit: 1
+                }
+            )
+            .await,
+        Err(RepoError::NotFound(Missing::Account))
+    );
+}
+
+async fn new_preview(
+    store: &dyn Store,
+    kind: PreviewKind,
+    account_id: Option<&str>,
+    view: Value,
+) -> String {
+    store
+        .store_preview(NewPreview {
+            kind,
+            account_id: account_id.map(str::to_owned),
+            base_revision: account_id.map(|_| 1),
+            product_revision: "reserve-v1".into(),
+            view,
+        })
+        .await
+        .unwrap()
+}
+
+async fn failed_commits_change_nothing(store: &dyn Store) {
+    opening_creates_account_once(store).await;
+    let before = store.account("acct-1").await.unwrap().unwrap();
+    let rows = store
+        .postings(
+            "acct-1",
+            Page {
+                offset: 0,
+                limit: 50,
+            },
+        )
+        .await
+        .unwrap();
+    let operations = store.operations("acct-1").await.unwrap();
+
+    // The second posting cannot be written, after the account row and the first posting were.
+    let mut broken = live_view("40", 2);
+    broken["postings"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("type");
+    let preview = new_preview(store, PreviewKind::Action, Some("acct-1"), broken).await;
+    for _ in 0..2 {
+        assert!(matches!(
+            store
+                .commit_preview(
+                    &preview,
+                    Commit::Action {
+                        account_id: "acct-1".into(),
+                        revision: 1
+                    }
+                )
+                .await,
+            Err(RepoError::Storage(_))
+        ));
+    }
+    assert_eq!(store.account("acct-1").await.unwrap(), Some(before));
+    assert_eq!(
+        store
+            .postings(
+                "acct-1",
+                Page {
+                    offset: 0,
+                    limit: 50
+                }
+            )
+            .await
+            .unwrap(),
+        rows
+    );
+    assert_eq!(store.operations("acct-1").await.unwrap(), operations);
+
+    let duplicate = new_preview(store, PreviewKind::Opening, None, live_view("50", 1)).await;
+    assert_eq!(
+        store
+            .commit_preview(
+                &duplicate,
+                Commit::Opening {
+                    label: "Copy".into(),
+                    account_id: Some("acct-1".into())
+                }
+            )
+            .await,
+        Err(RepoError::Conflict)
+    );
+    assert_eq!(store.accounts().await.unwrap().len(), 1);
+}
+
+async fn forecast_accounts_keep_order_and_have_no_journal(store: &dyn Store) {
+    opening_creates_account_once(store).await;
+    let view = json!({ "mode": "forecast", "productRevision": "reserve-v1", "state": "plan", "positions": [], "instalments": [] });
+    let preview = new_preview(store, PreviewKind::Opening, None, view.clone()).await;
+    assert_eq!(
+        store
+            .commit_preview(
+                &preview,
+                Commit::Action {
+                    account_id: "acct-1".into(),
+                    revision: 1
+                }
+            )
+            .await,
+        Err(RepoError::NotFound(Missing::Preview))
+    );
+    let opened = store
+        .commit_preview(
+            &preview,
+            Commit::Opening {
+                label: "Plan".into(),
+                account_id: None,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!((opened.account.id.len(), &opened.view), (32, &view));
+    let ids: Vec<_> = store
+        .accounts()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|a| a.id)
+        .collect();
+    assert_eq!(ids, vec!["acct-1".to_owned(), opened.account.id.clone()]);
+    assert_eq!(
+        store.account(&opened.account.id).await.unwrap(),
+        Some(opened.account.clone())
+    );
+    assert_eq!(store.account("missing").await.unwrap(), None);
+    assert_eq!(
+        store
+            .postings(
+                &opened.account.id,
+                Page {
+                    offset: 0,
+                    limit: 50
+                }
+            )
+            .await
+            .unwrap(),
+        Paged {
+            items: vec![],
+            offset: 0,
+            total: 0
+        }
+    );
+    assert!(
+        store
+            .operations(&opened.account.id)
+            .await
+            .unwrap()
+            .is_empty()
+    );
+
+    let action = new_preview(
+        store,
+        PreviewKind::Action,
+        Some("acct-1"),
+        live_view("20", 1),
+    )
+    .await;
+    assert_eq!(
+        store
+            .commit_preview(
+                &action,
+                Commit::Opening {
+                    label: "Plan".into(),
+                    account_id: None
+                }
+            )
+            .await,
+        Err(RepoError::NotFound(Missing::Preview))
+    );
 }

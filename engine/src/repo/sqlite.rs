@@ -160,34 +160,324 @@ impl Workspace for SqliteStore {
     }
 }
 
-// Accounts and previews are implemented in Task 4.
-fn not_implemented<T>() -> RepoResult<T> {
-    Err(RepoError::Storage("not implemented".into()))
+fn new_id(db: &Connection) -> RepoResult<String> {
+    db.query_row(&format!("SELECT {NEW_ID}"), [], |r| r.get(0))
+        .map_err(storage)
+}
+fn text<'a>(value: &'a Value, key: &str) -> RepoResult<&'a str> {
+    value[key]
+        .as_str()
+        .ok_or_else(|| storage(format!("view is missing `{key}`")))
+}
+/// Forecast views have no journal, so a missing array has no rows.
+fn rows<'a>(view: &'a Value, key: &str) -> &'a [Value] {
+    view[key].as_array().map_or(&[], Vec::as_slice)
+}
+
+const ACCOUNTS: &str = "SELECT id, label, revision, product_revision, state, summary FROM accounts";
+
+fn account_row(row: &rusqlite::Row) -> rusqlite::Result<(AccountRecord, String)> {
+    let record = AccountRecord {
+        id: row.get(0)?,
+        label: row.get(1)?,
+        revision: row.get(2)?,
+        product_revision: row.get(3)?,
+        state: row.get(4)?,
+        summary: Value::Null,
+    };
+    Ok((record, row.get(5)?))
+}
+fn to_account((record, summary): (AccountRecord, String)) -> RepoResult<AccountRecord> {
+    Ok(AccountRecord {
+        summary: parse(summary)?,
+        ..record
+    })
+}
+fn find_account(db: &Connection, id: &str) -> RepoResult<Option<AccountRecord>> {
+    db.query_row(&format!("{ACCOUNTS} WHERE id = ?1"), [id], account_row)
+        .optional()
+        .map_err(storage)?
+        .map(to_account)
+        .transpose()
+}
+fn committed(db: &Connection, id: &str, view: Value) -> RepoResult<Committed> {
+    let account = find_account(db, id)?.ok_or(RepoError::NotFound(Missing::Account))?;
+    Ok(Committed { account, view })
+}
+
+/// Replaces the account's postings and operations with those of the view.
+fn write_journal(db: &Connection, account_id: &str, view: &Value) -> RepoResult<()> {
+    for table in ["postings", "operations"] {
+        db.execute(
+            &format!("DELETE FROM {table} WHERE account_id = ?1"),
+            [account_id],
+        )
+        .map_err(storage)?;
+    }
+    let mut insert = db
+        .prepare(
+            "INSERT INTO postings (account_id, ordinal, sequence, transaction_type, value_date, body)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        )
+        .map_err(storage)?;
+    for (ordinal, posting) in (0_i64..).zip(rows(view, "postings")) {
+        insert
+            .execute(params![
+                account_id,
+                ordinal,
+                text(posting, "sequence")?,
+                text(posting, "type")?,
+                text(posting, "valueDate")?,
+                json_text(posting)
+            ])
+            .map_err(storage)?;
+    }
+    let mut insert = db
+        .prepare(
+            "INSERT INTO operations (account_id, ordinal, kind, value_date, action_date, body)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        )
+        .map_err(storage)?;
+    for (ordinal, operation) in (0_i64..).zip(rows(view, "operations")) {
+        insert
+            .execute(params![
+                account_id,
+                ordinal,
+                text(operation, "kind")?,
+                text(operation, "valueDate")?,
+                text(operation, "actionDate")?,
+                json_text(operation)
+            ])
+            .map_err(storage)?;
+    }
+    Ok(())
+}
+
+fn bodies(db: &Connection, sql: &str, parameters: impl rusqlite::Params) -> RepoResult<Vec<Value>> {
+    let mut statement = db.prepare(sql).map_err(storage)?;
+    let rows = statement
+        .query_map(parameters, |r| r.get::<_, String>(0))
+        .map_err(storage)?;
+    rows.map(|row| parse(row.map_err(storage)?)).collect()
 }
 
 #[async_trait]
 impl Accounts for SqliteStore {
-    async fn account(&self, _id: &str) -> RepoResult<Option<AccountRecord>> {
-        not_implemented()
+    async fn account(&self, id: &str) -> RepoResult<Option<AccountRecord>> {
+        self.with(|db| find_account(db, id))
     }
     async fn accounts(&self) -> RepoResult<Vec<AccountRecord>> {
-        not_implemented()
+        self.with(|db| {
+            let mut statement = db
+                .prepare(&format!("{ACCOUNTS} ORDER BY created_seq"))
+                .map_err(storage)?;
+            let rows = statement.query_map([], account_row).map_err(storage)?;
+            rows.map(|row| to_account(row.map_err(storage)?)).collect()
+        })
     }
-    async fn postings(&self, _id: &str, _page: Page) -> RepoResult<Paged<Value>> {
-        not_implemented()
+    async fn postings(&self, id: &str, page: Page) -> RepoResult<Paged<Value>> {
+        self.with(|db| {
+            if find_account(db, id)?.is_none() {
+                return Err(RepoError::NotFound(Missing::Account));
+            }
+            let total: i64 = db
+                .query_row(
+                    "SELECT COUNT(*) FROM postings WHERE account_id = ?1",
+                    [id],
+                    |r| r.get(0),
+                )
+                .map_err(storage)?;
+            // A negative LIMIT means "no limit" in SQLite, so clamp rather than wrap.
+            let clamp = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+            let items = bodies(
+                db,
+                "SELECT body FROM postings WHERE account_id = ?1 ORDER BY ordinal LIMIT ?2 OFFSET ?3",
+                params![id, clamp(page.limit), clamp(page.offset)],
+            )?;
+            Ok(Paged {
+                items,
+                offset: page.offset,
+                total: u64::try_from(total).map_err(storage)?,
+            })
+        })
     }
-    async fn operations(&self, _id: &str) -> RepoResult<Vec<Value>> {
-        not_implemented()
+    async fn operations(&self, id: &str) -> RepoResult<Vec<Value>> {
+        self.with(|db| {
+            bodies(
+                db,
+                "SELECT body FROM operations WHERE account_id = ?1 ORDER BY ordinal",
+                [id],
+            )
+        })
     }
+}
+
+struct StoredPreview {
+    kind: String,
+    account_id: Option<String>,
+    base_revision: Option<i64>,
+    view: String,
+    applied_account_id: Option<String>,
+    applied_revision: Option<i64>,
+}
+
+fn mark_applied(db: &Connection, preview: &str, account_id: &str, revision: i64) -> RepoResult<()> {
+    db.execute(
+        "UPDATE previews SET applied_account_id = ?1, applied_revision = ?2 WHERE id = ?3",
+        params![account_id, revision, preview],
+    )
+    .map(|_| ())
+    .map_err(storage)
+}
+
+fn open_account(
+    db: &Connection,
+    preview_id: &str,
+    preview: StoredPreview,
+    label: String,
+    account_id: Option<String>,
+) -> RepoResult<Committed> {
+    if preview.kind != "opening" {
+        return Err(RepoError::NotFound(Missing::Preview));
+    }
+    let view = parse(preview.view)?;
+    if let Some(id) = preview.applied_account_id {
+        return committed(db, &id, view);
+    }
+    let id = match account_id {
+        Some(id) => id,
+        None => new_id(db)?,
+    };
+    let inserted = db
+        .execute(
+            "INSERT INTO accounts (id, label, revision, product_revision, state, summary, created_seq)
+             SELECT ?1, ?2, 1, product_revision, ?3, ?4,
+                    (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM accounts)
+             FROM previews WHERE id = ?5
+             ON CONFLICT (id) DO NOTHING",
+            params![
+                id,
+                label,
+                text(&view, "state")?,
+                json_text(&summary_of(&view)),
+                preview_id
+            ],
+        )
+        .map_err(storage)?;
+    if inserted == 0 {
+        return Err(RepoError::Conflict);
+    }
+    write_journal(db, &id, &view)?;
+    mark_applied(db, preview_id, &id, 1)?;
+    committed(db, &id, view)
+}
+
+fn apply_action(
+    db: &Connection,
+    preview_id: &str,
+    preview: StoredPreview,
+    account_id: &str,
+    revision: i64,
+) -> RepoResult<Committed> {
+    if preview.kind != "action" || preview.account_id.as_deref() != Some(account_id) {
+        return Err(RepoError::NotFound(Missing::Preview));
+    }
+    let view = parse(preview.view)?;
+    let next = revision.checked_add(1).ok_or(RepoError::Conflict)?;
+    if let Some(applied) = preview.applied_revision {
+        // A replay of the commit succeeds only while nothing has changed since.
+        let result = committed(db, account_id, view)?;
+        return if applied == next && result.account.revision == applied {
+            Ok(result)
+        } else {
+            Err(RepoError::Conflict)
+        };
+    }
+    if preview.base_revision != Some(revision) {
+        return Err(RepoError::Conflict);
+    }
+    let updated = db
+        .execute(
+            "UPDATE accounts SET state = ?1, summary = ?2, revision = revision + 1
+             WHERE id = ?3 AND revision = ?4",
+            params![
+                text(&view, "state")?,
+                json_text(&summary_of(&view)),
+                account_id,
+                revision
+            ],
+        )
+        .map_err(storage)?;
+    if updated == 0 {
+        return Err(RepoError::Conflict);
+    }
+    write_journal(db, account_id, &view)?;
+    mark_applied(db, preview_id, account_id, next)?;
+    committed(db, account_id, view)
 }
 
 #[async_trait]
 impl Previews for SqliteStore {
-    async fn store_preview(&self, _new: NewPreview) -> RepoResult<String> {
-        not_implemented()
+    async fn store_preview(&self, new: NewPreview) -> RepoResult<String> {
+        self.with(|db| {
+            let id = new_id(db)?;
+            let kind = match new.kind {
+                PreviewKind::Opening => "opening",
+                PreviewKind::Action => "action",
+            };
+            db.execute(
+                "INSERT INTO previews (id, kind, account_id, base_revision, product_revision, view)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![
+                    id,
+                    kind,
+                    new.account_id,
+                    new.base_revision,
+                    new.product_revision,
+                    json_text(&new.view)
+                ],
+            )
+            .map_err(storage)?;
+            Ok(id)
+        })
     }
-    async fn commit_preview(&self, _id: &str, _commit: Commit) -> RepoResult<Committed> {
-        not_implemented()
+    async fn commit_preview(&self, id: &str, commit: Commit) -> RepoResult<Committed> {
+        self.with(|db| {
+            // Dropping the transaction on an early return rolls it back.
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let preview = tx
+                .query_row(
+                    "SELECT kind, account_id, base_revision, view, applied_account_id, applied_revision
+                     FROM previews WHERE id = ?1",
+                    [id],
+                    |r| {
+                        Ok(StoredPreview {
+                            kind: r.get(0)?,
+                            account_id: r.get(1)?,
+                            base_revision: r.get(2)?,
+                            view: r.get(3)?,
+                            applied_account_id: r.get(4)?,
+                            applied_revision: r.get(5)?,
+                        })
+                    },
+                )
+                .optional()
+                .map_err(storage)?
+                .ok_or(RepoError::NotFound(Missing::Preview))?;
+            let result = match commit {
+                Commit::Opening { label, account_id } => {
+                    open_account(&tx, id, preview, label, account_id)?
+                }
+                Commit::Action {
+                    account_id,
+                    revision,
+                } => apply_action(&tx, id, preview, &account_id, revision)?,
+            };
+            tx.commit().map_err(storage)?;
+            Ok(result)
+        })
     }
 }
 
