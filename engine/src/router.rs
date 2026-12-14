@@ -307,7 +307,7 @@ fn submitted_type(headers: &HeaderMap, body: &[u8]) -> ApiResult<Publication> {
         .contains_key("presentation")
         .then(|| field_object(&mut data, "presentation"))
         .transpose()?;
-    let mut optional_text = |name: &str| {
+    let optional_text = |name: &str| {
         data.get(name)
             .map(|value| {
                 value
