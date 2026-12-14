@@ -1,7 +1,6 @@
 //! Checks an authored document against the names the engine reports.
 
 use super::*;
-use rust_decimal::Decimal;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -68,10 +67,6 @@ fn parse(document: &Value, out: &mut Vec<Diagnostic>) -> Result<Presentation, Ve
         return Err(std::mem::take(out));
     }
     Ok(presentation)
-}
-
-fn pointer(base: &str, key: &str) -> String {
-    format!("{base}/{}", key.replace('~', "~0").replace('/', "~1"))
 }
 
 fn children(value: &Value) -> Vec<(String, &Value)> {
@@ -201,9 +196,9 @@ impl Kind {
 
     fn parses(self, value: &str) -> bool {
         match self {
-            Kind::Decimal => value.parse::<Decimal>().is_ok(),
-            Kind::Integer => value.parse::<Decimal>().is_ok_and(|n| n.fract().is_zero()),
-            Kind::Date => is_date(value),
+            Kind::Decimal => parse_decimal(value).is_some(),
+            Kind::Integer => parse_decimal(value).is_some_and(|n| n.fract().is_zero()),
+            Kind::Date => parse_date(value).is_some(),
         }
     }
 
@@ -214,13 +209,6 @@ impl Kind {
             Kind::Date => "a date",
         }
     }
-}
-
-/// Only the YYYY-MM-DD form; jiff also reads longer ISO 8601 strings.
-fn is_date(value: &str) -> bool {
-    value
-        .parse::<jiff::civil::Date>()
-        .is_ok_and(|date| date.to_string() == value)
 }
 
 struct Checker<'a> {
@@ -341,7 +329,7 @@ impl<'a> Checker<'a> {
     fn opening(&mut self, opening: &'a Opening, offered: &[Mode]) {
         if let Some(date) = &opening.opened_on_default
             && date != "today"
-            && !is_date(date)
+            && parse_date(date).is_none()
         {
             self.push(
                 "/opening/opened_on_default",
@@ -494,7 +482,7 @@ impl<'a> Checker<'a> {
             // Dates are all YYYY-MM-DD here, so they order as text.
             let reversed = match kind {
                 Kind::Date => min > max,
-                _ => min.parse::<Decimal>().ok() > max.parse::<Decimal>().ok(),
+                _ => parse_decimal(min) > parse_decimal(max),
             };
             if reversed {
                 let message = format!("The maximum {max} is below the minimum {min}.");

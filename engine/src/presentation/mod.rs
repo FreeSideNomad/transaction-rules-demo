@@ -11,6 +11,7 @@ mod tests;
 
 pub use model::*;
 
+use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -73,6 +74,35 @@ impl EngineNames {
             instalments: descriptor["capabilities"]["instalments"] == true,
         }
     }
+}
+
+/// A plain decimal: an optional sign, digits and an optional fraction, all of
+/// it representable. `Decimal`'s own parsing also takes digit separators and
+/// rounds surplus digits.
+fn parse_decimal(value: &str) -> Option<Decimal> {
+    let digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    let unsigned = value.strip_prefix(['+', '-']).unwrap_or(value);
+    let plain = match unsigned.split_once('.') {
+        Some((whole, fraction)) => digits(whole) && digits(fraction),
+        None => digits(unsigned),
+    };
+    if !plain {
+        return None;
+    }
+    Decimal::from_str_exact(value).ok()
+}
+
+/// Only the YYYY-MM-DD form; jiff also reads longer ISO 8601 strings.
+fn parse_date(value: &str) -> Option<jiff::civil::Date> {
+    value
+        .parse::<jiff::civil::Date>()
+        .ok()
+        .filter(|date| date.to_string() == value)
+}
+
+/// Appends one reference token to a JSON Pointer.
+fn pointer(base: &str, key: &str) -> String {
+    format!("{base}/{}", key.replace('~', "~0").replace('/', "~1"))
 }
 
 /// Rust port of the UI's `displayModelName`: "interestAccrued" becomes

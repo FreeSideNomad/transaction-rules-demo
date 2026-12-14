@@ -933,3 +933,475 @@ fn currency_default_follows_the_fixed_currency() {
         assert_eq!(d.opening.currency_default, expected);
     }
 }
+
+// ---- the opening recipe ----
+
+use super::recipe::{OpeningForm, expand};
+
+fn form(mode: Option<Mode>, opened_on: &str, values: &[(&str, &str)]) -> OpeningForm {
+    OpeningForm {
+        mode,
+        opened_on: opened_on.into(),
+        currency: None,
+        values: values
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
+    }
+}
+
+fn mortgage_display() -> Display {
+    resolve(
+        Some(&serde_json::from_str(MORTGAGE).unwrap()),
+        &mortgage_names(),
+    )
+}
+
+fn savings_display() -> Display {
+    resolve(
+        Some(&serde_json::from_str(SAVINGS).unwrap()),
+        &savings_names(),
+    )
+}
+
+fn found_in(errs: &[Diagnostic]) -> Vec<(&str, &str)> {
+    errs.iter()
+        .map(|d| (d.path.as_str(), d.code.as_str()))
+        .collect()
+}
+
+#[test]
+fn mortgage_recipe_matches_the_old_seed() {
+    let e = expand(
+        &mortgage_display(),
+        &form(
+            None,
+            "2025-01-15",
+            &[("loan_amount", "500000"), ("term_years", "30")],
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        e.inputs,
+        json!({"mode": "forecast", "opened_on": "2025-01-15", "currency": "USD",
+        "properties": {"advance": "500000", "payment": "0"}, "dates": {"end_date": "2055-01-15"}})
+    );
+    assert_eq!(
+        e.steps,
+        [json!({"kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true})]
+    );
+}
+
+#[test]
+fn defaults_fill_missing_values() {
+    let e = expand(
+        &mortgage_display(),
+        &form(None, "2025-01-15", &[("loan_amount", "1")]),
+    )
+    .unwrap();
+    assert_eq!(e.inputs["dates"]["end_date"], "2055-01-15");
+}
+
+#[test]
+fn savings_recipe_matches_the_old_seed() {
+    let e = expand(
+        &savings_display(),
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[("initial_deposit", "10000"), ("margin_percent", "0")],
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        e.inputs["opening_posting"],
+        json!({"transaction_type": "deposit", "amount": "10000"})
+    );
+    assert_eq!(
+        rust_decimal::Decimal::from_str_exact(e.inputs["properties"]["margin"].as_str().unwrap())
+            .unwrap(),
+        rust_decimal::Decimal::ZERO
+    );
+    assert!(e.steps.is_empty());
+}
+
+#[test]
+fn percent_is_exact_and_forecast_drops_the_opening_transaction() {
+    let e = expand(
+        &savings_display(),
+        &form(
+            Some(Mode::Forecast),
+            "2027-01-01",
+            &[("margin_percent", "1.25")],
+        ),
+    )
+    .unwrap();
+    assert_eq!(e.inputs["properties"]["margin"], "0.0125");
+    assert!(e.inputs.get("opening_posting").is_none());
+}
+
+#[test]
+fn month_end_offsets_clamp() {
+    let mut d = mortgage_display();
+    d.opening.dates.insert(
+        "end_date".into(),
+        serde_json::from_value(json!({"source": "date_offset", "from": {"source": "opened_on"}, "months": {"source": "fixed", "value": "1"}})).unwrap(),
+    );
+    let e = expand(&d, &form(None, "2024-01-31", &[("loan_amount", "1")])).unwrap();
+    assert_eq!(e.inputs["dates"]["end_date"], "2024-02-29");
+}
+
+#[test]
+fn form_errors_are_field_diagnostics() {
+    let errs = expand(
+        &mortgage_display(),
+        &form(
+            Some(Mode::Live),
+            "2025-13-01",
+            &[("term_years", "2.5"), ("bogus", "1")],
+        ),
+    )
+    .unwrap_err();
+    let paths = found_in(&errs);
+    for expected in [
+        ("/form/mode", "mode_unavailable"),
+        ("/form/opened_on", "invalid_value"),
+        ("/form/values/loan_amount", "required"),
+        ("/form/values/term_years", "invalid_value"),
+        ("/form/values/bogus", "unknown_field"),
+    ] {
+        assert!(paths.contains(&expected), "{expected:?} in {paths:?}");
+    }
+    let over = expand(
+        &mortgage_display(),
+        &form(
+            None,
+            "2025-01-15",
+            &[("loan_amount", "1"), ("term_years", "41")],
+        ),
+    )
+    .unwrap_err();
+    assert_eq!(over[0].code, "out_of_range");
+}
+
+#[test]
+fn fallback_opening_transaction_is_optional_but_needs_an_amount() {
+    let d = resolve(None, &savings_names());
+    let none = expand(
+        &d,
+        &form(Some(Mode::Live), "2027-01-01", &[("property:margin", "0")]),
+    )
+    .unwrap();
+    assert!(none.inputs.get("opening_posting").is_none());
+    let errs = expand(
+        &d,
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[
+                ("property:margin", "0"),
+                ("opening:transaction_type", "deposit"),
+            ],
+        ),
+    )
+    .unwrap_err();
+    assert_eq!(errs[0].path, "/form/values/opening:amount");
+}
+
+#[test]
+fn decimals_are_parsed_strictly() {
+    use rust_decimal::Decimal;
+    for (text, expected) in [
+        ("0", "0"),
+        ("-1.50", "-1.50"),
+        ("+007", "7"),
+        (
+            "0.1234567890123456789012345678",
+            "0.1234567890123456789012345678",
+        ),
+    ] {
+        assert_eq!(
+            parse_decimal(text),
+            Some(Decimal::from_str_exact(expected).unwrap()),
+            "{text}"
+        );
+    }
+    for text in [
+        "",
+        " 1",
+        "1 ",
+        "1_000",
+        "1,000",
+        "1e3",
+        ".5",
+        "5.",
+        "1.2.3",
+        "-",
+        "+-1",
+        "NaN",
+        "١",
+        "0.12345678901234567890123456789",
+        "79228162514264337593543950336",
+    ] {
+        assert_eq!(parse_decimal(text), None, "{text}");
+    }
+}
+
+#[test]
+fn documents_use_the_strict_decimal_parser() {
+    for value in ["1_000", "0.12345678901234567890123456789"] {
+        let found = codes(
+            document(json!({ "opening": { "properties": {
+                "margin": { "source": "fixed", "value": value } } } })),
+            &savings_names(),
+        );
+        assert_eq!(
+            found,
+            [pair("/opening/properties/margin", "invalid_source")]
+        );
+    }
+}
+
+#[test]
+fn lenient_numbers_and_dates_are_rejected() {
+    for amount in ["1_000", "0.12345678901234567890123456789", "1e3"] {
+        let errs = expand(
+            &mortgage_display(),
+            &form(None, "2025-01-15", &[("loan_amount", amount)]),
+        )
+        .unwrap_err();
+        assert_eq!(
+            found_in(&errs),
+            [("/form/values/loan_amount", "invalid_value")]
+        );
+    }
+    for opened_on in ["20250115", "2025-01-15T00:00:00", " 2025-01-15", ""] {
+        let errs = expand(
+            &mortgage_display(),
+            &form(None, opened_on, &[("loan_amount", "1")]),
+        )
+        .unwrap_err();
+        assert_eq!(found_in(&errs), [("/form/opened_on", "invalid_value")]);
+    }
+}
+
+#[test]
+fn submitted_decimals_keep_their_text_and_are_trimmed() {
+    let e = expand(
+        &mortgage_display(),
+        &form(None, "2025-01-15", &[("loan_amount", " 500000.00 ")]),
+    )
+    .unwrap();
+    assert_eq!(e.inputs["properties"]["advance"], "500000.00");
+}
+
+#[test]
+fn a_fixed_currency_wins_over_the_form() {
+    let mut d = mortgage_display();
+    let mut f = form(None, "2025-01-15", &[("loan_amount", "1")]);
+    f.currency = Some("EUR".into());
+    assert_eq!(expand(&d, &f).unwrap().inputs["currency"], "EUR");
+    d.opening.currency_fixed = Some("GBP".into());
+    assert_eq!(
+        found_in(&expand(&d, &f).unwrap_err()),
+        [("/form/currency", "invalid_value")]
+    );
+    f.currency = None;
+    assert_eq!(expand(&d, &f).unwrap().inputs["currency"], "GBP");
+}
+
+#[test]
+fn choices_must_be_options_and_fixed_values_win() {
+    let errs = expand(
+        &resolve(None, &savings_names()),
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[
+                ("property:margin", "0"),
+                ("opening:transaction_type", "refund"),
+                ("a/b", "1"),
+            ],
+        ),
+    )
+    .unwrap_err();
+    let found = found_in(&errs);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.contains(&("/form/values/opening:transaction_type", "invalid_value")));
+    assert!(found.contains(&("/form/values/a~1b", "unknown_field")));
+
+    let mut d = mortgage_display();
+    d.opening.fields[0].fixed = Some("250".into());
+    let e = expand(&d, &form(None, "2025-01-15", &[("loan_amount", "9")])).unwrap();
+    assert_eq!(e.inputs["properties"]["advance"], "250");
+}
+
+#[test]
+fn an_empty_optional_date_leaves_the_date_unset() {
+    let e = expand(
+        &resolve(None, &mortgage_names()),
+        &form(
+            None,
+            "2025-01-15",
+            &[("property:advance", "1"), ("property:payment", "0")],
+        ),
+    )
+    .unwrap();
+    assert_eq!(e.inputs["dates"], json!({}));
+}
+
+/// Live mode with a date field that bounds and drives an `advance` step.
+fn advance_display() -> Display {
+    resolved(
+        json!({ "opening": {
+            "fields": [{ "id": "to", "label": "T", "type": "date",
+                "min": "2027-01-02", "max": "2027-01-31" }],
+            "steps": [{ "kind": "advance", "to": { "source": "field", "field": "to" } }]
+        } }),
+        &savings_names(),
+    )
+}
+
+#[test]
+fn advance_steps_run_in_live_mode_and_date_fields_are_bounded() {
+    let d = advance_display();
+    let live = |to| {
+        expand(
+            &d,
+            &form(
+                Some(Mode::Live),
+                "2027-01-01",
+                &[("property:margin", "0"), ("to", to)],
+            ),
+        )
+    };
+    assert_eq!(
+        live("2027-01-04").unwrap().steps,
+        [json!({"kind": "advance", "to": "2027-01-04"})]
+    );
+    assert!(live("").unwrap().steps.is_empty());
+    for to in ["2027-01-01", "2027-02-01"] {
+        assert_eq!(
+            found_in(&live(to).unwrap_err()),
+            [("/form/values/to", "out_of_range")]
+        );
+    }
+    assert_eq!(
+        found_in(&live("2027-1-4").unwrap_err()),
+        [("/form/values/to", "invalid_value")]
+    );
+}
+
+#[test]
+fn huge_offsets_are_diagnostics_not_panics() {
+    let mut d = mortgage_display();
+    let term = d
+        .opening
+        .fields
+        .iter_mut()
+        .find(|f| f.id == "term_years")
+        .unwrap();
+    term.max = None;
+    term.min = None;
+    for key in ["years", "months", "days"] {
+        d.opening.dates.insert(
+            "end_date".into(),
+            serde_json::from_value(
+                json!({"source": "date_offset", "from": {"source": "opened_on"},
+                (key): {"source": "field", "field": "term_years"}}),
+            )
+            .unwrap(),
+        );
+        // Past the span limit, past the calendar, past i64.
+        for term in [
+            "100000000",
+            "-100000000",
+            "19998000",
+            "9000000000000000000000000000",
+        ] {
+            let errs = expand(
+                &d,
+                &form(
+                    None,
+                    "2025-01-15",
+                    &[("loan_amount", "1"), ("term_years", term)],
+                ),
+            )
+            .unwrap_err();
+            assert_eq!(
+                found_in(&errs),
+                [("/form/values/term_years", "out_of_range")],
+                "{key} {term}"
+            );
+        }
+    }
+    // Within the span limit but past the last representable date.
+    d.opening.dates.insert(
+        "end_date".into(),
+        serde_json::from_value(
+            json!({"source": "date_offset", "from": {"source": "opened_on"},
+            "years": {"source": "fixed", "value": "9000"}}),
+        )
+        .unwrap(),
+    );
+    let errs = expand(&d, &form(None, "2025-01-15", &[("loan_amount", "1")])).unwrap_err();
+    assert_eq!(found_in(&errs), [("/form/values", "out_of_range")]);
+}
+
+#[test]
+fn an_inexact_percent_is_a_diagnostic() {
+    let errs = expand(
+        &savings_display(),
+        &form(
+            Some(Mode::Forecast),
+            "2027-01-01",
+            &[("margin_percent", "0.1234567890123456789012345678")],
+        ),
+    )
+    .unwrap_err();
+    assert_eq!(
+        found_in(&errs),
+        [("/form/values/margin_percent", "out_of_range")]
+    );
+}
+
+#[test]
+fn a_display_without_modes_does_not_panic() {
+    let mut d = mortgage_display();
+    d.opening.modes.clear();
+    let errs = expand(&d, &form(None, "2025-01-15", &[])).unwrap_err();
+    assert_eq!(found_in(&errs), [("/form/mode", "mode_unavailable")]);
+}
+
+#[test]
+fn expansions_are_what_the_engine_reads() {
+    let savings = expand(
+        &savings_display(),
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[("initial_deposit", "10000")],
+        ),
+    )
+    .unwrap();
+    let mortgage = expand(
+        &mortgage_display(),
+        &form(None, "2025-01-15", &[("loan_amount", "500000")]),
+    )
+    .unwrap();
+    for inputs in [savings.inputs, mortgage.inputs] {
+        serde_json::from_value::<crate::accounts::OpenInputs>(inputs).unwrap();
+    }
+    let advance = expand(
+        &advance_display(),
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[("property:margin", "0"), ("to", "2027-01-04")],
+        ),
+    )
+    .unwrap();
+    for step in mortgage.steps.into_iter().chain(advance.steps) {
+        serde_json::from_value::<crate::accounts::AccountAction>(step).unwrap();
+    }
+}
