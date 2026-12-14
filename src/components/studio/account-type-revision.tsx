@@ -5,6 +5,7 @@ import { configuredOpeningPath, displayModelName } from '../configured-accounts'
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { toRateTables } from '../../lib/rate-tables';
+import { ConfigurationSummary, PresentationSummary } from './presentation-summary';
 import { studioComparePath, studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }) {
@@ -65,16 +66,19 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
           <li key={version.date + index}>{version.date + ': ' + tier.from + '–' + tier.to + ' at ' + tier.percent + '%'}</li>))}</ul>
       </div>)}</div>
     </section>}
-    <section className="panel">
-      <div className="panel-head"><h2>Configuration</h2></div>
-      <pre className="code-field panel-body">{JSON.stringify(revision.configuration, null, 2)}</pre>
-    </section>
-    <section className="panel">
-      <div className="panel-head"><h2>Presentation document</h2></div>
-      {revision.presentation
-        ? <pre className="code-field panel-body">{JSON.stringify(revision.presentation, null, 2)}</pre>
-        : <p className="empty">No presentation document. Screens use engine names.</p>}
-    </section>
+    <PresentationSummary revision={revision} />
+    <ConfigurationSummary revision={revision} />
+    <details className="panel advanced">
+      <summary>Advanced (JSON)</summary>
+      <div className="panel-body">
+        <h3>Configuration</h3>
+        <pre className="code-field">{JSON.stringify(revision.configuration, null, 2)}</pre>
+        <h3>Presentation document</h3>
+        {revision.presentation
+          ? <pre className="code-field">{JSON.stringify(revision.presentation, null, 2)}</pre>
+          : <p className="empty">No presentation document.</p>}
+      </div>
+    </details>
     <section className="panel">
       <div className="panel-head"><h2>History</h2></div>
       <div className="table-scroll"><table>
