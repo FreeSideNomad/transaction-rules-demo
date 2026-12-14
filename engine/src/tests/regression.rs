@@ -185,7 +185,12 @@ fn engine_regression() {
             json!({ "operation": "preview_account", "state": snapshot["state"], "action": action }),
         ))
     };
-    let inputs = &savings_seed["inputs"];
+    // What the seed's opening form expands to.
+    let inputs = &json!({
+        "currency": "USD", "mode": "live", "opened_on": "2027-01-01",
+        "properties": { "margin": "0" }, "dates": {},
+        "opening_posting": { "transaction_type": "deposit", "amount": "10000" }
+    });
     let generic_seed = open_savings(inputs.clone()).unwrap();
     assert_eq!(generic_seed["currency"], "USD");
     assert_eq!(

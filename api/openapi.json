@@ -802,6 +802,19 @@
           },
           "descriptor": {
             "$ref": "#/components/schemas/AccountTypeDescriptor"
+          },
+          "presentation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
+            "description": "The presentation document as published."
+          },
+          "display": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The document with every gap filled from the descriptor."
           }
         }
       },

@@ -1,3 +1,4 @@
+use crate::presentation::Diagnostic;
 use crate::repo::{Missing, RepoError};
 use axum::Json;
 use axum::response::{IntoResponse, Response};
@@ -10,6 +11,8 @@ pub struct ApiError {
     pub status: StatusCode,
     pub code: &'static str,
     pub detail: String,
+    /// What is wrong with a submitted document or form, field by field.
+    pub diagnostics: Vec<Diagnostic>,
 }
 pub type ApiResult<T> = Result<T, ApiError>;
 
@@ -19,6 +22,19 @@ impl ApiError {
             status,
             code,
             detail: detail.into(),
+            diagnostics: Vec::new(),
+        }
+    }
+
+    /// A 422 that names each problem.
+    pub fn invalid(
+        code: &'static str,
+        detail: impl Into<String>,
+        diagnostics: Vec<Diagnostic>,
+    ) -> Self {
+        Self {
+            diagnostics,
+            ..Self::new(StatusCode::UNPROCESSABLE_ENTITY, code, detail)
         }
     }
 
@@ -58,10 +74,14 @@ impl From<RepoError> for ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        let mut body = json!({ "code": self.code, "detail": self.detail });
+        if !self.diagnostics.is_empty() {
+            body["diagnostics"] = json!(self.diagnostics);
+        }
         (
             self.status,
             [(header::CACHE_CONTROL, "no-store")],
-            Json(json!({ "code": self.code, "detail": self.detail })),
+            Json(body),
         )
             .into_response()
     }

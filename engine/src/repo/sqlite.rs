@@ -57,6 +57,12 @@ impl SqliteStore {
     pub fn open(path: &str) -> RepoResult<Self> {
         Self::init(Connection::open(path).map_err(storage)?)
     }
+    /// The database itself, for tests that look or reach behind the repository.
+    #[cfg(test)]
+    pub(crate) fn connection(&self) -> std::sync::MutexGuard<'_, Connection> {
+        self.db.lock().unwrap()
+    }
+
     pub fn in_memory() -> RepoResult<Self> {
         Self::init(Connection::open_in_memory().map_err(storage)?)
     }

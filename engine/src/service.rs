@@ -1,17 +1,32 @@
 //! The account operations of `src/account-rest-backend.ts`, over the repository traits.
 
 use crate::api_error::{ApiError, ApiResult};
+use crate::presentation::recipe::{Expansion, OpeningForm, expand};
+use crate::presentation::resolve::resolve;
+use crate::presentation::validate::validate;
+use crate::presentation::{Diagnostic, Display, EngineNames, Presentation};
 use crate::repo::{
     AccountRecord, AccountTypeRecord, Commit, Missing, NewAccountType, NewPreview, Page,
     PreviewKind, RepoError, Store,
 };
 use crate::{currencies, engine_call, seed};
 use http::StatusCode;
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 pub struct Service {
     store: Arc<dyn Store>,
+}
+
+/// How an opening is asked for.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OpeningRequest {
+    /// The engine's opening inputs, used as they are.
+    Inputs(Value),
+    /// The form of the Account Type's recipe.
+    Form(OpeningForm),
 }
 
 fn rejected(message: String) -> ApiError {
@@ -35,17 +50,121 @@ fn describe(configuration: &Value) -> Result<Value, String> {
 /// The descriptor is derived from the configuration on every read, so it always
 /// matches the running engine. A stored configuration that no longer describes is
 /// a fault of the service, not of the request.
-fn published(kind: AccountTypeRecord) -> ApiResult<Value> {
-    let descriptor = describe(&kind.configuration).map_err(|_| ApiError::internal())?;
-    Ok(published_as(kind, descriptor))
+fn descriptor_of(kind: &AccountTypeRecord) -> ApiResult<Value> {
+    describe(&kind.configuration).map_err(|_| ApiError::internal())
 }
 
-fn published_as(kind: AccountTypeRecord, descriptor: Value) -> Value {
-    json!({
-        "product_revision": kind.revision,
-        "configuration": kind.configuration,
+/// The stored document was validated when it was published, so one that does not
+/// parse is a fault of the service.
+fn display_of(kind: &AccountTypeRecord, descriptor: &Value) -> ApiResult<Display> {
+    let presentation = kind
+        .presentation
+        .as_ref()
+        .map(Presentation::deserialize)
+        .transpose()
+        .map_err(|_| ApiError::internal())?;
+    let names = EngineNames::new(&kind.configuration, descriptor);
+    Ok(resolve(presentation.as_ref(), &names))
+}
+
+fn published(record: &AccountTypeRecord) -> ApiResult<Value> {
+    let descriptor = descriptor_of(record)?;
+    let display = display_of(record, &descriptor)?;
+    Ok(json!({
+        "product_revision": record.revision,
+        "configuration": record.configuration,
         "descriptor": descriptor,
-    })
+        "presentation": record.presentation,
+        "display": display,
+    }))
+}
+
+/// The engine's description of a submitted type, and its document if it has one.
+/// Both are checked.
+fn checked(
+    configuration: &Value,
+    presentation: Option<&Value>,
+) -> ApiResult<(Value, Option<Presentation>)> {
+    let descriptor = describe(configuration).map_err(rejected)?;
+    let presentation = presentation
+        .map(|document| validate(document, &EngineNames::new(configuration, &descriptor)))
+        .transpose()
+        .map_err(|found| {
+            let detail = format!("The presentation document has {} problem(s).", found.len());
+            ApiError::invalid("presentation_invalid", detail, found)
+        })?;
+    Ok((descriptor, presentation))
+}
+
+/// Checks the form against the recipe and expands it. The recipe leaves the
+/// choice of currency to the service.
+fn expanded(display: &Display, form: &OpeningForm) -> ApiResult<Expansion> {
+    let opening = &display.opening;
+    let currency = opening
+        .currency_fixed
+        .as_ref()
+        .or(form.currency.as_ref())
+        .unwrap_or(&opening.currency_default);
+    let (expansion, mut found) = match expand(display, form) {
+        Ok(expansion) => (Some(expansion), Vec::new()),
+        Err(found) => (None, found),
+    };
+    if !currencies::is_supported(currency) && !found.iter().any(|d| d.path == "/form/currency") {
+        found.push(Diagnostic::new(
+            "/form/currency",
+            "invalid_value",
+            "Select a supported ISO currency code.",
+        ));
+    }
+    match expansion {
+        Some(expansion) if found.is_empty() => Ok(expansion),
+        _ => Err(ApiError::invalid(
+            "opening_invalid",
+            "Check the highlighted fields.",
+            found,
+        )),
+    }
+}
+
+fn open_engine(kind: &AccountTypeRecord, inputs: &Value) -> ApiResult<Value> {
+    on_type("open_account", kind, json!({ "inputs": inputs })).map_err(rejected)
+}
+
+/// The engine view of the account as it would open, and the recipe expansion of a
+/// form. Nothing is stored.
+fn candidate(
+    kind: &AccountTypeRecord,
+    request: OpeningRequest,
+) -> ApiResult<(Value, Option<Expansion>)> {
+    match request {
+        OpeningRequest::Inputs(inputs) => {
+            if let Some(currency) = inputs.get("currency")
+                && !currency.as_str().is_some_and(currencies::is_supported)
+            {
+                return Err(ApiError::new(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "invalid_currency",
+                    "Select a supported ISO currency code.",
+                ));
+            }
+            Ok((open_engine(kind, &inputs)?, None))
+        }
+        OpeningRequest::Form(form) => {
+            let display = display_of(kind, &descriptor_of(kind)?)?;
+            let expansion = expanded(&display, &form)?;
+            let mut view = open_engine(kind, &expansion.inputs)?;
+            for step in &expansion.steps {
+                view = act(kind, &view["state"], step).map_err(rejected)?;
+            }
+            Ok((view, Some(expansion)))
+        }
+    }
+}
+
+/// The engine view after one action on a state.
+fn act(kind: &AccountTypeRecord, state: &Value, action: &Value) -> Result<Value, String> {
+    let arguments = json!({ "state": state, "action": action });
+    on_type("preview_account", kind, arguments)
 }
 
 fn without(mut view: Value, keys: &[&str]) -> Value {
@@ -75,7 +194,7 @@ impl Service {
     /// last, so a failed attempt starts over.
     pub async fn ensure_seeded(&self) -> ApiResult<()> {
         if self.store.is_seeded().await? {
-            return Ok(());
+            return self.backfill().await;
         }
         self.reset().await?;
         for bundle in &seed::BUNDLES {
@@ -84,11 +203,24 @@ impl Service {
         Ok(self.store.mark_seeded().await?)
     }
 
+    /// Gives the bundled types of an older workspace their documents. A stored
+    /// document is never replaced.
+    async fn backfill(&self) -> ApiResult<()> {
+        for bundle in &seed::BUNDLES {
+            if let Some(presentation) = bundle.presentation()? {
+                let revision = bundle.seed()?.product_revision;
+                self.store
+                    .backfill_presentation(&revision, presentation)
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
     async fn seed(&self, bundle: &seed::Bundle) -> ApiResult<()> {
         let configuration: Value =
             serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
-        let seed: seed::Seed =
-            serde_json::from_str(bundle.seed).map_err(|_| ApiError::internal())?;
+        let seed = bundle.seed()?;
         let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
         let kind = self
             .store
@@ -96,16 +228,13 @@ impl Service {
                 revision: Some(seed.product_revision),
                 configuration,
                 descriptor,
-                presentation: None,
+                presentation: bundle.presentation()?,
             })
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
-        let mut view = on_type("open_account", &kind, json!({ "inputs": seed.inputs }))
-            .map_err(|_| ApiError::internal())?;
-        for action in seed.actions {
-            let arguments = json!({ "state": view["state"], "action": action });
-            view =
-                on_type("preview_account", &kind, arguments).map_err(|_| ApiError::internal())?;
+        let (mut view, _) = candidate(&kind, seed.opening).map_err(|_| ApiError::internal())?;
+        for action in &seed.actions {
+            view = act(&kind, &view["state"], action).map_err(|_| ApiError::internal())?;
         }
         let preview = self.store_opening(&kind, view).await?;
         self.store
@@ -124,47 +253,59 @@ impl Service {
         Ok(self.store.reset().await?)
     }
 
-    pub async fn validate_type(&self, configuration: Value) -> ApiResult<Value> {
-        describe(&configuration).map_err(rejected)
+    pub async fn validate_type(
+        &self,
+        configuration: Value,
+        presentation: Option<Value>,
+    ) -> ApiResult<Value> {
+        let (descriptor, document) = checked(&configuration, presentation.as_ref())?;
+        let names = EngineNames::new(&configuration, &descriptor);
+        let display = resolve(document.as_ref(), &names);
+        Ok(json!({ "descriptor": descriptor, "display": display }))
     }
 
-    pub async fn publish_type(&self, configuration: Value) -> ApiResult<Value> {
-        let descriptor = describe(&configuration).map_err(rejected)?;
+    /// The document is stored as submitted.
+    pub async fn publish_type(
+        &self,
+        configuration: Value,
+        presentation: Option<Value>,
+    ) -> ApiResult<Value> {
+        let (descriptor, _) = checked(&configuration, presentation.as_ref())?;
         let kind = self
             .store
             .insert_account_type(NewAccountType {
                 revision: None,
                 configuration,
-                descriptor: descriptor.clone(),
-                presentation: None,
+                descriptor,
+                presentation,
             })
             .await?;
-        Ok(published_as(kind, descriptor))
+        published(&kind)
     }
 
     pub async fn list_types(&self) -> ApiResult<Vec<Value>> {
         let kinds = self.store.account_types().await?;
-        kinds.into_iter().map(published).collect()
+        kinds.iter().map(published).collect()
     }
 
     pub async fn get_type(&self, revision: &str) -> ApiResult<Value> {
-        published(self.account_type(revision).await?)
+        published(&self.account_type(revision).await?)
     }
 
-    pub async fn preview_opening(&self, revision: &str, inputs: Value) -> ApiResult<Value> {
+    /// A form's preview also echoes what the recipe made of it, as `opening`.
+    pub async fn preview_opening(
+        &self,
+        revision: &str,
+        request: OpeningRequest,
+    ) -> ApiResult<Value> {
         let kind = self.account_type(revision).await?;
-        if let Some(currency) = inputs.get("currency")
-            && !currency.as_str().is_some_and(currencies::is_supported)
-        {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_currency",
-                "Select a supported ISO currency code.",
-            ));
-        }
-        let view = on_type("open_account", &kind, json!({ "inputs": inputs })).map_err(rejected)?;
+        let (view, expansion) = candidate(&kind, request)?;
         let id = self.store_opening(&kind, view.clone()).await?;
-        Ok(json!({ "id": id, "snapshot": without(view, &["state"]) }))
+        let mut preview = json!({ "id": id, "snapshot": without(view, &["state"]) });
+        if let Some(expansion) = expansion {
+            preview["opening"] = json!(expansion);
+        }
+        Ok(preview)
     }
 
     /// `account_id` is chosen by the store unless given.
@@ -196,7 +337,7 @@ impl Service {
             .map_err(|_| ApiError::internal())?;
         Ok(json!({
             "record": resource(&account, without(view, &["state"])),
-            "product": published(kind)?,
+            "product": published(&kind)?,
         }))
     }
 
@@ -227,8 +368,7 @@ impl Service {
             action["id"] = format!("override-r{revision}").into();
         }
         let kind = self.account_type(&account.product_revision).await?;
-        let arguments = json!({ "state": account.state, "action": action });
-        let view = on_type("preview_account", &kind, arguments).map_err(rejected)?;
+        let view = act(&kind, &json!(account.state), &action).map_err(rejected)?;
         let preview = self
             .store
             .store_preview(NewPreview {

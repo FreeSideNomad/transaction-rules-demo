@@ -2,12 +2,6 @@
   "id": "fixed-mortgage",
   "label": "Fixed Mortgage",
   "product_revision": "fixed-mortgage-v1",
-  "inputs": {
-    "currency": "USD",
-    "mode": "forecast",
-    "opened_on": "2025-01-15",
-    "properties": { "advance": "500000", "payment": "0" },
-    "dates": { "end_date": "2055-01-15" }
-  },
-  "actions": [{ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }]
+  "form": { "opened_on": "2025-01-15", "currency": "USD", "values": { "loan_amount": "500000", "term_years": "30" } },
+  "actions": []
 }

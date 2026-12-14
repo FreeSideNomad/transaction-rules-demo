@@ -1,7 +1,7 @@
 //! The REST surface of `src/account-rest.ts`, described by `api/openapi.yaml`.
 
 use crate::api_error::{ApiError, ApiResult};
-use crate::service::Service;
+use crate::service::{OpeningRequest, Service};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::middleware::{self, Next};
@@ -301,7 +301,9 @@ fn created(body: Value) -> Response {
 async fn validate_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
     let mut data = json_object(&headers, &body)?;
     let configuration = field_object(&mut data, "configuration")?;
-    Ok(ok(service.validate_type(configuration).await?))
+    // The contract still answers with the descriptor alone.
+    let mut checked = service.validate_type(configuration, None).await?;
+    Ok(ok(checked["descriptor"].take()))
 }
 
 async fn list_types(State(service): Shared) -> Reply {
@@ -311,7 +313,7 @@ async fn list_types(State(service): Shared) -> Reply {
 async fn publish_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
     let mut data = json_object(&headers, &body)?;
     let configuration = field_object(&mut data, "configuration")?;
-    let published = service.publish_type(configuration).await?;
+    let published = service.publish_type(configuration, None).await?;
     let revision = encoded(text(&published["product_revision"]));
     let location = format!("{BASE}/account-type-revisions/{revision}");
     Ok(([(header::LOCATION, location)], created(published)).into_response())
@@ -325,7 +327,8 @@ async fn preview_opening(State(service): Shared, headers: HeaderMap, body: Bytes
     let mut data = json_object(&headers, &body)?;
     let revision = field_string(&data, "productRevision")?.to_owned();
     let inputs = field_object(&mut data, "inputs")?;
-    Ok(created(service.preview_opening(&revision, inputs).await?))
+    let request = OpeningRequest::Inputs(inputs);
+    Ok(created(service.preview_opening(&revision, request).await?))
 }
 
 async fn list_accounts(State(service): Shared) -> Reply {

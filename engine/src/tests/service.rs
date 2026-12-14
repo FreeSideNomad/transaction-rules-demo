@@ -1,10 +1,14 @@
 use crate::api_error::{ApiError, ApiResult};
+use crate::presentation::recipe::OpeningForm;
+use crate::presentation::{Diagnostic, Mode, display_name};
 use crate::repo::sqlite::SqliteStore;
 use crate::repo::{Missing, RepoError};
-use crate::service::Service;
+use crate::service::{OpeningRequest, Service};
 use futures::executor::block_on;
 use http::StatusCode;
+use rust_decimal::Decimal;
 use serde_json::{Value, json};
+use std::str::FromStr;
 use std::sync::Arc;
 
 const SEEDS: [(&str, &str); 3] = [
@@ -49,10 +53,26 @@ fn reserve_inputs() -> Value {
     })
 }
 
+fn raw(inputs: Value) -> OpeningRequest {
+    OpeningRequest::Inputs(inputs)
+}
+
+fn form(mode: Option<Mode>, opened_on: &str, values: &[(&str, &str)]) -> OpeningRequest {
+    OpeningRequest::Form(OpeningForm {
+        mode,
+        opened_on: opened_on.into(),
+        currency: None,
+        values: values
+            .iter()
+            .map(|(id, value)| (id.to_string(), value.to_string()))
+            .collect(),
+    })
+}
+
 fn open_reserve(service: &Service) -> Value {
-    let published = block_on(service.publish_type(reserve())).unwrap();
+    let published = block_on(service.publish_type(reserve(), None)).unwrap();
     let revision = published["product_revision"].as_str().unwrap();
-    let preview = block_on(service.preview_opening(revision, reserve_inputs())).unwrap();
+    let preview = block_on(service.preview_opening(revision, raw(reserve_inputs()))).unwrap();
     assert!(preview["snapshot"].get("state").is_none());
     block_on(service.open_account("Reserve", preview["id"].as_str().unwrap(), None)).unwrap()
 }
@@ -155,16 +175,17 @@ fn published_types_open_accounts() {
 #[test]
 fn validating_a_type_returns_its_descriptor_without_publishing() {
     let service = empty();
-    let descriptor = block_on(service.validate_type(reserve())).unwrap();
-    assert_eq!(descriptor["positions"], json!(["cash_on_hand"]));
+    let checked = block_on(service.validate_type(reserve(), None)).unwrap();
+    assert_eq!(checked["descriptor"]["positions"], json!(["cash_on_hand"]));
+    assert_eq!(checked["display"]["positions"][0]["label"], "Cash on hand");
     assert!(block_on(service.list_types()).unwrap().is_empty());
     failure(
-        block_on(service.validate_type(json!({ "name": "incomplete" }))),
+        block_on(service.validate_type(json!({ "name": "incomplete" }), None)),
         422,
         "engine_rejected",
     );
     failure(
-        block_on(service.publish_type(json!({}))),
+        block_on(service.publish_type(json!({}), None)),
         422,
         "engine_rejected",
     );
@@ -180,7 +201,7 @@ fn opening_accepts_only_supported_currency_codes() {
         let mut inputs = reserve_inputs();
         inputs["currency"] = currency;
         let detail = failure(
-            block_on(service.preview_opening(&revision, inputs)),
+            block_on(service.preview_opening(&revision, raw(inputs))),
             422,
             "invalid_currency",
         );
@@ -188,12 +209,12 @@ fn opening_accepts_only_supported_currency_codes() {
     }
     let mut inputs = reserve_inputs();
     inputs["currency"] = json!("CAD");
-    let preview = block_on(service.preview_opening(&revision, inputs.clone())).unwrap();
+    let preview = block_on(service.preview_opening(&revision, raw(inputs.clone()))).unwrap();
     assert_eq!(preview["snapshot"]["currency"], "CAD");
     // The type is looked up before the currency is checked.
     inputs["currency"] = json!("ZZZ");
     failure(
-        block_on(service.preview_opening("missing", inputs)),
+        block_on(service.preview_opening("missing", raw(inputs))),
         404,
         "account_type_not_found",
     );
@@ -384,6 +405,21 @@ fn reset_then_seeding_restores_the_seed_state() {
 fn errors_are_uncached_json_and_hide_storage_details() {
     use axum::response::IntoResponse;
 
+    let invalid = ApiError::invalid(
+        "opening_invalid",
+        "Check.",
+        vec![Diagnostic::new("/form/mode", "mode_unavailable", "No.")],
+    )
+    .into_response();
+    assert_eq!(invalid.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let body = block_on(axum::body::to_bytes(invalid.into_body(), 1024)).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&body).unwrap(),
+        json!({ "code": "opening_invalid", "detail": "Check.", "diagnostics": [
+            { "path": "/form/mode", "code": "mode_unavailable", "message": "No." }
+        ] })
+    );
+
     let response =
         ApiError::new(StatusCode::IM_A_TEAPOT, "teapot", "Short and stout.").into_response();
     assert_eq!(response.status(), StatusCode::IM_A_TEAPOT);
@@ -421,7 +457,7 @@ fn descriptors_come_from_the_running_engine() {
     };
     block_on(store.insert_account_type(stale)).unwrap();
     let service = Service::new(store);
-    let fresh = block_on(service.validate_type(reserve())).unwrap();
+    let fresh = block_on(service.validate_type(reserve(), None)).unwrap()["descriptor"].clone();
     assert_eq!(
         block_on(service.get_type("reserve-v1")).unwrap()["descriptor"],
         fresh
@@ -430,4 +466,282 @@ fn descriptors_come_from_the_running_engine() {
         block_on(service.list_types()).unwrap()[0]["descriptor"],
         fresh
     );
+}
+
+const BUNDLED_DOCUMENTS: [&str; 2] = [
+    include_str!("../../fixtures/tiered-savings.presentation.json"),
+    include_str!("../../fixtures/mortgage.presentation.json"),
+];
+
+fn stored() -> (Arc<SqliteStore>, Service) {
+    let store = Arc::new(SqliteStore::in_memory().unwrap());
+    let service = Service::new(store.clone());
+    (store, service)
+}
+
+fn count_previews(store: &SqliteStore) -> i64 {
+    store
+        .connection()
+        .query_row("SELECT COUNT(*) FROM previews", [], |row| row.get(0))
+        .unwrap()
+}
+
+fn fixture(text: &str) -> Value {
+    serde_json::from_str(text).unwrap()
+}
+
+#[track_caller]
+fn diagnostics<T: std::fmt::Debug>(result: ApiResult<T>, code: &str) -> Vec<Diagnostic> {
+    let error = result.unwrap_err();
+    assert_eq!(
+        (error.status.as_u16(), error.code),
+        (422, code),
+        "{}",
+        error.detail
+    );
+    error.diagnostics
+}
+
+fn decimal(value: &Value) -> Decimal {
+    Decimal::from_str(text(value)).unwrap().normalize()
+}
+
+fn amounts(rows: &Value, key: &str) -> Vec<(String, Decimal)> {
+    rows.as_array()
+        .unwrap()
+        .iter()
+        .map(|row| (text(&row[key]).to_owned(), decimal(&row["amount"])))
+        .collect()
+}
+
+fn postings(snapshot: &Value) -> Vec<(String, String, Decimal)> {
+    snapshot["postings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            let kind = text(&row["type"]).to_owned();
+            let date = text(&row["valueDate"]).to_owned();
+            (kind, date, decimal(&row["amount"]))
+        })
+        .collect()
+}
+
+/// Opens from engine inputs, then applies one action.
+fn open_raw(service: &Service, revision: &str, inputs: Value, action: Value) -> Value {
+    let preview = block_on(service.preview_opening(revision, raw(inputs))).unwrap();
+    assert!(preview.get("opening").is_none());
+    let account = block_on(service.open_account("Raw", text(&preview["id"]), None)).unwrap();
+    let id = text(&account["id"]).to_owned();
+    let preview = block_on(service.preview_action(&id, 1, action)).unwrap();
+    block_on(service.apply_action(&id, 1, text(&preview["id"]))).unwrap();
+    block_on(service.get_account(&id)).unwrap()["record"]["snapshot"].clone()
+}
+
+#[test]
+fn seeded_accounts_equal_the_raw_input_openings() {
+    let service = seeded();
+    let snapshot =
+        |id: &str| block_on(service.get_account(id)).unwrap()["record"]["snapshot"].clone();
+
+    let seeded = snapshot("fixed-mortgage");
+    let opened = open_raw(
+        &service,
+        "fixed-mortgage-v1",
+        json!({
+            "mode": "forecast", "opened_on": "2025-01-15", "currency": "USD",
+            "properties": { "advance": "500000", "payment": "0" },
+            "dates": { "end_date": "2055-01-15" }
+        }),
+        json!({ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }),
+    );
+    assert_eq!(
+        amounts(&seeded["instalments"], "date"),
+        amounts(&opened["instalments"], "date")
+    );
+    assert_eq!(
+        amounts(&seeded["positions"], "name"),
+        amounts(&opened["positions"], "name")
+    );
+
+    let seeded = snapshot("tiered-savings");
+    let opened = open_raw(
+        &service,
+        "tiered-savings-v2",
+        json!({
+            "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
+            "properties": { "margin": "0" },
+            "opening_posting": { "transaction_type": "deposit", "amount": "10000" }
+        }),
+        json!({ "kind": "advance", "to": "2027-01-04" }),
+    );
+    assert_eq!(
+        amounts(&seeded["positions"], "name"),
+        amounts(&opened["positions"], "name")
+    );
+    assert!(!postings(&seeded).is_empty());
+    assert_eq!(postings(&seeded), postings(&opened));
+}
+
+#[test]
+fn form_preview_echoes_the_expansion() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let values = [("loan_amount", "250000"), ("term_years", "25")];
+    let preview =
+        block_on(service.preview_opening("fixed-mortgage-v1", form(None, "2025-01-15", &values)))
+            .unwrap();
+    assert_eq!(
+        preview["opening"]["inputs"]["dates"]["end_date"],
+        "2050-01-15"
+    );
+    assert_eq!(preview["opening"]["steps"][0]["kind"], "solve");
+    assert!(decimal(&preview["snapshot"]["instalments"][0]["amount"]) > Decimal::ZERO);
+    assert!(preview["snapshot"].get("state").is_none());
+
+    // The stored preview is the solved one.
+    let account = block_on(service.open_account("Solved", text(&preview["id"]), None)).unwrap();
+    assert_eq!(account["revision"], 1);
+    assert_eq!(
+        account["snapshot"]["instalments"],
+        preview["snapshot"]["instalments"]
+    );
+    assert_eq!(count_previews(&store), 4);
+}
+
+#[test]
+fn form_errors_are_422_opening_invalid() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let before = count_previews(&store);
+
+    let found = diagnostics(
+        block_on(service.preview_opening("fixed-mortgage-v1", form(None, "2025-01-15", &[]))),
+        "opening_invalid",
+    );
+    assert_eq!(found[0].path, "/form/values/loan_amount");
+
+    // An unsupported currency is reported with the other problems.
+    let mut request = form(None, "2025-01-15", &[]);
+    if let OpeningRequest::Form(form) = &mut request {
+        form.currency = Some("ZZZ".into());
+    }
+    let found = diagnostics(
+        block_on(service.preview_opening("fixed-mortgage-v1", request)),
+        "opening_invalid",
+    );
+    let paths: Vec<_> = found.iter().map(|d| d.path.as_str()).collect();
+    assert_eq!(paths, ["/form/values/loan_amount", "/form/currency"]);
+    assert_eq!(count_previews(&store), before);
+}
+
+#[test]
+fn a_step_the_engine_rejects_stores_no_preview() {
+    let (store, service) = stored();
+    let document = json!({
+        "presentation_version": 1,
+        "opening": { "steps": [{ "kind": "advance", "to": { "source": "fixed", "value": "2020-01-01" } }] }
+    });
+    let published = block_on(service.publish_type(reserve(), Some(document))).unwrap();
+    let values = [("property:operating_allowance", "10")];
+    failure(
+        block_on(service.preview_opening(
+            text(&published["product_revision"]),
+            form(None, "2027-01-03", &values),
+        )),
+        422,
+        "engine_rejected",
+    );
+    assert_eq!(count_previews(&store), 0);
+}
+
+#[test]
+fn invalid_presentation_is_rejected_and_not_stored() {
+    let service = seeded();
+    let mortgage = fixture(include_str!("../../fixtures/mortgage.json"));
+    let document = json!({ "presentation_version": 1, "positions": { "nope": { "label": "x" } } });
+    let before = block_on(service.list_types()).unwrap().len();
+
+    let published = diagnostics(
+        block_on(service.publish_type(mortgage.clone(), Some(document.clone()))),
+        "presentation_invalid",
+    );
+    assert_eq!(published[0].path, "/positions/nope");
+    let checked = diagnostics(
+        block_on(service.validate_type(mortgage, Some(document))),
+        "presentation_invalid",
+    );
+    assert_eq!(checked, published);
+    assert_eq!(block_on(service.list_types()).unwrap().len(), before);
+}
+
+#[test]
+fn a_published_document_is_stored_as_submitted_and_resolved() {
+    let service = empty();
+    let document = json!({
+        "presentation_version": 1,
+        "positions": { "cash_on_hand": { "label": "Till" } }
+    });
+    let checked = block_on(service.validate_type(reserve(), Some(document.clone()))).unwrap();
+    assert_eq!(checked["display"]["positions"][0]["label"], "Till");
+
+    let published = block_on(service.publish_type(reserve(), Some(document.clone()))).unwrap();
+    assert_eq!(published["presentation"], document);
+    assert_eq!(published["display"], checked["display"]);
+    let revision = text(&published["product_revision"]);
+    assert_eq!(block_on(service.get_type(revision)).unwrap(), published);
+    assert_eq!(block_on(service.list_types()).unwrap(), [published]);
+}
+
+#[test]
+fn types_without_a_document_fall_back() {
+    let service = empty();
+    let published = block_on(service.publish_type(reserve(), None)).unwrap();
+    assert_eq!(published["presentation"], Value::Null);
+    assert_eq!(
+        published["display"]["positions"][0]["label"],
+        display_name("cash_on_hand")
+    );
+    let values = [
+        ("property:operating_allowance", "10"),
+        ("date:review_date", "2027-06-01"),
+        ("opening:transaction_type", "receive_grant"),
+        ("opening:amount", "125"),
+    ];
+    let preview = block_on(service.preview_opening(
+        text(&published["product_revision"]),
+        form(None, "2027-01-03", &values),
+    ))
+    .unwrap();
+    assert_eq!(preview["snapshot"]["positions"][0]["amount"], "125");
+}
+
+#[test]
+fn upgrade_backfills_bundled_documents() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    store
+        .connection()
+        .execute("UPDATE account_types SET presentation = NULL", [])
+        .unwrap();
+    let account = open_reserve(&service);
+    let revision = text(&account["snapshot"]["productRevision"]);
+    let accounts = block_on(service.list_accounts()).unwrap();
+
+    block_on(service.ensure_seeded()).unwrap();
+
+    let presentation =
+        |revision: &str| block_on(service.get_type(revision)).unwrap()["presentation"].clone();
+    assert_eq!(
+        presentation("tiered-savings-v2"),
+        fixture(BUNDLED_DOCUMENTS[0])
+    );
+    assert_eq!(
+        presentation("fixed-mortgage-v1"),
+        fixture(BUNDLED_DOCUMENTS[1])
+    );
+    assert_eq!(presentation("calendar-mortgage-v1"), Value::Null);
+    assert_eq!(presentation(revision), Value::Null);
+    assert_eq!(block_on(service.list_types()).unwrap().len(), 4);
+    assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
 }

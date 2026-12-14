@@ -232,6 +232,14 @@ export interface components {
                 [key: string]: unknown;
             };
             descriptor: components["schemas"]["AccountTypeDescriptor"];
+            /** @description The presentation document as published. */
+            presentation?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The document with every gap filled from the descriptor. */
+            display?: {
+                [key: string]: unknown;
+            };
         };
         AccountOpening: {
             mode: components["schemas"]["AccountMode"];

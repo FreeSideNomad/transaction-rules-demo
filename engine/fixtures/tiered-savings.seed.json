@@ -2,13 +2,6 @@
   "id": "tiered-savings",
   "label": "Tiered Savings",
   "product_revision": "tiered-savings-v2",
-  "inputs": {
-    "currency": "USD",
-    "mode": "live",
-    "opened_on": "2027-01-01",
-    "properties": { "margin": "0" },
-    "dates": {},
-    "opening_posting": { "transaction_type": "deposit", "amount": "10000" }
-  },
+  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "10000", "margin_percent": "0" } },
   "actions": [{ "kind": "advance", "to": "2027-01-04" }]
 }
