@@ -94,6 +94,10 @@ describe('label and screen edits', () => {
   test('actions', () => {
     expect(setActionKind(doc().actions![0], 'advance')).toEqual({ id: 'deposit', kind: 'advance', label: 'Deposit' });
     expect(actionInputs.property).toEqual(['from', 'value']);
+    expect(actionInputs.date).toEqual(['from', 'value']);
+    const dated = { id: 'roll', kind: 'date' as const, label: 'Roll', date: 'maturity_date', inputs: { value: { default: 'opened_on' as const } } };
+    expect(setActionKind(dated, 'property')).toEqual({ id: 'roll', kind: 'property', label: 'Roll', inputs: { value: { default: 'opened_on' } } });
+    expect(setActionKind({ ...dated, kind: 'date' }, 'date').date).toBe('maturity_date');
     expect(setActions(doc(), []).actions).toEqual([]);
     expect('actions' in setActions(doc(), undefined)).toBe(false);
   });

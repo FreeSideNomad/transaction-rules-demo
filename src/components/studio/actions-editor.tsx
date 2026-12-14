@@ -8,7 +8,7 @@ import { Button } from '../ui/button';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 import { ActionInputs } from './action-inputs';
 
-const kinds: Action['kind'][] = ['post', 'advance', 'forecast', 'solve', 'property', 'override'];
+const kinds: Action['kind'][] = ['post', 'advance', 'forecast', 'solve', 'property', 'date', 'override'];
 
 interface Props {
   document: Presentation; names: EngineNames | undefined; display: AccountTypeDisplay | undefined;
@@ -25,6 +25,7 @@ function ActionBlock({ action, index, actions, names, display, document, onChang
   const dKind = useDiagnostics(base + '/kind');
   const dType = useDiagnostics(base + '/transaction_type');
   const dProperty = useDiagnostics(base + '/property');
+  const dDate = useDiagnostics(base + '/date');
   const dPlacement = useDiagnostics(base + '/placement');
   const replace = (next: Action) => onChange(setActions(document, actions.map((item, at) => at === index ? next : item)));
   const patch = (change: Partial<Action>) => replace({ ...action, ...change });
@@ -66,6 +67,12 @@ function ActionBlock({ action, index, actions, names, display, document, onChang
         <option value="">Choose a property</option>
         {(action.property && !names?.properties.includes(action.property) ? [...(names?.properties ?? []), action.property] : names?.properties ?? [])
           .map(name => <option key={name} value={name}>{labelOf(display?.properties ?? [], name)}</option>)}
+      </select>}
+      {action.kind === 'date' && <select aria-label={`Date for action ${n}`} value={action.date ?? ''} disabled={disabled} {...dDate.props}
+        onChange={event => patch({ date: event.target.value || undefined })}>
+        <option value="">Choose a date</option>
+        {(action.date && !names?.dates.includes(action.date) ? [...(names?.dates ?? []), action.date] : names?.dates ?? [])
+          .map(name => <option key={name} value={name}>{labelOf(display?.dates ?? [], name)}</option>)}
       </select>}
       <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move action ${n} up`} disabled={disabled || index === 0}
         onClick={() => onChange(setActions(document, moveItem(actions, index, -1)))}><ArrowUp /></Button>

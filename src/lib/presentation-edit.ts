@@ -182,14 +182,16 @@ export const actionInputs: Record<Action['kind'], string[]> = {
   forecast: ['to'],
   solve: ['from'],
   property: ['from', 'value'],
+  date: ['from', 'value'],
   override: [],
 };
 
 export function setActionKind(action: Action, kind: Action['kind']): Action {
-  const { transaction_type, property, inputs, ...rest } = action;
+  const { transaction_type, property, date, inputs, ...rest } = action;
   const next: Action = { ...rest, kind };
   if (kind === 'post' && transaction_type !== undefined) next.transaction_type = transaction_type;
   if (kind === 'property' && property !== undefined) next.property = property;
+  if (kind === 'date' && date !== undefined) next.date = date;
   if (inputs) {
     const kept = Object.fromEntries(Object.entries(inputs).filter(([k]) => actionInputs[kind].includes(k)));
     if (Object.keys(kept).length) next.inputs = kept;
