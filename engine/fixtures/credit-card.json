@@ -1,0 +1,598 @@
+{
+  "name": "tsys_credit_card",
+  "positions": [
+    "purchases",
+    "cash_advances",
+    "balance_transfers",
+    "billed_interest",
+    "fees",
+    "payment_clearing",
+    "accrued_purchase_interest",
+    "accrued_cash_interest",
+    "accrued_bt_interest",
+    "statement_balance",
+    "cycle_payments"
+  ],
+  "properties": [
+    "credit_limit",
+    "min_due_floor"
+  ],
+  "dates": [],
+  "rates": [
+    {
+      "name": "purchase_apr",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.1825"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cash_apr",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.2555"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bt_apr",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.1460"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cash_advance_fee",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.03"
+          }
+        ]
+      }
+    }
+  ],
+  "transaction_types": [
+    {
+      "name": "purchase",
+      "rules": [
+        [
+          "Credit",
+          "purchases"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": [
+        {
+          "name": "transaction.amount > 0",
+          "expression": "transaction.amount > 0",
+          "reason": "positive_amount"
+        }
+      ]
+    },
+    {
+      "name": "cash_advance",
+      "rules": [
+        [
+          "Credit",
+          "cash_advances"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": [
+        {
+          "name": "transaction.amount > 0",
+          "expression": "transaction.amount > 0",
+          "reason": "positive_amount"
+        }
+      ]
+    },
+    {
+      "name": "balance_transfer",
+      "rules": [
+        [
+          "Credit",
+          "balance_transfers"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": [
+        {
+          "name": "transaction.amount > 0",
+          "expression": "transaction.amount > 0",
+          "reason": "positive_amount"
+        }
+      ]
+    },
+    {
+      "name": "cash_adv_fee",
+      "rules": [
+        [
+          "Credit",
+          "fees"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "late_fee",
+      "rules": [
+        [
+          "Credit",
+          "fees"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": true,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "payment",
+      "rules": [
+        [
+          "Credit",
+          "payment_clearing"
+        ],
+        [
+          "Credit",
+          "cycle_payments"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": [
+        {
+          "name": "transaction.amount > 0",
+          "expression": "transaction.amount > 0",
+          "reason": "positive_amount"
+        }
+      ]
+    },
+    {
+      "name": "pay_billed_interest",
+      "rules": [
+        [
+          "Debit",
+          "billed_interest"
+        ],
+        [
+          "Debit",
+          "payment_clearing"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "pay_fees",
+      "rules": [
+        [
+          "Debit",
+          "fees"
+        ],
+        [
+          "Debit",
+          "payment_clearing"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "pay_cash",
+      "rules": [
+        [
+          "Debit",
+          "cash_advances"
+        ],
+        [
+          "Debit",
+          "payment_clearing"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "pay_purchases",
+      "rules": [
+        [
+          "Debit",
+          "purchases"
+        ],
+        [
+          "Debit",
+          "payment_clearing"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "pay_bt",
+      "rules": [
+        [
+          "Debit",
+          "balance_transfers"
+        ],
+        [
+          "Debit",
+          "payment_clearing"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "accrue_purch",
+      "rules": [
+        [
+          "Credit",
+          "accrued_purchase_interest"
+        ]
+      ],
+      "maximum_precision": true,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "accrue_cash",
+      "rules": [
+        [
+          "Credit",
+          "accrued_cash_interest"
+        ]
+      ],
+      "maximum_precision": true,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "accrue_bt",
+      "rules": [
+        [
+          "Credit",
+          "accrued_bt_interest"
+        ]
+      ],
+      "maximum_precision": true,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "cap_purch_int",
+      "rules": [
+        [
+          "Credit",
+          "billed_interest"
+        ],
+        [
+          "Debit",
+          "accrued_purchase_interest"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": true,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "waive_purch_int",
+      "rules": [
+        [
+          "Debit",
+          "accrued_purchase_interest"
+        ]
+      ],
+      "maximum_precision": true,
+      "frozen": false,
+      "internal": true,
+      "validations": []
+    },
+    {
+      "name": "cap_cash_int",
+      "rules": [
+        [
+          "Credit",
+          "billed_interest"
+        ],
+        [
+          "Debit",
+          "accrued_cash_interest"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": true,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "cap_bt_int",
+      "rules": [
+        [
+          "Credit",
+          "billed_interest"
+        ],
+        [
+          "Debit",
+          "accrued_bt_interest"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": true,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "snapshot_stmt",
+      "rules": [
+        [
+          "Set",
+          "statement_balance"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": true,
+      "validations": []
+    },
+    {
+      "name": "reset_cycle_pmt",
+      "rules": [
+        [
+          "Set",
+          "cycle_payments"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": true,
+      "validations": []
+    }
+  ],
+  "schedule_types": [
+    {
+      "name": "daily",
+      "frequency": "Daily",
+      "end_type": "NoEnd",
+      "business_day_adjustment": "NoAdjustment",
+      "interval_expression": "1",
+      "start_date_expression": "account.start_date",
+      "end_date_expression": null,
+      "number_of_repeats_expression": null
+    },
+    {
+      "name": "cycle_cut",
+      "frequency": "MonthEnd",
+      "end_type": "NoEnd",
+      "business_day_adjustment": "NoAdjustment",
+      "interval_expression": "1",
+      "start_date_expression": "account.start_date",
+      "end_date_expression": null,
+      "number_of_repeats_expression": null
+    },
+    {
+      "name": "due_date",
+      "frequency": "Monthly",
+      "end_type": "NoEnd",
+      "business_day_adjustment": "NextWorkingDay",
+      "interval_expression": "1",
+      "start_date_expression": "account.start_date + months(1) + days(14)",
+      "end_date_expression": null,
+      "number_of_repeats_expression": null
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "name": "accrue_purch",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrue_purch",
+      "amount_expression": "account.purchases * accountType.purchase_apr.get_rate(value_date, account.purchases) / 365"
+    },
+    {
+      "name": "accrue_cash",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrue_cash",
+      "amount_expression": "account.cash_advances * accountType.cash_apr.get_rate(value_date, account.cash_advances) / 365"
+    },
+    {
+      "name": "accrue_bt",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrue_bt",
+      "amount_expression": "account.balance_transfers * accountType.bt_apr.get_rate(value_date, account.balance_transfers) / 365"
+    },
+    {
+      "name": "cap_purch",
+      "schedule": "cycle_cut",
+      "timing": "EndOfDay",
+      "transaction_type": "cap_purch_int",
+      "amount_expression": "account.cycle_payments < account.statement_balance ? account.accrued_purchase_interest : 0"
+    },
+    {
+      "name": "waive_purch",
+      "schedule": "cycle_cut",
+      "timing": "EndOfDay",
+      "transaction_type": "waive_purch_int",
+      "amount_expression": "account.cycle_payments >= account.statement_balance ? account.accrued_purchase_interest : 0"
+    },
+    {
+      "name": "cap_cash",
+      "schedule": "cycle_cut",
+      "timing": "EndOfDay",
+      "transaction_type": "cap_cash_int",
+      "amount_expression": "account.accrued_cash_interest"
+    },
+    {
+      "name": "cap_bt",
+      "schedule": "cycle_cut",
+      "timing": "EndOfDay",
+      "transaction_type": "cap_bt_int",
+      "amount_expression": "account.accrued_bt_interest"
+    },
+    {
+      "name": "snap_stmt",
+      "schedule": "cycle_cut",
+      "timing": "EndOfDay",
+      "transaction_type": "snapshot_stmt",
+      "amount_expression": "account.purchases + account.cash_advances + account.balance_transfers + account.fees + account.billed_interest"
+    },
+    {
+      "name": "reset_pmt",
+      "schedule": "cycle_cut",
+      "timing": "EndOfDay",
+      "transaction_type": "reset_cycle_pmt",
+      "amount_expression": "0"
+    },
+    {
+      "name": "late_fee",
+      "schedule": "due_date",
+      "timing": "EndOfDay",
+      "transaction_type": "late_fee",
+      "amount_expression": "account.statement_balance > 0 && account.cycle_payments < min(account.statement_balance, max(account.min_due_floor, round(account.statement_balance * 0.03, 2))) ? 35 : 0"
+    }
+  ],
+  "triggered_transactions": [
+    {
+      "name": "cash_fee",
+      "trigger": "cash_advance",
+      "generated": "cash_adv_fee",
+      "amount_expression": "max(10, accountType.cash_advance_fee.get_fee(value_date, 0, transaction.amount))"
+    },
+    {
+      "name": "alloc_1_int",
+      "trigger": "payment",
+      "generated": "pay_billed_interest",
+      "amount_expression": "min(account.payment_clearing, max(0, account.billed_interest))"
+    },
+    {
+      "name": "alloc_2_fee",
+      "trigger": "payment",
+      "generated": "pay_fees",
+      "amount_expression": "min(account.payment_clearing, max(0, account.fees))"
+    },
+    {
+      "name": "alloc_3_cash",
+      "trigger": "payment",
+      "generated": "pay_cash",
+      "amount_expression": "min(account.payment_clearing, max(0, account.cash_advances))"
+    },
+    {
+      "name": "alloc_4_purch",
+      "trigger": "payment",
+      "generated": "pay_purchases",
+      "amount_expression": "min(account.payment_clearing, max(0, account.purchases))"
+    },
+    {
+      "name": "alloc_5_bt",
+      "trigger": "payment",
+      "generated": "pay_bt",
+      "amount_expression": "min(account.payment_clearing, max(0, account.balance_transfers))"
+    }
+  ],
+  "instalment": null,
+  "version": 0,
+  "compatible_versions": [],
+  "max_back_value_days": 0,
+  "constraints": [
+    {
+      "name": "credit_limit",
+      "expression": "account.purchases + account.cash_advances + account.balance_transfers + account.fees + account.billed_interest <= account.credit_limit",
+      "reason": "credit_limit_exceeded"
+    }
+  ],
+  "calendars": [
+    {
+      "name": "US",
+      "is_default": true,
+      "holidays": [
+        {
+          "description": "New Year's Day",
+          "value": "2027-01-01"
+        },
+        {
+          "description": "Martin Luther King Jr. Day",
+          "value": "2027-01-18"
+        },
+        {
+          "description": "Presidents' Day",
+          "value": "2027-02-15"
+        },
+        {
+          "description": "Memorial Day",
+          "value": "2027-05-31"
+        },
+        {
+          "description": "Juneteenth (observed)",
+          "value": "2027-06-18"
+        },
+        {
+          "description": "Independence Day (observed)",
+          "value": "2027-07-05"
+        },
+        {
+          "description": "Labor Day",
+          "value": "2027-09-06"
+        },
+        {
+          "description": "Columbus Day",
+          "value": "2027-10-11"
+        },
+        {
+          "description": "Veterans Day",
+          "value": "2027-11-11"
+        },
+        {
+          "description": "Thanksgiving Day",
+          "value": "2027-11-25"
+        },
+        {
+          "description": "Christmas Day (observed)",
+          "value": "2027-12-24"
+        }
+      ]
+    }
+  ]
+}
