@@ -140,3 +140,15 @@ test('the Account Type editor leaves calendars to the selects', async ({ page })
   expect(text).toContain('"name"');
   await expect(page.getByText('Calendars are chosen above; edit holidays on the Calendars page.')).toBeVisible();
 });
+
+test('a bound calendar is ticked on the schedule that uses it', async ({ page }) => {
+  await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Schedules' }).click();
+  const box = page.getByRole('checkbox', { name: 'Calendar settlement_fixture for interest' });
+  await expect(page.getByRole('checkbox', { name: 'Calendar bank_fixture for interest' })).not.toBeChecked();
+  await expect(box.first()).toBeChecked();
+  await expect(page.getByText('Calendars are chosen with the calendar selects.')).toHaveCount(0);
+  await box.first().uncheck();
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await expect(page.getByLabel('Account Type configuration JSON')).not.toContainText('calendar_names');
+});

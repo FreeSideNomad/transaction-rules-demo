@@ -26,9 +26,9 @@ function parseConfiguration(text: string): Parsed {
   return {};
 }
 
-export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint, document, onPresentationChange, base }: {
+export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint, document, onPresentationChange, base, bound = [] }: {
   api: AccountApi; text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
-  document?: Presentation; onPresentationChange: (next: Presentation | undefined) => void; base?: string;
+  document?: Presentation; onPresentationChange: (next: Presentation | undefined) => void; base?: string; bound?: string[];
 }) {
   const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
   const { vocabulary, failure: vocabularyFailure } = useVocabulary(api, configuration);
@@ -53,7 +53,7 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
       <Tabs.Content value="names">{structured(configuration && <NamesEditor configuration={configuration} document={document} busy={busy}
         ratesHref={base ? studioRatesPath(base) : undefined} nameReadOnly={Boolean(base)} onChange={write}
         onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
-      <Tabs.Content value="schedules">{structured(configuration && <SchedulesEditor configuration={configuration} document={document} busy={busy} api={api}
+      <Tabs.Content value="schedules">{structured(configuration && <SchedulesEditor configuration={configuration} bound={bound} document={document} busy={busy} api={api}
         vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write}
         onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
       <Tabs.Content value="transactions">{structured(configuration && <TransactionsEditor configuration={configuration} busy={busy} api={api}

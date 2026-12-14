@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import mortgageJson from '../../engine/fixtures/mortgage.json';
 import { asConfiguration } from './configuration-doc';
 import {
-  addItem, addName, addRate, addSchedule, removeItem, removeName, removeRate, removeSchedule, setConstraints,
+  addItem, addName, calendarChoices, toggleCalendar, addRate, addSchedule, removeItem, removeName, removeRate, removeSchedule, setConstraints,
   setInstalment, setReplayMinimum, setRules, setSettings, setValidations, updateItem, updateSchedule,
 } from './configuration-edit';
 
@@ -133,5 +133,25 @@ describe('configuration edits', () => {
     expect(b.max_back_value_days).toBe(30);
     const c = setSettings(b, { compatible_versions: null, max_back_value_days: null });
     expect('compatible_versions' in c || 'max_back_value_days' in c).toBe(false);
+  });
+});
+
+describe('schedule calendars', () => {
+  const base = { ...asConfiguration({ name: 'x' }), calendars: [{ name: 'inside' }] };
+  const withSchedule = (calendar_names?: string[]) => ({
+    ...base,
+    schedule_types: [{ name: 's', frequency: 'Monthly', end_type: 'NoEnd', interval_expression: '1', start_date_expression: 'account.start_date',
+      ...(calendar_names && { calendar_names }) }],
+  } as unknown as ReturnType<typeof asConfiguration>);
+  test('choices are the union of bound, inside and already named calendars', () => {
+    const c = withSchedule(['own', 'bound']);
+    expect(calendarChoices(c, ['bound'], c.schedule_types[0])).toEqual(['bound', 'inside', 'own']);
+  });
+  test('unticking the last calendar removes calendar_names', () => {
+    const c = toggleCalendar(withSchedule(['own']), 0, 'own', false);
+    expect('calendar_names' in c.schedule_types[0]).toBe(false);
+  });
+  test('ticking appends', () => {
+    expect(toggleCalendar(withSchedule(['a']), 0, 'b', true).schedule_types[0].calendar_names).toEqual(['a', 'b']);
   });
 });

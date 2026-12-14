@@ -130,3 +130,17 @@ export function setSettings(
   }
   return next as Configuration;
 }
+
+/** The calendars a schedule can use: the bound calendars, those in the configuration and those the schedule already names. */
+export function calendarChoices(c: Configuration, bound: string[], schedule: ScheduleType): string[] {
+  const inside = (c.calendars ?? []).flatMap(item => item && typeof item === 'object' && typeof (item as { name?: unknown }).name === 'string'
+    ? [(item as { name: string }).name] : []);
+  return [...new Set([...bound, ...inside, ...(schedule.calendar_names ?? [])])];
+}
+
+/** Ticks or unticks a calendar, keeping the order of the list; the last unticked box removes the member. */
+export function toggleCalendar(c: Configuration, index: number, name: string, on: boolean): Configuration {
+  const chosen = c.schedule_types[index].calendar_names ?? [];
+  const next = on ? (chosen.includes(name) ? chosen : [...chosen, name]) : chosen.filter(n => n !== name);
+  return updateSchedule(c, index, { calendar_names: next.length ? next : undefined });
+}

@@ -1,11 +1,12 @@
 import { Plus, Trash2 } from 'lucide-react';
 import type { Adjustment, Configuration, EndType, Frequency, ScheduleType } from '../../lib/configuration-doc';
-import { addSchedule, removeSchedule, updateSchedule } from '../../lib/configuration-edit';
+import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSchedule } from '../../lib/configuration-edit';
 import type { AccountApi, ExpressionVocabulary } from '../../account-api';
 import { Button } from '../ui/button';
 import { ExpressionEditor } from './expression-editor';
 import { Choice } from './transactions-editor';
 import { NameCell, type Renamed } from './names-editor';
+import { DiagnosticText } from './diagnostics-context';
 import type { Presentation } from '../../lib/presentation-doc';
 
 const FREQUENCIES: { value: Frequency; label: string }[] = [
@@ -25,13 +26,16 @@ const ADJUSTMENTS: { value: Adjustment | ''; label: string }[] = [
 
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
 
-function calendarNames(c: Configuration): string[] {
-  return (c.calendars ?? []).flatMap(item => item && typeof item === 'object' && typeof (item as { name?: unknown }).name === 'string'
-    ? [(item as { name: string }).name] : []);
+function CalendarBox({ name, schedule, checked, disabled, onToggle }: {
+  name: string; schedule: string; checked: boolean; disabled: boolean; onToggle: (on: boolean) => void;
+}) {
+  return <label className="inline-field">
+    <input type="checkbox" checked={checked} disabled={disabled} aria-label={`Calendar ${name} for ${schedule}`}
+      onChange={event => onToggle(event.target.checked)} />{name}</label>;
 }
 
-function ScheduleBlock({ c, index, document, disabled, onChange, onRename, api, vocabulary, vocabularyFailure }: Expressions & {
-  c: Configuration; index: number; document: Presentation | undefined; disabled: boolean;
+function ScheduleBlock({ c, index, bound, document, disabled, onChange, onRename, api, vocabulary, vocabularyFailure }: Expressions & {
+  c: Configuration; index: number; bound: string[]; document: Presentation | undefined; disabled: boolean;
   onChange: (next: Configuration) => void; onRename: (next: Renamed) => void;
 }) {
   const item = c.schedule_types[index];
@@ -42,9 +46,8 @@ function ScheduleBlock({ c, index, document, disabled, onChange, onRename, api, 
     <div className="note-field"><span>{label}</span>
       <ExpressionEditor label={`${label} of ${item.name}`} value={value ?? ''} disabled={disabled} place={place} pointer={`${base}/${member}`}
         configuration={c} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={next => patch(set(next))} /></div>;
-  const calendars = calendarNames(c);
+  const calendars = calendarChoices(c, bound, item);
   const chosen = item.calendar_names ?? [];
-  const toggle = (name: string, on: boolean) => patch({ calendar_names: on ? [...chosen, name] : chosen.filter(n => n !== name) });
   return <section aria-label={`Schedule ${item.name}`} className="names-section">
     <div className="names-row">
       <NameCell kind="schedule_type" noun="schedule" name={item.name} pointer={`${base}/name`} c={c} document={document} disabled={disabled} onRename={onRename} />
@@ -67,19 +70,21 @@ function ScheduleBlock({ c, index, document, disabled, onChange, onRename, api, 
         onChange={value => patch({ business_day_adjustment: value === '' ? undefined : value as Adjustment })} /></label>
     <fieldset className="calendar-choices"><legend>Calendars</legend>
       {calendars.length === 0 && <p className="hint">Calendars are chosen with the calendar selects.</p>}
-      {calendars.map(name => <label key={name} className="inline-field">
-        <input type="checkbox" checked={chosen.includes(name)} disabled={disabled} aria-label={`Calendar ${name} for ${item.name}`}
-          onChange={event => toggle(name, event.target.checked)} />{name}</label>)}
+      {calendars.map(name => <span key={name} className="calendar-choice">
+        <CalendarBox name={name} schedule={item.name} checked={chosen.includes(name)} disabled={disabled}
+          onToggle={on => onChange(toggleCalendar(c, index, name, on))} />
+        {chosen.includes(name) && <DiagnosticText pointer={`${base}/calendar_names/${chosen.indexOf(name)}`} />}
+      </span>)}
     </fieldset>
   </section>;
 }
 
-export function SchedulesEditor({ configuration: c, document, busy, onChange, onRename, api, vocabulary, vocabularyFailure }: Expressions & {
-  configuration: Configuration; document: Presentation | undefined; busy: boolean;
+export function SchedulesEditor({ configuration: c, bound, document, busy, onChange, onRename, api, vocabulary, vocabularyFailure }: Expressions & {
+  configuration: Configuration; bound: string[]; document: Presentation | undefined; busy: boolean;
   onChange: (next: Configuration) => void; onRename: (next: Renamed) => void;
 }) {
   return <div className="names-editor">
-    {c.schedule_types.map((_, index) => <ScheduleBlock key={index} c={c} index={index} document={document} disabled={busy}
+    {c.schedule_types.map((_, index) => <ScheduleBlock key={index} c={c} index={index} bound={bound} document={document} disabled={busy}
       onChange={onChange} onRename={onRename} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}
     <div><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onChange(addSchedule(c))}><Plus />Add schedule</Button></div>
   </div>;
