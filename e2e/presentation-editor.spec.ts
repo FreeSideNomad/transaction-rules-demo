@@ -92,7 +92,7 @@ test('savings labels and actions are edited without JSON', async ({ page }) => {
   await page.getByRole('tab', { name: 'Labels' }).click();
   await page.getByLabel('Label for position balance').fill('Savings balance');
   await page.getByLabel('Label for action 1', { exact: true }).fill('Pay in');
-  await page.getByLabel('Instalments can be fixed').selectOption('Default');
+  await page.getByLabel('Instalments can be fixed').selectOption('');
   await expect(page.getByLabel('Note')).toHaveValue('Labels: balance; Actions: changed Pay in');
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');

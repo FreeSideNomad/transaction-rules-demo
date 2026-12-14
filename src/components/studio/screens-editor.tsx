@@ -108,7 +108,7 @@ export function ScheduleEditor({ document, display, onChange, disabled }: Omit<P
     <label>Instalments can be fixed <select aria-label="Instalments can be fixed" disabled={disabled} {...dFixable.props}
       value={schedule.fixable === undefined ? '' : String(schedule.fixable)}
       onChange={event => onChange(setSchedule(document, { fixable: event.target.value === '' ? undefined : event.target.value === 'true' }))}>
-      <option value="">Default</option><option value="true">Yes</option><option value="false">No</option>
+      <option value="">Default{display ? ` (${display.schedule.fixable ? 'Yes' : 'No'})` : ''}</option><option value="true">Yes</option><option value="false">No</option>
     </select></label>
     <DiagnosticText pointer="/schedule/fixable" />
   </>;

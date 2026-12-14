@@ -54,7 +54,7 @@ function ActionBlock({ action, index, actions, names, display, document, onChang
         onChange={event => patch({ label: event.target.value })} />
       <select aria-label={`Placement for action ${n}`} value={action.placement ?? ''} disabled={disabled} {...dPlacement.props}
         onChange={event => patch({ placement: (event.target.value || undefined) as Action['placement'] })}>
-        <option value="">Default</option><option value="header">Header</option><option value="terms">Terms</option>
+        <option value="">Default{display?.actions.find(item => item.id === action.id) ? ` (${display.actions.find(item => item.id === action.id)?.placement})` : ''}</option><option value="header">Header</option><option value="terms">Terms</option>
       </select>
       {action.kind === 'post' && <select aria-label={`Transaction type for action ${n}`} value={current ?? ''} disabled={disabled} {...dType.props}
         onChange={event => patch({ transaction_type: event.target.value || undefined })}>
@@ -96,7 +96,7 @@ export function ActionsEditor(props: Props) {
   while (used.has('action_' + k)) k++;
   return <>
     {actions.length === 0 && <p className="hint">No actions are shown.</p>}
-    {actions.map((action, index) => <ActionBlock key={index} {...props} action={action} index={index} actions={actions} />)}
+    {actions.map((action, index) => <ActionBlock key={action.id} {...props} action={action} index={index} actions={actions} />)}
     <div className="actions">
       <Button type="button" variant="outline" size="sm" disabled={disabled}
         onClick={() => onChange(setActions(document, [...actions, { id: 'action_' + k, kind: 'override', label: 'New action' }]))}><Plus /> Add action</Button>

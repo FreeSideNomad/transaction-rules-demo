@@ -65,7 +65,7 @@ function TransactionRow({ name, document, display, onChange, disabled }: {
       onChange={event => patch({ description: event.target.value })} /></td>
     <td><select aria-label={`Accrual for transaction type ${name}`} value={label?.accrual === undefined ? '' : String(label.accrual)} disabled={disabled}
       onChange={event => patch({ accrual: event.target.value === '' ? undefined : event.target.value === 'true' })}>
-      <option value="">Default</option><option value="true">Yes</option><option value="false">No</option>
+      <option value="">Default{resolved ? ` (${resolved.accrual ? 'Yes' : 'No'})` : ''}</option><option value="true">Yes</option><option value="false">No</option>
     </select><DiagnosticText pointer={pointer} deep /></td>
   </tr>;
 }
