@@ -627,6 +627,7 @@ fn every_documented_response_conforms() {
     api.call(APPLY, &apply, &[("if-match", "\"1\"")], "", 200);
 
     let exported = api.call(EXPORT, "/workspace/export", &[], "", 200).body;
+    api.call(IMPORT, "/workspace/import", &[JSON], "not json", 400);
     api.call(IMPORT, "/workspace/import", &[JSON], &exported.to_string(), 204);
 
     calendar_cases(&api, &text);
