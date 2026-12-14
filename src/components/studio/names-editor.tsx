@@ -16,7 +16,7 @@ interface Shared {
 }
 
 /** One name with its Rename flow: an input with Save and Cancel, and the refusal shown beneath it. */
-function NameCell({ kind, noun, name, pointer, c, document, disabled, onRename }: Pick<Shared, 'c' | 'document' | 'disabled' | 'onRename'> & {
+export function NameCell({ kind, noun, name, pointer, c, document, disabled, onRename }: Pick<Shared, 'c' | 'document' | 'disabled' | 'onRename'> & {
   kind: NameKind; noun: string; name: string; pointer: string;
 }) {
   const [draft, setDraft] = useState<string>();

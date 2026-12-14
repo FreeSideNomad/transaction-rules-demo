@@ -10,12 +10,12 @@ import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 type Change = (next: Configuration) => void;
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
-const TIMINGS: { value: Timing; label: string }[] = [{ value: 'StartOfDay', label: 'Start of day' }, { value: 'EndOfDay', label: 'End of day' }];
+export const TIMINGS: { value: Timing; label: string }[] = [{ value: 'StartOfDay', label: 'Start of day' }, { value: 'EndOfDay', label: 'End of day' }];
 type Kind = 'external' | 'frozen' | 'internal';
 const kindOf = (t: TransactionType): Kind => t.frozen ? 'frozen' : t.internal ? 'internal' : 'external';
 
 /** A select that keeps a value that is no longer among the options, so nothing is silently rewritten. */
-function Choice({ label, value, options, onChange, disabled, props }: {
+export function Choice({ label, value, options, onChange, disabled, props }: {
   label: string; value: string; options: { value: string; label?: string }[]; onChange: (value: string) => void; disabled: boolean; props?: object;
 }) {
   const all = options.some(option => option.value === value) ? options : [{ value }, ...options];

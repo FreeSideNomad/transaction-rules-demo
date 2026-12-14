@@ -7,6 +7,8 @@ import { asConfiguration, configurationProblem, type Configuration } from '../..
 import { locateConfiguration } from '../../lib/configuration-diagnostics';
 import { DiagnosticsProvider } from './diagnostics-context';
 import { NamesEditor } from './names-editor';
+import { SchedulesEditor } from './schedules-editor';
+import { InstalmentEditor } from './instalment-editor';
 import { TransactionsEditor } from './transactions-editor';
 import { useVocabulary } from './use-vocabulary';
 
@@ -43,13 +45,20 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
     <Tabs.Root defaultValue="names">
       <Tabs.List className="tabs-list" aria-label="Configuration sections">
         <Tabs.Trigger value="names">Names</Tabs.Trigger>
+        <Tabs.Trigger value="schedules">Schedules</Tabs.Trigger>
         <Tabs.Trigger value="transactions">Transactions</Tabs.Trigger>
+        <Tabs.Trigger value="instalment">Instalment &amp; constraints</Tabs.Trigger>
         <Tabs.Trigger value="advanced">Advanced (JSON)</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="names">{structured(configuration && <NamesEditor configuration={configuration} document={document} busy={busy}
         ratesHref={base ? studioRatesPath(base) : undefined} onChange={write}
         onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
+      <Tabs.Content value="schedules">{structured(configuration && <SchedulesEditor configuration={configuration} document={document} busy={busy} api={api}
+        vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write}
+        onRename={next => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); }} />)}</Tabs.Content>
       <Tabs.Content value="transactions">{structured(configuration && <TransactionsEditor configuration={configuration} busy={busy} api={api}
+        vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write} />)}</Tabs.Content>
+      <Tabs.Content value="instalment">{structured(configuration && <InstalmentEditor configuration={configuration} busy={busy} api={api}
         vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write} />)}</Tabs.Content>
       <Tabs.Content value="advanced">
         <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={text} spellCheck={false} rows={20}

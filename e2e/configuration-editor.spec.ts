@@ -135,3 +135,25 @@ test('names, replay minimums and settings are edited in the Names tab', async ({
   await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
   await expect(page.getByRole('textbox', { name: 'Account Type configuration JSON' })).toContainText('"max_back_value_days": 30');
 });
+
+test('a month-end interest schedule and a savings constraint publish and read back', async ({ page }) => {
+  const tabs = page.getByRole('tablist', { name: 'Configuration sections' });
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await tabs.getByRole('tab', { name: 'Schedules' }).click();
+  await page.getByRole('combobox', { name: 'Frequency of interest' }).selectOption({ label: 'Month end' });
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
+  await expect(page.getByText(/interest: at month end every 1 month\(s\)/)).toBeVisible();
+
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await tabs.getByRole('tab', { name: 'Instalment & constraints' }).click();
+  await page.getByRole('button', { name: 'Add constraint' }).click();
+  await page.getByRole('textbox', { name: 'Name of constraint 1' }).fill('floor');
+  await page.getByRole('textbox', { name: 'Expression of constraint 1' }).fill('account.balance >= 0');
+  await page.getByRole('textbox', { name: 'Reason of constraint 1' }).fill('No overdraft');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
+  const table = page.getByRole('table', { name: 'Constraints' }).or(page.locator('table').filter({ has: page.getByText('Constraints', { exact: true }) }));
+  await expect(table.getByText('floor')).toBeVisible();
+  await expect(table.getByText('No overdraft')).toBeVisible();
+});
