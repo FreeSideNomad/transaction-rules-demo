@@ -22,7 +22,6 @@ const OPS: [&str; 23] = [
 ];
 
 /// Tokens of `source` with byte ranges; lexing stops at the first character it cannot read.
-#[allow(dead_code)]
 pub fn tokens(source: &str) -> Vec<Token> {
     let b = source.as_bytes();
     let mut i = 0;
@@ -89,7 +88,6 @@ pub fn tokens(source: &str) -> Vec<Token> {
 
 /// The byte range of the token that starts at or covers `offset`, else
 /// the character at `offset` (the last character at end of input).
-#[allow(dead_code)]
 pub fn token_at(source: &str, offset: usize) -> (usize, usize) {
     tokens(source)
         .iter()
@@ -119,7 +117,6 @@ pub fn token_at(source: &str, offset: usize) -> (usize, usize) {
 /// The range of the first occurrence of the dotted path `path` (e.g. "account.foo"
 /// or "f"), allowing whitespace around dots, where the first identifier is not
 /// preceded by a `.` token.
-#[allow(dead_code)]
 pub fn find_path(source: &str, path: &str) -> Option<(usize, usize)> {
     let parts: Vec<&str> = path.split('.').collect();
     let toks = tokens(source);

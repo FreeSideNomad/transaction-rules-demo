@@ -7,25 +7,15 @@ import { Button } from '../ui/button';
 import { ExpressionEditor } from './expression-editor';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 import { NameCell, type Renamed } from './names-editor';
+import { Choice, TIMINGS } from './configuration-controls';
 import type { Presentation } from '../../lib/presentation-doc';
 
 type Change = (next: Configuration) => void;
 interface Renaming { document: Presentation | undefined; onRename: (next: Renamed) => string | void }
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
-export const TIMINGS: { value: Timing; label: string }[] = [{ value: 'StartOfDay', label: 'Start of day' }, { value: 'EndOfDay', label: 'End of day' }];
 type Kind = 'external' | 'frozen' | 'internal';
 const kindOf = (t: TransactionType): Kind => t.frozen ? 'frozen' : t.internal ? 'internal' : 'external';
-
-/** A select that keeps a value that is no longer among the options, so nothing is silently rewritten. */
-export function Choice({ label, value, options, onChange, disabled, props }: {
-  label: string; value: string; options: { value: string; label?: string }[]; onChange: (value: string) => void; disabled: boolean; props?: object;
-}) {
-  const all = options.some(option => option.value === value) ? options : [{ value }, ...options];
-  return <select aria-label={label} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
-    {all.map(option => <option key={option.value} value={option.value}>{option.label ?? option.value}</option>)}
-  </select>;
-}
 
 function RuleRow({ c, index, rule, at, count, onChange, disabled }: {
   c: Configuration; index: number; rule: [Op, string]; at: number; count: number; onChange: Change; disabled: boolean;

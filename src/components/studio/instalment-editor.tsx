@@ -5,7 +5,7 @@ import type { AccountApi, ExpressionVocabulary } from '../../account-api';
 import { Button } from '../ui/button';
 import { ExpressionEditor } from './expression-editor';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
-import { Choice, TIMINGS } from './transactions-editor';
+import { Choice, TIMINGS } from './configuration-controls';
 
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
 type Change = (next: Configuration) => void;

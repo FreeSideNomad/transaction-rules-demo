@@ -4,7 +4,7 @@ import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSch
 import type { AccountApi, ExpressionVocabulary } from '../../account-api';
 import { Button } from '../ui/button';
 import { ExpressionEditor } from './expression-editor';
-import { Choice } from './transactions-editor';
+import { Choice } from './configuration-controls';
 import { NameCell, type Renamed } from './names-editor';
 import { DiagnosticText } from './diagnostics-context';
 import type { Presentation } from '../../lib/presentation-doc';
