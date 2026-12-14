@@ -2,6 +2,8 @@
 
 use crate::api_error::{ApiError, ApiResult};
 use crate::configuration::check::check;
+use crate::configuration::expressions::{Place, Scope};
+use crate::configuration::vocabulary::vocabulary;
 use crate::presentation::recipe::{Expansion, OpeningForm, expand};
 use crate::presentation::resolve::resolve;
 use crate::presentation::validate::validate;
@@ -161,6 +163,60 @@ fn checked(
             ApiError::invalid("presentation_invalid", detail, found)
         })?;
     Ok((descriptor, presentation))
+}
+
+/// The product of a configuration whose names build a scope, and that scope.
+/// Only the problems that stop a scope from being built are reported here; the
+/// rest of `check` is the business of validating the whole configuration.
+fn scoped(configuration: &Value) -> ApiResult<(transaction_rules::AccountType, Scope)> {
+    const SCOPE_CODES: [&str; 6] = [
+        "required",
+        "duplicate_name",
+        "reserved_name",
+        "invalid_name",
+        "invalid_shape",
+        "engine_rejected",
+    ];
+    let unscoped = |found: Vec<Diagnostic>| {
+        let detail = format!("The configuration has {} problem(s).", found.len());
+        ApiError::invalid("configuration_invalid", detail, found)
+    };
+    let found: Vec<Diagnostic> = check(configuration)
+        .into_iter()
+        .filter(|d| {
+            SCOPE_CODES.contains(&d.code.as_str())
+                && (d.code != "required" || is_name_path(&d.path))
+        })
+        .collect();
+    if !found.is_empty() {
+        return Err(unscoped(found));
+    }
+    let product: transaction_rules::AccountType = serde_json::from_value(configuration.clone())
+        .map_err(|e| {
+            unscoped(vec![Diagnostic::new(
+                "/configuration",
+                "invalid_shape",
+                e.to_string(),
+            )])
+        })?;
+    match Scope::new(&product) {
+        Ok(scope) => Ok((product, scope)),
+        Err(message) => Err(unscoped(vec![Diagnostic::new(
+            "/configuration",
+            "engine_rejected",
+            message,
+        )])),
+    }
+}
+
+/// Whether the path is that of a name, as `check` reports a missing one.
+fn is_name_path(path: &str) -> bool {
+    let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    match parts.as_slice() {
+        ["configuration", "positions" | "properties" | "dates", _] => true,
+        ["configuration", _, _, "name"] => true,
+        _ => false,
+    }
 }
 
 /// Checks the form against the recipe and expands it. The recipe leaves the
@@ -539,6 +595,29 @@ impl Service {
         let names = EngineNames::new(&configuration, &descriptor);
         let display = resolve(document.as_ref(), &names);
         Ok(json!({ "descriptor": descriptor, "display": display }))
+    }
+
+    /// Checks one expression in the scope of a draft configuration.
+    pub async fn validate_expression(
+        &self,
+        configuration: Value,
+        expression: String,
+        place: Place,
+    ) -> ApiResult<Value> {
+        let (_, scope) = scoped(&configuration)?;
+        let diagnostics = scope.check(&expression, place, "");
+        let valid = diagnostics.is_empty();
+        let mut answer = json!({ "valid": valid, "diagnostics": diagnostics });
+        if let Some(kind) = valid.then(|| scope.type_of(&expression)).flatten() {
+            answer["type"] = json!(kind);
+        }
+        Ok(answer)
+    }
+
+    /// What an expression editor may offer for a draft configuration.
+    pub async fn expression_vocabulary(&self, configuration: Value) -> ApiResult<Value> {
+        let (product, _) = scoped(&configuration)?;
+        Ok(json!(vocabulary(&product)))
     }
 
     /// The document is stored as submitted. A base revision must be the latest

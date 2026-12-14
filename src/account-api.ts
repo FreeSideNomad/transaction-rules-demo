@@ -10,6 +10,10 @@ export type AccountTypePresentation = Schemas['AccountTypePresentation'];
 export type AccountTypeDisplay = Schemas['AccountTypeDisplay'];
 export type OpeningForm = Schemas['OpeningForm'];
 export type Diagnostic = Schemas['Diagnostic'];
+export type ExpressionPlace = Schemas['ExpressionPlace'];
+export type ExpressionValidation = Schemas['ExpressionValidation'];
+export type ExpressionVocabulary = Schemas['ExpressionVocabulary'];
+export type PaletteItem = Schemas['PaletteItem'];
 export type AccountPosting = Schemas['AccountPosting'];
 export type AdjustmentAmounts = Schemas['AdjustmentAmounts'];
 export type AccountOperation = Schemas['AccountOperation'];
@@ -64,6 +68,10 @@ export interface AccountApi {
   describeType(
     configuration: Record<string, unknown>, presentation?: Record<string, unknown>,
   ): Promise<AccountTypeValidation>;
+  validateExpression(
+    configuration: Record<string, unknown>, expression: string, place: ExpressionPlace,
+  ): Promise<ExpressionValidation>;
+  expressionVocabulary(configuration: Record<string, unknown>): Promise<ExpressionVocabulary>;
   publishType(configuration: Record<string, unknown>, publication?: TypePublication): Promise<PublishedAccountType>;
   listTypes(lineage?: string): Promise<PublishedAccountType[]>;
   getType(revision: string): Promise<PublishedAccountType>;

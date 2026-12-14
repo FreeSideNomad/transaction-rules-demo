@@ -17,6 +17,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/expression-validations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check one expression in the scope of a draft Account Type
+         * @description Answers 200 with `valid: false` and span diagnostics when the expression is wrong. The diagnostic paths are empty and the spans are byte offsets into `expression`. Answers 422 configuration_invalid when the names of the configuration do not build a scope.
+         */
+        post: operations["validateExpression"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/expression-vocabularies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** List what an expression may refer to in a draft Account Type */
+        post: operations["expressionVocabulary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/account-type-revisions": {
         parameters: {
             query?: never;
@@ -297,6 +334,50 @@ export interface components {
             /** @description For example unknown_position, required, percent_unconverted or unknown_calendar. */
             code: string;
             message: string;
+            /** @description The byte range of an expression the problem points at. */
+            span?: {
+                start: number;
+                end: number;
+            };
+        };
+        /**
+         * @description Where an expression is used, which decides the type it must have.
+         * @enum {string}
+         */
+        ExpressionPlace: "schedule_interval" | "schedule_start" | "schedule_end" | "schedule_repeats" | "scheduled_amount" | "triggered_amount" | "validation" | "constraint";
+        /** @enum {string} */
+        ValueType: "number" | "whole_number" | "bool" | "date" | "period" | "string";
+        ExpressionValidationRequest: {
+            configuration: {
+                [key: string]: unknown;
+            };
+            expression: string;
+            place: components["schemas"]["ExpressionPlace"];
+        };
+        ExpressionValidation: {
+            valid: boolean;
+            type?: components["schemas"]["ValueType"];
+            diagnostics: components["schemas"]["Diagnostic"][];
+        };
+        ExpressionVocabularyRequest: {
+            configuration: {
+                [key: string]: unknown;
+            };
+        };
+        PaletteItem: {
+            /** @description The text to put into the expression. */
+            insert: string;
+            label: string;
+            detail: string;
+            /** @description Where the item may be used; every place when absent. */
+            places?: components["schemas"]["ExpressionPlace"][];
+        };
+        ExpressionVocabulary: {
+            variables: components["schemas"]["PaletteItem"][];
+            account: components["schemas"]["PaletteItem"][];
+            rates: components["schemas"]["PaletteItem"][];
+            functions: components["schemas"]["PaletteItem"][];
+            operators: string[];
         };
         /** @enum {string} */
         AccountMode: "live" | "forecast";
@@ -1235,7 +1316,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics). Publishing can also answer lineage_mismatch or note_too_long. Both validating and publishing answer name_required when the Account Type has no name. Calendar problems answer calendar_invalid (publishing a calendar), calendar_unknown or calendar_duplicate (listed in diagnostics as /calendars/<i>). */
+        /** @description The engine rejected the configuration (engine_rejected), the configuration has problems (configuration_invalid, listed in diagnostics, and also the answer of the expression routes when the names of the configuration do not build a scope), or the presentation document has problems (presentation_invalid, listed in diagnostics). Publishing can also answer lineage_mismatch or note_too_long. Both validating and publishing answer name_required when the Account Type has no name. Calendar problems answer calendar_invalid (publishing a calendar), calendar_unknown or calendar_duplicate (listed in diagnostics as /calendars/<i>). */
         UnprocessableType: {
             headers: {
                 [name: string]: unknown;
@@ -1317,6 +1398,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountTypeValidation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            405: components["responses"]["MethodNotAllowed"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableType"];
+        };
+    };
+    validateExpression: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpressionValidationRequest"];
+            };
+        };
+        responses: {
+            /** @description The result of checking the expression. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpressionValidation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            405: components["responses"]["MethodNotAllowed"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableType"];
+        };
+    };
+    expressionVocabulary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpressionVocabularyRequest"];
+            };
+        };
+        responses: {
+            /** @description The names, rates, functions and operators of the configuration. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpressionVocabulary"];
                 };
             };
             400: components["responses"]["BadRequest"];

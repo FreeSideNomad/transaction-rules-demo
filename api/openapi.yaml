@@ -32,6 +32,50 @@ paths:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/UnprocessableType' }
 
+  /expression-validations:
+    post:
+      operationId: validateExpression
+      summary: Check one expression in the scope of a draft Account Type
+      description: >-
+        Answers 200 with `valid: false` and span diagnostics when the expression is wrong. The
+        diagnostic paths are empty and the spans are byte offsets into `expression`. Answers 422
+        configuration_invalid when the names of the configuration do not build a scope.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExpressionValidationRequest' }
+      responses:
+        '200':
+          description: The result of checking the expression.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExpressionValidation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/UnprocessableType' }
+
+  /expression-vocabularies:
+    post:
+      operationId: expressionVocabulary
+      summary: List what an expression may refer to in a draft Account Type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExpressionVocabularyRequest' }
+      responses:
+        '200':
+          description: The names, rates, functions and operators of the configuration.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExpressionVocabulary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/UnprocessableType' }
+
   /account-type-revisions:
     get:
       operationId: listAccountTypes
@@ -502,7 +546,9 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     UnprocessableType:
       description: >-
-        The engine rejected the configuration (engine_rejected), or the presentation document
+        The engine rejected the configuration (engine_rejected), the configuration has problems
+        (configuration_invalid, listed in diagnostics, and also the answer of the expression
+        routes when the names of the configuration do not build a scope), or the presentation document
         has problems (presentation_invalid, listed in diagnostics). Publishing can also answer
         lineage_mismatch or note_too_long. Both validating and publishing answer name_required
         when the Account Type has no name. Calendar problems answer calendar_invalid (publishing a
@@ -546,6 +592,83 @@ components:
           type: string
           description: For example unknown_position, required, percent_unconverted or unknown_calendar.
         message: { type: string }
+        span:
+          type: object
+          description: The byte range of an expression the problem points at.
+          additionalProperties: false
+          required: [start, end]
+          properties:
+            start: { type: integer, minimum: 0 }
+            end: { type: integer, minimum: 0 }
+
+    ExpressionPlace:
+      type: string
+      description: Where an expression is used, which decides the type it must have.
+      enum:
+        - schedule_interval
+        - schedule_start
+        - schedule_end
+        - schedule_repeats
+        - scheduled_amount
+        - triggered_amount
+        - validation
+        - constraint
+
+    ValueType:
+      type: string
+      enum: [number, whole_number, bool, date, period, string]
+
+    ExpressionValidationRequest:
+      type: object
+      additionalProperties: false
+      required: [configuration, expression, place]
+      properties:
+        configuration: { type: object, additionalProperties: true }
+        expression: { type: string }
+        place: { $ref: '#/components/schemas/ExpressionPlace' }
+
+    ExpressionValidation:
+      type: object
+      additionalProperties: false
+      required: [valid, diagnostics]
+      properties:
+        valid: { type: boolean }
+        type:
+          $ref: '#/components/schemas/ValueType'
+        diagnostics:
+          type: array
+          items: { $ref: '#/components/schemas/Diagnostic' }
+
+    ExpressionVocabularyRequest:
+      type: object
+      additionalProperties: false
+      required: [configuration]
+      properties:
+        configuration: { type: object, additionalProperties: true }
+
+    PaletteItem:
+      type: object
+      additionalProperties: false
+      required: [insert, label, detail]
+      properties:
+        insert: { type: string, description: The text to put into the expression. }
+        label: { type: string }
+        detail: { type: string }
+        places:
+          type: array
+          description: Where the item may be used; every place when absent.
+          items: { $ref: '#/components/schemas/ExpressionPlace' }
+
+    ExpressionVocabulary:
+      type: object
+      additionalProperties: false
+      required: [variables, account, rates, functions, operators]
+      properties:
+        variables: { type: array, items: { $ref: '#/components/schemas/PaletteItem' } }
+        account: { type: array, items: { $ref: '#/components/schemas/PaletteItem' } }
+        rates: { type: array, items: { $ref: '#/components/schemas/PaletteItem' } }
+        functions: { type: array, items: { $ref: '#/components/schemas/PaletteItem' } }
+        operators: { type: array, items: { type: string } }
 
     AccountMode:
       type: string

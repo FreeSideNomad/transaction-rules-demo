@@ -1,5 +1,4 @@
 //! The expression vocabulary of an Account Type, for an editor palette.
-#![allow(dead_code)] // wired into the engine endpoints by the next task
 
 use super::expressions::Place;
 use transaction_rules::AccountType;

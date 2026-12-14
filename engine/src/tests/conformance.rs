@@ -39,6 +39,8 @@ const APPLY: Operation = ("POST", "/accounts/{id}/previews/{previewId}/apply");
 const CALENDARS: Operation = ("GET", "/calendar-revisions");
 const PUBLISH_CALENDAR: Operation = ("POST", "/calendar-revisions");
 const CALENDAR: Operation = ("GET", "/calendar-revisions/{revision}");
+const EXPRESSION: Operation = ("POST", "/expression-validations");
+const VOCABULARY: Operation = ("POST", "/expression-vocabularies");
 const RESET: Operation = ("POST", "/workspace/reset");
 
 /// Operation, path, headers, body and expected status.
@@ -488,8 +490,34 @@ fn every_documented_response_conforms() {
     }})
     .to_string();
 
+    let expression = |text: &str, place: &str| {
+        json!({ "configuration": reserve(), "expression": text, "place": place }).to_string()
+    };
+    let expression_ok = expression("account.cash + 1", "scheduled_amount");
+    let expression_wrong = expression("account.nope", "scheduled_amount");
+    let mut duplicated = reserve();
+    duplicated["positions"] = json!(["cash", "cash"]);
+    let expression_unscoped = json!({
+        "configuration": duplicated, "expression": "1", "place": "validation"
+    })
+    .to_string();
+    let expression_malformed = json!({ "configuration": reserve(), "expression": "1" }).to_string();
+    let vocabulary_ok = json!({ "configuration": reserve() }).to_string();
+    let vocabulary_unscoped = json!({ "configuration": duplicated }).to_string();
+
     #[rustfmt::skip]
     let cases: &[Case] = &[
+        (EXPRESSION, "/expression-validations", &[JSON], &expression_ok, 200),
+        (EXPRESSION, "/expression-validations", &[JSON], &expression_wrong, 200),
+        (EXPRESSION, "/expression-validations", &[JSON], &expression_malformed, 400),
+        (EXPRESSION, "/expression-validations", &[], "", 405),
+        (EXPRESSION, "/expression-validations", &text, "{}", 415),
+        (EXPRESSION, "/expression-validations", &[JSON], &expression_unscoped, 422),
+        (VOCABULARY, "/expression-vocabularies", &[JSON], &vocabulary_ok, 200),
+        (VOCABULARY, "/expression-vocabularies", &[JSON], "{}", 400),
+        (VOCABULARY, "/expression-vocabularies", &[], "", 405),
+        (VOCABULARY, "/expression-vocabularies", &text, "{}", 415),
+        (VOCABULARY, "/expression-vocabularies", &[JSON], &vocabulary_unscoped, 422),
         (VALIDATE, "/account-type-validations", &[JSON], &configuration, 200),
         (VALIDATE, "/account-type-validations", &[JSON], "[]", 400),
         (VALIDATE, "/account-type-validations", &[], "", 405),

@@ -1,6 +1,7 @@
 //! The REST surface of `src/account-rest.ts`, described by `api/openapi.yaml`.
 
 use crate::api_error::{ApiError, ApiResult};
+use crate::configuration::expressions::Place;
 use crate::service::{OpeningRequest, Publication, Service};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
@@ -18,6 +19,8 @@ const BASE: &str = "/api/v1";
 /// their order here is the order `Allow` lists their methods in.
 pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/account-type-validations"),
+    ("POST", "/expression-validations"),
+    ("POST", "/expression-vocabularies"),
     ("GET", "/account-type-revisions"),
     ("POST", "/account-type-revisions"),
     ("GET", "/account-type-revisions/{revision}"),
@@ -46,6 +49,8 @@ type Parameters = Query<Vec<(String, String)>>;
 pub fn router(service: Arc<Service>) -> Router {
     let resources = [
         ("/account-type-validations", post(validate_type)),
+        ("/expression-validations", post(validate_expression)),
+        ("/expression-vocabularies", post(expression_vocabulary)),
         (
             "/account-type-revisions",
             get(list_types).post(publish_type),
@@ -383,6 +388,29 @@ async fn validate_type(State(service): Shared, headers: HeaderMap, body: Bytes) 
     Ok(ok(service
         .validate_type(submitted.configuration, submitted.presentation)
         .await?))
+}
+
+async fn validate_expression(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let configuration = field_object(&mut data, "configuration")?;
+    let expression = data
+        .get("expression")
+        .and_then(Value::as_str)
+        .ok_or_else(|| invalid_field("expression"))?
+        .to_owned();
+    let place = data
+        .remove("place")
+        .and_then(|place| serde_json::from_value::<Place>(place).ok())
+        .ok_or_else(|| invalid_field("place"))?;
+    Ok(ok(service
+        .validate_expression(configuration, expression, place)
+        .await?))
+}
+
+async fn expression_vocabulary(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let configuration = field_object(&mut data, "configuration")?;
+    Ok(ok(service.expression_vocabulary(configuration).await?))
 }
 
 async fn list_types(State(service): Shared, Query(query): Parameters) -> Reply {

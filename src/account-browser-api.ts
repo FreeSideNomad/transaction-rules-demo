@@ -30,6 +30,12 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     describeType: (configuration, presentation) => result(client.POST('/account-type-validations', {
       body: { configuration, ...(presentation && { presentation }) },
     })),
+    validateExpression: (configuration, expression, place) => result(client.POST('/expression-validations', {
+      body: { configuration, expression, place },
+    })),
+    expressionVocabulary: configuration => result(client.POST('/expression-vocabularies', {
+      body: { configuration },
+    })),
     publishType: (configuration, publication = {}) => result(client.POST('/account-type-revisions', {
       body: { configuration, ...publication },
     })),

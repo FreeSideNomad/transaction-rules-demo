@@ -699,3 +699,90 @@ fn comparing_revisions_answers_200_and_names_bad_fields() {
         assert!(detail.contains(field), "{detail}");
     }
 }
+
+const EXPRESSIONS: &str = "/api/v1/expression-validations";
+const VOCABULARY: &str = "/api/v1/expression-vocabularies";
+
+fn duplicated_positions() -> Value {
+    let mut configuration = reserve();
+    configuration["positions"] = json!(["cash", "cash"]);
+    configuration
+}
+
+#[test]
+fn validates_an_expression_in_the_scope_of_a_configuration() {
+    let app = app();
+    let ask = |expression: &str, place: &str| {
+        post(
+            &app,
+            EXPRESSIONS,
+            json!({ "configuration": reserve(), "expression": expression, "place": place }),
+        )
+    };
+    let reply = ask("account.cash + 1", "scheduled_amount");
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(reply.body["valid"], true);
+    assert_eq!(reply.body["diagnostics"], json!([]));
+    assert!(reply.body["type"].is_string(), "{}", reply.body);
+
+    let reply = ask("account.nope + 1", "scheduled_amount");
+    assert_eq!(reply.status, 200);
+    assert_eq!(reply.body["valid"], false);
+    let found = &reply.body["diagnostics"][0];
+    assert_eq!(found["path"], "");
+    assert_eq!(found["code"], "expression_invalid");
+    assert_eq!(found["span"], json!({ "start": 0, "end": 12 }));
+}
+
+#[test]
+fn expression_routes_refuse_names_that_do_not_build_a_scope() {
+    let app = app();
+    let reply = post(
+        &app,
+        EXPRESSIONS,
+        json!({ "configuration": duplicated_positions(), "expression": "1", "place": "validation" }),
+    );
+    assert_eq!(reply.body["diagnostics"][0]["code"], "duplicate_name");
+    failed(reply, 422, "configuration_invalid");
+    let reply = post(
+        &app,
+        VOCABULARY,
+        json!({ "configuration": duplicated_positions() }),
+    );
+    failed(reply, 422, "configuration_invalid");
+}
+
+#[test]
+fn lists_the_vocabulary_of_a_configuration() {
+    let reply = post(&app(), VOCABULARY, json!({ "configuration": reserve() }));
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    for key in ["variables", "account", "rates", "functions", "operators"] {
+        assert!(reply.body[key].is_array(), "{key}");
+    }
+    let account: Vec<_> = reply.body["account"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["insert"].as_str().unwrap())
+        .collect();
+    assert!(account.contains(&"account.cash"), "{account:?}");
+}
+
+#[test]
+fn expression_requests_are_checked_and_only_posted() {
+    let app = app();
+    for body in [
+        json!({ "expression": "1", "place": "validation" }),
+        json!({ "configuration": reserve(), "place": "validation" }),
+        json!({ "configuration": reserve(), "expression": "1" }),
+        json!({ "configuration": reserve(), "expression": "1", "place": "nowhere" }),
+        json!({ "configuration": [], "expression": "1", "place": "validation" }),
+    ] {
+        let reply = post(&app, EXPRESSIONS, body);
+        failed(reply, 400, "invalid_field");
+    }
+    failed(post(&app, VOCABULARY, json!({})), 400, "invalid_field");
+    for uri in [EXPRESSIONS, VOCABULARY] {
+        failed(get(&app, uri), 405, "method_not_allowed");
+    }
+}
