@@ -1,0 +1,10 @@
+{
+  "id": "escrow",
+  "label": "Escrow Account",
+  "product_revision": "escrow-v1",
+  "form": { "mode": "live", "opened_on": "2027-05-01", "currency": "USD", "values": { "deposit": "100000", "release_date": "2027-05-29" } },
+  "actions": [
+    { "kind": "advance", "to": "2027-05-31" },
+    { "kind": "advance", "to": "2027-06-01" }
+  ]
+}

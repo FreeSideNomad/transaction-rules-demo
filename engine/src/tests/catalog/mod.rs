@@ -24,6 +24,7 @@ mod p12_student_loan;
 mod p13_overdraft;
 mod p15_revolving_credit_facility;
 mod p16_invoice_factoring;
+mod p17_escrow;
 
 use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
 
@@ -92,6 +93,7 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("overdraft", "balance", "-1016.66"),
     ("revolving-credit-facility", "billed_interest", "2500.00"),
     ("invoice-factoring", "reserve_released", "18500.00"),
+    ("escrow", "disbursed", "100285.00"),
 ];
 
 #[test]

@@ -1,0 +1,40 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Escrow Account",
+    "description": "An escrow or trust account that earns daily yield capitalised at month-end, charges a monthly custody fee, and disburses the balance on the release date, moved to the next business day when it falls on a weekend or a joint US and Canada holiday." },
+  "positions": {
+    "escrow_balance": { "label": "Escrow balance", "unit": "currency" },
+    "accrued": { "label": "Yield accrued", "unit": "currency" },
+    "disbursed": { "label": "Disbursed", "unit": "currency" },
+    "custody_fees": { "label": "Custody fees", "unit": "currency" }
+  },
+  "dates": { "release_date": { "label": "Release date" } },
+  "transaction_types": {
+    "deposit": { "label": "Deposit" },
+    "accrual": { "label": "Daily yield", "accrual": true },
+    "capitalise": { "label": "Yield capitalised" },
+    "custody_fee": { "label": "Custody fee" },
+    "release": { "label": "Release to beneficiary" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "deposit", "label": "Escrow deposit", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" },
+      { "id": "release_date", "label": "Release date", "type": "date", "required": true,
+        "help": "Disbursement moves to the next business day if this is a weekend or a US or Canadian holiday." }
+    ],
+    "dates": { "release_date": { "source": "field", "field": "release_date" } },
+    "opening_transaction": { "transaction_type": "deposit", "amount": { "source": "field", "field": "deposit" } }
+  },
+  "overview": { "featured_positions": ["escrow_balance", "accrued", "disbursed", "custody_fees"], "summary_position": "disbursed" },
+  "actions": [
+    { "id": "deposit", "kind": "post", "label": "Deposit", "transaction_type": "deposit" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "release_date", "kind": "date", "date": "release_date", "label": "Change release date" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:escrow_balance"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

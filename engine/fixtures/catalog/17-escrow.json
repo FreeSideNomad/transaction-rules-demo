@@ -1,0 +1,200 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Memorial Day",
+          "value": "2027-05-31"
+        }
+      ],
+      "is_default": false,
+      "name": "US"
+    },
+    {
+      "holidays": [
+        {
+          "description": "Victoria Day",
+          "value": "2027-05-24"
+        }
+      ],
+      "is_default": false,
+      "name": "CA"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "release_date"
+  ],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "escrow_trust",
+  "positions": [
+    "escrow_balance",
+    "accrued",
+    "disbursed",
+    "custody_fees"
+  ],
+  "properties": [],
+  "rates": [
+    {
+      "name": "escrow_yield",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.0365",
+            "to": "100000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "MonthEnd",
+      "interval_expression": "1",
+      "name": "month_end",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "calendar_names": [
+        "US",
+        "CA"
+      ],
+      "end_date_expression": "account.release_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "release",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.release_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.escrow_balance * accountType.escrow_yield.get_rate(value_date, account.escrow_balance) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "capitalise",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "capitalise"
+    },
+    {
+      "amount_expression": "25",
+      "name": "custody_fee",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "custody_fee"
+    },
+    {
+      "amount_expression": "account.escrow_balance",
+      "name": "release",
+      "schedule": "release",
+      "timing": "StartOfDay",
+      "transaction_type": "release"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "deposit",
+      "rules": [
+        [
+          "Credit",
+          "escrow_balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "capitalise",
+      "rules": [
+        [
+          "Credit",
+          "escrow_balance"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "custody_fee",
+      "rules": [
+        [
+          "Debit",
+          "escrow_balance"
+        ],
+        [
+          "Credit",
+          "custody_fees"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "release",
+      "rules": [
+        [
+          "Debit",
+          "escrow_balance"
+        ],
+        [
+          "Credit",
+          "disbursed"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}
