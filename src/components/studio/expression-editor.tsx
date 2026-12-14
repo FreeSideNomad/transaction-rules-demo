@@ -45,11 +45,16 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
+    // A reply about the previous text must not be shown against this one.
+    request.current++;
+    setOutcome(undefined);
     if (disabled) return;
     const timer = setTimeout(validate, 600);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, place, disabled]);
+
+  useEffect(() => () => { request.current++; }, []);
 
   const [restore, setRestore] = useState<{ selection: [number, number] }>();
   useEffect(() => {
@@ -97,7 +102,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
     {open && vocabularyFailure && <p className="hint">The palette is unavailable until the names are valid.</p>}
     {open && <div className="expression-palette">{groups.map(group => group.items.length > 0 &&
       <div key={group.name} role="group" aria-label={group.name} className="palette-group">
-        {group.items.map(item => <button type="button" key={item.label} className="palette-chip" title={item.detail}
+        {group.items.map((item, index) => <button type="button" key={item.label + ':' + index} className="palette-chip" title={item.detail}
           disabled={disabled} onClick={() => insert(item.insert)}>{item.label}</button>)}
       </div>)}</div>}
     <div role="status" aria-live="polite" className="expression-result">

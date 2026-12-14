@@ -16,11 +16,11 @@ export function useVocabulary(
   useEffect(() => {
     const id = ++request.current;
     const current = latest.current;
-    if (!key || !current) return;
+    if (!key || !current) { setState({}); return; }
     const timer = setTimeout(() => {
       api.expressionVocabulary(current).then(
         vocabulary => { if (id === request.current) setState({ vocabulary }); },
-        () => { if (id === request.current) setState(previous => ({ ...previous, failure: 'The expression palette is unavailable.' })); },
+        () => { if (id === request.current) setState({ failure: 'The expression palette is unavailable.' }); },
       );
     }, delay);
     return () => clearTimeout(timer);
