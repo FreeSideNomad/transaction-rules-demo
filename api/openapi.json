@@ -928,6 +928,9 @@
           "204": {
             "description": "The workspace was replaced."
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
           },

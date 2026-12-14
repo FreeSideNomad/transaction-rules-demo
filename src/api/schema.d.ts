@@ -2044,6 +2044,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
             /** @description The document is not a workspace export, or its format, version or schema is not the one this app reads (invalid_workspace). The workspace is unchanged. */
