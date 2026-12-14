@@ -11,7 +11,7 @@ import { describePublishFailure, latestRevisionOf, PublishErrors } from './publi
 export function RateEditor({ revision, api }: { revision: string; api: AccountApi }) {
   const [base, setBase] = useState<PublishedAccountType>();
   const [tables, setTables] = useState<RateTable[]>([]);
-  const [note, setNote] = useState('');
+  const [userNote, setUserNote] = useState('');
   const [noteEdited, setNoteEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -33,7 +33,8 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
   const rates = useMemo(() => problems.length ? undefined : fromRateTables(tables), [problems, tables]);
   const changed = useMemo(() => rates ? changedTables(base?.configuration.rates, rates) : [], [base, rates]);
   const suggested = 'Rates: ' + changed.join(', ');
-  useEffect(() => { if (!noteEdited) setNote(changed.length ? suggested : ''); }, [noteEdited, changed.length, suggested]);
+  // Derived while rendering, so a publish right after typing already sees it.
+  const note = noteEdited ? userNote : (changed.length ? suggested : '');
 
   if (!base) return <>
     <Notice text={loadError} error />
@@ -133,7 +134,7 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
     {tables.length > 0 && <section className="panel"><div className="panel-body">
       <label className="note-field">Note
         <input type="text" value={note} maxLength={200} disabled={busy}
-          onChange={event => { setNote(event.target.value); setNoteEdited(true); }} />
+          onChange={event => { setUserNote(event.target.value); setNoteEdited(true); }} />
       </label>
     </div></section>}
   </form>;
