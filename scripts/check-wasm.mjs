@@ -326,3 +326,18 @@ const solvedGeneric = call({
 assert.equal(Number(solvedGeneric.projection.endingPosition), 0);
 assert.deepEqual(solvedGeneric.instalments[0], { date: '2025-02-15', amount: '3000' });
 console.log('WASM checks passed for live replay, terms and legacy revisions, mortgage solving, and the generic account contract.');
+
+const savingsModel = JSON.parse(await readFile(new URL('../engine/fixtures/tiered-savings-v2.json', import.meta.url), 'utf8'));
+const savingsSeed = JSON.parse(await readFile(new URL('../engine/fixtures/tiered-savings.seed.json', import.meta.url), 'utf8'));
+const revision = { configuration: savingsModel, product_revision: savingsSeed.product_revision };
+const genericSeed = call({ operation: 'open_account', ...revision, inputs: savingsSeed.inputs });
+const genericAdvanced = call({
+  operation: 'preview_account', ...revision, state: genericSeed.state, action: savingsSeed.actions[0],
+});
+assert.deepEqual(genericAdvanced.postings.map(row => row.actionDate), ledger.map(row => row.actionDate));
+const genericBackdate = call({
+  operation: 'preview_account', ...revision, state: genericAdvanced.state,
+  action: { kind: 'post', transaction_type: 'deposit', amount: '10000', value_date: '2027-01-02' },
+});
+assert.deepEqual(genericBackdate.postings.filter(row => row.adjustment).map(row => Number(row.amount)), [1, 1]);
+assert.deepEqual(genericBackdate.operations.at(-1).adjustments, deposit.operations.at(-1).adjustments);

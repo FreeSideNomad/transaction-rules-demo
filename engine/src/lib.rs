@@ -1,4 +1,5 @@
 mod accounts;
+mod journal;
 mod mortgage;
 mod savings;
 

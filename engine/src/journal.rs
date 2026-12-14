@@ -1,0 +1,194 @@
+use crate::EngineResult;
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use transaction_rules::{AccountType, AccountTypeRuntime, Date, LiveAccount, Op, Transaction};
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RecordedOperation {
+    kind: String,
+    value_date: Date,
+    action_date: Date,
+    input: Option<String>,
+    postings: Vec<String>,
+    frozen_postings: Vec<String>,
+    adjustments: BTreeMap<String, AdjustmentAmounts>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AdjustmentAmounts {
+    previous_amount: String,
+    recalculated_amount: String,
+}
+
+#[derive(Default, Deserialize, Serialize)]
+pub(crate) struct Journal {
+    #[serde(rename = "postings")]
+    pub(crate) entries: Vec<Transaction>,
+    #[serde(default)]
+    pub(crate) action_dates: BTreeMap<String, Date>,
+    #[serde(default)]
+    pub(crate) operations: Vec<RecordedOperation>,
+}
+
+impl Journal {
+    pub(crate) fn record(
+        &mut self,
+        runtime: &AccountTypeRuntime,
+        account: &mut LiveAccount,
+        action_date: Date,
+        operation: Option<(&str, Date, Option<String>)>,
+    ) -> EngineResult<()> {
+        let new = runtime.take_postings(account)?;
+        if let Some((kind, value_date, input)) = operation {
+            let mut adjustments = BTreeMap::new();
+            let mut frozen_postings = Vec::new();
+            let mut previous_totals = BTreeMap::new();
+            if value_date < action_date {
+                for posting in self
+                    .entries
+                    .iter()
+                    .filter(|p| (value_date..=action_date).contains(&p.value_date))
+                {
+                    let ty = runtime
+                        .product()
+                        .transaction_types
+                        .get(usize::from(posting.transaction_type))
+                        .ok_or("Unknown posting type.")?;
+                    if ty.frozen {
+                        frozen_postings.push(posting.sequence.to_string());
+                    }
+                    let total = previous_totals
+                        .entry((posting.value_date, posting.transaction_type))
+                        .or_insert(Decimal::ZERO);
+                    *total = total
+                        .checked_add(posting.amount)
+                        .ok_or("Posting total overflow.")?;
+                }
+            }
+            for posting in new.iter().filter(|posting| posting.adjustment) {
+                let previous = previous_totals
+                    .get(&(posting.value_date, posting.transaction_type))
+                    .copied()
+                    .unwrap_or_default();
+                let recalculated = previous
+                    .checked_add(posting.amount)
+                    .ok_or("Adjustment total overflow.")?;
+                adjustments.insert(
+                    posting.sequence.to_string(),
+                    AdjustmentAmounts {
+                        previous_amount: previous.to_string(),
+                        recalculated_amount: recalculated.to_string(),
+                    },
+                );
+            }
+            self.operations.push(RecordedOperation {
+                kind: kind.to_owned(),
+                value_date,
+                action_date,
+                input,
+                postings: new
+                    .iter()
+                    .map(|posting| posting.sequence.to_string())
+                    .collect(),
+                frozen_postings,
+                adjustments,
+            });
+        }
+        for posting in new {
+            self.action_dates
+                .insert(posting.sequence.to_string(), action_date);
+            self.entries.push(posting);
+        }
+        Ok(())
+    }
+}
+
+impl Journal {
+    pub(crate) fn rows(&self, product: &AccountType) -> EngineResult<Vec<Value>> {
+        let mut totals: BTreeMap<_, _> = product
+            .positions
+            .iter()
+            .map(|name| (name.as_str(), Decimal::ZERO))
+            .collect();
+        // A posting-order total is reconstructible only when all movements of that
+        // position are visible and additive. For other positions return engine-reported
+        // values separately rather than deriving a running total from incomplete data.
+        for tx_type in &product.transaction_types {
+            for (op, name) in &tx_type.rules {
+                if tx_type.internal || !matches!(op, Op::Credit | Op::Debit) {
+                    totals.remove(name.as_str());
+                }
+            }
+        }
+        let mut posting_totals = BTreeMap::new();
+        let known_adjustments: BTreeSet<_> = self
+            .operations
+            .iter()
+            .flat_map(|operation| operation.adjustments.keys().map(String::as_str))
+            .collect();
+        self.entries
+            .iter()
+            .map(|posting| {
+                let tx_type = product
+                    .transaction_types
+                    .get(usize::from(posting.transaction_type))
+                    .ok_or("Unknown posting type.")?;
+                for (op, name) in &tx_type.rules {
+                    if let Some(total) = totals.get_mut(name.as_str()) {
+                        *total = match op {
+                            Op::Credit => total.checked_add(posting.amount),
+                            Op::Debit => total.checked_sub(posting.amount),
+                            _ => None,
+                        }
+                        .ok_or("Position total overflow.")?;
+                    }
+                }
+                let positions: BTreeMap<_, _> = totals
+                    .iter()
+                    .map(|(&name, value)| (name, value.to_string()))
+                    .collect();
+                let reported: BTreeMap<_, _> = posting
+                    .positions_after
+                    .iter()
+                    .filter_map(|(index, value)| {
+                        product
+                            .position_name(*index)
+                            .map(|name| (name, value.to_string()))
+                    })
+                    .collect();
+                let sequence = posting.sequence.to_string();
+                let total = posting_totals
+                    .entry((posting.value_date, posting.transaction_type))
+                    .or_insert(Decimal::ZERO);
+                let previous = *total;
+                *total = total
+                    .checked_add(posting.amount)
+                    .ok_or("Posting total overflow.")?;
+                let legacy_adjustment = (posting.adjustment
+                    && !known_adjustments.contains(sequence.as_str()))
+                .then(|| AdjustmentAmounts {
+                    previous_amount: previous.to_string(),
+                    recalculated_amount: total.to_string(),
+                });
+                Ok(json!({
+                    "sequence": sequence,
+                    "parent": posting.parent.map(|value| value.to_string()),
+                    "type": tx_type.name,
+                    "actionDate": self.action_dates.get(&sequence),
+                    "valueDate": posting.value_date,
+                    "amount": posting.amount.to_string(),
+                    "adjustment": posting.adjustment,
+                    "systemGenerated": posting.system_generated,
+                    "frozen": tx_type.frozen,
+                    "positions": positions,
+                    "reportedPositions": reported,
+                    "legacyAdjustment": legacy_adjustment,
+                }))
+            })
+            .collect()
+    }
+}

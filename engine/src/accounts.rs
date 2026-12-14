@@ -1,4 +1,4 @@
-use crate::EngineResult;
+use crate::{EngineResult, journal::Journal};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -90,7 +90,8 @@ struct StoredAccount {
 enum StoredMode {
     Live {
         snapshot: Box<AccountState>,
-        postings: Vec<Transaction>,
+        #[serde(flatten)]
+        journal: Journal,
     },
     Forecast {
         snapshot: Box<ForecastAccount>,
@@ -138,10 +139,11 @@ pub(crate) fn open(
                     _ => return Err("The opening transaction did not complete.".into()),
                 }
             }
-            let postings = runtime.take_postings(&mut account)?;
+            let mut journal = Journal::default();
+            journal.record(&runtime, &mut account, inputs.opened_on, None)?;
             StoredMode::Live {
                 snapshot: Box::new(runtime.save_state(&account)?),
-                postings,
+                journal,
             }
         }
         Mode::Forecast => {
@@ -191,12 +193,24 @@ pub(crate) fn preview(
     let mut stored = restore(product_revision, serialized)?;
     let mut projection = None;
     match (&mut stored.account, action) {
-        (StoredMode::Live { snapshot, postings }, action) => {
+        (StoredMode::Live { snapshot, journal }, action) => {
             let mut account = runtime.load_state((**snapshot).clone())?;
+            let action_date = account.open_day();
             match action {
                 AccountAction::Post(transaction) => {
                     let outcome = if transaction.value_date < account.open_day() {
-                        runtime.post_back_valued(&mut account, &transaction, postings)?
+                        {
+                            let window = journal
+                                .entries
+                                .iter()
+                                .filter(|posting| {
+                                    (transaction.value_date..=action_date)
+                                        .contains(&posting.value_date)
+                                })
+                                .cloned()
+                                .collect::<Vec<_>>();
+                            runtime.post_back_valued(&mut account, &transaction, &window)?
+                        }
                     } else {
                         runtime.post(&mut account, &transaction)?
                     };
@@ -205,11 +219,37 @@ pub(crate) fn preview(
                         PostOutcome::Rejected { reason, .. } => return Err(reason.into()),
                         _ => return Err("The transaction did not complete.".into()),
                     }
+                    journal.record(
+                        &runtime,
+                        &mut account,
+                        action_date,
+                        Some((
+                            &transaction.transaction_type,
+                            transaction.value_date,
+                            Some(transaction.amount.to_string()),
+                        )),
+                    )?;
                 }
-                AccountAction::Advance { to } => runtime.advance(&mut account, to)?,
+                AccountAction::Advance { to } => {
+                    if to <= action_date {
+                        return Err(
+                            "Target business date must be after the current business date.".into(),
+                        );
+                    }
+                    while account.open_day() < to {
+                        let day = account.open_day();
+                        let pending = runtime.pending(&account)?;
+                        runtime.roll(&mut account, &pending)?;
+                        journal.record(
+                            &runtime,
+                            &mut account,
+                            day,
+                            Some(("day_end", day, None)),
+                        )?;
+                    }
+                }
                 _ => return Err("This action requires a forecast account.".into()),
             }
-            postings.extend(runtime.take_postings(&mut account)?);
             **snapshot = runtime.save_state(&account)?;
         }
         (StoredMode::Forecast { snapshot }, action) => {
@@ -255,14 +295,15 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
     let state = serde_json::to_string(&stored)?;
     let product_revision = stored.product_revision;
     let mut result = match stored.account {
-        StoredMode::Live { snapshot, postings } => {
+        StoredMode::Live { snapshot, journal } => {
             let account = runtime.load_state(*snapshot)?;
             json!({
                 "mode": "live",
                 "openedOn": account.start_date(),
                 "businessDate": account.open_day(),
                 "positions": positions(runtime, &account),
-                "postings": posting_rows(runtime, &postings)?,
+                "postings": journal.rows(runtime.product())?,
+                "operations": journal.operations,
             })
         }
         StoredMode::Forecast { snapshot } => {
