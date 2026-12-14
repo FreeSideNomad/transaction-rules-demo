@@ -48,7 +48,8 @@ impl ActionKind {
     /// The account modes in which the action can run.
     pub(super) fn modes(self, instalments: bool) -> &'static [Mode] {
         match self {
-            ActionKind::Post | ActionKind::Advance | ActionKind::Property => &[Mode::Live],
+            ActionKind::Post | ActionKind::Advance => &[Mode::Live],
+            ActionKind::Property => &[Mode::Live, Mode::Forecast],
             ActionKind::Date => &[Mode::Live, Mode::Forecast],
             ActionKind::Forecast => &[Mode::Forecast],
             ActionKind::Solve if instalments => &[Mode::Forecast],

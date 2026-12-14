@@ -486,7 +486,7 @@ fn action_kinds_follow_the_offered_modes() {
         ("live", vec!["/actions/3", "/actions/4"]),
         (
             "forecast",
-            vec!["/actions/0", "/actions/1", "/actions/2", "/actions/4"],
+            vec!["/actions/0", "/actions/1", "/actions/4"],
         ),
     ] {
         let found = codes(
@@ -838,6 +838,12 @@ fn fallback_dates_are_optional_fields() {
                 Placement::Terms
             ),
             (
+                "property",
+                ActionKind::Property,
+                "Set dated property",
+                Placement::Terms
+            ),
+            (
                 "date",
                 ActionKind::Date,
                 "Set dated date",
@@ -901,7 +907,7 @@ fn offered_modes_are_the_documents_within_the_engines() {
     let ids: Vec<_> = d.opening.fields.iter().map(|f| f.id.as_str()).collect();
     assert_eq!(ids, ["property:margin"]);
     let actions: Vec<_> = d.actions.iter().map(|a| a.id.as_str()).collect();
-    assert_eq!(actions, ["forecast", "override"]);
+    assert_eq!(actions, ["forecast", "override", "property"]);
     assert_eq!(d.actions[1].modes, [Mode::Forecast]);
 
     // An unvalidated document: unsupported and repeated modes are dropped.

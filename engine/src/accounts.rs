@@ -641,12 +641,17 @@ pub(crate) fn preview(
                     }
                     **snapshot = account;
                 }
-                AccountAction::Date { name, from, value } => {
-                    let result = runtime.apply_changes(
-                        &mut account,
-                        &[AccountChange::Date { name, from, value }],
-                        &[],
-                    )?;
+                action @ (AccountAction::Date { .. } | AccountAction::Property { .. }) => {
+                    let (change, from) = match action {
+                        AccountAction::Date { name, from, value } => {
+                            (AccountChange::Date { name, from, value }, from)
+                        }
+                        AccountAction::Property { name, from, value } => {
+                            (AccountChange::Property { name, from, value }, from)
+                        }
+                        _ => unreachable!(),
+                    };
+                    let result = runtime.apply_changes(&mut account, &[change], &[])?;
                     runtime.check_rules_with_calendars(
                         runtime.rules(&account),
                         account.calendar_names(),
