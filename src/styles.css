@@ -65,14 +65,15 @@ h2 { font-size: 16px; font-weight: 730; letter-spacing: -.018em; }
 .actions, .inline-icon, .inline-form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .inline-form { align-items: end; gap: 12px; }
 .inline-form label { flex: 1 1 145px; max-width: 235px; }
-.mortgage-form { display: grid; gap: 14px; }
-.mortgage-form .mortgage-check { display: flex; align-items: center; gap: 8px; max-width: none; min-height: 36px; }
-.mortgage-check input { width: auto; margin: 0; }
+.account-operation-form { display: grid; gap: 14px; }
+.account-operation-form .inline-checkbox { display: flex; align-items: center; gap: 8px; max-width: none; min-height: 36px; }
+.inline-checkbox input { width: auto; margin: 0; }
 .mortgage-fixed { padding-top: 12px; border-top: 1px solid var(--line); }
 .account-sections { display: flex; gap: 18px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
 .account-sections a { padding: 8px 3px; color: var(--muted); font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; }
 .account-sections a[aria-current] { color: var(--ink); border-color: currentColor; }
 .terms-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.position-label { display: block; color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 17px; }
 .metrics section, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px #1b3d5510; }
 .metrics section { min-width: 0; padding: 14px 17px; }
@@ -107,7 +108,7 @@ td.numeric, .date-text { font-family: ui-monospace, monospace; }
 .account-link strong { display: block; font-weight: 700; }
 .account-link small { color: var(--muted); }
 .account-icon { display: grid; place-items: center; width: 35px; height: 35px; flex: none; color: var(--primary); background: #e0edf7; border-radius: 8px; }
-.row-link { display: inline-flex; padding: 5px; color: var(--primary); border-radius: 5px; }
+.row-link { display: inline-flex; align-items: center; gap: 5px; padding: 5px; color: var(--primary); border-radius: 5px; }
 .row-link:hover { background: var(--active); }
 .badge { display: inline-flex; align-items: center; min-height: 23px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; color: #435d73; background: #edf3f8; font-size: 11px; line-height: 1.25; font-weight: 740; white-space: nowrap; }
 .badge[data-tone="live"] { color: #1b644f; background: #e4f1ed; border-color: #c4e0d5; }

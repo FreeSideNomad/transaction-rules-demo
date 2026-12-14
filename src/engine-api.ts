@@ -1,3 +1,7 @@
+import type {
+  AccountAction, AccountEngineApi, AccountOpening, AccountPreview, AccountTypeDescriptor, AccountTypeRevision, AccountView,
+} from './account-api';
+
 export interface Posting {
   sequence: string;
   parent: string | null;
@@ -85,6 +89,10 @@ export interface MortgageInputs {
 }
 
 interface Operations {
+  describe_account_type: { input: { configuration: unknown }; output: AccountTypeDescriptor };
+  open_account: { input: AccountTypeRevision & { inputs: AccountOpening }; output: AccountView };
+  inspect_account: { input: AccountTypeRevision & { state: string }; output: AccountView };
+  preview_account: { input: AccountTypeRevision & { state: string; action: AccountAction }; output: AccountPreview };
   open_savings: { input: undefined; output: SavingsSnapshot };
   open_savings_account: {
     input: { product_revision: typeof savingsProductRevision; opened_on: string; opening_deposit: string | null; margin: string };
@@ -155,3 +163,10 @@ export function createWorkerEngine(): EngineApi {
 }
 
 export const engine = createWorkerEngine();
+
+export const accountEngineApi: AccountEngineApi = {
+  describeType: configuration => engine.call('describe_account_type', { configuration }),
+  open: ({ configuration, product_revision }, inputs) => engine.call('open_account', { configuration, product_revision, inputs }),
+  inspect: ({ configuration, product_revision }, state) => engine.call('inspect_account', { configuration, product_revision, state }),
+  preview: ({ configuration, product_revision }, state, action) => engine.call('preview_account', { configuration, product_revision, state, action }),
+};

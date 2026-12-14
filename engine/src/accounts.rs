@@ -1,0 +1,302 @@
+use crate::EngineResult;
+use rust_decimal::Decimal;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use transaction_rules::{
+    AccountCore, AccountState, AccountType, AccountTypeRuntime, Date, ExternalTransaction,
+    ForecastAccount, OpenParams, PostOutcome, Transaction,
+};
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Mode {
+    Live,
+    Forecast,
+}
+
+#[derive(Deserialize)]
+struct OpeningPosting {
+    transaction_type: String,
+    amount: Decimal,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct OpenInputs {
+    mode: Mode,
+    opened_on: Date,
+    #[serde(default)]
+    properties: BTreeMap<String, Decimal>,
+    #[serde(default)]
+    dates: BTreeMap<String, Date>,
+    opening_posting: Option<OpeningPosting>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub(crate) enum AccountAction {
+    Post(ExternalTransaction),
+    Advance {
+        to: Date,
+    },
+    Forecast {
+        to: Date,
+    },
+    Solve {
+        from: Date,
+        fixed: BTreeMap<Date, Decimal>,
+        adjust_final: bool,
+    },
+}
+
+#[derive(Deserialize, Serialize)]
+struct StoredAccount {
+    product_revision: String,
+    #[serde(flatten)]
+    account: StoredMode,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(tag = "mode", rename_all = "snake_case")]
+enum StoredMode {
+    Live {
+        snapshot: Box<AccountState>,
+        postings: Vec<Transaction>,
+    },
+    Forecast {
+        snapshot: Box<ForecastAccount>,
+    },
+}
+
+pub(crate) fn describe(configuration: AccountType) -> EngineResult<Value> {
+    let runtime = AccountTypeRuntime::new(configuration)?;
+    let product = runtime.product();
+    let calculates_instalments = product.instalment.is_some();
+    let transaction_types = product
+        .transaction_types
+        .iter()
+        .filter(|transaction| !transaction.internal)
+        .map(|transaction| &transaction.name)
+        .collect::<Vec<_>>();
+    Ok(json!({
+        "name": product.name,
+        "positions": product.positions,
+        "properties": product.properties,
+        "dates": product.dates,
+        "modes": if calculates_instalments { vec!["forecast"] } else { vec!["live", "forecast"] },
+        "transactionTypes": transaction_types,
+        "capabilities": {
+            "backValuationDays": product.max_back_value_days,
+            "instalments": calculates_instalments,
+        },
+    }))
+}
+
+pub(crate) fn open(
+    configuration: AccountType,
+    product_revision: String,
+    inputs: OpenInputs,
+) -> EngineResult<Value> {
+    let runtime = AccountTypeRuntime::new(configuration)?;
+    let mut params = OpenParams::new(inputs.opened_on);
+    for (name, value) in inputs.properties {
+        params = params.with_property(name, value);
+    }
+    for (name, value) in inputs.dates {
+        params = params.with_date(name, value);
+    }
+    let account = match inputs.mode {
+        Mode::Live => {
+            let mut account = runtime.open_live(params)?;
+            if let Some(posting) = inputs.opening_posting {
+                let transaction = ExternalTransaction {
+                    transaction_type: posting.transaction_type,
+                    amount: posting.amount,
+                    value_date: inputs.opened_on,
+                };
+                match runtime.post(&mut account, &transaction)? {
+                    PostOutcome::Posted => {}
+                    PostOutcome::Rejected { reason, .. } => return Err(reason.into()),
+                    _ => return Err("The opening transaction did not complete.".into()),
+                }
+            }
+            let postings = runtime.take_postings(&mut account)?;
+            StoredMode::Live {
+                snapshot: Box::new(runtime.save_state(&account)?),
+                postings,
+            }
+        }
+        Mode::Forecast => {
+            if inputs.opening_posting.is_some() {
+                return Err("Use planned transactions when running a forecast.".into());
+            }
+            StoredMode::Forecast {
+                snapshot: Box::new(runtime.open(params)?),
+            }
+        }
+    };
+    view(
+        &runtime,
+        StoredAccount {
+            product_revision,
+            account,
+        },
+    )
+}
+
+pub(crate) fn inspect(
+    configuration: AccountType,
+    product_revision: &str,
+    serialized: &str,
+) -> EngineResult<Value> {
+    view(
+        &AccountTypeRuntime::new(configuration)?,
+        restore(product_revision, serialized)?,
+    )
+}
+
+fn restore(product_revision: &str, serialized: &str) -> EngineResult<StoredAccount> {
+    let stored: StoredAccount = serde_json::from_str(serialized)?;
+    if stored.product_revision != product_revision {
+        return Err("The account belongs to a different Account Type revision.".into());
+    }
+    Ok(stored)
+}
+
+pub(crate) fn preview(
+    configuration: AccountType,
+    product_revision: &str,
+    serialized: &str,
+    action: AccountAction,
+) -> EngineResult<Value> {
+    let runtime = AccountTypeRuntime::new(configuration)?;
+    let mut stored = restore(product_revision, serialized)?;
+    let mut projection = None;
+    match (&mut stored.account, action) {
+        (StoredMode::Live { snapshot, postings }, action) => {
+            let mut account = runtime.load_state((**snapshot).clone())?;
+            match action {
+                AccountAction::Post(transaction) => {
+                    let outcome = if transaction.value_date < account.open_day() {
+                        runtime.post_back_valued(&mut account, &transaction, postings)?
+                    } else {
+                        runtime.post(&mut account, &transaction)?
+                    };
+                    match outcome {
+                        PostOutcome::Posted => {}
+                        PostOutcome::Rejected { reason, .. } => return Err(reason.into()),
+                        _ => return Err("The transaction did not complete.".into()),
+                    }
+                }
+                AccountAction::Advance { to } => runtime.advance(&mut account, to)?,
+                _ => return Err("This action requires a forecast account.".into()),
+            }
+            postings.extend(runtime.take_postings(&mut account)?);
+            **snapshot = runtime.save_state(&account)?;
+        }
+        (StoredMode::Forecast { snapshot }, action) => {
+            let mut account = runtime.reopen((**snapshot).clone())?;
+            match action {
+                AccountAction::Forecast { to } => {
+                    runtime.forecast(&mut account, to)?;
+                    projection = Some(json!({
+                        "through": to,
+                        "positions": positions(&runtime, &account),
+                        "postings": posting_rows(&runtime, account.transactions())?,
+                    }));
+                }
+                AccountAction::Solve {
+                    from,
+                    fixed,
+                    adjust_final,
+                } => {
+                    for (date, amount) in fixed {
+                        runtime.fix_instalment(&mut account, date, amount)?;
+                    }
+                    let solved =
+                        runtime.calculate_payment_from(&mut account, from, adjust_final)?;
+                    projection = Some(json!({
+                        "payment": solved.payment.to_string(),
+                        "finalPayment": solved.last_payment.to_string(),
+                        "endingPosition": solved.balance.to_string(),
+                    }));
+                    **snapshot = account;
+                }
+                _ => return Err("This action requires a live account.".into()),
+            }
+        }
+    }
+    let mut result = view(&runtime, stored)?;
+    if let Some(projection) = projection {
+        result["projection"] = projection;
+    }
+    Ok(result)
+}
+
+fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Value> {
+    let state = serde_json::to_string(&stored)?;
+    let product_revision = stored.product_revision;
+    let mut result = match stored.account {
+        StoredMode::Live { snapshot, postings } => {
+            let account = runtime.load_state(*snapshot)?;
+            json!({
+                "mode": "live",
+                "openedOn": account.start_date(),
+                "businessDate": account.open_day(),
+                "positions": positions(runtime, &account),
+                "postings": posting_rows(runtime, &postings)?,
+            })
+        }
+        StoredMode::Forecast { snapshot } => {
+            let account = runtime.reopen(*snapshot)?;
+            let instalments = runtime
+                .instalments(&account)
+                .into_iter()
+                .map(|(date, amount)| json!({ "date": date, "amount": amount.to_string() }))
+                .collect::<Vec<_>>();
+            json!({
+                "mode": "forecast",
+                "openedOn": account.start_date(),
+                "positions": positions(runtime, &account),
+                "instalments": instalments,
+            })
+        }
+    };
+    result["productRevision"] = json!(product_revision);
+    result["state"] = json!(state);
+    Ok(result)
+}
+
+fn positions(runtime: &AccountTypeRuntime, account: &AccountCore) -> Vec<Value> {
+    runtime
+        .product()
+        .positions
+        .iter()
+        .zip(account.positions())
+        .map(|(name, amount)| json!({ "name": name, "amount": amount.to_string() }))
+        .collect()
+}
+
+fn posting_rows(
+    runtime: &AccountTypeRuntime,
+    postings: &[Transaction],
+) -> EngineResult<Vec<Value>> {
+    postings
+        .iter()
+        .map(|posting| {
+            let product = runtime.product();
+            let transaction_type = product
+                .transaction_type_name(posting.transaction_type)
+                .ok_or("Unknown transaction type in account history.")?;
+            Ok(json!({
+                "sequence": posting.sequence.to_string(),
+                "parent": posting.parent.map(|sequence| sequence.to_string()),
+                "type": transaction_type,
+                "valueDate": posting.value_date,
+                "amount": posting.amount.to_string(),
+                "adjustment": posting.adjustment,
+                "systemGenerated": posting.system_generated,
+            }))
+        })
+        .collect()
+}

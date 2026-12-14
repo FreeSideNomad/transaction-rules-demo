@@ -1,3 +1,6 @@
+import {
+  AccountRevisionConflict, type AccountTypeDescriptor, type AccountView, type ConfiguredAccount, type PublishedAccountType,
+} from './account-api';
 import type { MortgageInputs, SavingsProductRevision, SavingsSnapshot } from './engine-api';
 
 export interface SavingsIdentity {
@@ -48,6 +51,92 @@ export function readSavings(id?: string): Promise<SavedAccount | undefined> {
   return readAccount(accountKey(id));
 }
 
+const typePrefix = 'account-type:';
+const configuredPrefix = 'configured-account:';
+
+async function listByPrefix<T>(prefix: string): Promise<T[]> {
+  const database = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+      const request = database.transaction('accounts').objectStore('accounts').getAll(range);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function addRecord<T>(key: string, record: T): Promise<T> {
+  const database = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction('accounts', 'readwrite');
+      transaction.objectStore('accounts').add(record, key);
+      transaction.oncomplete = () => resolve(record);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+export function publishAccountType(configuration: unknown, descriptor: AccountTypeDescriptor) {
+  const product_revision = crypto.randomUUID();
+  return addRecord(typePrefix + product_revision, { product_revision, configuration, descriptor });
+}
+
+export function listPublishedAccountTypes() {
+  return listByPrefix<PublishedAccountType>(typePrefix);
+}
+
+export function readAccountType(revision: string) {
+  return readAccount<PublishedAccountType>(typePrefix + revision);
+}
+
+export function addConfiguredAccount(label: string, snapshot: AccountView) {
+  const id = crypto.randomUUID();
+  return addRecord<ConfiguredAccount>(configuredPrefix + id, { id, label, snapshot, revision: 1 });
+}
+
+export function listConfiguredAccounts() {
+  return listByPrefix<ConfiguredAccount>(configuredPrefix);
+}
+
+export function readConfiguredAccount(id: string) {
+  return readAccount<ConfiguredAccount>(configuredPrefix + id);
+}
+
+export async function saveConfiguredAccount(previous: ConfiguredAccount, snapshot: AccountView): Promise<ConfiguredAccount> {
+  if (snapshot.productRevision !== previous.snapshot.productRevision) {
+    throw new Error('The preview belongs to a different Account Type revision.');
+  }
+  const database = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction('accounts', 'readwrite');
+      const accounts = transaction.objectStore('accounts');
+      const key = configuredPrefix + previous.id;
+      const request = accounts.get(key);
+      const updated = { ...previous, snapshot, revision: previous.revision + 1 };
+      let conflict = false;
+      request.onsuccess = () => {
+        if (request.result?.revision !== previous.revision) {
+          conflict = true;
+          transaction.abort();
+          return;
+        }
+        accounts.put(updated, key);
+      };
+      transaction.oncomplete = () => resolve(updated);
+      transaction.onabort = () => reject(conflict ? new AccountRevisionConflict() : transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
 interface SavedMortgage {
   state: string;
   inputs: MortgageInputs;
@@ -80,17 +169,7 @@ export interface OpenedSavings {
 }
 
 export async function listOpenedSavings(): Promise<OpenedSavings[]> {
-  const database = await openDatabase();
-  try {
-    return await new Promise((resolve, reject) => {
-      const range = IDBKeyRange.bound(userAccountPrefix, userAccountPrefix + '\uffff');
-      const request = database.transaction('accounts').objectStore('accounts').getAll(range);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-  } finally {
-    database.close();
-  }
+  return listByPrefix(userAccountPrefix);
 }
 
 export async function addSavings(

@@ -1,3 +1,4 @@
+mod accounts;
 mod mortgage;
 mod savings;
 
@@ -14,6 +15,25 @@ type EngineResult<T> = Result<T, Box<dyn std::error::Error>>;
 #[derive(Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case")]
 enum Request {
+    DescribeAccountType {
+        configuration: AccountType,
+    },
+    OpenAccount {
+        configuration: AccountType,
+        product_revision: String,
+        inputs: accounts::OpenInputs,
+    },
+    InspectAccount {
+        configuration: AccountType,
+        product_revision: String,
+        state: String,
+    },
+    PreviewAccount {
+        configuration: AccountType,
+        product_revision: String,
+        state: String,
+        action: accounts::AccountAction,
+    },
     OpenSavings,
     OpenSavingsAccount {
         product_revision: String,
@@ -63,6 +83,23 @@ pub fn dispatch(request: &str) -> Result<String, JsValue> {
 
 fn handle(request: &str) -> EngineResult<String> {
     let result = match serde_json::from_str::<Request>(request)? {
+        Request::DescribeAccountType { configuration } => accounts::describe(configuration)?,
+        Request::OpenAccount {
+            configuration,
+            product_revision,
+            inputs,
+        } => accounts::open(configuration, product_revision, inputs)?,
+        Request::InspectAccount {
+            configuration,
+            product_revision,
+            state,
+        } => accounts::inspect(configuration, &product_revision, &state)?,
+        Request::PreviewAccount {
+            configuration,
+            product_revision,
+            state,
+            action,
+        } => accounts::preview(configuration, &product_revision, &state, action)?,
         Request::OpenSavings => savings::open_seed()?,
         Request::OpenSavingsAccount {
             product_revision,

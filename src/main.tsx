@@ -9,18 +9,26 @@ import { Dialog } from 'radix-ui';
 import { create } from 'zustand';
 import mortgage from '../engine/fixtures/mortgage.json';
 import { OpenSavingsDialog } from './components/open-savings-dialog';
+import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath, configuredOpeningPath, displayModelName } from './components/configured-accounts';
 import { Button } from './components/ui/button';
 import { Calendar } from './components/ui/calendar';
 import { PostingDetails, PostingTable, ReplayDetails, SavingsLedger } from './components/savings-postings';
 import { SavingsTerms } from './components/savings-terms';
+import { browserAccountApi } from './account-browser-api';
+import type { ConfiguredAccount, PublishedAccountType } from './account-api';
 import { engine, savedSavingsPayload, savingsProductRevision, type MortgageInputs, type MortgageSolution, type SavingsChange, type SavingsSnapshot } from './engine-api';
-import { listOpenedSavings, readMortgage, readSavings, saveMortgage, saveSavings, SavingsRevisionConflict, type OpenedSavings, type SavedAccount } from './persistence';
+import {
+  listOpenedSavings, readMortgage, readSavings, saveMortgage, saveSavings, SavingsRevisionConflict,
+  type OpenedSavings, type SavedAccount,
+} from './persistence';
 import './styles.css';
 
 const pages = {
   accounts: { path: 'accounts', label: 'Accounts' },
   savings: { path: 'accounts/tiered-savings', label: 'Tiered Savings' },
   mortgage: { path: 'accounts/fixed-mortgage', label: 'Fixed Mortgage' },
+  'configured-account': { path: 'accounts/detail', label: 'Account detail' },
+  'configured-opening': { path: 'accounts/new', label: 'Open account' },
   'account-type': { path: 'studio/account-types', label: 'Account types' },
   calendar: { path: 'studio/calendars', label: 'Calendars' },
 } as const;
@@ -32,11 +40,13 @@ function currentRoute(): Route {
   const openedAccount = /^accounts\/savings\/([0-9a-f-]+)(\/terms)?$/i.exec(path);
   if (openedAccount) return { page: 'savings', id: openedAccount[1], section: openedAccount[2] ? 'terms' : undefined };
   if (path === 'accounts/tiered-savings/terms') return { page: 'savings', section: 'terms' };
+  const configured = /^accounts\/(detail|new)\/([0-9a-f-]+)$/i.exec(path);
+  if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2] };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
 const useNavigation = create<Route>(() => currentRoute());
-const accountPages = ['savings', 'mortgage'] as const;
+const accountPages = ['savings', 'mortgage', 'configured-account', 'configured-opening'] as const;
 const seedOpenDay = '2027-01-04';
 const savingsPath = (id: string) => '#/accounts/savings/' + id;
 const accountNumber = (id: string) => 'SAV-' + id.slice(0, 8).toUpperCase();
@@ -416,12 +426,12 @@ function Mortgage() {
     <PageTitle title="Fixed Mortgage" description="Forecast account · 30-year term" />
     <section className="panel">
       <div className="panel-head"><div><h2>Instalment solver</h2><p>Fix individual payments and compare the recalculated schedule with the original forecast.</p></div></div>
-      <form className="panel-body mortgage-form" onSubmit={solve}>
+      <form className="panel-body account-operation-form" onSubmit={solve}>
         <div className="inline-form">
           <label>Solve from<input type="date" value={inputs.from} min={mortgageBaseline.from}
             max={baseline?.schedule.at(-1)?.date} disabled={!baseline || busy} required
             onChange={event => changeInputs({ ...inputs, from: event.target.value })} /></label>
-          <label className="mortgage-check"><input type="checkbox" checked={inputs.adjust_final}
+          <label className="inline-checkbox"><input type="checkbox" checked={inputs.adjust_final}
             disabled={!baseline || busy} onChange={event => changeInputs({ ...inputs, adjust_final: event.target.checked })} />
             Adjust final instalment to pay off exactly</label>
         </div>
@@ -479,13 +489,27 @@ function AccountType() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function validate() {
+  const [published, setPublished] = useState<PublishedAccountType[]>([]);
+  useEffect(() => {
+    let active = true;
+    void browserAccountApi.listTypes().then(revisions => { if (active) setPublished(revisions); })
+      .catch(failure => { if (active) setError(String(failure)); });
+    return () => { active = false; };
+  }, []);
+  async function validate(publish = false) {
     setBusy(true);
     setStatus('');
     setError('');
     try {
-      const result = await engine.call('validate_account_type', { configuration: JSON.parse(configuration) });
-      setStatus('Validated account type ' + result.name + '.');
+      const model: unknown = JSON.parse(configuration);
+      if (publish) {
+        const revision = await browserAccountApi.publishType(model);
+        setPublished(revisions => [...revisions, revision]);
+        setStatus('Published ' + displayModelName(revision.descriptor.name) + '.');
+      } else {
+        const descriptor = await browserAccountApi.describeType(model);
+        setStatus('Validated ' + displayModelName(descriptor.name) + '.');
+      }
     } catch (failure) {
       setError(String(failure));
     } finally {
@@ -494,15 +518,26 @@ function AccountType() {
   }
   return <>
     <PageTitle title="Account types" description="Inspect and validate the configuration that drives an account.">
-      <Button onClick={() => void validate()} disabled={busy}><CheckCircle2 />{busy ? 'Validating…' : 'Validate configuration'}</Button>
+      <Button variant="outline" onClick={() => void validate()} disabled={busy}><CheckCircle2 />Validate configuration</Button>
+      <Button onClick={() => void validate(true)} disabled={busy}>Publish revision</Button>
     </PageTitle>
     <Notice text={status} /><Notice text={error} error />
     <section className="panel">
-      <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Mortgage configuration</h2></div><Badge>JSON</Badge></div>
+      <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><span className="sr-only">Account Type JSON</span><textarea value={configuration}
         onChange={event => { setConfiguration(event.target.value); setStatus(''); setError(''); }}
         spellCheck={false} rows={22} disabled={busy} /></label>
     </section>
+    {published.length > 0 && <section className="panel">
+      <div className="panel-head"><h2>Published revisions</h2></div>
+      <div className="table-scroll"><table><thead><tr><th>Account Type</th><th>Revision</th><th>Modes</th><th><span className="sr-only">Action</span></th></tr></thead>
+        <tbody>{published.map(revision => <tr key={revision.product_revision}>
+          <td>{displayModelName(revision.descriptor.name)}</td><td className="date-text">{revision.product_revision.slice(0, 8)}</td>
+          <td>{revision.descriptor.modes.map(displayModelName).join(', ')}</td>
+          <td><a className="row-link" href={configuredOpeningPath(revision.product_revision)}>Open account <ArrowRight size={16} /></a></td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>}
   </>;
 }
 
@@ -538,17 +573,28 @@ function Accounts() {
   const [mode, setMode] = useState('');
   const [balance, setBalance] = useState('10000');
   const [opened, setOpened] = useState<OpenedSavings[]>([]);
+  const [configured, setConfigured] = useState<ConfiguredAccount[]>([]);
+  const [productNames, setProductNames] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    void Promise.all([readSavings(), listOpenedSavings()]).then(([saved, created]) => {
+    void Promise.all([readSavings(), listOpenedSavings(), browserAccountApi.listAccounts(), browserAccountApi.listTypes()]).then(([saved, created, generic, revisions]) => {
       if (!active) return;
       if (saved) setBalance(saved.snapshot.balance);
       setOpened(created);
+      setConfigured(generic);
+      setProductNames(Object.fromEntries(revisions.map(revision => [revision.product_revision, displayModelName(revision.descriptor.name)])));
     }).catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, []);
   const records = [
+    ...configured.map(account => ({
+      path: configuredAccountPath(account.id), label: account.label, id: account.id.slice(0, 8),
+      type: productNames[account.snapshot.productRevision] ?? 'Account',
+      mode: displayModelName(account.snapshot.mode), amount: account.snapshot.positions[0]?.amount,
+      position: account.snapshot.positions[0]?.name && displayModelName(account.snapshot.positions[0].name),
+      icon: Landmark,
+    })),
     ...opened.map(({ identity, snapshot }) => ({
       path: savingsPath(identity.id), label: identity.name, id: accountNumber(identity.id), type: 'Savings', mode: 'Live', amount: snapshot.balance, icon: Landmark,
     })),
@@ -572,14 +618,16 @@ function Accounts() {
         </select></label>
       </div>
       {filtered.length ? <div className="table-scroll"><table>
-        <thead><tr><th>Account</th><th>Product</th><th>Mode</th><th className="numeric">Balance (USD)</th><th><span className="sr-only">Open</span></th></tr></thead>
+        <thead><tr><th>Account</th><th>Product</th><th>Mode</th><th className="numeric">Position</th><th><span className="sr-only">Open</span></th></tr></thead>
         <tbody>{filtered.map(record => <tr key={record.path}>
           <td><a className="account-link" href={record.path}>
             <span className="account-icon"><record.icon size={18} aria-hidden="true" /></span>
             <span><strong>{record.label}</strong><small>{record.id}</small></span>
           </a></td>
           <td>{record.type}</td><td><Badge tone={record.mode === 'Live' ? 'live' : 'forecast'}>{record.mode}</Badge></td>
-          <td className="numeric">{currency(record.amount)}</td>
+          <td className="numeric">{'position' in record
+            ? (record.position ? <>{record.amount}<small className="position-label">{record.position}</small></> : '—')
+            : currency(record.amount)}</td>
           <td><a className="row-link" href={record.path} aria-label={'Open ' + record.label}><ArrowRight size={17} /></a></td>
         </tr>)}</tbody>
       </table></div> : <p className="empty">No accounts match your search.</p>}
@@ -636,10 +684,12 @@ function App() {
         <a className="source-link" href="https://github.com/FreeSideNomad/transaction-rules-demo" target="_blank" rel="noreferrer">Source <ArrowUpRight size={15} /></a>
       </header>
       <main id="workspace-content" tabIndex={-1}>
-        {(page === 'savings' || page === 'mortgage') && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
+        {accountPages.some(account => account === page) && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
         {page === 'accounts' && <Accounts />}
         {page === 'savings' && <Savings id={id} section={section} key={id ?? 'seed'} businessDateTarget={businessDateTarget} />}
         {page === 'mortgage' && <Mortgage />}
+        {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} api={browserAccountApi} key={id} />}
+        {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
         {page === 'account-type' && <AccountType />}
         {page === 'calendar' && <CalendarStudio />}
       </main>

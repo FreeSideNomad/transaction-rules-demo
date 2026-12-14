@@ -251,4 +251,78 @@ assert.throws(() => call({
 
 const configuration = JSON.parse(await readFile(new URL('../engine/fixtures/mortgage.json', import.meta.url), 'utf8'));
 assert.equal(call({ operation: 'validate_account_type', configuration }).name, 'mortgage');
-console.log('WASM checks passed for withdrawal and replay safeguards, legacy revisions, posting provenance, pending day end, opening, and mortgage solving.');
+assert.deepEqual(call({ operation: 'describe_account_type', configuration }).modes, ['forecast']);
+
+const configurable = {
+  name: 'field_and_equipment_reserve',
+  positions: ['cash_on_hand'],
+  properties: ['operating_allowance'],
+  dates: ['review_date'],
+  rates: [],
+  transaction_types: [{
+    name: 'receive_grant', rules: [['Credit', 'cash_on_hand']], maximum_precision: false,
+  }],
+  schedule_types: [],
+  scheduled_transactions: [],
+  triggered_transactions: [],
+  instalment: null,
+};
+const description = call({ operation: 'describe_account_type', configuration: configurable });
+assert.deepEqual(description.positions, ['cash_on_hand']);
+assert.deepEqual(description.properties, ['operating_allowance']);
+assert.deepEqual(description.dates, ['review_date']);
+assert.deepEqual(description.modes, ['live', 'forecast']);
+assert.deepEqual(description.transactionTypes, ['receive_grant']);
+const openedGeneric = call({
+  operation: 'open_account', configuration: configurable, product_revision: 'reserve-test-v1',
+  inputs: {
+    mode: 'live', opened_on: '2027-01-03', properties: { operating_allowance: '10' },
+    dates: { review_date: '2027-06-01' }, opening_posting: { transaction_type: 'receive_grant', amount: '125' },
+  },
+});
+assert.equal(openedGeneric.positions[0].name, 'cash_on_hand');
+assert.equal(Number(openedGeneric.positions[0].amount), 125);
+assert.equal(openedGeneric.postings[0].type, 'receive_grant');
+assert.deepEqual(call({
+  operation: 'inspect_account', configuration: configurable, product_revision: 'reserve-test-v1',
+  state: openedGeneric.state,
+}), openedGeneric);
+assert.throws(() => call({
+  operation: 'inspect_account', configuration: configurable, product_revision: 'reserve-test-v2',
+  state: openedGeneric.state,
+}), /revision/i);
+const postedGeneric = call({
+  operation: 'preview_account', configuration: configurable, product_revision: 'reserve-test-v1',
+  state: openedGeneric.state,
+  action: { kind: 'post', transaction_type: 'receive_grant', amount: '25', value_date: '2027-01-03' },
+});
+assert.equal(Number(postedGeneric.positions[0].amount), 150);
+assert.equal(postedGeneric.postings.length, 2);
+assert.equal(openedGeneric.postings.length, 1);
+const advancedGeneric = call({
+  operation: 'preview_account', configuration: configurable, product_revision: 'reserve-test-v1',
+  state: postedGeneric.state,
+  action: { kind: 'advance', to: '2027-01-08' },
+});
+assert.equal(advancedGeneric.businessDate, '2027-01-08');
+assert.deepEqual(call({
+  operation: 'inspect_account', configuration: configurable, product_revision: 'reserve-test-v1',
+  state: advancedGeneric.state,
+}), advancedGeneric);
+
+const forecastGeneric = call({
+  operation: 'open_account', configuration: { ...configuration, name: 'configurably_named_loan' },
+  product_revision: 'loan-test-v1',
+  inputs: {
+    mode: 'forecast', opened_on: '2025-01-15', properties: { advance: '500000', payment: '0' },
+    dates: { end_date: '2055-01-15' },
+  },
+});
+const solvedGeneric = call({
+  operation: 'preview_account', configuration: { ...configuration, name: 'configurably_named_loan' },
+  product_revision: 'loan-test-v1', state: forecastGeneric.state,
+  action: { kind: 'solve', from: '2025-01-15', fixed: { '2025-02-15': '3000' }, adjust_final: true },
+});
+assert.equal(Number(solvedGeneric.projection.endingPosition), 0);
+assert.deepEqual(solvedGeneric.instalments[0], { date: '2025-02-15', amount: '3000' });
+console.log('WASM checks passed for live replay, terms and legacy revisions, mortgage solving, and the generic account contract.');

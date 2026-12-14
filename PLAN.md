@@ -87,7 +87,17 @@ Publish each verified slice to `main`, wait for the Pages action, and exercise t
 | Live savings | Open and reopen a savings account, post deposits and withdrawals, review a backdated adjustment, and preview and confirm multiple day ends. |
 | Mortgage solver | Compare baseline and scenario schedules, fix and unfix multiple instalments, try a payment holiday, and save and restore a solved forecast. |
 | Savings dated properties | Inspect the effective margin and active rules on a selected date, apply a backdated margin change, and reopen its linked adjustment group. |
-| Account overrides and forecast terms | Apply account rules and rate overrides, inspect effective rate and calendar bindings, and re-solve the mortgage with a dated terms change. |
+| Configuration-driven account UI | Publish an Account Type with new field, position, and transaction names. Open it, run a live or forecast workflow through the shared screen and API, and reload the saved account. |
+| Migrate existing account workflows | Route bundled and newly configured products through the same account screen. Move over the savings ledger and replay detail, multi-instalment mortgage scenarios, and effective-dated Terms. Verify legacy routes and saved browser accounts against the shared path. |
+| Account overrides and forecast terms | Apply account rules and rate overrides, inspect effective rate and calendar bindings, and re-solve the mortgage with a dated terms change through the shared account API. |
 | Product Studio | Edit and publish Account Type, rate, and calendar revisions. Compare two versions with the same inputs and open an account on the new revision. Verify the old account retains its bindings. |
 | Revolving credit card | Post a payment, trace the waterfall and interest buckets, and compare an account-specific fee waiver with an unchanged account. |
 | Catalog and polish | Ship the other 17 catalog products in functional groups, with an engine assertion per product. Verify browser compatibility, keyboard and narrow layouts, offline use after load, export/import, and reset. |
+
+### Configuration-driven account boundary
+
+Account Type revisions define the engine model. The API describes their opening fields, positions, supported modes, transaction types, and capabilities. Optional presentation settings can supply labels, units, field order and defaults, featured positions, or a subset of eligible actions. The shared screens use these descriptors and runtime capabilities. Adding an engine-supported product requires a published revision and the desired presentation settings.
+
+React depends on typed account operations. The browser transport sends these through the worker to Rust and stores revisions and accepted account snapshots in IndexedDB. A future server transport can implement the same contract. Previews return typed candidates, and commits check the current account revision. Keep engine snapshots opaque and bind every account to its exact product and calendar revisions.
+
+Begin by opening and restoring a newly configured product through the generic API and UI. Then move the current savings and mortgage workflows to the common screens and commands, including posting replay, day-end batches, forecast solving, and Terms. Validate migration with previously saved browser records and retain working deep links. Add further products only after the same workflow can be exercised with a previously unknown configuration, including its field names and transaction names.
