@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch';
-import { AccountHttpError, AccountRevisionConflict, type AccountApi, type Diagnostic } from './account-api';
+import { AccountHttpError, AccountRevisionConflict, LineageConflict, type AccountApi, type Diagnostic } from './account-api';
 import type { paths } from './api/schema';
 import { workerFetch } from './worker-fetch';
 
@@ -14,6 +14,7 @@ async function result<T>(call: Promise<Outcome<T>>): Promise<T> {
   if (!response.ok) {
     const { code, detail, diagnostics } = problem(error);
     if (response.status === 412 && code === 'revision_conflict') throw new AccountRevisionConflict();
+    if (response.status === 409 && code === 'revision_conflict') throw new LineageConflict();
     throw new AccountHttpError(
       response.status, code ?? 'http_error', detail ?? 'Account API request failed.', diagnostics,
     );
@@ -26,9 +27,13 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
   const ifMatch = (revision: number) => ({ 'If-Match': '"' + revision + '"' });
 
   return {
-    describeType: configuration => result(client.POST('/account-type-validations', { body: { configuration } })),
-    publishType: configuration => result(client.POST('/account-type-revisions', { body: { configuration } })),
-    listTypes: () => result(client.GET('/account-type-revisions')),
+    describeType: (configuration, presentation) => result(client.POST('/account-type-validations', {
+      body: { configuration, ...(presentation && { presentation }) },
+    })),
+    publishType: (configuration, publication = {}) => result(client.POST('/account-type-revisions', {
+      body: { configuration, ...publication },
+    })),
+    listTypes: lineage => result(client.GET('/account-type-revisions', { params: { query: lineage ? { lineage } : {} } })),
     getType: revision => result(client.GET('/account-type-revisions/{revision}', { params: { path: { revision } } })),
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
     previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),

@@ -35,6 +35,18 @@ export class AccountRevisionConflict extends Error {
   }
 }
 
+export class LineageConflict extends Error {
+  constructor() {
+    super('Another revision of this Account Type was published first. Start again from the latest revision.');
+  }
+}
+
+export interface TypePublication {
+  presentation?: Record<string, unknown>;
+  base_revision?: string;
+  note?: string;
+}
+
 export class AccountHttpError extends Error {
   constructor(
     readonly status: number, readonly code: string, message: string, readonly diagnostics: Diagnostic[] = [],
@@ -44,9 +56,11 @@ export class AccountHttpError extends Error {
 }
 
 export interface AccountApi {
-  describeType(configuration: Record<string, unknown>): Promise<AccountTypeValidation>;
-  publishType(configuration: Record<string, unknown>): Promise<PublishedAccountType>;
-  listTypes(): Promise<PublishedAccountType[]>;
+  describeType(
+    configuration: Record<string, unknown>, presentation?: Record<string, unknown>,
+  ): Promise<AccountTypeValidation>;
+  publishType(configuration: Record<string, unknown>, publication?: TypePublication): Promise<PublishedAccountType>;
+  listTypes(lineage?: string): Promise<PublishedAccountType[]>;
   getType(revision: string): Promise<PublishedAccountType>;
   previewOpening(revision: string, inputs: AccountOpening): Promise<PreviewResource>;
   previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>;
