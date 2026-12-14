@@ -598,3 +598,26 @@ fn a_bundled_type_carries_its_document() {
         "Fixed-rate mortgage"
     );
 }
+
+#[test]
+fn publishing_from_a_stale_base_is_a_conflict() {
+    let app = app();
+    let base = get(&app, "/api/v1/account-type-revisions/tiered-savings-v2").body;
+    let body =
+        json!({ "configuration": base["configuration"], "base_revision": "tiered-savings-v2" });
+    assert_eq!(
+        post(&app, "/api/v1/account-type-revisions", body.clone()).status,
+        201
+    );
+    failed(
+        post(&app, "/api/v1/account-type-revisions", body),
+        409,
+        "revision_conflict",
+    );
+    let listed = get(
+        &app,
+        "/api/v1/account-type-revisions?lineage=tiered_savings",
+    )
+    .body;
+    assert_eq!(listed.as_array().unwrap().len(), 2);
+}

@@ -1,7 +1,7 @@
 //! The REST surface of `src/account-rest.ts`, described by `api/openapi.yaml`.
 
 use crate::api_error::{ApiError, ApiResult};
-use crate::service::{OpeningRequest, Service};
+use crate::service::{OpeningRequest, Publication, Service};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::middleware::{self, Next};
@@ -299,15 +299,32 @@ fn created(body: Value) -> Response {
 }
 
 /// The body of the two Account Type routes: a configuration and, optionally, its
-/// presentation document.
-fn submitted_type(headers: &HeaderMap, body: &[u8]) -> ApiResult<(Value, Option<Value>)> {
+/// presentation document, the revision it was edited from and a note.
+fn submitted_type(headers: &HeaderMap, body: &[u8]) -> ApiResult<Publication> {
     let mut data = json_object(headers, body)?;
     let configuration = field_object(&mut data, "configuration")?;
     let presentation = data
         .contains_key("presentation")
         .then(|| field_object(&mut data, "presentation"))
         .transpose()?;
-    Ok((configuration, presentation))
+    let mut optional_text = |name: &str| {
+        data.get(name)
+            .map(|value| {
+                value
+                    .as_str()
+                    .map(str::to_owned)
+                    .ok_or_else(|| invalid_field(name))
+            })
+            .transpose()
+    };
+    let base_revision = optional_text("base_revision")?;
+    let note = optional_text("note")?;
+    Ok(Publication {
+        configuration,
+        presentation,
+        base_revision,
+        note,
+    })
 }
 
 /// `inputs` or `form`, whichever one was sent.
@@ -329,19 +346,21 @@ fn opening_request(data: &mut Map<String, Value>) -> ApiResult<OpeningRequest> {
 }
 
 async fn validate_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
-    let (configuration, presentation) = submitted_type(&headers, &body)?;
+    let submitted = submitted_type(&headers, &body)?;
     Ok(ok(service
-        .validate_type(configuration, presentation)
+        .validate_type(submitted.configuration, submitted.presentation)
         .await?))
 }
 
-async fn list_types(State(service): Shared) -> Reply {
-    Ok(ok(service.list_types().await?))
+async fn list_types(State(service): Shared, Query(query): Parameters) -> Reply {
+    let lineage = parameter(&query, "lineage");
+    Ok(ok(service.list_types(lineage).await?))
 }
 
 async fn publish_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
-    let (configuration, presentation) = submitted_type(&headers, &body)?;
-    let published = service.publish_type(configuration, presentation).await?;
+    let published = service
+        .publish_type(submitted_type(&headers, &body)?)
+        .await?;
     let revision = encoded(text(&published["product_revision"]));
     let location = format!("{BASE}/account-type-revisions/{revision}");
     Ok(([(header::LOCATION, location)], created(published)).into_response())

@@ -244,6 +244,13 @@ export interface components {
             /** @description The presentation document as published, if there is one. */
             presentation: components["schemas"]["AccountTypePresentation"] | null;
             display: components["schemas"]["AccountTypeDisplay"];
+            /** @description The configuration name. Revisions with the same lineage are versions of one Account Type. */
+            lineage: string;
+            /** @description Position of the revision in its lineage, in publish order. */
+            number: number;
+            /** @description The revision this one was edited from. */
+            base_revision: string | null;
+            note: string | null;
         };
         AccountTypeValidation: {
             descriptor: components["schemas"]["AccountTypeDescriptor"];
@@ -940,6 +947,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Another revision of this lineage was published after base_revision. */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description The request is malformed. */
         BadRequest: {
             headers: {
@@ -1039,6 +1055,10 @@ export interface components {
                     presentation?: {
                         [key: string]: unknown;
                     };
+                    /** @description The revision this one was edited from. It must be the latest of its lineage. */
+                    base_revision?: string;
+                    /** @description Up to 200 characters. */
+                    note?: string;
                 };
             };
         };
@@ -1081,7 +1101,9 @@ export interface operations {
     };
     listAccountTypes: {
         parameters: {
-            query?: never;
+            query?: {
+                lineage?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1119,7 +1141,9 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
             405: components["responses"]["MethodNotAllowed"];
+            409: components["responses"]["Conflict"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["UnprocessableType"];
         };

@@ -3,7 +3,7 @@ use crate::presentation::recipe::OpeningForm;
 use crate::presentation::{Diagnostic, Mode, display_name};
 use crate::repo::sqlite::SqliteStore;
 use crate::repo::{Missing, RepoError};
-use crate::service::{OpeningRequest, Service};
+use crate::service::{OpeningRequest, Publication, Service};
 use futures::executor::block_on;
 use http::StatusCode;
 use rust_decimal::Decimal;
@@ -71,7 +71,7 @@ fn form(mode: Option<Mode>, opened_on: &str, values: &[(&str, &str)]) -> Opening
 }
 
 fn open_reserve(service: &Service) -> Value {
-    let published = block_on(service.publish_type(reserve(), None)).unwrap();
+    let published = block_on(service.publish_type(publication(reserve(), None))).unwrap();
     let revision = published["product_revision"].as_str().unwrap();
     let preview = block_on(service.preview_opening(revision, raw(reserve_inputs()))).unwrap();
     assert!(preview["snapshot"].get("state").is_none());
@@ -84,6 +84,15 @@ fn grant(amount: &str) -> Value {
 
 fn text(value: &Value) -> &str {
     value.as_str().unwrap()
+}
+
+fn publication(configuration: Value, presentation: Option<Value>) -> Publication {
+    Publication {
+        configuration,
+        presentation,
+        base_revision: None,
+        note: None,
+    }
 }
 
 #[track_caller]
@@ -103,7 +112,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
     let service = seeded();
     block_on(service.ensure_seeded()).unwrap();
 
-    let types = block_on(service.list_types()).unwrap();
+    let types = block_on(service.list_types(None)).unwrap();
     assert_eq!(
         types
             .iter()
@@ -169,7 +178,7 @@ fn published_types_open_accounts() {
     assert_eq!(account["revision"], 1);
     assert_eq!(account["snapshot"]["positions"][0]["amount"], "125");
     assert!(account["snapshot"].get("state").is_none());
-    assert_eq!(block_on(service.list_types()).unwrap().len(), 4);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 4);
     assert_eq!(block_on(service.list_accounts()).unwrap().len(), 4);
 }
 
@@ -179,18 +188,18 @@ fn validating_a_type_returns_its_descriptor_without_publishing() {
     let checked = block_on(service.validate_type(reserve(), None)).unwrap();
     assert_eq!(checked["descriptor"]["positions"], json!(["cash_on_hand"]));
     assert_eq!(checked["display"]["positions"][0]["label"], "Cash on hand");
-    assert!(block_on(service.list_types()).unwrap().is_empty());
+    assert!(block_on(service.list_types(None)).unwrap().is_empty());
     failure(
         block_on(service.validate_type(json!({ "name": "incomplete" }), None)),
         422,
         "engine_rejected",
     );
     failure(
-        block_on(service.publish_type(json!({}), None)),
+        block_on(service.publish_type(publication(json!({}), None))),
         422,
         "engine_rejected",
     );
-    assert!(block_on(service.list_types()).unwrap().is_empty());
+    assert!(block_on(service.list_types(None)).unwrap().is_empty());
 }
 
 #[test]
@@ -391,7 +400,7 @@ fn reset_then_seeding_restores_the_seed_state() {
     let before = block_on(service.list_accounts()).unwrap();
     let account = open_reserve(&service);
     block_on(service.reset()).unwrap();
-    assert!(block_on(service.list_types()).unwrap().is_empty());
+    assert!(block_on(service.list_types(None)).unwrap().is_empty());
     assert!(block_on(service.list_accounts()).unwrap().is_empty());
     block_on(service.ensure_seeded()).unwrap();
     assert_eq!(block_on(service.list_accounts()).unwrap(), before);
@@ -467,7 +476,7 @@ fn descriptors_come_from_the_running_engine() {
         fresh
     );
     assert_eq!(
-        block_on(service.list_types()).unwrap()[0]["descriptor"],
+        block_on(service.list_types(None)).unwrap()[0]["descriptor"],
         fresh
     );
 }
@@ -647,7 +656,7 @@ fn a_step_the_engine_rejects_stores_no_preview() {
         "presentation_version": 1,
         "opening": { "steps": [{ "kind": "advance", "to": { "source": "fixed", "value": "2020-01-01" } }] }
     });
-    let published = block_on(service.publish_type(reserve(), Some(document))).unwrap();
+    let published = block_on(service.publish_type(publication(reserve(), Some(document)))).unwrap();
     let values = [("property:operating_allowance", "10")];
     failure(
         block_on(service.preview_opening(
@@ -665,10 +674,10 @@ fn invalid_presentation_is_rejected_and_not_stored() {
     let service = seeded();
     let mortgage = fixture(include_str!("../../fixtures/mortgage.json"));
     let document = json!({ "presentation_version": 1, "positions": { "nope": { "label": "x" } } });
-    let before = block_on(service.list_types()).unwrap().len();
+    let before = block_on(service.list_types(None)).unwrap().len();
 
     let published = diagnostics(
-        block_on(service.publish_type(mortgage.clone(), Some(document.clone()))),
+        block_on(service.publish_type(publication(mortgage.clone(), Some(document.clone())))),
         "presentation_invalid",
     );
     assert_eq!(published[0].path, "/positions/nope");
@@ -677,7 +686,7 @@ fn invalid_presentation_is_rejected_and_not_stored() {
         "presentation_invalid",
     );
     assert_eq!(checked, published);
-    assert_eq!(block_on(service.list_types()).unwrap().len(), before);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), before);
 }
 
 #[test]
@@ -690,18 +699,19 @@ fn a_published_document_is_stored_as_submitted_and_resolved() {
     let checked = block_on(service.validate_type(reserve(), Some(document.clone()))).unwrap();
     assert_eq!(checked["display"]["positions"][0]["label"], "Till");
 
-    let published = block_on(service.publish_type(reserve(), Some(document.clone()))).unwrap();
+    let published =
+        block_on(service.publish_type(publication(reserve(), Some(document.clone())))).unwrap();
     assert_eq!(published["presentation"], document);
     assert_eq!(published["display"], checked["display"]);
     let revision = text(&published["product_revision"]);
     assert_eq!(block_on(service.get_type(revision)).unwrap(), published);
-    assert_eq!(block_on(service.list_types()).unwrap(), [published]);
+    assert_eq!(block_on(service.list_types(None)).unwrap(), [published]);
 }
 
 #[test]
 fn types_without_a_document_fall_back() {
     let service = empty();
-    let published = block_on(service.publish_type(reserve(), None)).unwrap();
+    let published = block_on(service.publish_type(publication(reserve(), None))).unwrap();
     assert_eq!(published["presentation"], Value::Null);
     assert_eq!(
         published["display"]["positions"][0]["label"],
@@ -750,7 +760,7 @@ fn upgrade_backfills_bundled_documents() {
         fixture(BUNDLED_DOCUMENTS[2])
     );
     assert_eq!(presentation(revision), Value::Null);
-    assert_eq!(block_on(service.list_types()).unwrap().len(), 4);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 4);
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
 }
 
@@ -805,4 +815,86 @@ fn calendar_form_openings_follow_the_chosen_calendars() {
 
     let found = diagnostics(preview(Some(&["nowhere"])), "opening_invalid");
     assert_eq!(found[0].path, "/form/calendars");
+}
+
+#[test]
+fn seeded_revisions_are_the_first_of_their_lineage() {
+    let service = seeded();
+    let savings = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    assert_eq!(savings["lineage"], "tiered_savings");
+    assert_eq!(savings["number"], 1);
+    assert_eq!(savings["base_revision"], Value::Null);
+    assert_eq!(savings["note"], Value::Null);
+}
+
+#[test]
+fn a_revision_published_from_the_latest_base_is_numbered_next() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let published = block_on(service.publish_type(Publication {
+        configuration: base["configuration"].clone(),
+        presentation: Some(base["presentation"].clone()),
+        base_revision: Some("tiered-savings-v2".into()),
+        note: Some("  Relabelled  ".into()),
+    }))
+    .unwrap();
+    assert_eq!(published["lineage"], "tiered_savings");
+    assert_eq!(published["number"], 2);
+    assert_eq!(published["base_revision"], "tiered-savings-v2");
+    assert_eq!(published["note"], "Relabelled");
+    let lineage = block_on(service.list_types(Some("tiered_savings"))).unwrap();
+    assert_eq!(lineage.len(), 2);
+    let account = block_on(service.get_account("tiered-savings")).unwrap();
+    assert_eq!(account["product"]["product_revision"], "tiered-savings-v2");
+}
+
+#[test]
+fn a_stale_or_foreign_base_is_refused() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let from = |revision: &str| Publication {
+        configuration: base["configuration"].clone(),
+        presentation: None,
+        base_revision: Some(revision.into()),
+        note: None,
+    };
+    block_on(service.publish_type(from("tiered-savings-v2"))).unwrap();
+    failure(
+        block_on(service.publish_type(from("tiered-savings-v2"))),
+        409,
+        "revision_conflict",
+    );
+    let found = diagnostics(
+        block_on(service.publish_type(from("fixed-mortgage-v1"))),
+        "lineage_mismatch",
+    );
+    assert_eq!(found[0].path, "/base_revision");
+    failure(
+        block_on(service.publish_type(from("missing"))),
+        404,
+        "account_type_not_found",
+    );
+    let long = Publication {
+        note: Some("x".repeat(201)),
+        base_revision: None,
+        ..from("x")
+    };
+    assert_eq!(
+        diagnostics(block_on(service.publish_type(long)), "note_too_long")[0].path,
+        "/note"
+    );
+}
+
+#[test]
+fn upgrade_backfills_lineage_and_number() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    store
+        .connection()
+        .execute("UPDATE account_types SET lineage = NULL, number = NULL", [])
+        .unwrap();
+    block_on(service.ensure_seeded()).unwrap();
+    let mortgage = block_on(service.get_type("fixed-mortgage-v1")).unwrap();
+    assert_eq!(mortgage["number"], 1);
+    assert_eq!(mortgage["lineage"], mortgage["configuration"]["name"]);
 }

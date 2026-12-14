@@ -36,6 +36,8 @@ paths:
     get:
       operationId: listAccountTypes
       summary: List published Account Type revisions
+      parameters:
+        - { name: lineage, in: query, required: false, schema: { type: string } }
       responses:
         '200':
           description: Bundled and published revisions.
@@ -57,7 +59,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/PublishedAccountType' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/UnprocessableType' }
 
@@ -329,8 +333,19 @@ components:
                 description: >-
                   An AccountTypePresentation document. It is typed loosely here so that a document
                   with errors is answered with 422 presentation_invalid and its diagnostics.
+              base_revision:
+                type: string
+                description: The revision this one was edited from. It must be the latest of its lineage.
+              note:
+                type: string
+                description: Up to 200 characters.
 
   responses:
+    Conflict:
+      description: Another revision of this lineage was published after base_revision.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     BadRequest:
       description: The request is malformed.
       content:
@@ -434,7 +449,8 @@ components:
     PublishedAccountType:
       type: object
       additionalProperties: false
-      required: [product_revision, configuration, descriptor, presentation, display]
+      required:
+        [product_revision, configuration, descriptor, presentation, display, lineage, number, base_revision, note]
       properties:
         product_revision: { type: string }
         configuration: { type: object, additionalProperties: true }
@@ -445,6 +461,17 @@ components:
             - { $ref: '#/components/schemas/AccountTypePresentation' }
             - { type: 'null' }
         display: { $ref: '#/components/schemas/AccountTypeDisplay' }
+        lineage:
+          type: string
+          description: The configuration name. Revisions with the same lineage are versions of one Account Type.
+        number:
+          type: integer
+          minimum: 1
+          description: Position of the revision in its lineage, in publish order.
+        base_revision:
+          type: [string, 'null']
+          description: The revision this one was edited from.
+        note: { type: [string, 'null'], maxLength: 200 }
 
     AccountTypeValidation:
       type: object

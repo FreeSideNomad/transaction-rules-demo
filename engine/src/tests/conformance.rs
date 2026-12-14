@@ -410,6 +410,17 @@ fn every_documented_response_conforms() {
     let api = Api::new();
     let configuration = json!({ "configuration": reserve() }).to_string();
     let rejected = r#"{ "configuration": {} }"#;
+    let tiered: Value = serde_json::from_str(crate::seed::BUNDLES[0].configuration).unwrap();
+    let from_tiered = json!({
+        "configuration": tiered, "base_revision": "tiered-savings-v2", "note": "Edited"
+    })
+    .to_string();
+    let from_missing =
+        json!({ "configuration": reserve(), "base_revision": "missing" }).to_string();
+    let bad_base = json!({ "configuration": reserve(), "base_revision": 3 }).to_string();
+    let from_foreign =
+        json!({ "configuration": reserve(), "base_revision": "tiered-savings-v2" }).to_string();
+    let long_note = json!({ "configuration": reserve(), "note": "x".repeat(201) }).to_string();
     let text = [("content-type", "text/plain")];
     let opening = json!({
         "productRevision": "tiered-savings-v2",
@@ -464,6 +475,13 @@ fn every_documented_response_conforms() {
         (PUBLISH, "/account-type-revisions", &[JSON], rejected, 422),
         (PUBLISH, "/account-type-revisions", &[JSON], &not_a_document, 400),
         (PUBLISH, "/account-type-revisions", &[JSON], &bad_document, 422),
+        (PUBLISH, "/account-type-revisions", &[JSON], &from_tiered, 201),
+        (PUBLISH, "/account-type-revisions", &[JSON], &from_tiered, 409),
+        (PUBLISH, "/account-type-revisions", &[JSON], &from_missing, 404),
+        (PUBLISH, "/account-type-revisions", &[JSON], &bad_base, 400),
+        (PUBLISH, "/account-type-revisions", &[JSON], &from_foreign, 422),
+        (PUBLISH, "/account-type-revisions", &[JSON], &long_note, 422),
+        (TYPES, "/account-type-revisions?lineage=tiered_savings", &[], "", 200),
         (TYPE, "/account-type-revisions/tiered-savings-v2", &[], "", 200),
         (TYPE, "/account-type-revisions/missing", &[], "", 404),
         (TYPE, "/account-type-revisions/missing", &[], "", 405),

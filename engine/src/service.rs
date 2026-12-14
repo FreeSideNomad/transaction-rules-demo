@@ -46,9 +46,6 @@ fn describe(configuration: &Value) -> Result<Value, String> {
     engine_call(json!({ "operation": "describe_account_type", "configuration": configuration }))
 }
 
-/// The descriptor is derived from the configuration on every read, so it always
-/// matches the running engine. A stored configuration that no longer describes is
-/// a fault of the service, not of the request.
 /// The lineage of a configuration is its engine name.
 fn lineage_of(configuration: &Value) -> String {
     configuration["name"]
@@ -57,6 +54,9 @@ fn lineage_of(configuration: &Value) -> String {
         .to_owned()
 }
 
+/// The descriptor is derived from the configuration on every read, so it always
+/// matches the running engine. A stored configuration that no longer describes is
+/// a fault of the service, not of the request.
 fn descriptor_of(kind: &AccountTypeRecord) -> ApiResult<Value> {
     describe(&kind.configuration).map_err(|_| ApiError::internal())
 }
@@ -83,6 +83,10 @@ fn published(record: &AccountTypeRecord) -> ApiResult<Value> {
         "descriptor": descriptor,
         "presentation": record.presentation,
         "display": display,
+        "lineage": record.lineage,
+        "number": record.number,
+        "base_revision": record.base_revision,
+        "note": record.note,
     }))
 }
 
@@ -192,6 +196,14 @@ fn resource(account: &AccountRecord, snapshot: Value) -> Value {
     })
 }
 
+/// What a publish request carries.
+pub struct Publication {
+    pub configuration: Value,
+    pub presentation: Option<Value>,
+    pub base_revision: Option<String>,
+    pub note: Option<String>,
+}
+
 impl Service {
     pub fn new(store: Arc<dyn Store>) -> Self {
         Self { store }
@@ -201,6 +213,7 @@ impl Service {
     /// last, so a failed attempt starts over.
     pub async fn ensure_seeded(&self) -> ApiResult<()> {
         if self.store.is_seeded().await? {
+            self.store.backfill_lineage().await?;
             return self.backfill().await;
         }
         self.reset().await?;
@@ -274,14 +287,45 @@ impl Service {
         Ok(json!({ "descriptor": descriptor, "display": display }))
     }
 
-    /// The document is stored as submitted.
-    pub async fn publish_type(
-        &self,
-        configuration: Value,
-        presentation: Option<Value>,
-    ) -> ApiResult<Value> {
+    /// The document is stored as submitted. A base revision must be the latest
+    /// of its lineage; the store refuses a stale one.
+    pub async fn publish_type(&self, publication: Publication) -> ApiResult<Value> {
+        let Publication {
+            configuration,
+            presentation,
+            base_revision,
+            note,
+        } = publication;
+        let note = note
+            .map(|note| note.trim().to_owned())
+            .filter(|note| !note.is_empty());
+        if note.as_ref().is_some_and(|note| note.chars().count() > 200) {
+            let detail = "Keep the note to 200 characters.";
+            return Err(ApiError::invalid(
+                "note_too_long",
+                detail,
+                vec![Diagnostic::new("/note", "too_long", detail)],
+            ));
+        }
         let (descriptor, _) = checked(&configuration, presentation.as_ref())?;
         let lineage = lineage_of(&configuration);
+        if let Some(base) = &base_revision {
+            let base = self.account_type(base).await?;
+            if base.lineage != lineage {
+                return Err(ApiError::invalid(
+                    "lineage_mismatch",
+                    "The base revision belongs to another Account Type.",
+                    vec![Diagnostic::new(
+                        "/base_revision",
+                        "lineage_mismatch",
+                        format!(
+                            "The base revision belongs to {}, not {}.",
+                            base.lineage, lineage
+                        ),
+                    )],
+                ));
+            }
+        }
         let kind = self
             .store
             .insert_account_type(NewAccountType {
@@ -290,16 +334,20 @@ impl Service {
                 descriptor,
                 presentation,
                 lineage,
-                base_revision: None,
-                note: None,
+                base_revision,
+                note,
             })
             .await?;
         published(&kind)
     }
 
-    pub async fn list_types(&self) -> ApiResult<Vec<Value>> {
+    pub async fn list_types(&self, lineage: Option<&str>) -> ApiResult<Vec<Value>> {
         let kinds = self.store.account_types().await?;
-        kinds.iter().map(published).collect()
+        kinds
+            .iter()
+            .filter(|kind| lineage.is_none_or(|lineage| kind.lineage == lineage))
+            .map(published)
+            .collect()
     }
 
     pub async fn get_type(&self, revision: &str) -> ApiResult<Value> {
