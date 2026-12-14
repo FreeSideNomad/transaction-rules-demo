@@ -34,6 +34,7 @@ const ACCOUNT: Operation = ("GET", "/accounts/{id}");
 const TERMS: Operation = ("GET", "/accounts/{id}/terms");
 const POSTINGS: Operation = ("GET", "/accounts/{id}/postings");
 const PREVIEW: Operation = ("POST", "/accounts/{id}/previews");
+const COMPARISON: Operation = ("GET", "/accounts/{id}/comparison");
 const APPLY: Operation = ("POST", "/accounts/{id}/previews/{previewId}/apply");
 const CALENDARS: Operation = ("GET", "/calendar-revisions");
 const PUBLISH_CALENDAR: Operation = ("POST", "/calendar-revisions");
@@ -544,6 +545,13 @@ fn every_documented_response_conforms() {
         (TERMS, "/accounts/missing/terms?asOf=2027-01-04", &[], "", 404),
         (TERMS, "/accounts/tiered-savings/terms", &[], "", 405),
         (TERMS, "/accounts/tiered-savings/terms?asOf=2020-01-01", &[], "", 422),
+        (COMPARISON, "/accounts/credit-card/comparison?with=credit-card-twin", &[], "", 200),
+        (COMPARISON, "/accounts/credit-card/comparison", &[], "", 400),
+        (COMPARISON, "/accounts/missing/comparison?with=credit-card", &[], "", 404),
+        (COMPARISON, "/accounts/credit-card/comparison?with=missing", &[], "", 404),
+        (COMPARISON, "/accounts/credit-card/comparison?with=credit-card", &[], "", 422),
+        (COMPARISON, "/accounts/credit-card/comparison?with=tiered-savings", &[], "", 422),
+        (COMPARISON, "/accounts/credit-card/comparison?with=credit-card-twin", &[], "", 405),
         (POSTINGS, "/accounts/tiered-savings/postings?offset=1&limit=2", &[], "", 200),
         (POSTINGS, "/accounts/tiered-savings/postings?limit=0", &[], "", 400),
         (POSTINGS, "/accounts/missing/postings", &[], "", 404),
@@ -1065,4 +1073,29 @@ fn documents_and_opening_forms_conform() {
     );
     assert_eq!(problem["code"], "opening_invalid");
     assert_eq!(problem["diagnostics"][0]["code"], "unknown_calendar");
+}
+
+#[test]
+fn a_comparison_with_differences_conforms() {
+    let api = Api::new();
+    api.act(
+        "credit-card",
+        json!({
+            "kind": "override", "from": "2027-02-10", "to": "2027-03-01",
+            "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
+        }),
+    );
+    for id in ["credit-card", "credit-card-twin"] {
+        api.act(id, json!({ "kind": "advance", "to": "2027-02-17" }));
+    }
+    let uri = "/accounts/credit-card/comparison?with=credit-card-twin";
+    let report = api.get(COMPARISON, uri);
+    assert_eq!(report["overrides"][0]["side"], "left");
+    assert_eq!(report["postings"][0]["side"], "right");
+    let mirrored = api.get(
+        COMPARISON,
+        "/accounts/credit-card-twin/comparison?with=credit-card",
+    );
+    assert_eq!(mirrored["overrides"][0]["side"], "right");
+    assert_eq!(mirrored["postings"][0]["side"], "left");
 }

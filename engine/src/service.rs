@@ -388,6 +388,13 @@ pub(crate) fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
     rows
 }
 
+fn override_row(rule: &Value, side: &str) -> Value {
+    json!({
+        "id": rule["id"], "name": rule["name"], "kind": rule["kind"],
+        "from": rule["from"], "to": rule["to"], "side": side,
+    })
+}
+
 /// The parts of a published revision that a comparison diffs.
 fn comparable(published: &Value) -> Value {
     json!({
@@ -810,6 +817,150 @@ impl Service {
             "outcomes": outcomes,
             "changes": changes,
         }))
+    }
+
+    /// Compares two live accounts on one Account Type revision: positions side by
+    /// side, the account rules each carries, and the postings only one has.
+    pub async fn compare_accounts(&self, left: &str, right: &str) -> ApiResult<Value> {
+        let (left_account, right_account) = (self.account(left).await?, self.account(right).await?);
+        let unavailable = |detail: &str| {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "comparison_unavailable",
+                detail,
+            )
+        };
+        if left_account.id == right_account.id {
+            return Err(unavailable("Choose a different account to compare with."));
+        }
+        if left_account.product_revision != right_account.product_revision {
+            return Err(unavailable(
+                "Accounts compare only on the same Account Type revision.",
+            ));
+        }
+        let kind = self.account_type(&left_account.product_revision).await?;
+        let inspect = |account: &AccountRecord| {
+            on_type("inspect_account", &kind, json!({ "state": account.state }))
+                .map_err(|_| ApiError::internal())
+        };
+        let (left_view, right_view) = (inspect(&left_account)?, inspect(&right_account)?);
+        if left_view["mode"] != "live" || right_view["mode"] != "live" {
+            return Err(unavailable("Only live accounts can be compared."));
+        }
+        let side = |account: &AccountRecord, view: &Value| {
+            json!({
+                "id": account.id,
+                "label": account.label,
+                "businessDate": view["businessDate"],
+                "productRevision": account.product_revision,
+            })
+        };
+        let positions = comparison_outcomes(&left_view, &right_view)
+            .into_iter()
+            .map(|mut row| {
+                if let Some(map) = row.as_object_mut() {
+                    map.remove("kind");
+                    for key in ["left", "right", "difference"] {
+                        if let Some(amount) = amount_of(&map[key]) {
+                            map[key] = amount.normalize().to_string().into();
+                        }
+                    }
+                }
+                row
+            })
+            .collect::<Vec<_>>();
+        let mut overrides: Vec<Value> = Vec::new();
+        let mut rules = Vec::new();
+        for (account, view) in [(&left_account, &left_view), (&right_account, &right_view)] {
+            let date = view["businessDate"].clone();
+            let terms = on_type(
+                "inspect_account_terms",
+                &kind,
+                json!({ "state": account.state, "date": date }),
+            )
+            .map_err(|_| ApiError::internal())?;
+            rules.push(terms["overrides"].as_array().cloned().unwrap_or_default());
+        }
+        let same = |a: &Value, b: &Value| {
+            ["id", "name", "kind", "from", "to"]
+                .iter()
+                .all(|key| a[*key] == b[*key])
+        };
+        for rule in &rules[0] {
+            let shared = rules[1].iter().any(|other| same(rule, other));
+            overrides.push(override_row(rule, if shared { "both" } else { "left" }));
+        }
+        for rule in &rules[1] {
+            if !rules[0].iter().any(|other| same(rule, other)) {
+                overrides.push(override_row(rule, "right"));
+            }
+        }
+        let postings = self.unmatched_postings(left, right).await?;
+        Ok(json!({
+            "left": side(&left_account, &left_view),
+            "right": side(&right_account, &right_view),
+            "positions": positions,
+            "overrides": overrides,
+            "postings": postings,
+        }))
+    }
+
+    /// The postings of each account that the other has no match for, by value date,
+    /// type and amount, in value date then side order.
+    async fn unmatched_postings(&self, left: &str, right: &str) -> ApiResult<Vec<Value>> {
+        let mut keyed: Vec<(Vec<(String, String, Decimal)>, Vec<Value>)> = Vec::new();
+        for id in [left, right] {
+            let mut rows = Vec::new();
+            loop {
+                let page = self
+                    .store
+                    .postings(
+                        id,
+                        Page {
+                            offset: rows.len() as u64,
+                            limit: 500,
+                        },
+                    )
+                    .await?;
+                let fetched = page.items.len();
+                rows.extend(page.items);
+                if fetched == 0 || rows.len() as u64 >= page.total {
+                    break;
+                }
+            }
+            let keys = rows
+                .iter()
+                .map(|row| {
+                    let date = row["valueDate"].as_str().unwrap_or_default().to_owned();
+                    let kind = row["type"].as_str().unwrap_or_default().to_owned();
+                    let amount = amount_of(&row["amount"]).unwrap_or_default().normalize();
+                    (date, kind, amount)
+                })
+                .collect();
+            keyed.push((keys, rows));
+        }
+        let mut found = Vec::new();
+        for (index, side) in ["left", "right"].into_iter().enumerate() {
+            let mut other = keyed[1 - index].0.clone();
+            for (key, row) in keyed[index].0.iter().zip(&keyed[index].1) {
+                if let Some(at) = other.iter().position(|candidate| candidate == key) {
+                    other.swap_remove(at);
+                } else {
+                    found.push((
+                        key.0.clone(),
+                        index,
+                        json!({
+                            "valueDate": row["valueDate"],
+                            "type": row["type"],
+                            "amount": row["amount"],
+                            "side": side,
+                        }),
+                    ));
+                }
+            }
+        }
+        found.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+        Ok(found.into_iter().map(|(_, _, row)| row).collect())
     }
 
     pub async fn list_accounts(&self) -> ApiResult<Vec<Value>> {

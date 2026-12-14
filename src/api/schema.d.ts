@@ -147,6 +147,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Compare two live accounts on the same Account Type revision
+         * @description Differences are right minus left. Unknown accounts answer 404. The same account on both sides, accounts on different revisions, or an account that is not live answer 422 comparison_unavailable.
+         */
+        get: operations["compareAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/postings": {
         parameters: {
             query?: never;
@@ -567,6 +589,11 @@ export interface components {
             /** @description For EndRepeats. */
             number_of_repeats_expression?: string | null;
         };
+        /**
+         * @description The kind of a rule an account override carries.
+         * @enum {string}
+         */
+        RuleKind: "Schedule" | "ScheduledTransaction" | "Trigger" | "Rate";
         /** @description A change to one account's terms. rate, replace_amount and suppress change a product rule; the add_ types add a rule that the product does not have under that name. Added rule names cannot be blank or contain a colon. */
         AccountOverride: {
             /** @constant */
@@ -621,6 +648,51 @@ export interface components {
             effectiveFrom: string;
             value: string;
         };
+        AccountComparisonSide: {
+            id: string;
+            label: string;
+            /** Format: date */
+            businessDate: string;
+            productRevision: string;
+        };
+        AccountComparisonPosition: {
+            name: string;
+            /** @description Decimal without trailing zeros. */
+            left: string | null;
+            /** @description Decimal without trailing zeros. */
+            right: string | null;
+            /** @description Right minus left. */
+            difference: string | null;
+        };
+        /** @description One account rule version. A version both accounts carry is listed once as both. */
+        AccountComparisonOverride: {
+            id: string;
+            name: string;
+            kind: components["schemas"]["RuleKind"];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string | null;
+            /** @enum {string} */
+            side: "left" | "right" | "both";
+        };
+        /** @description A posting one account has no match for by value date, type and amount. */
+        AccountComparisonPosting: {
+            /** Format: date */
+            valueDate: string;
+            type: string;
+            amount: string;
+            /** @enum {string} */
+            side: "left" | "right";
+        };
+        AccountComparison: {
+            left: components["schemas"]["AccountComparisonSide"];
+            right: components["schemas"]["AccountComparisonSide"];
+            positions: components["schemas"]["AccountComparisonPosition"][];
+            overrides: components["schemas"]["AccountComparisonOverride"][];
+            /** @description Sorted by value date, then left before right. */
+            postings: components["schemas"]["AccountComparisonPosting"][];
+        };
         AccountTerms: {
             /** Format: date */
             openedOn: string;
@@ -646,6 +718,7 @@ export interface components {
             overrides: {
                 id: string;
                 name: string;
+                kind: components["schemas"]["RuleKind"];
                 /** Format: date */
                 from: string;
                 /** Format: date */
@@ -1466,6 +1539,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountTerms"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    compareAccounts: {
+        parameters: {
+            query: {
+                /** @description The id of the account on the right. */
+                with: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The comparison. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountComparison"];
                 };
             };
             400: components["responses"]["BadRequest"];

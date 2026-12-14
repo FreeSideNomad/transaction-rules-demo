@@ -181,7 +181,7 @@ pub(crate) fn inspect(
         }
     }
     let overrides = runtime.rules(account).iter().map(|rule| json!({
-        "id": rule.id, "name": rule.name(), "from": rule.effective_from, "to": rule.effective_to,
+        "id": rule.id, "name": rule.name(), "kind": rule.kind(), "from": rule.effective_from, "to": rule.effective_to,
         "active": rule.effective_from <= date && rule.effective_to.is_none_or(|end| date < end),
     })).collect::<Vec<_>>();
     Ok(json!({

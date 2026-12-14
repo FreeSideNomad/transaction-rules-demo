@@ -227,6 +227,33 @@ paths:
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /accounts/{id}/comparison:
+    parameters:
+      - { $ref: '#/components/parameters/AccountId' }
+    get:
+      operationId: compareAccounts
+      summary: Compare two live accounts on the same Account Type revision
+      description: >-
+        Differences are right minus left. Unknown accounts answer 404. The same account on both
+        sides, accounts on different revisions, or an account that is not live answer 422
+        comparison_unavailable.
+      parameters:
+        - name: with
+          in: query
+          required: true
+          description: The id of the account on the right.
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: The comparison.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountComparison' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+
   /accounts/{id}/postings:
     parameters:
       - { $ref: '#/components/parameters/AccountId' }
@@ -926,6 +953,11 @@ components:
         end_date_expression: { type: [string, 'null'], description: For EndDate. }
         number_of_repeats_expression: { type: [string, 'null'], description: For EndRepeats. }
 
+    RuleKind:
+      type: string
+      description: The kind of a rule an account override carries.
+      enum: [Schedule, ScheduledTransaction, Trigger, Rate]
+
     AccountOverride:
       description: >-
         A change to one account's terms. rate, replace_amount and suppress change a product
@@ -998,6 +1030,68 @@ components:
         effectiveFrom: { type: string, format: date }
         value: { type: string }
 
+    AccountComparisonSide:
+      type: object
+      additionalProperties: false
+      required: [id, label, businessDate, productRevision]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        businessDate: { type: string, format: date }
+        productRevision: { type: string }
+
+    AccountComparisonPosition:
+      type: object
+      additionalProperties: false
+      required: [name, left, right, difference]
+      properties:
+        name: { type: string }
+        left: { type: [string, 'null'], description: Decimal without trailing zeros. }
+        right: { type: [string, 'null'], description: Decimal without trailing zeros. }
+        difference: { type: [string, 'null'], description: Right minus left. }
+
+    AccountComparisonOverride:
+      type: object
+      description: One account rule version. A version both accounts carry is listed once as both.
+      additionalProperties: false
+      required: [id, name, kind, from, to, side]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind: { $ref: '#/components/schemas/RuleKind' }
+        from: { type: string, format: date }
+        to: { type: [string, 'null'], format: date }
+        side: { type: string, enum: [left, right, both] }
+
+    AccountComparisonPosting:
+      type: object
+      description: A posting one account has no match for by value date, type and amount.
+      additionalProperties: false
+      required: [valueDate, type, amount, side]
+      properties:
+        valueDate: { type: string, format: date }
+        type: { type: string }
+        amount: { type: string }
+        side: { type: string, enum: [left, right] }
+
+    AccountComparison:
+      type: object
+      additionalProperties: false
+      required: [left, right, positions, overrides, postings]
+      properties:
+        left: { $ref: '#/components/schemas/AccountComparisonSide' }
+        right: { $ref: '#/components/schemas/AccountComparisonSide' }
+        positions:
+          type: array
+          items: { $ref: '#/components/schemas/AccountComparisonPosition' }
+        overrides:
+          type: array
+          items: { $ref: '#/components/schemas/AccountComparisonOverride' }
+        postings:
+          type: array
+          description: Sorted by value date, then left before right.
+          items: { $ref: '#/components/schemas/AccountComparisonPosting' }
+
     AccountTerms:
       type: object
       additionalProperties: false
@@ -1050,10 +1144,11 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [id, name, from, to, active]
+            required: [id, name, kind, from, to, active]
             properties:
               id: { type: string }
               name: { type: string }
+              kind: { $ref: '#/components/schemas/RuleKind' }
               from: { type: string, format: date }
               to: { type: [string, 'null'], format: date }
               active: { type: boolean }

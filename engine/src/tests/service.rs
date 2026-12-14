@@ -1546,3 +1546,101 @@ fn the_card_presentation_document_validates_without_diagnostics() {
         serde_json::from_str(include_str!("../../fixtures/credit-card.presentation.json")).unwrap();
     block_on(empty().validate_type(configuration, Some(document))).unwrap();
 }
+
+/// Previews an action on the account as it stands and applies it.
+fn act_on(service: &Service, id: &str, action: Value) {
+    let detail = block_on(service.get_account(id)).unwrap();
+    let revision = detail["record"]["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(id, revision, action)).unwrap();
+    block_on(service.apply_action(id, revision, text(&preview["id"]))).unwrap();
+}
+
+#[test]
+fn identical_cards_compare_without_differences() {
+    let service = seeded();
+    let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
+    assert_eq!(report["left"]["id"], "credit-card");
+    assert_eq!(report["left"]["label"], "Revolving card");
+    assert_eq!(report["right"]["label"], "Revolving card · twin");
+    assert_eq!(report["right"]["productRevision"], "credit-card-v1");
+    assert_eq!(report["left"]["businessDate"], "2027-02-10");
+    let positions = report["positions"].as_array().unwrap();
+    assert!(positions.iter().any(|row| row["name"] == "fees"));
+    assert!(positions.iter().any(|row| row["name"] == "cash_advances"));
+    for row in positions {
+        assert_eq!(text(&row["difference"]), "0", "{row}");
+    }
+    assert_eq!(report["overrides"], json!([]));
+    assert_eq!(report["postings"], json!([]));
+}
+
+#[test]
+fn a_suppressed_late_fee_shows_as_an_override_and_a_posting() {
+    let service = seeded();
+    let suppress = json!({
+        "kind": "override", "from": "2027-02-10", "to": "2027-03-01",
+        "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
+    });
+    act_on(&service, "credit-card", suppress);
+    for id in ["credit-card", "credit-card-twin"] {
+        act_on(
+            &service,
+            id,
+            json!({ "kind": "advance", "to": "2027-02-17" }),
+        );
+    }
+    let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
+    assert_eq!(report["left"]["businessDate"], "2027-02-17");
+    let fees = report["positions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["name"] == "fees")
+        .unwrap();
+    assert_eq!(decimal(&fees["left"]), Decimal::from(10));
+    assert_eq!(decimal(&fees["right"]), Decimal::from(45));
+    assert_eq!(decimal(&fees["difference"]), Decimal::from(35));
+    let overrides = report["overrides"].as_array().unwrap();
+    assert_eq!(overrides.len(), 1);
+    assert_eq!(overrides[0]["name"], "late_fee");
+    assert_eq!(overrides[0]["kind"], "ScheduledTransaction");
+    assert_eq!(overrides[0]["from"], "2027-02-10");
+    assert_eq!(overrides[0]["to"], "2027-03-01");
+    assert_eq!(overrides[0]["side"], "left");
+    let postings = report["postings"].as_array().unwrap();
+    assert_eq!(postings.len(), 1, "{postings:?}");
+    assert_eq!(postings[0]["type"], "late_fee");
+    assert_eq!(postings[0]["valueDate"], "2027-02-16");
+    assert_eq!(decimal(&postings[0]["amount"]), Decimal::from(35));
+    assert_eq!(postings[0]["side"], "right");
+}
+
+#[test]
+fn accounts_on_different_revisions_or_the_same_id_do_not_compare() {
+    let service = seeded();
+    failure(
+        block_on(service.compare_accounts("credit-card", "tiered-savings")),
+        422,
+        "comparison_unavailable",
+    );
+    failure(
+        block_on(service.compare_accounts("credit-card", "credit-card")),
+        422,
+        "comparison_unavailable",
+    );
+    failure(
+        block_on(service.compare_accounts("fixed-mortgage", "fixed-mortgage")),
+        422,
+        "comparison_unavailable",
+    );
+    failure(
+        block_on(service.compare_accounts("credit-card", "missing")),
+        404,
+        "account_not_found",
+    );
+    failure(
+        block_on(service.compare_accounts("missing", "credit-card")),
+        404,
+        "account_not_found",
+    );
+}

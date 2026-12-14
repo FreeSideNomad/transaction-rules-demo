@@ -28,6 +28,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/accounts/{id}"),
     ("GET", "/accounts/{id}/terms"),
     ("GET", "/accounts/{id}/postings"),
+    ("GET", "/accounts/{id}/comparison"),
     ("POST", "/accounts/{id}/previews"),
     ("POST", "/accounts/{id}/previews/{previewId}/apply"),
     ("GET", "/calendar-revisions"),
@@ -56,6 +57,7 @@ pub fn router(service: Arc<Service>) -> Router {
         ("/accounts/{id}", get(get_account)),
         ("/accounts/{id}/terms", get(terms)),
         ("/accounts/{id}/postings", get(postings)),
+        ("/accounts/{id}/comparison", get(compare_accounts)),
         ("/accounts/{id}/previews", post(preview_action)),
         (
             "/accounts/{id}/previews/{previewId}/apply",
@@ -448,6 +450,23 @@ async fn terms(State(service): Shared, Path(id): Path<String>, Query(query): Par
             )
         })?;
     Ok(ok(service.terms(&id, date).await?))
+}
+
+async fn compare_accounts(
+    State(service): Shared,
+    Path(id): Path<String>,
+    Query(query): Parameters,
+) -> Reply {
+    let other = parameter(&query, "with")
+        .filter(|other| !other.is_empty())
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "invalid_account",
+                "Supply the id of the account to compare with.",
+            )
+        })?;
+    Ok(ok(service.compare_accounts(&id, other).await?))
 }
 
 async fn postings(
