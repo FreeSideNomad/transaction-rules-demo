@@ -35,6 +35,11 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     })),
     listTypes: lineage => result(client.GET('/account-type-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),
     getType: revision => result(client.GET('/account-type-revisions/{revision}', { params: { path: { revision } } })),
+    listCalendars: lineage => result(client.GET('/calendar-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),
+    getCalendar: revision => result(client.GET('/calendar-revisions/{revision}', { params: { path: { revision } } })),
+    publishCalendar: (calendar, base_revision) => result(client.POST('/calendar-revisions', {
+      body: { calendar, ...(base_revision !== undefined && { base_revision }) },
+    })),
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
     previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),
     openAccount: (label, previewId) => result(client.POST('/accounts', { body: { label, previewId } })),

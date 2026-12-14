@@ -8,12 +8,13 @@ import { create } from 'zustand';
 import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath } from './components/configured-accounts';
 import { Badge, Notice, PageTitle } from './components/page-chrome';
 import { AccountTypeEditor } from './components/studio/account-type-editor';
+import { CalendarList } from './components/studio/calendar-list';
+import { CalendarRevision } from './components/studio/calendar-revision';
 import { AccountTypeList } from './components/studio/account-type-list';
 import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
 import { Button } from './components/ui/button';
-import { Calendar } from './components/ui/calendar';
 import { browserAccountApi } from './account-browser-api';
 import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
@@ -31,12 +32,13 @@ const pages = {
   'account-type-edit': { path: 'studio/account-types/edit', label: 'Edit Account Type' },
   'account-type-rates': { path: 'studio/account-types/rates', label: 'Edit rates' },
   calendar: { path: 'studio/calendars', label: 'Calendars' },
+  'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
 type Page = keyof typeof pages;
 type Route = { page: Page; id?: string; section?: 'terms' };
 
 function currentRoute(): Route {
-  const path = window.location.hash.replace(/^#\/?/, '').replace(/\/$/, '');
+  const path = window.location.hash.replace(/^#\/?/, '').replace(/\?.*$/, '').replace(/\/$/, '');
   const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms)?$/i.exec(path);
   if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section: configured[3] ? 'terms' : undefined };
   const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms');
@@ -53,39 +55,20 @@ function currentRoute(): Route {
     if (studioType[2] === '/rates') return { page: 'account-type-rates', id };
     return { page: studioType[2] ? 'account-type-edit' : 'account-type-revision', id };
   }
+  const studioCalendar = /^studio\/calendars\/([^/]+)$/.exec(path);
+  if (studioCalendar) {
+    try {
+      return { page: 'calendar-revision', id: decodeURIComponent(studioCalendar[1]) };
+    } catch {
+      return { page: 'calendar' };
+    }
+  }
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
 const useNavigation = create<Route>(() => currentRoute());
 const accountPages = ['configured-account', 'configured-opening'] as const;
 const studioTypePages = ['account-type', 'account-type-revision', 'account-type-edit', 'account-type-rates'] as const;
-
-const holiday = new Date(2026, 11, 25);
-function CalendarStudio() {
-  const [selected, setSelected] = useState<Date | undefined>(holiday);
-  const isHoliday = selected?.toDateString() === holiday.toDateString();
-  const weekend = Boolean(selected && [0, 6].includes(selected.getDay()));
-  const status = isHoliday ? 'Christmas Day' : weekend ? 'Weekend' : 'Working day';
-  return <>
-    <PageTitle title="United Kingdom" description="Bank holidays and business days" />
-    <div className="calendar-layout">
-      <section className="panel">
-        <div className="panel-head"><h2>Business calendar</h2></div>
-        <div className="calendar-body"><Calendar mode="single" defaultMonth={holiday} selected={selected} onSelect={setSelected}
-          weekStartsOn={1} fixedWeeks showOutsideDays modifiers={{ holiday, weekend: { dayOfWeek: [0, 6] } }}
-          modifiersClassNames={{ holiday: 'calendar-holiday', weekend: 'calendar-weekend' }} />
-        </div>
-      </section>
-      <section className="panel calendar-details">
-        <div className="panel-head"><h2>Date details</h2></div>
-        <div className="panel-body" role="status">{selected ? <>
-          <p className="selected-date">{selected.toLocaleDateString('en-GB', { dateStyle: 'full' })}</p>
-          <Badge tone={isHoliday ? 'adjustment' : weekend ? undefined : 'live'}>{status}</Badge>
-        </> : <p>Select a day to inspect its status.</p>}</div>
-      </section>
-    </div>
-  </>;
-}
 
 function Accounts() {
   const [query, setQuery] = useState('');
@@ -176,7 +159,7 @@ function App() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [page, id]);
-  const studio = page === 'calendar' || studioTypePages.some(item => item === page);
+  const studio = page === 'calendar' || page === 'calendar-revision' || studioTypePages.some(item => item === page);
   const navItems = [
     { label: 'Account workspace', links: [{ page: 'accounts', icon: List, label: 'All accounts' }] },
     { label: 'Product Studio', links: [
@@ -198,6 +181,7 @@ function App() {
           {group.links.map(item => <a key={item.page} href={'#/' + pages[item.page].path}
             aria-current={page === item.page ? 'page' : undefined}
             data-section-active={item.page === 'accounts' && accountPages.some(account => account === page)
+              || item.page === 'calendar' && page === 'calendar-revision'
               || item.page === 'account-type' && studioTypePages.some(item => item === page) || undefined}>
             <item.icon size={17} aria-hidden="true" />{item.label}</a>)}
         </div>)}
@@ -224,7 +208,8 @@ function App() {
           {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}
           {page === 'account-type-edit' && <AccountTypeEditor base={id} api={browserAccountApi} key={id ?? 'new'} />}
           {page === 'account-type-rates' && id && <RateEditor revision={id} api={browserAccountApi} key={id} />}
-          {page === 'calendar' && <CalendarStudio />}
+          {page === 'calendar' && <CalendarList api={browserAccountApi} />}
+          {page === 'calendar-revision' && id && <CalendarRevision id={id} api={browserAccountApi} key={id} />}
         </WorkspaceGate>
       </main>
     </div>

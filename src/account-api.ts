@@ -20,6 +20,8 @@ export type AccountOverride = Schemas['AccountOverride'];
 export type AccountTerms = Schemas['AccountTerms'];
 export type AccountAction = Schemas['AccountAction'];
 export type PublishedAccountType = Schemas['PublishedAccountType'];
+export type CalendarRevision = Schemas['CalendarRevision'];
+export type CalendarBinding = Schemas['CalendarBinding'];
 export type AccountResource = Schemas['AccountResource'];
 export type AccountSummaryResource = Schemas['AccountSummaryResource'];
 export type AccountDetailResource = Schemas['AccountDetailResource'];
@@ -45,6 +47,7 @@ export interface TypePublication {
   presentation?: Record<string, unknown>;
   base_revision?: string;
   note?: string;
+  calendars?: string[];
 }
 
 export class AccountHttpError extends Error {
@@ -62,6 +65,9 @@ export interface AccountApi {
   publishType(configuration: Record<string, unknown>, publication?: TypePublication): Promise<PublishedAccountType>;
   listTypes(lineage?: string): Promise<PublishedAccountType[]>;
   getType(revision: string): Promise<PublishedAccountType>;
+  listCalendars(lineage?: string): Promise<CalendarRevision[]>;
+  getCalendar(revision: string): Promise<CalendarRevision>;
+  publishCalendar(calendar: Record<string, unknown>, base_revision?: string): Promise<CalendarRevision>;
   previewOpening(revision: string, inputs: AccountOpening): Promise<PreviewResource>;
   previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>;
   openAccount(label: string, previewId: string): Promise<AccountResource>;
