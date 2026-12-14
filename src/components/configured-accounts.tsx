@@ -16,6 +16,7 @@ import {
   type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';
+import { childrenBySequence, movedPositions, parentOf } from '../lib/posting-tree';
 import { OpeningForm } from './opening-form';
 import { studioRevisionPath } from './studio/studio-paths';
 import { ActionFields, actionsFor, buildAction } from './account-actions';
@@ -74,8 +75,8 @@ const columnHeadings: Record<string, string> = {
 };
 
 /** The ledger columns of the Account Type. A running column shows when its position is traced. */
-function PostingTable({ rows, display, operations = [], traces = [], currency, empty = 'No postings.' }: {
-  rows: AccountPosting[]; display: Display; operations?: AccountOperation[]; traces?: AccountView['positions'];
+function PostingTable({ rows, allRows = rows, display, operations = [], traces = [], currency, empty = 'No postings.' }: {
+  rows: AccountPosting[]; allRows?: AccountPosting[]; display: Display; operations?: AccountOperation[]; traces?: AccountView['positions'];
   currency: string; empty?: string;
 }) {
   if (!rows.length) return <p className="empty">{empty}</p>;
@@ -85,6 +86,7 @@ function PostingTable({ rows, display, operations = [], traces = [], currency, e
     traces.some(position => 'running:' + position.name === column));
   // Positions traced from the menu without a column of their own follow the listed ones.
   const columns = [...listed, ...traces.map(position => 'running:' + position.name).filter(column => !listed.includes(column))];
+  const children = childrenBySequence(allRows);
   const running = (column: string) => traces.find(position => 'running:' + position.name === column);
 
   function heading(column: string) {
@@ -103,10 +105,20 @@ function PostingTable({ rows, display, operations = [], traces = [], currency, e
     switch (column) {
       case 'value_date': return row.valueDate;
       case 'action_date': return row.actionDate ?? '—';
-      case 'transaction_type': return <>{transactionLabel(display, row.type)}{adjusted && <details>
-        <summary>Adjustment details</summary>
-        Previously {adjusted.previousAmount} · Recalculated {adjusted.recalculatedAmount}
-      </details>}</>;
+      case 'transaction_type': {
+        const triggered = children.get(row.sequence) ?? [];
+        const parent = parentOf(allRows, row);
+        return <>{transactionLabel(display, row.type)}{adjusted && <details>
+          <summary>Adjustment details</summary>
+          Previously {adjusted.previousAmount} · Recalculated {adjusted.recalculatedAmount}
+        </details>}{triggered.length > 0 && <details>
+          <summary>Triggered postings ({triggered.length})</summary>
+          <ul>{triggered.map(child => <li key={child.sequence}>
+            {[transactionLabel(display, child.type) + ' ' + formatAccountAmount(child.amount, currency, child.fullPrecision),
+              movedPositions(allRows, child).map(name => positionLabel(display, name)).join(', ')].filter(Boolean).join(' · ')}
+          </li>)}</ul>
+        </details>}{parent && <span className="posting-parent">Triggered by {transactionLabel(display, parent.type)}</span>}</>;
+      }
       case 'origin': return originLabels[originOf(row)];
       default: return formatAccountAmount(row.amount, currency, row.fullPrecision);
     }
@@ -395,6 +407,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
       ? { before: appliedOverride.previous.instalments, after: snapshot.instalments } : undefined;
   const projectedRows = forecast && 'postings' in forecast ? forecast.postings :
     preview?.mode === 'live' && snapshot.mode === 'live' ? preview.postings.slice(snapshot.postings.length) : [];
+  const projectedAll = forecast && 'postings' in forecast ? forecast.postings : preview?.mode === 'live' ? preview.postings : projectedRows;
   const actionButton = (action: Display['actions'][number]) =>
     <Button key={action.id} variant="outline" onClick={() => select(action)} disabled={busy}>{action.label}</Button>;
   return <>
@@ -479,7 +492,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
         <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : preview.positions} currency={snapshot.currency} display={display} />
         {forecast && 'payment' in forecast && <p>Regular payment {formatAccountAmount(forecast.payment, snapshot.currency)} · Final payment {formatAccountAmount(forecast.finalPayment, snapshot.currency)} · Ending position {formatAccountAmount(forecast.endingPosition, snapshot.currency)}</p>}
       </div>
-      {projectedRows.length > 0 && <PostingTable rows={projectedRows} display={display} currency={snapshot.currency} operations={preview.mode === 'live' ? preview.operations : []} />}
+      {projectedRows.length > 0 && <PostingTable rows={projectedRows} allRows={projectedAll} display={display} currency={snapshot.currency} operations={preview.mode === 'live' ? preview.operations : []} />}
       {overriding && preview.mode === 'live' && projectedRows.length === 0 &&
         <p className="panel-body">This effective period changes no posted transactions.</p>}
       {overriding && overrideComparison && <OverrideSchedule {...overrideComparison} currency={snapshot.currency} />}
@@ -488,7 +501,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
     {appliedOverride && <section className="panel">
       <div className="panel-head"><h2>Override applied</h2><span>{appliedOverride.period}</span></div>
       {snapshot.mode === 'live' && (appliedRows.length > 0
-        ? <PostingTable rows={appliedRows} display={display} currency={snapshot.currency} operations={snapshot.operations} />
+        ? <PostingTable rows={appliedRows} allRows={snapshot.postings} display={display} currency={snapshot.currency} operations={snapshot.operations} />
         : <p className="panel-body">This effective period changed no posted transactions.</p>)}
       {overrideComparison && <OverrideSchedule {...overrideComparison} currency={snapshot.currency} />}
     </section>}
@@ -522,7 +535,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
           Show accruals
         </label>}
       </div>
-      <PostingTable rows={visiblePostings} display={display} operations={snapshot.operations} traces={traces} currency={snapshot.currency}
+      <PostingTable rows={visiblePostings} allRows={snapshot.postings} display={display} operations={snapshot.operations} traces={traces} currency={snapshot.currency}
         empty={snapshot.postings.length ? 'No postings match the filters.' : 'No postings.'} />
     </section> : snapshot.instalments.length > 0 && <section className="panel">
       <div className="panel-head"><h2>Instalment schedule</h2></div>
