@@ -19,9 +19,9 @@ function outcomeOf(result: ExpressionValidation, expression: string): Outcome {
   return { kind: 'invalid', message: first?.message ?? 'The expression is not valid.', expression, span };
 }
 
-export function ExpressionEditor({ label, value, onChange, place, pointer, configuration, api, vocabulary, disabled }: {
+export function ExpressionEditor({ label, value, onChange, place, pointer, configuration, api, vocabulary, vocabularyFailure, disabled }: {
   label: string; value: string; onChange: (next: string) => void; place: ExpressionPlace; pointer: string;
-  configuration: Record<string, unknown>; api: AccountApi; vocabulary?: ExpressionVocabulary; disabled?: boolean;
+  configuration: Record<string, unknown>; api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string; disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const selection = useRef<[number, number] | null>(null);
@@ -94,6 +94,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
         onClick={() => setOpen(!open)}>Palette</Button>
       <Button type="button" variant="outline" size="xs" disabled={disabled} onClick={validate}>Validate expression</Button>
     </div>
+    {open && vocabularyFailure && <p className="hint">The palette is unavailable until the names are valid.</p>}
     {open && <div className="expression-palette">{groups.map(group => group.items.length > 0 &&
       <div key={group.name} role="group" aria-label={group.name} className="palette-group">
         {group.items.map(item => <button type="button" key={item.label} className="palette-chip" title={item.detail}

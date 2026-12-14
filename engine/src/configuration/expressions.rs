@@ -158,6 +158,19 @@ impl Scope {
         }
     }
 
+    /// The type to show for `source` in `place`. A sample value being whole says
+    /// nothing about the expression, so numbers are reported as `number` unless
+    /// the place needs a whole number.
+    pub fn reported_type(&self, source: &str, place: Place) -> Option<ValueType> {
+        let kind = self.type_of(source)?;
+        let whole_place = place.expects() == ValueType::WholeNumber;
+        Some(if kind == ValueType::WholeNumber && !whole_place {
+            ValueType::Number
+        } else {
+            kind
+        })
+    }
+
     /// The type `source` evaluates to on a sample account, when that can be found.
     pub fn type_of(&self, source: &str) -> Option<ValueType> {
         let account = self.sample()?;
@@ -223,6 +236,20 @@ mod tests {
         assert_eq!(
             scope.type_of("account.start_date + months(1)"),
             Some(ValueType::Date)
+        );
+    }
+
+    #[test]
+    fn a_numeric_amount_is_reported_as_a_number_not_a_whole_number() {
+        let scope = Scope::new(&mortgage()).unwrap();
+        let src = "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365";
+        assert_eq!(
+            scope.reported_type(src, Place::ScheduledAmount),
+            Some(ValueType::Number)
+        );
+        assert_eq!(
+            scope.reported_type("2", Place::ScheduleInterval),
+            Some(ValueType::WholeNumber)
         );
     }
 

@@ -25,7 +25,7 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
   api: AccountApi; text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
 }) {
   const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
-  const { vocabulary } = useVocabulary(api, configuration);
+  const { vocabulary, failure: vocabularyFailure } = useVocabulary(api, configuration);
   return <DiagnosticsProvider diagnostics={diagnostics}>
     {diagnostics.length > 0 && <div role="alert" className="notice error"><ul>
       {diagnostics.map((item, index) => <li key={index}><strong>{locateConfiguration(item.path, configuration)}</strong> {item.message}</li>)}
@@ -40,7 +40,7 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
           ? <div onKeyDown={event => {
             // Enter in a text box must not submit (publish) the surrounding form.
             if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
-          }}><TransactionsEditor configuration={configuration} busy={busy} api={api} vocabulary={vocabulary}
+          }}><TransactionsEditor configuration={configuration} busy={busy} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure}
             onChange={next => onText(JSON.stringify(next, null, 2))} /></div>
           : loading ? <p className="hint">Loading…</p>
             : <div className="notice error"><p>Fix the JSON in Advanced (JSON) to edit here.</p>{problem && <p>{problem}</p>}</div>}

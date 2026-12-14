@@ -57,10 +57,25 @@ test('an expression is built from the palette, validated, broken and highlighted
   await amount.pressSequentially('365');
   await expect(amount).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
   await row.getByRole('button', { name: 'Validate expression' }).click();
-  await expect(row.getByRole('status').filter({ hasText: /Valid · (whole )?number/ })).toBeVisible();
+  await expect(row.getByRole('status').filter({ hasText: 'Valid · number' })).toBeVisible();
   await amount.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
   await row.getByRole('button', { name: 'Validate expression' }).click();
   const result = row.getByRole('status').filter({ has: page.locator('mark') });
   await expect(result).toBeVisible();
   await expect(result.locator('mark')).not.toHaveText('');
+});
+
+test('the palette says when it is unavailable because the names are invalid', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
+  const broken = JSON.parse(await json.inputValue());
+  broken.properties = [...broken.properties, broken.properties[0]];
+  await json.fill(JSON.stringify(broken));
+  await config.getByRole('tab', { name: 'Transactions' }).click();
+  const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
+  const row = page.getByRole('row').filter({ has: amount });
+  await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
+  await expect(row.getByText('The palette is unavailable until the names are valid.')).toBeVisible();
 });

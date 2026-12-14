@@ -51,9 +51,11 @@ export function ConfigurationSummary({ revision }: { revision: PublishedAccountT
         <h3>Rates</h3>
         <ul className="summary-list">{rateTables.map(table => <li key={table.name}>{table.name}</li>)}</ul>
       </div>}
-      <h3>Schedules</h3>
-      <ul className="summary-list">{configuration.schedule_types.map(schedule =>
-        <li key={schedule.name}><Coded text={describeSchedule(schedule)} /></li>)}</ul>
+      {configuration.schedule_types.length > 0 && <>
+        <h3>Schedules</h3>
+        <ul className="summary-list">{configuration.schedule_types.map(schedule =>
+          <li key={schedule.name}><Coded text={describeSchedule(schedule)} /></li>)}</ul>
+      </>}
       <Table caption="Transaction type rules" head={['Name', 'Rules', 'Precision', 'Kind', 'Validations']}
         rows={configuration.transaction_types.map(type => [
           <>{display.transaction_types.find(item => item.name === type.name)?.label ?? type.name} <code>{type.name}</code></>,
@@ -63,15 +65,15 @@ export function ConfigurationSummary({ revision }: { revision: PublishedAccountT
           (type.validations ?? []).length === 0 ? '—' : <ul className="summary-list">{(type.validations ?? []).map(rule =>
             <li key={rule.name}>{rule.name}: {code(rule.expression)} — {rule.reason}</li>)}</ul>,
         ])} />
-      <Table caption="Scheduled transactions" head={['Name', 'Schedule', 'Timing', 'Transaction type', 'Amount']}
+      {configuration.scheduled_transactions.length > 0 && <Table caption="Scheduled transactions" head={['Name', 'Schedule', 'Timing', 'Transaction type', 'Amount']}
         rows={configuration.scheduled_transactions.map(item => [
           item.name, item.schedule, item.timing === 'StartOfDay' ? 'Start of day' : 'End of day',
           label('transaction', item.transaction_type), code(item.amount_expression),
-        ])} />
-      <Table caption="Triggered transactions" head={['Name', 'When', 'Posts', 'Amount']}
+        ])} />}
+      {configuration.triggered_transactions.length > 0 && <Table caption="Triggered transactions" head={['Name', 'When', 'Posts', 'Amount']}
         rows={configuration.triggered_transactions.map(item => [
           item.name, label('transaction', item.trigger), label('transaction', item.generated), code(item.amount_expression),
-        ])} />
+        ])} />}
       {instalment && <p><Coded text={describeInstalment(instalment, label)} /></p>}
       {constraints.length > 0 && <Table caption="Constraints" head={['Name', 'Expression', 'Reason']}
         rows={constraints.map(rule => [rule.name, code(rule.expression), rule.reason])} />}

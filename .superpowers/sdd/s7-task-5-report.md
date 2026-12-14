@@ -26,3 +26,9 @@ The expression is still built by palette clicks plus typed `365`, validated, bro
 - `whole_number` displayed as "whole number" differs from the brief's example text.
 - Palette failure from `useVocabulary` is not surfaced in the UI (palette just stays empty).
 - playwright.s2.config.ts left untracked, not committed.
+
+## Fix report (follow-up)
+- Reported type: `Scope::reported_type` reports numbers as `number` except where the place expects a whole number (schedule_interval, schedule_repeats); service uses it. Rust test added (interest formula in scheduled_amount gives `number`); e2e now expects exactly "Valid · number".
+- Palette failure: `useVocabulary` failure is threaded to `ExpressionEditor`, which shows "The palette is unavailable until the names are valid." (hint) when the palette is open; e2e test added.
+- Readable view: Scheduled/Triggered tables and Schedules heading+list hidden when empty.
+- Verified: cargo test 249 pass, build:engine, tsc, bun test 100 pass, chromium e2e 39 pass.

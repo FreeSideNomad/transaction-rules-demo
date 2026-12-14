@@ -654,7 +654,7 @@ impl Service {
         let diagnostics = scope.check(&expression, place, "");
         let valid = diagnostics.is_empty();
         let mut answer = json!({ "valid": valid, "diagnostics": diagnostics });
-        if let Some(kind) = valid.then(|| scope.type_of(&expression)).flatten() {
+        if let Some(kind) = valid.then(|| scope.reported_type(&expression, place)).flatten() {
             answer["type"] = json!(kind);
         }
         Ok(answer)
