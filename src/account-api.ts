@@ -85,15 +85,4 @@ export class AccountRevisionConflict extends Error {
   }
 }
 
-export interface AccountApi {
-  describeType(configuration: unknown): Promise<AccountTypeDescriptor>;
-  publishType(configuration: unknown): Promise<PublishedAccountType>;
-  listTypes(): Promise<PublishedAccountType[]>;
-  getType(revision: string): Promise<PublishedAccountType>;
-  previewOpening(revision: string, inputs: AccountOpening): Promise<AccountView>;
-  openAccount(label: string, preview: AccountView): Promise<ConfiguredAccount>;
-  listAccounts(): Promise<ConfiguredAccount[]>;
-  getAccount(id: string): Promise<AccountDetail>;
-  previewAction(id: string, revision: number, action: AccountAction): Promise<AccountPreview>;
-  applyAction(id: string, revision: number, preview: AccountView): Promise<ConfiguredAccount>;
-}
+export type AccountApi = import('./account-rest').AccountRestService;

@@ -1,5 +1,5 @@
 import type {
-  AccountAction, AccountEngineApi, AccountOpening, AccountPreview, AccountTypeDescriptor, AccountTypeRevision, AccountView,
+  AccountAction, AccountOpening, AccountPreview, AccountTypeDescriptor, AccountTypeRevision, AccountView,
 } from './account-api';
 
 export interface Posting {
@@ -163,10 +163,3 @@ export function createWorkerEngine(): EngineApi {
 }
 
 export const engine = createWorkerEngine();
-
-export const accountEngineApi: AccountEngineApi = {
-  describeType: configuration => engine.call('describe_account_type', { configuration }),
-  open: ({ configuration, product_revision }, inputs) => engine.call('open_account', { configuration, product_revision, inputs }),
-  inspect: ({ configuration, product_revision }, state) => engine.call('inspect_account', { configuration, product_revision, state }),
-  preview: ({ configuration, product_revision }, state, action) => engine.call('preview_account', { configuration, product_revision, state, action }),
-};

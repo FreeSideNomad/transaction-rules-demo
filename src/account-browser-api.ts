@@ -1,46 +1,79 @@
 import { AccountRevisionConflict, type AccountApi } from './account-api';
-import { accountEngineApi } from './engine-api';
-import {
-  addConfiguredAccount, listConfiguredAccounts, listPublishedAccountTypes, publishAccountType,
-  readAccountType, readConfiguredAccount, saveConfiguredAccount,
-} from './persistence';
+import { AccountHttpError, accountApiPath } from './account-rest';
 
-async function getType(revision: string) {
-  const product = await readAccountType(revision);
-  if (!product) throw new Error('This Account Type revision is unavailable in this browser.');
-  return product;
+export function createRestAccountApi(base: URL, transport: typeof fetch = fetch): AccountApi {
+  const root = new URL(accountApiPath, base);
+  const account = (id: string) => 'accounts/' + encodeURIComponent(id);
+  const revisions = 'account-type-revisions';
+  const ifMatch = (revision: number) => ({ 'If-Match': '"' + revision + '"' });
+
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await transport(new URL(path, root), init);
+    if (!response.ok) {
+      const problem = await response.json().catch(() => undefined);
+      if (response.status === 412 && problem?.code === 'revision_conflict') throw new AccountRevisionConflict();
+      throw new AccountHttpError(response.status, problem?.code ?? 'http_error', problem?.detail ?? 'Account API request failed.');
+    }
+    return response.json() as Promise<T>;
+  }
+
+  function post<T>(path: string, value?: unknown, headers?: Record<string, string>) {
+    return request<T>(path, {
+      method: 'POST',
+      headers: value === undefined ? headers : { 'Content-Type': 'application/json', ...headers },
+      body: value === undefined ? undefined : JSON.stringify(value),
+    });
+  }
+
+  return {
+    describeType: configuration => post('account-type-validations', { configuration }),
+    publishType: configuration => post(revisions, { configuration }),
+    listTypes: () => request(revisions),
+    getType: revision => request(revisions + '/' + encodeURIComponent(revision)),
+    previewOpening: (productRevision, inputs) => post('account-opening-previews', { productRevision, inputs }),
+    openAccount: (label, previewId) => post('accounts', { label, previewId }),
+    listAccounts: () => request('accounts'),
+    getAccount: id => request(account(id)),
+    getPostings: (id, offset, limit) => request(account(id) + '/postings?' + new URLSearchParams({
+      offset: String(offset), limit: String(limit),
+    })),
+    previewAction: (id, revision, action) => post(account(id) + '/previews', { action }, ifMatch(revision)),
+    applyAction: (id, revision, previewId) => post(
+      account(id) + '/previews/' + encodeURIComponent(previewId) + '/apply', undefined, ifMatch(revision),
+    ),
+  };
 }
 
-async function getRecord(id: string, revision?: number) {
-  const record = await readConfiguredAccount(id);
-  if (!record) throw new Error('This account is unavailable in this browser.');
-  if (revision !== undefined && record.revision !== revision) throw new AccountRevisionConflict();
-  return record;
+function connectBrowserService(base: URL) {
+  const serviceWorkers = navigator.serviceWorker;
+  if (!serviceWorkers) return Promise.reject(new Error('The local REST API needs service worker support.'));
+  const script = new URL(import.meta.env.DEV ? 'account-api-worker.ts' : 'account-api-worker.js', base);
+  return serviceWorkers.register(script, { type: 'module', scope: base.pathname, updateViaCache: 'none' }).then(() => {
+    if (serviceWorkers.controller?.scriptURL === script.href) return;
+    return new Promise<void>((resolve, reject) => {
+      const ready = () => {
+        if (serviceWorkers.controller?.scriptURL !== script.href) return;
+        clearTimeout(timeout);
+        serviceWorkers.removeEventListener('controllerchange', ready);
+        resolve();
+      };
+      const timeout = setTimeout(() => {
+        serviceWorkers.removeEventListener('controllerchange', ready);
+        reject(new Error('The local REST API did not start. Reload this page to retry.'));
+      }, 12_000);
+      serviceWorkers.addEventListener('controllerchange', ready);
+      ready();
+    });
+  });
 }
 
-export const browserAccountApi: AccountApi = {
-  describeType: accountEngineApi.describeType,
-  async publishType(configuration) {
-    return publishAccountType(configuration, await accountEngineApi.describeType(configuration));
-  },
-  listTypes: listPublishedAccountTypes,
-  getType,
-  async previewOpening(revision, inputs) {
-    return accountEngineApi.open(await getType(revision), inputs);
-  },
-  openAccount: addConfiguredAccount,
-  listAccounts: listConfiguredAccounts,
-  async getAccount(id) {
-    const record = await getRecord(id);
-    const product = await getType(record.snapshot.productRevision);
-    const snapshot = await accountEngineApi.inspect(product, record.snapshot.state);
-    return { record: { ...record, snapshot }, product };
-  },
-  async previewAction(id, revision, action) {
-    const { snapshot } = await getRecord(id, revision);
-    return accountEngineApi.preview(await getType(snapshot.productRevision), snapshot.state, action);
-  },
-  async applyAction(id, revision, preview) {
-    return saveConfiguredAccount(await getRecord(id, revision), preview);
-  },
-};
+const base = new URL(import.meta.env.BASE_URL, window.location.origin);
+let connected: Promise<void> | undefined;
+export const browserAccountApi = createRestAccountApi(base, async (input, init) => {
+  connected ??= connectBrowserService(base).catch(error => {
+    connected = undefined;
+    throw error;
+  });
+  await connected;
+  return fetch(input, init);
+});

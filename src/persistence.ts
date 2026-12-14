@@ -25,7 +25,7 @@ export class SavingsRevisionConflict extends Error {
 const userAccountPrefix = 'savings-account:';
 const accountKey = (id?: string) => id ? userAccountPrefix + id : 'tiered-savings';
 
-function openDatabase(): Promise<IDBDatabase> {
+export function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('transaction-rules-demo', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('accounts');
@@ -52,7 +52,8 @@ export function readSavings(id?: string): Promise<SavedAccount | undefined> {
 }
 
 const typePrefix = 'account-type:';
-const configuredPrefix = 'configured-account:';
+export const configuredAccountKey = (id: string) => 'configured-account:' + id;
+const configuredPrefix = configuredAccountKey('');
 
 async function listByPrefix<T>(prefix: string): Promise<T[]> {
   const database = await openDatabase();
@@ -97,7 +98,7 @@ export function readAccountType(revision: string) {
 
 export function addConfiguredAccount(label: string, snapshot: AccountView) {
   const id = crypto.randomUUID();
-  return addRecord<ConfiguredAccount>(configuredPrefix + id, { id, label, snapshot, revision: 1 });
+  return addRecord<ConfiguredAccount>(configuredAccountKey(id), { id, label, snapshot, revision: 1 });
 }
 
 export function listConfiguredAccounts() {
@@ -105,7 +106,7 @@ export function listConfiguredAccounts() {
 }
 
 export function readConfiguredAccount(id: string) {
-  return readAccount<ConfiguredAccount>(configuredPrefix + id);
+  return readAccount<ConfiguredAccount>(configuredAccountKey(id));
 }
 
 export async function saveConfiguredAccount(previous: ConfiguredAccount, snapshot: AccountView): Promise<ConfiguredAccount> {
@@ -117,7 +118,7 @@ export async function saveConfiguredAccount(previous: ConfiguredAccount, snapsho
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction('accounts', 'readwrite');
       const accounts = transaction.objectStore('accounts');
-      const key = configuredPrefix + previous.id;
+      const key = configuredAccountKey(previous.id);
       const request = accounts.get(key);
       const updated = { ...previous, snapshot, revision: previous.revision + 1 };
       let conflict = false;

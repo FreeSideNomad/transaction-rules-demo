@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetail, type AccountMode, type AccountOpening,
-  type AccountPosting, type AccountPreview, type AccountView, type PublishedAccountType,
+  AccountRevisionConflict, type AccountAction, type AccountApi, type AccountMode, type AccountOpening,
+  type AccountPosting, type AccountView, type PublishedAccountType,
 } from '../account-api';
+import type { AccountDetailResource, PreviewResource } from '../account-rest';
 import { Button } from './ui/button';
 
 export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
@@ -68,7 +69,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   const [product, setProduct] = useState<PublishedAccountType>();
   const [mode, setMode] = useState<AccountMode>();
   const [openingType, setOpeningType] = useState('');
-  const [candidate, setCandidate] = useState<{ label: string; snapshot: AccountView }>();
+  const [candidate, setCandidate] = useState<{ label: string; preview: PreviewResource }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -101,7 +102,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
       if (mode === 'live' && openingType) {
         opening.opening_posting = { transaction_type: openingType, amount: message(form, 'opening-amount') };
       }
-      setCandidate({ label, snapshot: await api.previewOpening(revision, opening) });
+      setCandidate({ label, preview: await api.previewOpening(revision, opening) });
     } catch (failure) {
       setError(String(failure));
     } finally {
@@ -114,7 +115,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
     setBusy(true);
     setError('');
     try {
-      const saved = await api.openAccount(candidate.label, candidate.snapshot);
+      const saved = await api.openAccount(candidate.label, candidate.preview.id);
       window.location.hash = configuredAccountPath(saved.id);
     } catch (failure) {
       setError(String(failure));
@@ -154,8 +155,8 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
     </form>}
     {candidate && <section className="panel">
       <div className="panel-head"><h2>Opening preview</h2></div>
-      <div className="panel-body"><PositionSummary positions={candidate.snapshot.positions} /></div>
-      {candidate.snapshot.mode === 'live' && <PostingTable rows={candidate.snapshot.postings} />}
+      <div className="panel-body"><PositionSummary positions={candidate.preview.snapshot.positions} /></div>
+      {candidate.preview.snapshot.mode === 'live' && <PostingTable rows={candidate.preview.snapshot.postings} />}
       <div className="panel-footer"><Button type="button" onClick={() => void open()} disabled={busy}>Open account</Button></div>
     </section>}
   </>;
@@ -170,9 +171,10 @@ const actionLabels: Record<Editor, string> = {
 };
 
 export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountApi }) {
-  const [loaded, setLoaded] = useState<AccountDetail>();
+  const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editor, setEditor] = useState<Editor>();
-  const [preview, setPreview] = useState<AccountPreview>();
+  const [previewResource, setPreview] = useState<PreviewResource>();
+  const preview = previewResource?.snapshot;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -218,11 +220,11 @@ export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountA
   }
 
   async function apply() {
-    if (!loaded || !preview || busy || editor === 'forecast') return;
+    if (!loaded || !previewResource || busy || editor === 'forecast') return;
     setBusy(true);
     setError('');
     try {
-      setLoaded({ ...loaded, record: await api.applyAction(id, loaded.record.revision, preview) });
+      setLoaded({ ...loaded, record: await api.applyAction(id, loaded.record.revision, previewResource.id) });
       setPreview(undefined);
       setEditor(undefined);
     } catch (failure) {

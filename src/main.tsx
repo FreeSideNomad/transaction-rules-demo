@@ -15,7 +15,8 @@ import { Calendar } from './components/ui/calendar';
 import { PostingDetails, PostingTable, ReplayDetails, SavingsLedger } from './components/savings-postings';
 import { SavingsTerms } from './components/savings-terms';
 import { browserAccountApi } from './account-browser-api';
-import type { ConfiguredAccount, PublishedAccountType } from './account-api';
+import type { PublishedAccountType } from './account-api';
+import type { AccountResource } from './account-rest';
 import { engine, savedSavingsPayload, savingsProductRevision, type MortgageInputs, type MortgageSolution, type SavingsChange, type SavingsSnapshot } from './engine-api';
 import {
   listOpenedSavings, readMortgage, readSavings, saveMortgage, saveSavings, SavingsRevisionConflict,
@@ -573,7 +574,7 @@ function Accounts() {
   const [mode, setMode] = useState('');
   const [balance, setBalance] = useState('10000');
   const [opened, setOpened] = useState<OpenedSavings[]>([]);
-  const [configured, setConfigured] = useState<ConfiguredAccount[]>([]);
+  const [configured, setConfigured] = useState<AccountResource[]>([]);
   const [productNames, setProductNames] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   useEffect(() => {
