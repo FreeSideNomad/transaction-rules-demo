@@ -9,6 +9,10 @@ const MIGRATIONS: &[(i64, &str)] = &[
         2,
         include_str!("../../migrations/0002_account_type_presentation.sql"),
     ),
+    (
+        3,
+        include_str!("../../migrations/0003_account_type_lineage.sql"),
+    ),
 ];
 const NEW_ID: &str = "lower(hex(randomblob(16)))";
 /// Each preview holds a full journal, so only the newest few unapplied ones are kept.
@@ -78,22 +82,43 @@ impl SqliteStore {
     }
 }
 
-const ACCOUNT_TYPES: &str =
-    "SELECT revision, configuration, descriptor, presentation FROM account_types";
+const ACCOUNT_TYPES: &str = "SELECT revision, configuration, descriptor, presentation, COALESCE(lineage, ''), COALESCE(number, 0), base_revision, note FROM account_types";
 
-type AccountTypeRow = (String, String, String, Option<String>);
+type AccountTypeRow = (
+    String,
+    String,
+    String,
+    Option<String>,
+    String,
+    i64,
+    Option<String>,
+    Option<String>,
+);
 
 fn account_type_row(row: &rusqlite::Row) -> rusqlite::Result<AccountTypeRow> {
-    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+        row.get(5)?,
+        row.get(6)?,
+        row.get(7)?,
+    ))
 }
 fn to_account_type(
-    (revision, configuration, descriptor, presentation): AccountTypeRow,
+    (revision, configuration, descriptor, presentation, lineage, number, base_revision, note): AccountTypeRow,
 ) -> RepoResult<AccountTypeRecord> {
     Ok(AccountTypeRecord {
         revision,
         configuration: parse(configuration)?,
         descriptor: parse(descriptor)?,
         presentation: presentation.map(parse).transpose()?,
+        lineage,
+        number,
+        base_revision,
+        note,
     })
 }
 
@@ -110,16 +135,40 @@ impl AccountTypes for SqliteStore {
                     .query_row(&format!("SELECT {NEW_ID}"), [], |r| r.get(0))
                     .map_err(storage)?,
             };
+            let latest: Option<String> = tx
+                .query_row(
+                    "SELECT revision FROM account_types WHERE lineage = ?1 ORDER BY number DESC LIMIT 1",
+                    [&new.lineage],
+                    |r| r.get(0),
+                )
+                .optional()
+                .map_err(storage)?;
+            if let Some(base) = &new.base_revision
+                && latest.as_deref() != Some(base.as_str())
+            {
+                return Err(RepoError::Stale);
+            }
+            let number: i64 = tx
+                .query_row(
+                    "SELECT COALESCE(MAX(number), 0) + 1 FROM account_types WHERE lineage = ?1",
+                    [&new.lineage],
+                    |r| r.get(0),
+                )
+                .map_err(storage)?;
             let inserted = tx
                 .execute(
-                    "INSERT INTO account_types (revision, configuration, descriptor, presentation, created_seq)
-                 VALUES (?1, ?2, ?3, ?4, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
+                    "INSERT INTO account_types (revision, configuration, descriptor, presentation, lineage, number, base_revision, note, created_seq)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
                  ON CONFLICT (revision) DO NOTHING",
                     params![
                         revision,
                         json_text(&new.configuration),
                         json_text(&new.descriptor),
-                        new.presentation.as_ref().map(json_text)
+                        new.presentation.as_ref().map(json_text),
+                        new.lineage,
+                        number,
+                        new.base_revision,
+                        new.note
                     ],
                 )
                 .map_err(storage)?;
@@ -132,7 +181,66 @@ impl AccountTypes for SqliteStore {
                 configuration: new.configuration,
                 descriptor: new.descriptor,
                 presentation: new.presentation,
+                lineage: new.lineage,
+                number,
+                base_revision: new.base_revision,
+                note: new.note,
             })
+        })
+    }
+    async fn latest_in_lineage(&self, lineage: &str) -> RepoResult<Option<AccountTypeRecord>> {
+        self.with(|db| {
+            db.query_row(
+                &format!("{ACCOUNT_TYPES} WHERE lineage = ?1 ORDER BY number DESC LIMIT 1"),
+                [lineage],
+                account_type_row,
+            )
+            .optional()
+            .map_err(storage)?
+            .map(to_account_type)
+            .transpose()
+        })
+    }
+    async fn backfill_lineage(&self) -> RepoResult<u64> {
+        self.with(|db| {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let pending: Vec<(String, String)> = {
+                let mut statement = tx
+                    .prepare(
+                        "SELECT revision, configuration FROM account_types
+                         WHERE lineage IS NULL ORDER BY created_seq",
+                    )
+                    .map_err(storage)?;
+                let rows = statement
+                    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .map_err(storage)?;
+                rows.collect::<Result<_, _>>().map_err(storage)?
+            };
+            let mut changed = 0;
+            for (revision, configuration) in pending {
+                let name = parse(configuration)?["name"]
+                    .as_str()
+                    .unwrap_or("")
+                    .to_owned();
+                let number: i64 = tx
+                    .query_row(
+                        "SELECT COALESCE(MAX(number), 0) + 1 FROM account_types WHERE lineage = ?1",
+                        [&name],
+                        |r| r.get(0),
+                    )
+                    .map_err(storage)?;
+                changed += tx
+                    .execute(
+                        "UPDATE account_types SET lineage = ?1, number = ?2
+                         WHERE revision = ?3 AND lineage IS NULL",
+                        params![name, number, revision],
+                    )
+                    .map_err(storage)? as u64;
+            }
+            tx.commit().map_err(storage)?;
+            Ok(changed)
         })
     }
     async fn account_type(&self, revision: &str) -> RepoResult<Option<AccountTypeRecord>> {
@@ -567,6 +675,38 @@ mod tests {
     }
 
     #[test]
+    fn backfill_numbers_old_rows_by_name_in_publish_order() {
+        use crate::repo::AccountTypes;
+        use futures::executor::block_on;
+        use rusqlite::params;
+
+        let store = super::SqliteStore::in_memory().unwrap();
+        {
+            let db = store.connection();
+            for (seq, revision, name) in [
+                (1, "s1", "savings"),
+                (2, "m1", "mortgage"),
+                (3, "s2", "savings"),
+            ] {
+                db.execute(
+                    "INSERT INTO account_types (revision, configuration, descriptor, created_seq) VALUES (?1, ?2, '{}', ?3)",
+                    params![revision, format!(r#"{{"name":"{name}"}}"#), seq],
+                )
+                .unwrap();
+            }
+        }
+        assert_eq!(block_on(store.backfill_lineage()).unwrap(), 3);
+        let s2 = block_on(store.account_type("s2")).unwrap().unwrap();
+        assert_eq!((s2.lineage.as_str(), s2.number), ("savings", 2));
+        let m1 = block_on(store.account_type("m1")).unwrap().unwrap();
+        assert_eq!(
+            (m1.lineage.as_str(), m1.number, m1.base_revision),
+            ("mortgage", 1, None)
+        );
+        assert_eq!(block_on(store.backfill_lineage()).unwrap(), 0);
+    }
+
+    #[test]
     fn a_database_from_the_first_migration_upgrades_in_place() {
         use crate::repo::AccountTypes;
         use futures::executor::block_on;
@@ -594,7 +734,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(versions, "1,2");
+        assert_eq!(versions, "1,2,3");
     }
 
     #[test]

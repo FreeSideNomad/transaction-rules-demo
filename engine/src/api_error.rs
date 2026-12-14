@@ -67,6 +67,11 @@ impl From<RepoError> for ApiError {
                 "revision_conflict",
                 "This account changed in another tab. Review a fresh preview before applying.",
             ),
+            RepoError::Stale => Self::new(
+                StatusCode::CONFLICT,
+                "revision_conflict",
+                "Another revision of this Account Type was published first. Start again from the latest revision.",
+            ),
             RepoError::Storage(_) => Self::internal(),
         }
     }

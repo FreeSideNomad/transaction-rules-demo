@@ -455,6 +455,9 @@ fn descriptors_come_from_the_running_engine() {
         configuration: reserve(),
         descriptor: json!({ "name": "from an older engine" }),
         presentation: None,
+        lineage: "reserve".into(),
+        base_revision: None,
+        note: None,
     };
     block_on(store.insert_account_type(stale)).unwrap();
     let service = Service::new(store);

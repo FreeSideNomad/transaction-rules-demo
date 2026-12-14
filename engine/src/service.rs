@@ -49,6 +49,14 @@ fn describe(configuration: &Value) -> Result<Value, String> {
 /// The descriptor is derived from the configuration on every read, so it always
 /// matches the running engine. A stored configuration that no longer describes is
 /// a fault of the service, not of the request.
+/// The lineage of a configuration is its engine name.
+fn lineage_of(configuration: &Value) -> String {
+    configuration["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned()
+}
+
 fn descriptor_of(kind: &AccountTypeRecord) -> ApiResult<Value> {
     describe(&kind.configuration).map_err(|_| ApiError::internal())
 }
@@ -219,6 +227,7 @@ impl Service {
             serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
         let seed = bundle.seed()?;
         let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
+        let lineage = lineage_of(&configuration);
         let kind = self
             .store
             .insert_account_type(NewAccountType {
@@ -226,6 +235,9 @@ impl Service {
                 configuration,
                 descriptor,
                 presentation: Some(bundle.presentation()?),
+                lineage,
+                base_revision: None,
+                note: None,
             })
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
@@ -269,6 +281,7 @@ impl Service {
         presentation: Option<Value>,
     ) -> ApiResult<Value> {
         let (descriptor, _) = checked(&configuration, presentation.as_ref())?;
+        let lineage = lineage_of(&configuration);
         let kind = self
             .store
             .insert_account_type(NewAccountType {
@@ -276,6 +289,9 @@ impl Service {
                 configuration,
                 descriptor,
                 presentation,
+                lineage,
+                base_revision: None,
+                note: None,
             })
             .await?;
         published(&kind)

@@ -7,6 +7,10 @@ pub struct AccountTypeRecord {
     pub configuration: Value,
     pub descriptor: Value,
     pub presentation: Option<Value>,
+    pub lineage: String,
+    pub number: i64,
+    pub base_revision: Option<String>,
+    pub note: Option<String>,
 }
 #[derive(Debug, Clone)]
 pub struct NewAccountType {
@@ -14,6 +18,9 @@ pub struct NewAccountType {
     pub configuration: Value,
     pub descriptor: Value,
     pub presentation: Option<Value>,
+    pub lineage: String,
+    pub base_revision: Option<String>,
+    pub note: Option<String>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct AccountRecord {
@@ -74,6 +81,7 @@ pub enum Missing {
 pub enum RepoError {
     NotFound(Missing),
     Conflict,
+    Stale,
     Storage(String),
 }
 pub type RepoResult<T> = Result<T, RepoError>;
@@ -85,6 +93,11 @@ pub trait AccountTypes: Send + Sync {
     async fn account_types(&self) -> RepoResult<Vec<AccountTypeRecord>>; // insertion order
     /// Sets the document only when the stored column is NULL. Returns whether a row changed.
     async fn backfill_presentation(&self, revision: &str, presentation: Value) -> RepoResult<bool>;
+    /// Gives rows written before lineages existed their lineage (`configuration.name`)
+    /// and number, in publish order. Returns how many rows changed.
+    async fn backfill_lineage(&self) -> RepoResult<u64>;
+    /// The revision with the highest number in a lineage.
+    async fn latest_in_lineage(&self, lineage: &str) -> RepoResult<Option<AccountTypeRecord>>;
 }
 #[async_trait]
 pub trait Accounts: Send + Sync {

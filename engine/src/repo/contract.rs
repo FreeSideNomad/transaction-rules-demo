@@ -11,6 +11,9 @@ pub async fn run_all(store: &dyn Store) {
     replayed_views_keep_the_shape_of_their_mode(store).await;
     superseded_previews_are_pruned_but_receipts_are_kept(store).await;
     account_type_presentation_round_trips(store).await;
+    lineages_are_numbered_in_publish_order(store).await;
+    a_stale_base_is_refused_and_changes_nothing(store).await;
+    backfill_numbers_rows_without_a_lineage(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -19,6 +22,21 @@ pub fn sample_type(revision: Option<&str>) -> NewAccountType {
         configuration: json!({ "name": "reserve", "positions": ["cash"] }),
         descriptor: json!({ "name": "reserve", "positions": ["cash"] }),
         presentation: None,
+        lineage: "reserve".into(),
+        base_revision: None,
+        note: None,
+    }
+}
+
+pub fn sample_in(lineage: &str, revision: Option<&str>, base: Option<&str>) -> NewAccountType {
+    NewAccountType {
+        revision: revision.map(str::to_owned),
+        configuration: json!({ "name": lineage, "positions": ["cash"] }),
+        descriptor: json!({ "name": lineage, "positions": ["cash"] }),
+        presentation: None,
+        lineage: lineage.into(),
+        base_revision: base.map(str::to_owned),
+        note: None,
     }
 }
 
@@ -681,4 +699,70 @@ async fn account_type_presentation_round_trips(store: &dyn Store) {
     );
     let listed = store.account_types().await.unwrap();
     assert!(listed.iter().all(|t| t.presentation == Some(doc.clone())));
+}
+
+async fn lineages_are_numbered_in_publish_order(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let a1 = store
+        .insert_account_type(sample_in("alpha", Some("a1"), None))
+        .await
+        .unwrap();
+    let b1 = store
+        .insert_account_type(sample_in("beta", Some("b1"), None))
+        .await
+        .unwrap();
+    let mut second = sample_in("alpha", Some("a2"), Some("a1"));
+    second.note = Some("Rates: interest".into());
+    let a2 = store.insert_account_type(second).await.unwrap();
+    assert_eq!((a1.number, b1.number, a2.number), (1, 1, 2));
+    assert_eq!(a2.base_revision.as_deref(), Some("a1"));
+    let read = store.account_type("a2").await.unwrap().unwrap();
+    assert_eq!(
+        (read.lineage.as_str(), read.number, read.note.as_deref()),
+        ("alpha", 2, Some("Rates: interest"))
+    );
+    assert_eq!(
+        store
+            .latest_in_lineage("alpha")
+            .await
+            .unwrap()
+            .unwrap()
+            .revision,
+        "a2"
+    );
+    assert_eq!(store.latest_in_lineage("gamma").await.unwrap(), None);
+    // Without a base a revision still goes on top of its lineage.
+    let a3 = store
+        .insert_account_type(sample_in("alpha", None, None))
+        .await
+        .unwrap();
+    assert_eq!(a3.number, 3);
+}
+
+async fn a_stale_base_is_refused_and_changes_nothing(store: &dyn Store) {
+    store.reset().await.unwrap();
+    store
+        .insert_account_type(sample_in("alpha", Some("a1"), None))
+        .await
+        .unwrap();
+    store
+        .insert_account_type(sample_in("alpha", Some("a2"), Some("a1")))
+        .await
+        .unwrap();
+    let stale = store
+        .insert_account_type(sample_in("alpha", Some("a3"), Some("a1")))
+        .await;
+    assert!(matches!(stale, Err(RepoError::Stale)));
+    assert_eq!(store.account_type("a3").await.unwrap(), None);
+    assert_eq!(store.account_types().await.unwrap().len(), 2);
+}
+
+async fn backfill_numbers_rows_without_a_lineage(store: &dyn Store) {
+    store.reset().await.unwrap();
+    store
+        .insert_account_type(sample_in("alpha", Some("a1"), None))
+        .await
+        .unwrap();
+    // Nothing to do when every row has a lineage.
+    assert_eq!(store.backfill_lineage().await.unwrap(), 0);
 }
