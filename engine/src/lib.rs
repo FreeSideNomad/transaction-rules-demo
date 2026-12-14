@@ -1,6 +1,7 @@
 mod accounts;
 pub mod api_error;
 mod currencies;
+mod diff;
 mod journal;
 mod overrides;
 pub mod presentation;
