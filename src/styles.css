@@ -248,10 +248,13 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .tabs-list [role=tab] { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; font: inherit; color: inherit; }
 .tabs-list [role=tab][data-state=active] { border-bottom-color: #205c49; font-weight: 600; }
 .recipe-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+/* Grid items default to their content's width; let wide tables scroll instead. */
+.recipe-layout > * { min-width: 0; }
+@media (min-width: 1101px) { .recipe-layout > :last-child { position: sticky; top: 12px; } }
 @media (max-width: 1100px) { .recipe-layout { grid-template-columns: minmax(0, 1fr); } }
 .stale { opacity: .55; }
 
-.recipe-editor fieldset { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.recipe-editor fieldset { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; min-inline-size: 0; min-width: 0; }
 .recipe-editor legend { padding: 0 6px; font-size: 12px; font-weight: 730; }
 .recipe-editor input:not([type="checkbox"]), .recipe-editor select { min-width: 0; max-width: 100%; }
 .compact-table { min-width: 900px; }
