@@ -813,7 +813,7 @@ export function OpeningForm({ display, busy, onSubmit, errors }: {
   2. Open `#/accounts/new/tiered-savings-v2`. In Live mode see Initial deposit and Bonus margin; switch to Forecast and see only Bonus margin. Submit Live with no deposit: the field shows the required diagnostic from the server.
   3. Publish the reserve test type without a document (use `window.__accountApi` or the dev console with `fetch` through `workerFetch`; if neither is exposed, add a dev-only `window.__publishType` next to `window.__resetWorkspace` in `main.tsx`), open it, and see engine-name fields plus the Opening transaction picker, as before.
   Fix and re-run until all three pass. Run `bunx tsc --noEmit` and `bun run build`.
-- [ ] **Step 5: Commit** "Render the account opening form from the Account Type recipe", rebase (keep the overrides session's changes), push, wait for Pages, and repeat Step 4's checks 1–2 on the deployed site.
+- [x] **Step 5: Commit** "Render the account opening form from the Account Type recipe", rebase (keep the overrides session's changes), push, wait for Pages, and repeat Step 4's checks 1–2 on the deployed site.
 
 ### Task 9: Labels, actions, ledger and schedule from `display`
 
@@ -856,7 +856,7 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
   5. Publish the reserve type without a document and open it with engine-name fields.
   Run `bunx playwright test --project chromium`. Expected: PASS, along with the existing `e2e/smoke.spec.ts`.
 - [x] **Step 7: Docs.** In `PLAN.md`, mark *Account Type presentation* shipped in the releases table and status line, and replace "The Account Type presentation document gets its own spec." with a link to the spec and this plan.
-- [ ] **Step 8: Commit** "Drive account labels, actions, ledger and schedule from the presentation document", rebase, push, wait for the Pages deploy, and check on the deployed site: the seeded savings and mortgage screens show configured labels; reload keeps them; the account list shows "Balance" and "Outstanding principal".
+- [x] **Step 8: Commit** "Drive account labels, actions, ledger and schedule from the presentation document", rebase, push, wait for the Pages deploy, and check on the deployed site: the seeded savings and mortgage screens show configured labels; reload keeps them; the account list shows "Balance" and "Outstanding principal".
 
 ---
 
@@ -880,7 +880,7 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
 - **The opening form has `noValidate`.** The `required` attributes stay, but the browser's own validation would stop the submit before the server could report its field diagnostics. React checks the account name.
 - **`OpeningForm` takes `onEdit`**, called from the form's `onChange`, to clear the preview and the errors. `onInput` re-rendered between a select's `input` and `change` events and put the old value back.
 - **Only the opening form's field groups are keyed on the mode**, not the whole form, so the account name, currency and opening date survive a mode change.
-- **Task 8 Steps 4 and 5 are unticked.** The dev-server check in the built-in browser needed an approval nobody could give, so Playwright covered the scenarios. d07ec5c and f9cd77d were pushed and their Pages runs succeeded, but checks 1 and 2 were not repeated on the deployed site.
+- **Task 8 Step 4 is unticked.** The dev-server check in the built-in browser needed an approval nobody could give. Playwright covered the scenarios, and checks 1 and 2 were repeated on the deployed site after the push.
 - **`displayModelName` stays.** Account override rules, effective rates and calendar bindings, the override form and the Account types screen still name things the document does not label.
 - **The override editor keeps the heading "Account override"** instead of `action.label`: the fallback labels its button "Add account override", and the screen looked different before.
 - **The override button needs loaded terms only in Terms.** A document may place `override` in the header, where choosing it loads the terms. The button is shown as before whenever terms are loaded, since `overrideOptions` is always present and "Add rule" is always possible.
@@ -890,4 +890,5 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
 - **The override form and the action form clear the preview on `onChange`,** as the opening form does. With `onInput`, a keyboard choice in "Override type" or a fixed instalment's date was put back while a preview was open. Changing the Terms as-of date now drops the preview too, and the date is disabled while the server answers.
 - **`window.__postApi`** (localhost only, next to `__resetWorkspace`) lets the end-to-end test publish a presentation document, which no screen does. The shared Playwright fixture moved to `e2e/fixtures.ts`.
 - **`e2e/smoke.spec.ts` follows the document's labels:** "Deposit" (no type picker), "Run through", "Re-solve instalments", "Account override", "Interest earned", and it ticks "Show accruals" before looking for adjustments.
-- **Task 9 Step 8 is unticked:** committed only, not rebased, pushed or checked on the deployed site.
+- **Checked on the deployed site 2026-12-14** after c8a638f: an existing workspace upgraded with its user accounts, the account list and the seeded savings and mortgage screens show document labels, and a mortgage and a savings account opened from the form.
+- **Known minor gaps:** with "Show accruals" off, tracing an accrued position shows no accrual rows; `schedule.fixable: false` still sends fixed instalments an account already has; an action input's `default` token and `unit` without `convert` are not validated at publish.
