@@ -420,6 +420,11 @@ fn every_documented_response_conforms() {
     let bad_base = json!({ "configuration": reserve(), "base_revision": 3 }).to_string();
     let from_foreign =
         json!({ "configuration": reserve(), "base_revision": "tiered-savings-v2" }).to_string();
+    let nameless = {
+        let mut named = reserve();
+        named["name"] = json!("");
+        json!({ "configuration": named }).to_string()
+    };
     let long_note = json!({ "configuration": reserve(), "note": "x".repeat(201) }).to_string();
     let text = [("content-type", "text/plain")];
     let opening = json!({
@@ -481,6 +486,8 @@ fn every_documented_response_conforms() {
         (PUBLISH, "/account-type-revisions", &[JSON], &bad_base, 400),
         (PUBLISH, "/account-type-revisions", &[JSON], &from_foreign, 422),
         (PUBLISH, "/account-type-revisions", &[JSON], &long_note, 422),
+        (PUBLISH, "/account-type-revisions", &[JSON], &nameless, 422),
+        (VALIDATE, "/account-type-validations", &[JSON], &nameless, 422),
         (TYPES, "/account-type-revisions?lineage=tiered_savings", &[], "", 200),
         (TYPE, "/account-type-revisions/tiered-savings-v2", &[], "", 200),
         (TYPE, "/account-type-revisions/missing", &[], "", 404),

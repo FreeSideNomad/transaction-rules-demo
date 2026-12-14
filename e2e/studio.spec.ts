@@ -27,7 +27,7 @@ test('a relabelled savings revision opens new accounts while the seeded one stay
   await page.goto('#/accounts');
   await savingsLink(page).click();
   await page.reload();
-  await expect(page.getByText(/· revision 1$/)).toBeVisible();
+  await expect(page.getByText('Tiered savings · revision 1', { exact: true })).toBeVisible();
 });
 
 test('publishing from a stale base explains the conflict', async ({ page }) => {

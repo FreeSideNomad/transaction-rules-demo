@@ -33,7 +33,7 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     publishType: (configuration, publication = {}) => result(client.POST('/account-type-revisions', {
       body: { configuration, ...publication },
     })),
-    listTypes: lineage => result(client.GET('/account-type-revisions', { params: { query: lineage ? { lineage } : {} } })),
+    listTypes: lineage => result(client.GET('/account-type-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),
     getType: revision => result(client.GET('/account-type-revisions/{revision}', { params: { path: { revision } } })),
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
     previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),

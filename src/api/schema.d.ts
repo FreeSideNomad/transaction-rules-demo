@@ -1011,7 +1011,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics). Publishing can also answer lineage_mismatch or note_too_long. */
+        /** @description The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics). Publishing can also answer lineage_mismatch or note_too_long. Both validating and publishing answer name_required when the Account Type has no name. */
         UnprocessableType: {
             headers: {
                 [name: string]: unknown;

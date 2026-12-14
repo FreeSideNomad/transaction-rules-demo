@@ -97,6 +97,14 @@ fn checked(
     presentation: Option<&Value>,
 ) -> ApiResult<(Value, Option<Presentation>)> {
     let descriptor = describe(configuration).map_err(rejected)?;
+    if lineage_of(configuration).trim().is_empty() {
+        let detail = "Give the Account Type a name.";
+        return Err(ApiError::invalid(
+            "name_required",
+            detail,
+            vec![Diagnostic::new("/configuration/name", "required", detail)],
+        ));
+    }
     let presentation = presentation
         .map(|document| validate(document, &EngineNames::new(configuration, &descriptor)))
         .transpose()

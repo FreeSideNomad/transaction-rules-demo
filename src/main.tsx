@@ -41,7 +41,12 @@ function currentRoute(): Route {
   if (demo) return { page: 'configured-account', id: demo, section: path.endsWith('/terms') ? 'terms' : undefined };
   const studioType = /^studio\/account-types\/([^/]+?)(\/edit)?$/.exec(path);
   if (studioType) {
-    const id = decodeURIComponent(studioType[1]);
+    let id: string;
+    try {
+      id = decodeURIComponent(studioType[1]);
+    } catch {
+      return { page: 'account-type' };
+    }
     if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
     return { page: studioType[2] ? 'account-type-edit' : 'account-type-revision', id };
   }

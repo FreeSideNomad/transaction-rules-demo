@@ -886,6 +886,27 @@ fn a_stale_or_foreign_base_is_refused() {
 }
 
 #[test]
+fn a_nameless_type_is_refused() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let mut configuration = base["configuration"].clone();
+    configuration["name"] = json!("");
+    let publication = Publication {
+        configuration: configuration.clone(),
+        presentation: None,
+        base_revision: Some("missing".into()),
+        note: None,
+    };
+    let found = diagnostics(block_on(service.publish_type(publication)), "name_required");
+    assert_eq!(found[0].path, "/configuration/name");
+    assert_eq!(found[0].code, "required");
+    diagnostics(
+        block_on(service.validate_type(configuration, None)),
+        "name_required",
+    );
+}
+
+#[test]
 fn upgrade_backfills_lineage_and_number() {
     let (store, service) = stored();
     block_on(service.ensure_seeded()).unwrap();
