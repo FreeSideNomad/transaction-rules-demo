@@ -39,6 +39,12 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await page.getByRole('button', { name: 'Review opening' }).click();
   const opening = panel(page, 'Opening preview');
   await expect(opening.locator('dl div').filter({ hasText: 'Maturity date' }).locator('dd')).toHaveText('2052-03-15');
+  // The solve replaces the recipe's placeholder payment, so the review shows the solved schedule instead.
+  await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
+  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^\$[1-9][\d,]*\.\d\d$/);
+  await expect(opening.locator('dl div').filter({ hasText: 'Instalments' }).locator('dd').last()).toHaveText('300, from 2027-04-15 to 2052-03-15');
+  await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
+  await expect(opening.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('$0.00');
   await page.getByRole('button', { name: 'Open account' }).click();
 
   await expect(page.getByRole('heading', { name: 'Presented mortgage', level: 1 })).toBeVisible();

@@ -2,7 +2,7 @@ import { AccountOverrideForm } from './account-override-form';
 import { EffectiveTerms } from './effective-terms';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
-import { formatAccountAmount, normalizeDecimal } from '../lib/account-money';
+import { formatAccountAmount, formatPreciseAmount, normalizeDecimal } from '../lib/account-money';
 import {
   formatUnitValue, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, transactionLabel,
   type Display, type Origin,
@@ -34,8 +34,13 @@ function PositionSummary({ positions, currency, display, featured = false }: {
   const shown = featured
     ? display.overview.featured_positions.flatMap(name => positions.filter(position => position.name === name))
     : positions;
+  // An unrounded position that the Account Type calls money is shown as money, with all its decimals.
+  const money = (position: AccountView['positions'][number]) =>
+    position.fullPrecision && display.positions.find(known => known.name === position.name)?.unit === 'currency'
+      ? formatPreciseAmount(position.amount, currency)
+      : formatAccountAmount(position.amount, currency, position.fullPrecision);
   return <div className="metrics">{shown.map(position => <section key={position.name}>
-    <span>{positionLabel(display, position.name)}</span><strong>{formatAccountAmount(position.amount, currency, position.fullPrecision)}</strong>
+    <span>{positionLabel(display, position.name)}</span><strong>{money(position)}</strong>
   </section>)}</div>;
 }
 
@@ -118,11 +123,17 @@ function PostingTable({ rows, display, operations = [], traces = [], currency, e
   </PagedRows>;
 }
 
-function DerivedTerms({ display, inputs, currency }: { display: Display; inputs: AccountOpening; currency: string }) {
+function DerivedTerms({ display, opening, currency }: {
+  display: Display; opening: NonNullable<PreviewResource['opening']>; currency: string;
+}) {
+  const { inputs, steps } = opening;
+  const solved = steps.some(step => step.kind === 'solve');
   const terms = [
     ...display.properties.flatMap(({ name, label, unit }) => {
       const value = inputs.properties?.[name];
-      return value === undefined ? [] : [{ label, value: formatUnitValue(value, unit, currency) }];
+      // A zero the recipe fixes ahead of a solve is a placeholder for the solved instalment, not a term.
+      const placeholder = solved && display.opening.properties[name]?.source === 'fixed' && value !== undefined && /^0*(\.0*)?$/.test(value);
+      return value === undefined || placeholder ? [] : [{ label, value: formatUnitValue(value, unit, currency) }];
     }),
     ...display.dates.flatMap(({ name, label }) => {
       const value = inputs.dates?.[name];
@@ -140,6 +151,26 @@ function DerivedTerms({ display, inputs, currency }: { display: Display; inputs:
   return <>
     <h3>Derived terms</h3>
     <dl className="posting-facts">{terms.map(term => <div key={term.label}><dt>{term.label}</dt><dd>{term.value}</dd></div>)}</dl>
+  </>;
+}
+
+/** What the opening's schedule looks like, before the account is opened. */
+function OpeningSchedule({ instalments, currency }: { instalments: Instalment[]; currency: string }) {
+  if (!instalments.length) return null;
+  const [first] = instalments;
+  const last = instalments[instalments.length - 1];
+  return <>
+    <h3>Schedule preview</h3>
+    <dl className="posting-facts">
+      <div><dt>First instalment</dt><dd>{formatAccountAmount(first.amount, currency)}</dd></div>
+      <div><dt>Instalments</dt><dd>{instalments.length}, from {first.date} to {last.date}</dd></div>
+    </dl>
+    <div className="table-scroll"><table>
+      <thead><tr><th>Due date</th><th className="numeric">Amount</th></tr></thead>
+      <tbody>{instalments.slice(0, 3).map(row => <tr key={row.date}>
+        <td className="date-text">{row.date}</td><td className="numeric">{formatAccountAmount(row.amount, currency)}</td>
+      </tr>)}</tbody>
+    </table></div>
   </>;
 }
 
@@ -208,7 +239,8 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
       <div className="panel-head"><h2>Opening preview</h2></div>
       <div className="panel-body">
         <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} />
-        {candidate.preview.opening && <DerivedTerms display={display} inputs={candidate.preview.opening.inputs} currency={snapshot.currency} />}
+        {candidate.preview.opening && <DerivedTerms display={display} opening={candidate.preview.opening} currency={snapshot.currency} />}
+        {snapshot.mode === 'forecast' && <OpeningSchedule instalments={snapshot.instalments} currency={snapshot.currency} />}
       </div>
       {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} display={display} currency={snapshot.currency} />}
       <div className="panel-footer"><Button type="button" onClick={() => void open()} disabled={busy}>Open account</Button></div>
