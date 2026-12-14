@@ -77,4 +77,9 @@ pub(crate) const BUNDLES: &[Bundle] = &[
         ["catalog/01-everyday-checking.seed.json"],
         "catalog/01-everyday-checking.presentation.json"
     ),
+    bundle!(
+        "catalog/03-certificate-of-deposit.json",
+        ["catalog/03-certificate-of-deposit.seed.json"],
+        "catalog/03-certificate-of-deposit.presentation.json"
+    ),
 ];

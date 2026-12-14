@@ -1,0 +1,215 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "MLK Day",
+          "value": "2027-01-18"
+        }
+      ],
+      "is_default": false,
+      "name": "US"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "maturity"
+  ],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "term_deposit_cd",
+  "positions": [
+    "principal",
+    "accrued",
+    "payouts",
+    "penalties"
+  ],
+  "properties": [],
+  "rates": [
+    {
+      "name": "cd_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.0365",
+            "to": "10000000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "early_penalty",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.02",
+            "to": "10000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "calendar_names": [
+        "US"
+      ],
+      "end_date_expression": "account.maturity",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "maturity_sched",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.maturity"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.principal * accountType.cd_rate.get_rate(value_date, account.principal) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "StartOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.principal",
+      "name": "maturity_principal",
+      "schedule": "maturity_sched",
+      "timing": "EndOfDay",
+      "transaction_type": "maturity_principal"
+    },
+    {
+      "amount_expression": "round(account.accrued, 2)",
+      "name": "maturity_interest",
+      "schedule": "maturity_sched",
+      "timing": "EndOfDay",
+      "transaction_type": "maturity_interest"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "fund",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "early_withdrawal",
+      "rules": [
+        [
+          "Debit",
+          "principal"
+        ]
+      ],
+      "validations": [
+        {
+          "expression": "value_date < account.maturity",
+          "name": "value_date < account.maturity",
+          "reason": "use_maturity_payout"
+        },
+        {
+          "expression": "transaction.amount <= account.principal",
+          "name": "transaction.amount <= account.principal",
+          "reason": "exceeds_principal"
+        }
+      ]
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "penalty",
+      "rules": [
+        [
+          "Debit",
+          "principal"
+        ],
+        [
+          "Credit",
+          "penalties"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "maturity_principal",
+      "rules": [
+        [
+          "Credit",
+          "payouts"
+        ],
+        [
+          "Debit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "maturity_interest",
+      "rules": [
+        [
+          "Credit",
+          "payouts"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [
+    {
+      "amount_expression": "accountType.early_penalty.get_fee(value_date, 0, transaction.amount)",
+      "generated": "penalty",
+      "name": "early_pen",
+      "trigger": "early_withdrawal"
+    }
+  ],
+  "version": 0
+}

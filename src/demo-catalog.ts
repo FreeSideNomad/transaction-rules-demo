@@ -4,6 +4,7 @@ import calendarMortgage from '../engine/fixtures/calendar-mortgage.seed.json';
 import creditCard from '../engine/fixtures/credit-card.seed.json';
 import creditCardTwin from '../engine/fixtures/credit-card-twin.seed.json';
 import everydayChecking from '../engine/fixtures/catalog/01-everyday-checking.seed.json';
+import certificateOfDeposit from '../engine/fixtures/catalog/03-certificate-of-deposit.seed.json';
 
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
@@ -13,4 +14,5 @@ export const demoAccountIds: string[] = [
   creditCard.id,
   creditCardTwin.id,
   everydayChecking.id,
+  certificateOfDeposit.id,
 ];

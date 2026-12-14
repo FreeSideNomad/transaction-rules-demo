@@ -1,0 +1,41 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Certificate of Deposit",
+    "description": "A fixed-term deposit that earns daily interest until maturity, charges a percentage penalty on early withdrawals, pays out on the next US business day after maturity, and can be rolled over to a later maturity date." },
+  "positions": {
+    "principal": { "label": "Principal", "unit": "currency" },
+    "accrued": { "label": "Interest earned", "unit": "currency" },
+    "payouts": { "label": "Paid out at maturity", "unit": "currency" },
+    "penalties": { "label": "Early withdrawal penalties", "unit": "currency" }
+  },
+  "dates": { "maturity": { "label": "Maturity date" } },
+  "transaction_types": {
+    "fund": { "label": "Deposit" },
+    "early_withdrawal": { "label": "Early withdrawal" },
+    "penalty": { "label": "Early withdrawal penalty" },
+    "accrual": { "label": "Daily interest", "accrual": true },
+    "maturity_principal": { "label": "Principal paid at maturity" },
+    "maturity_interest": { "label": "Interest paid at maturity" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "deposit", "label": "Deposit", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" },
+      { "id": "maturity_date", "label": "Maturity date", "type": "date", "required": true,
+        "help": "Principal is locked until this date." }
+    ],
+    "dates": { "maturity": { "source": "field", "field": "maturity_date" } },
+    "opening_transaction": { "transaction_type": "fund", "amount": { "source": "field", "field": "deposit" } }
+  },
+  "overview": { "featured_positions": ["principal", "accrued", "payouts", "penalties"], "summary_position": "payouts" },
+  "actions": [
+    { "id": "early_withdrawal", "kind": "post", "label": "Withdraw early", "transaction_type": "early_withdrawal" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "rollover", "kind": "date", "date": "maturity", "label": "Roll over maturity" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:payouts"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}
