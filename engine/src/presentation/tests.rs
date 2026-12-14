@@ -674,8 +674,8 @@ fn fallback_reproduces_todays_opening_form() {
             ("post", Placement::Header),
             ("advance", Placement::Header),
             ("forecast", Placement::Header),
-            ("property", Placement::Terms),
-            ("override", Placement::Terms)
+            ("override", Placement::Terms),
+            ("property", Placement::Terms)
         ]
     );
     assert_eq!(
@@ -710,7 +710,34 @@ fn fallback_dates_are_optional_fields() {
             .all(|f| !f.id.starts_with("opening:")),
         "mortgage has no live mode"
     );
-    assert!(d.actions.iter().any(|a| a.kind == ActionKind::Solve));
+    let actions: Vec<_> = d
+        .actions
+        .iter()
+        .map(|a| (a.id.as_str(), a.kind, a.label.as_str(), a.placement))
+        .collect();
+    assert_eq!(
+        actions,
+        [
+            (
+                "forecast",
+                ActionKind::Forecast,
+                "Run forecast",
+                Placement::Header
+            ),
+            (
+                "solve",
+                ActionKind::Solve,
+                "Solve instalments",
+                Placement::Header
+            ),
+            (
+                "override",
+                ActionKind::Override,
+                "Add account override",
+                Placement::Terms
+            )
+        ]
+    );
     assert!(d.schedule.fixable);
 }
 
@@ -889,4 +916,20 @@ fn defaults_fill_partial_sections() {
         d.ledger.default_filters.origins,
         [Origin::External, Origin::Engine, Origin::Adjustment]
     );
+}
+
+#[test]
+fn currency_default_follows_the_fixed_currency() {
+    for (currency, expected) in [
+        (json!({}), "USD"),
+        (json!({ "fixed": "EUR" }), "EUR"),
+        (json!({ "default": "GBP" }), "GBP"),
+        (json!({ "default": "GBP", "fixed": "EUR" }), "GBP"),
+    ] {
+        let d = resolved(
+            json!({ "opening": { "currency": currency } }),
+            &savings_names(),
+        );
+        assert_eq!(d.opening.currency_default, expected);
+    }
 }

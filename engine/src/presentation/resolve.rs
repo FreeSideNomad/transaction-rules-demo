@@ -181,7 +181,10 @@ fn opening(
     });
     DisplayOpening {
         modes,
-        currency_default: currency.default.unwrap_or_else(|| "USD".into()),
+        currency_default: currency
+            .default
+            .or_else(|| currency.fixed.clone())
+            .unwrap_or_else(|| "USD".into()),
         currency_fixed: currency.fixed,
         opened_on_default: opening.opened_on_default,
         fields,
@@ -270,7 +273,7 @@ fn default_label(kind: ActionKind) -> &'static str {
         ActionKind::Forecast => "Run forecast",
         ActionKind::Solve => "Solve instalments",
         ActionKind::Property => "Set dated property",
-        ActionKind::Override => "Account override",
+        ActionKind::Override => "Add account override",
     }
 }
 
@@ -313,8 +316,8 @@ fn actions(
         ("advance", ActionKind::Advance),
         ("forecast", ActionKind::Forecast),
         ("solve", ActionKind::Solve),
-        ("property", ActionKind::Property),
         ("override", ActionKind::Override),
+        ("property", ActionKind::Property),
     ]
     .into_iter()
     .filter(|(_, kind)| match kind {

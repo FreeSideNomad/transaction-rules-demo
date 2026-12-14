@@ -174,7 +174,7 @@ A decimal source bound to a date (or the reverse) is a validation error. A sourc
   - `placement`: `header` (default) or `terms`.
   - `transaction_type` (post) fixes the type and hides the picker; without it the picker lists the external types. `property` (property) does the same for properties.
   - `inputs` relabels the action's own inputs (`amount`, `value_date`, `to`, `from`, `value`): `{label?, help?, default?, type?, unit?, convert?}`. `default` is a literal or `business_date`, `opened_on`, `as_of`. `convert: "percent"` divides by 100 before sending.
-  - Default when `actions` is absent: today's set, in today's order: live gets `post` (picker) and `advance` in the header and `property` and `override` in Terms; forecast gets `forecast`, `solve` when `capabilities.instalments`, and `override` in Terms.
+  - Default when `actions` is absent: today's set, in today's order: live gets `post` (picker) and `advance` in the header and `override` and `property` in Terms; forecast gets `forecast`, `solve` when `capabilities.instalments`, and `override` in Terms.
 - `ledger`: `columns` from `value_date`, `action_date`, `transaction_type`, `origin`, `amount`, `running:<position>`; `default_filters {origins: [external, engine, adjustment], show_accruals}`. Default: today's columns, all origins, `show_accruals: true` (nothing is marked as an accrual without a document). Running columns set the trace menu's default selection.
 - `schedule`: `columns` from `due_date`, `status`, `amount`; `fixable` (default `true` when `capabilities.instalments`) shows the fix and unfix controls. The preview column is always added when a preview is open.
 
