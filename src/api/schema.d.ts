@@ -382,6 +382,29 @@ export interface components {
         };
         /** @enum {string} */
         OverrideRuleKind: "Schedule" | "ScheduledTransaction" | "Trigger";
+        /** @description A schedule added to one account. Expressions are engine formulas. */
+        ScheduleDefinition: {
+            /** @description Not blank, without a colon, and not the name of a product schedule. */
+            name: string;
+            /** @enum {string} */
+            frequency: "Daily" | "Monthly" | "MonthEnd";
+            /** @enum {string} */
+            end_type: "NoEnd" | "EndDate" | "EndRepeats";
+            /**
+             * @description NoAdjustment when omitted.
+             * @enum {string}
+             */
+            business_day_adjustment?: "NoAdjustment" | "NextWorkingDay" | "PreviousWorkingDay" | "ClosestWorkingDay" | "NextWorkingDayThisMonthOrPrevious";
+            /** @description Empty when omitted. */
+            calendar_names?: string[];
+            interval_expression: string;
+            start_date_expression: string;
+            /** @description For EndDate. */
+            end_date_expression?: string | null;
+            /** @description For EndRepeats. */
+            number_of_repeats_expression?: string | null;
+        };
+        /** @description A change to one account's terms. rate, replace_amount and suppress change a product rule; the add_ types add a rule that the product does not have under that name. Added rule names cannot be blank or contain a colon. */
         AccountOverride: {
             /** @constant */
             type: "rate";
@@ -399,6 +422,36 @@ export interface components {
             type: "suppress";
             kind: components["schemas"]["OverrideRuleKind"];
             name: string;
+        } | {
+            /** @constant */
+            type: "add_rate";
+            /** @description Letters, digits and underscores, not starting with a digit. */
+            name: string;
+            tiers: components["schemas"]["RateTier"][];
+        } | {
+            /** @constant */
+            type: "add_schedule";
+            definition: components["schemas"]["ScheduleDefinition"];
+        } | {
+            /** @constant */
+            type: "add_scheduled_transaction";
+            name: string;
+            /** @description A name from overrideOptions.schedules. An account schedule (account: prefix) must cover the whole effective period. */
+            schedule?: string;
+            new_schedule?: components["schemas"]["ScheduleDefinition"];
+            /** @enum {string} */
+            timing: "StartOfDay" | "EndOfDay";
+            transaction_type: string;
+            amount_expression: string;
+        } | {
+            /** @constant */
+            type: "add_trigger";
+            name: string;
+            /** @description The transaction type that triggers it. */
+            trigger: string;
+            /** @description The transaction type generated. */
+            generated: string;
+            amount_expression: string;
         };
         TimelineEntry: {
             /** Format: date */
@@ -409,6 +462,7 @@ export interface components {
             /** Format: date */
             openedOn: string;
             overrideOptions: {
+                /** @description Product rate tables only. */
                 rates: {
                     name: string;
                     tiers: components["schemas"]["RateTier"][] | null;
@@ -419,7 +473,12 @@ export interface components {
                     /** @description Absent for schedules. */
                     amountExpression?: string;
                 }[];
+                /** @description Every transaction type of the product, internal ones included. */
+                transactionTypes: string[];
+                /** @description Product schedule names, then schedules added to this account (on any date), prefixed account:. */
+                schedules: string[];
             };
+            /** @description Every override version of the account. A schedule added by add_scheduled_transaction is listed separately; its id ends in :schedule. */
             overrides: {
                 id: string;
                 name: string;
@@ -435,9 +494,16 @@ export interface components {
                 active: components["schemas"]["TimelineEntry"] | null;
             }[];
             rules: {
-                kind: string;
+                /** @enum {string} */
+                kind: "schedule" | "scheduled_transaction" | "trigger" | "rate";
+                /** @description Added rules carry no account prefix. */
                 name: string;
-                source: string;
+                /**
+                 * @description product, replaced for this account, or added to this account.
+                 * @enum {string}
+                 */
+                source: "product" | "replacement" | "account" | "unknown";
+                /** @description Null for product rules. */
                 ruleId: string | null;
             }[];
         };

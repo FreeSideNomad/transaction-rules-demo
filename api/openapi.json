@@ -1344,7 +1344,79 @@
           "Trigger"
         ]
       },
+      "ScheduleDefinition": {
+        "type": "object",
+        "description": "A schedule added to one account. Expressions are engine formulas.",
+        "required": [
+          "name",
+          "frequency",
+          "end_type",
+          "interval_expression",
+          "start_date_expression"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Not blank, without a colon, and not the name of a product schedule."
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "Daily",
+              "Monthly",
+              "MonthEnd"
+            ]
+          },
+          "end_type": {
+            "type": "string",
+            "enum": [
+              "NoEnd",
+              "EndDate",
+              "EndRepeats"
+            ]
+          },
+          "business_day_adjustment": {
+            "type": "string",
+            "description": "NoAdjustment when omitted.",
+            "enum": [
+              "NoAdjustment",
+              "NextWorkingDay",
+              "PreviousWorkingDay",
+              "ClosestWorkingDay",
+              "NextWorkingDayThisMonthOrPrevious"
+            ]
+          },
+          "calendar_names": {
+            "type": "array",
+            "description": "Empty when omitted.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interval_expression": {
+            "type": "string"
+          },
+          "start_date_expression": {
+            "type": "string"
+          },
+          "end_date_expression": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For EndDate."
+          },
+          "number_of_repeats_expression": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For EndRepeats."
+          }
+        }
+      },
       "AccountOverride": {
+        "description": "A change to one account's terms. rate, replace_amount and suppress change a product rule; the add_ types add a rule that the product does not have under that name. Added rule names cannot be blank or contain a colon.",
         "oneOf": [
           {
             "type": "object",
@@ -1416,6 +1488,116 @@
                 "type": "string"
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "name",
+              "tiers"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "add_rate"
+              },
+              "name": {
+                "type": "string",
+                "description": "Letters, digits and underscores, not starting with a digit."
+              },
+              "tiers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RateTier"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "definition"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "add_schedule"
+              },
+              "definition": {
+                "$ref": "#/components/schemas/ScheduleDefinition"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Supply exactly one of schedule and new_schedule. new_schedule also adds the schedule, for the same period, as a second override.",
+            "required": [
+              "type",
+              "name",
+              "timing",
+              "transaction_type",
+              "amount_expression"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "add_scheduled_transaction"
+              },
+              "name": {
+                "type": "string"
+              },
+              "schedule": {
+                "type": "string",
+                "description": "A name from overrideOptions.schedules. An account schedule (account: prefix) must cover the whole effective period."
+              },
+              "new_schedule": {
+                "$ref": "#/components/schemas/ScheduleDefinition"
+              },
+              "timing": {
+                "type": "string",
+                "enum": [
+                  "StartOfDay",
+                  "EndOfDay"
+                ]
+              },
+              "transaction_type": {
+                "type": "string"
+              },
+              "amount_expression": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "name",
+              "trigger",
+              "generated",
+              "amount_expression"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "add_trigger"
+              },
+              "name": {
+                "type": "string"
+              },
+              "trigger": {
+                "type": "string",
+                "description": "The transaction type that triggers it."
+              },
+              "generated": {
+                "type": "string",
+                "description": "The transaction type generated."
+              },
+              "amount_expression": {
+                "type": "string"
+              }
+            }
           }
         ]
       },
@@ -1456,11 +1638,14 @@
             "additionalProperties": false,
             "required": [
               "rates",
-              "rules"
+              "rules",
+              "transactionTypes",
+              "schedules"
             ],
             "properties": {
               "rates": {
                 "type": "array",
+                "description": "Product rate tables only.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
@@ -1506,11 +1691,26 @@
                     }
                   }
                 }
+              },
+              "transactionTypes": {
+                "type": "array",
+                "description": "Every transaction type of the product, internal ones included.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "schedules": {
+                "type": "array",
+                "description": "Product schedule names, then schedules added to this account (on any date), prefixed account:.",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           },
           "overrides": {
             "type": "array",
+            "description": "Every override version of the account. A schedule added by add_scheduled_transaction is listed separately; its id ends in :schedule.",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -1591,19 +1791,34 @@
               ],
               "properties": {
                 "kind": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "schedule",
+                    "scheduled_transaction",
+                    "trigger",
+                    "rate"
+                  ]
                 },
                 "name": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "Added rules carry no account prefix."
                 },
                 "source": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "product, replaced for this account, or added to this account.",
+                  "enum": [
+                    "product",
+                    "replacement",
+                    "account",
+                    "unknown"
+                  ]
                 },
                 "ruleId": {
                   "type": [
                     "string",
                     "null"
-                  ]
+                  ],
+                  "description": "Null for product rules."
                 }
               }
             }
