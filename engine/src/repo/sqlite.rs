@@ -205,6 +205,27 @@ fn committed(db: &Connection, id: &str, view: Value) -> RepoResult<Committed> {
     Ok(Committed { account, view })
 }
 
+const OPERATIONS: &str = "SELECT body FROM operations WHERE account_id = ?1 ORDER BY ordinal";
+
+/// A replayed commit: the view is rebuilt from the account as stored now.
+/// A projection is not stored, so it is not restored.
+fn replayed(db: &Connection, id: &str) -> RepoResult<Committed> {
+    let account = find_account(db, id)?.ok_or(RepoError::NotFound(Missing::Account))?;
+    let mut view = account.summary.clone();
+    view["state"] = Value::String(account.state.clone());
+    // Only live views have a journal; a forecast view has neither array.
+    if view["mode"] == "live" {
+        view["postings"] = bodies(
+            db,
+            "SELECT body FROM postings WHERE account_id = ?1 ORDER BY ordinal",
+            [id],
+        )?
+        .into();
+        view["operations"] = bodies(db, OPERATIONS, [id])?.into();
+    }
+    Ok(Committed { account, view })
+}
+
 /// Replaces the account's postings and operations with those of the view.
 fn write_journal(db: &Connection, account_id: &str, view: &Value) -> RepoResult<()> {
     for table in ["postings", "operations"] {
@@ -302,13 +323,7 @@ impl Accounts for SqliteStore {
         })
     }
     async fn operations(&self, id: &str) -> RepoResult<Vec<Value>> {
-        self.with(|db| {
-            bodies(
-                db,
-                "SELECT body FROM operations WHERE account_id = ?1 ORDER BY ordinal",
-                [id],
-            )
-        })
+        self.with(|db| bodies(db, OPERATIONS, [id]))
     }
 }
 
@@ -323,7 +338,9 @@ struct StoredPreview {
 
 fn mark_applied(db: &Connection, preview: &str, account_id: &str, revision: i64) -> RepoResult<()> {
     db.execute(
-        "UPDATE previews SET applied_account_id = ?1, applied_revision = ?2 WHERE id = ?3",
+        // Once applied, a preview is only a receipt; keeping views would grow quadratically.
+        "UPDATE previews SET view = '', applied_account_id = ?1, applied_revision = ?2
+         WHERE id = ?3",
         params![account_id, revision, preview],
     )
     .map(|_| ())
@@ -340,10 +357,10 @@ fn open_account(
     if preview.kind != "opening" {
         return Err(RepoError::NotFound(Missing::Preview));
     }
-    let view = parse(preview.view)?;
     if let Some(id) = preview.applied_account_id {
-        return committed(db, &id, view);
+        return replayed(db, &id);
     }
+    let view = parse(preview.view)?;
     let id = match account_id {
         Some(id) => id,
         None => new_id(db)?,
@@ -382,11 +399,10 @@ fn apply_action(
     if preview.kind != "action" || preview.account_id.as_deref() != Some(account_id) {
         return Err(RepoError::NotFound(Missing::Preview));
     }
-    let view = parse(preview.view)?;
     let next = revision.checked_add(1).ok_or(RepoError::Conflict)?;
     if let Some(applied) = preview.applied_revision {
         // A replay of the commit succeeds only while nothing has changed since.
-        let result = committed(db, account_id, view)?;
+        let result = replayed(db, account_id)?;
         return if applied == next && result.account.revision == applied {
             Ok(result)
         } else {
@@ -396,6 +412,7 @@ fn apply_action(
     if preview.base_revision != Some(revision) {
         return Err(RepoError::Conflict);
     }
+    let view = parse(preview.view)?;
     let updated = db
         .execute(
             "UPDATE accounts SET state = ?1, summary = ?2, revision = revision + 1
@@ -504,5 +521,54 @@ mod tests {
         assert!(block_on(store.reset()).is_err());
         assert_eq!(block_on(store.account_types()).unwrap().len(), 1);
         block_on(store.insert_account_type(sample_type(Some("reserve-v2")))).unwrap();
+    }
+
+    #[test]
+    fn applied_previews_keep_only_their_receipt() {
+        use crate::repo::{
+            AccountTypes, Commit, NewPreview, PreviewKind, Previews, contract::sample_type,
+        };
+        use futures::executor::block_on;
+
+        let store = super::SqliteStore::in_memory().unwrap();
+        block_on(store.insert_account_type(sample_type(Some("reserve-v1")))).unwrap();
+        let preview = |kind, account_id: Option<&str>| {
+            block_on(store.store_preview(NewPreview {
+                kind,
+                account_id: account_id.map(str::to_owned),
+                base_revision: account_id.map(|_| 1),
+                product_revision: "reserve-v1".into(),
+                view: serde_json::json!({ "mode": "forecast", "state": "plan" }),
+            }))
+            .unwrap()
+        };
+        let opening = preview(PreviewKind::Opening, None);
+        block_on(store.commit_preview(
+            &opening,
+            Commit::Opening {
+                label: "Plan".into(),
+                account_id: Some("acct-1".into()),
+            },
+        ))
+        .unwrap();
+        let action = preview(PreviewKind::Action, Some("acct-1"));
+        block_on(store.commit_preview(
+            &action,
+            Commit::Action {
+                account_id: "acct-1".into(),
+                revision: 1,
+            },
+        ))
+        .unwrap();
+
+        let stored: i64 = store
+            .db
+            .lock()
+            .unwrap()
+            .query_row("SELECT COUNT(*) FROM previews WHERE view <> ''", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(stored, 0);
     }
 }

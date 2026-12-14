@@ -7,6 +7,8 @@ pub async fn run_all(store: &dyn Store) {
     action_commit_checks_revision_and_is_idempotent(store).await;
     failed_commits_change_nothing(store).await;
     forecast_accounts_keep_order_and_have_no_journal(store).await;
+    replays_show_the_current_account(store).await;
+    replayed_views_keep_the_shape_of_their_mode(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -430,4 +432,100 @@ async fn forecast_accounts_keep_order_and_have_no_journal(store: &dyn Store) {
             .await,
         Err(RepoError::NotFound(Missing::Preview))
     );
+}
+
+fn without_projection(mut view: Value) -> Value {
+    view.as_object_mut().unwrap().remove("projection");
+    view
+}
+
+async fn replays_show_the_current_account(store: &dyn Store) {
+    store.reset().await.unwrap();
+    store
+        .insert_account_type(sample_type(Some("reserve-v1")))
+        .await
+        .unwrap();
+    let opening = new_preview(store, PreviewKind::Opening, None, live_view("10", 1)).await;
+    let open = Commit::Opening {
+        label: "Reserve".into(),
+        account_id: Some("acct-1".into()),
+    };
+    store.commit_preview(&opening, open.clone()).await.unwrap();
+
+    let mut view = live_view("20", 3);
+    view["projection"] = json!({ "through": "2027-02-01" });
+    let action = new_preview(store, PreviewKind::Action, Some("acct-1"), view.clone()).await;
+    let apply = Commit::Action {
+        account_id: "acct-1".into(),
+        revision: 1,
+    };
+    let applied = store.commit_preview(&action, apply.clone()).await.unwrap();
+    assert_eq!(applied.view, view);
+    let replayed = store.commit_preview(&action, apply.clone()).await.unwrap();
+    assert_eq!(
+        replayed,
+        Committed {
+            account: applied.account.clone(),
+            view: without_projection(view.clone())
+        }
+    );
+
+    let reopened = store.commit_preview(&opening, open.clone()).await.unwrap();
+    assert_eq!(reopened, replayed);
+    assert_eq!(
+        Some(reopened.account),
+        store.account("acct-1").await.unwrap()
+    );
+
+    let next = store
+        .store_preview(NewPreview {
+            kind: PreviewKind::Action,
+            account_id: Some("acct-1".into()),
+            base_revision: Some(2),
+            product_revision: "reserve-v1".into(),
+            view: live_view("30", 0),
+        })
+        .await
+        .unwrap();
+    let moved = store
+        .commit_preview(
+            &next,
+            Commit::Action {
+                account_id: "acct-1".into(),
+                revision: 2,
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        store.commit_preview(&action, apply).await,
+        Err(RepoError::Conflict)
+    );
+    // A live account with no postings still has the (empty) array.
+    let reopened = store.commit_preview(&opening, open).await.unwrap();
+    assert_eq!(
+        (reopened.account, reopened.view["postings"].clone()),
+        (moved.account, json!([]))
+    );
+}
+
+async fn replayed_views_keep_the_shape_of_their_mode(store: &dyn Store) {
+    store.reset().await.unwrap();
+    store
+        .insert_account_type(sample_type(Some("reserve-v1")))
+        .await
+        .unwrap();
+    for view in [
+        live_view("10", 2),
+        json!({ "mode": "forecast", "productRevision": "reserve-v1", "state": "plan", "positions": [], "instalments": [] }),
+    ] {
+        let preview = new_preview(store, PreviewKind::Opening, None, view.clone()).await;
+        let open = Commit::Opening {
+            label: "Reserve".into(),
+            account_id: None,
+        };
+        let first = store.commit_preview(&preview, open.clone()).await.unwrap();
+        assert_eq!(first.view, view);
+        assert_eq!(store.commit_preview(&preview, open).await.unwrap(), first);
+    }
 }
