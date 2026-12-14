@@ -6,12 +6,14 @@ pub struct AccountTypeRecord {
     pub revision: String,
     pub configuration: Value,
     pub descriptor: Value,
+    pub presentation: Option<Value>,
 }
 #[derive(Debug, Clone)]
 pub struct NewAccountType {
     pub revision: Option<String>,
     pub configuration: Value,
     pub descriptor: Value,
+    pub presentation: Option<Value>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct AccountRecord {
@@ -81,6 +83,8 @@ pub trait AccountTypes: Send + Sync {
     async fn insert_account_type(&self, new: NewAccountType) -> RepoResult<AccountTypeRecord>;
     async fn account_type(&self, revision: &str) -> RepoResult<Option<AccountTypeRecord>>;
     async fn account_types(&self) -> RepoResult<Vec<AccountTypeRecord>>; // insertion order
+    /// Sets the document only when the stored column is NULL. Returns whether a row changed.
+    async fn backfill_presentation(&self, revision: &str, presentation: Value) -> RepoResult<bool>;
 }
 #[async_trait]
 pub trait Accounts: Send + Sync {

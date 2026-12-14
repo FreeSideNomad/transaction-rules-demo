@@ -10,6 +10,7 @@ pub async fn run_all(store: &dyn Store) {
     replays_show_the_current_account(store).await;
     replayed_views_keep_the_shape_of_their_mode(store).await;
     superseded_previews_are_pruned_but_receipts_are_kept(store).await;
+    account_type_presentation_round_trips(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -17,6 +18,7 @@ pub fn sample_type(revision: Option<&str>) -> NewAccountType {
         revision: revision.map(str::to_owned),
         configuration: json!({ "name": "reserve", "positions": ["cash"] }),
         descriptor: json!({ "name": "reserve", "positions": ["cash"] }),
+        presentation: None,
     }
 }
 
@@ -632,4 +634,51 @@ async fn superseded_previews_are_pruned_but_receipts_are_kept(store: &dyn Store)
         .await
         .unwrap();
     assert_eq!(applied.account.revision, 3);
+}
+
+async fn account_type_presentation_round_trips(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let doc = json!({ "presentation_version": 1 });
+    let typed = |revision: &str, presentation: Option<Value>| NewAccountType {
+        presentation,
+        ..sample_type(Some(revision))
+    };
+    let with = store
+        .insert_account_type(typed("p-with", Some(doc.clone())))
+        .await
+        .unwrap();
+    assert_eq!(with.presentation, Some(doc.clone()));
+    let without = store
+        .insert_account_type(typed("p-without", None))
+        .await
+        .unwrap();
+    let stored = async |revision: &str| {
+        store
+            .account_type(revision)
+            .await
+            .unwrap()
+            .unwrap()
+            .presentation
+    };
+    assert_eq!(stored("p-without").await, None);
+    assert!(
+        store
+            .backfill_presentation(&without.revision, doc.clone())
+            .await
+            .unwrap()
+    );
+    assert_eq!(stored("p-without").await, Some(doc.clone()));
+    assert!(
+        !store
+            .backfill_presentation("p-with", json!({ "presentation_version": 1, "x": 1 }))
+            .await
+            .unwrap()
+    );
+    assert_eq!(stored("p-with").await, Some(doc.clone()));
+    assert_eq!(
+        store.backfill_presentation("missing", json!({})).await,
+        Ok(false)
+    );
+    let listed = store.account_types().await.unwrap();
+    assert!(listed.iter().all(|t| t.presentation == Some(doc.clone())));
 }

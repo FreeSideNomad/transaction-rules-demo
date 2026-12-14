@@ -96,6 +96,7 @@ impl Service {
                 revision: Some(seed.product_revision),
                 configuration,
                 descriptor,
+                presentation: None,
             })
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
@@ -135,6 +136,7 @@ impl Service {
                 revision: None,
                 configuration,
                 descriptor: descriptor.clone(),
+                presentation: None,
             })
             .await?;
         Ok(published_as(kind, descriptor))

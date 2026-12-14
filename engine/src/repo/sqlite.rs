@@ -3,10 +3,41 @@ use async_trait::async_trait;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use std::sync::Mutex;
 
-const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../../migrations/0001_init.sql"))];
+const MIGRATIONS: &[(i64, &str)] = &[
+    (1, include_str!("../../migrations/0001_init.sql")),
+    (
+        2,
+        include_str!("../../migrations/0002_account_type_presentation.sql"),
+    ),
+];
 const NEW_ID: &str = "lower(hex(randomblob(16)))";
 /// Each preview holds a full journal, so only the newest few unapplied ones are kept.
 const UNAPPLIED_PREVIEWS_KEPT: i64 = 8;
+
+/// Applies each migration that `schema_migrations` does not record yet, in its own transaction.
+fn migrate(db: &Connection, migrations: &[(i64, &str)]) -> RepoResult<()> {
+    db.execute_batch("PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY);").map_err(storage)?;
+    for (version, sql) in migrations {
+        let applied: bool = db
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?1)",
+                [version],
+                |r| r.get(0),
+            )
+            .map_err(storage)?;
+        if !applied {
+            let tx = db.unchecked_transaction().map_err(storage)?;
+            tx.execute_batch(sql).map_err(storage)?;
+            tx.execute(
+                "INSERT INTO schema_migrations (version) VALUES (?1)",
+                [version],
+            )
+            .map_err(storage)?;
+            tx.commit().map_err(storage)?;
+        }
+    }
+    Ok(())
+}
 
 pub struct SqliteStore {
     db: Mutex<Connection>,
@@ -31,26 +62,7 @@ impl SqliteStore {
     }
 
     fn init(db: Connection) -> RepoResult<Self> {
-        db.execute_batch("PRAGMA foreign_keys = ON; CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY);").map_err(storage)?;
-        for (version, sql) in MIGRATIONS {
-            let applied: bool = db
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM schema_migrations WHERE version = ?1)",
-                    [version],
-                    |r| r.get(0),
-                )
-                .map_err(storage)?;
-            if !applied {
-                let tx = db.unchecked_transaction().map_err(storage)?;
-                tx.execute_batch(sql).map_err(storage)?;
-                tx.execute(
-                    "INSERT INTO schema_migrations (version) VALUES (?1)",
-                    [version],
-                )
-                .map_err(storage)?;
-                tx.commit().map_err(storage)?;
-            }
-        }
+        migrate(&db, MIGRATIONS)?;
         Ok(Self { db: Mutex::new(db) })
     }
 
@@ -60,16 +72,22 @@ impl SqliteStore {
     }
 }
 
-fn account_type_row(row: &rusqlite::Row) -> rusqlite::Result<(String, String, String)> {
-    Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+const ACCOUNT_TYPES: &str =
+    "SELECT revision, configuration, descriptor, presentation FROM account_types";
+
+type AccountTypeRow = (String, String, String, Option<String>);
+
+fn account_type_row(row: &rusqlite::Row) -> rusqlite::Result<AccountTypeRow> {
+    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
 }
 fn to_account_type(
-    (revision, configuration, descriptor): (String, String, String),
+    (revision, configuration, descriptor, presentation): AccountTypeRow,
 ) -> RepoResult<AccountTypeRecord> {
     Ok(AccountTypeRecord {
         revision,
         configuration: parse(configuration)?,
         descriptor: parse(descriptor)?,
+        presentation: presentation.map(parse).transpose()?,
     })
 }
 
@@ -88,13 +106,14 @@ impl AccountTypes for SqliteStore {
             };
             let inserted = tx
                 .execute(
-                    "INSERT INTO account_types (revision, configuration, descriptor, created_seq)
-                 VALUES (?1, ?2, ?3, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
+                    "INSERT INTO account_types (revision, configuration, descriptor, presentation, created_seq)
+                 VALUES (?1, ?2, ?3, ?4, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
                  ON CONFLICT (revision) DO NOTHING",
                     params![
                         revision,
                         json_text(&new.configuration),
-                        json_text(&new.descriptor)
+                        json_text(&new.descriptor),
+                        new.presentation.as_ref().map(json_text)
                     ],
                 )
                 .map_err(storage)?;
@@ -106,13 +125,14 @@ impl AccountTypes for SqliteStore {
                 revision,
                 configuration: new.configuration,
                 descriptor: new.descriptor,
+                presentation: new.presentation,
             })
         })
     }
     async fn account_type(&self, revision: &str) -> RepoResult<Option<AccountTypeRecord>> {
         self.with(|db| {
             db.query_row(
-                "SELECT revision, configuration, descriptor FROM account_types WHERE revision = ?1",
+                &format!("{ACCOUNT_TYPES} WHERE revision = ?1"),
                 [revision],
                 account_type_row,
             )
@@ -124,9 +144,28 @@ impl AccountTypes for SqliteStore {
     }
     async fn account_types(&self) -> RepoResult<Vec<AccountTypeRecord>> {
         self.with(|db| {
-            let mut statement = db.prepare("SELECT revision, configuration, descriptor FROM account_types ORDER BY created_seq").map_err(storage)?;
+            let mut statement = db
+                .prepare(&format!("{ACCOUNT_TYPES} ORDER BY created_seq"))
+                .map_err(storage)?;
             let rows = statement.query_map([], account_type_row).map_err(storage)?;
-            rows.map(|row| to_account_type(row.map_err(storage)?)).collect()
+            rows.map(|row| to_account_type(row.map_err(storage)?))
+                .collect()
+        })
+    }
+    async fn backfill_presentation(&self, revision: &str, presentation: Value) -> RepoResult<bool> {
+        self.with(|db| {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let changed = tx
+                .execute(
+                    "UPDATE account_types SET presentation = ?1
+                     WHERE revision = ?2 AND presentation IS NULL",
+                    params![json_text(&presentation), revision],
+                )
+                .map_err(storage)?;
+            tx.commit().map_err(storage)?;
+            Ok(changed == 1)
         })
     }
 }
@@ -519,6 +558,37 @@ mod tests {
     fn sqlite_store_meets_the_repository_contract() {
         let store = super::SqliteStore::in_memory().unwrap();
         futures::executor::block_on(crate::repo::contract::run_all(&store));
+    }
+
+    #[test]
+    fn a_database_from_the_first_migration_upgrades_in_place() {
+        use crate::repo::AccountTypes;
+        use futures::executor::block_on;
+
+        // A workspace as an earlier release left it: migration 1 only, with a row.
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        super::migrate(&db, &super::MIGRATIONS[..1]).unwrap();
+        db.execute(
+            "INSERT INTO account_types (revision, configuration, descriptor, created_seq)
+             VALUES ('reserve-v1', '{}', '{}', 1)",
+            [],
+        )
+        .unwrap();
+
+        let store = super::SqliteStore::init(db).unwrap();
+        let old = block_on(store.account_type("reserve-v1")).unwrap().unwrap();
+        assert_eq!(old.presentation, None);
+        let versions: String = store
+            .db
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT group_concat(version ORDER BY version) FROM schema_migrations",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(versions, "1,2");
     }
 
     #[test]
