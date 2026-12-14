@@ -26,13 +26,17 @@ function parseConfiguration(text: string): Parsed {
   return {};
 }
 
-export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint, document, onPresentationChange, base, bound = [] }: {
+export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint, document, onPresentationChange, base, bound = [], jsonError }: {
   api: AccountApi; text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
-  document?: Presentation; onPresentationChange: (next: Presentation | undefined) => void; base?: string; bound?: string[];
+  document?: Presentation; onPresentationChange: (next: Presentation | undefined) => void; base?: string; bound?: string[]; jsonError?: string;
 }) {
   const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
   const { vocabulary, failure: vocabularyFailure } = useVocabulary(api, configuration);
-  const applyRename = (next: Renamed) => { onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation); };
+  const applyRename = (next: Renamed) => {
+    // A rename rewrites the presentation document, which would replace the text still being typed.
+    if (jsonError) return 'Fix the presentation JSON before renaming.';
+    onText(JSON.stringify(next.configuration, null, 2)); onPresentationChange(next.presentation);
+  };
   const write = (next: Configuration) => onText(JSON.stringify(next, null, 2));
   const structured = (editor: ReactNode) => configuration
     // Enter in a text box must not submit (publish) the surrounding form.

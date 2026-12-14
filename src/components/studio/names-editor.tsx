@@ -12,7 +12,9 @@ import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 export type Renamed = { configuration: Configuration; presentation: Presentation | undefined };
 interface Shared {
   c: Configuration; document: Presentation | undefined; disabled: boolean;
-  onChange: (next: Configuration) => void; onRename: (next: Renamed) => void;
+  onChange: (next: Configuration) => void;
+  /** Returns the reason the rename was not applied, or nothing when it was. */
+  onRename: (next: Renamed) => string | void;
 }
 
 /** One name with its Rename flow: an input with Save and Cancel, and the refusal shown beneath it. */
@@ -25,9 +27,10 @@ export function NameCell({ kind, noun, name, pointer, c, document, disabled, onR
   const save = () => {
     const result = rename(c, document, kind, name, draft ?? name);
     if ('problem' in result) { setProblem(result.problem); return; }
+    const refused = onRename(result);
+    if (refused) { setProblem(refused); return; }
     setDraft(undefined);
     setProblem('');
-    onRename(result);
   };
   const cancel = () => { setDraft(undefined); setProblem(''); };
   if (draft === undefined) {
@@ -136,7 +139,7 @@ function AccountTypeName({ c, readOnly, disabled, onChange }: Pick<Shared, 'c' |
 
 export function NamesEditor({ configuration: c, document, busy, onChange, onRename, ratesHref, nameReadOnly }: {
   configuration: Configuration; document: Presentation | undefined; busy: boolean;
-  onChange: (next: Configuration) => void; onRename: (next: Renamed) => void; ratesHref?: string; nameReadOnly?: boolean;
+  onChange: (next: Configuration) => void; onRename: (next: Renamed) => string | void; ratesHref?: string; nameReadOnly?: boolean;
 }) {
   const shared = { c, document, disabled: busy, onChange, onRename };
   return <div className="names-editor">

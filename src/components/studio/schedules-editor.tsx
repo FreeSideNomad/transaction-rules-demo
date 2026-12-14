@@ -36,7 +36,7 @@ function CalendarBox({ name, schedule, checked, disabled, onToggle }: {
 
 function ScheduleBlock({ c, index, bound, document, disabled, onChange, onRename, api, vocabulary, vocabularyFailure }: Expressions & {
   c: Configuration; index: number; bound: string[]; document: Presentation | undefined; disabled: boolean;
-  onChange: (next: Configuration) => void; onRename: (next: Renamed) => void;
+  onChange: (next: Configuration) => void; onRename: (next: Renamed) => string | void;
 }) {
   const item = c.schedule_types[index];
   const base = `/configuration/schedule_types/${index}`;
@@ -81,7 +81,7 @@ function ScheduleBlock({ c, index, bound, document, disabled, onChange, onRename
 
 export function SchedulesEditor({ configuration: c, bound, document, busy, onChange, onRename, api, vocabulary, vocabularyFailure }: Expressions & {
   configuration: Configuration; bound: string[]; document: Presentation | undefined; busy: boolean;
-  onChange: (next: Configuration) => void; onRename: (next: Renamed) => void;
+  onChange: (next: Configuration) => void; onRename: (next: Renamed) => string | void;
 }) {
   return <div className="names-editor">
     {c.schedule_types.map((_, index) => <ScheduleBlock key={index} c={c} index={index} bound={bound} document={document} disabled={busy}

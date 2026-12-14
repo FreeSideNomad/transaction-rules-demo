@@ -238,3 +238,17 @@ test('renaming a transaction type follows the instalment and the presentation la
   await expect(page.getByRole('textbox', { name: 'Label for transaction type repayment' })).toHaveValue('Repayment');
   await expect(page.getByRole('textbox', { name: 'Label for transaction type redemption' })).toHaveCount(0);
 });
+
+test('a rename is refused while the presentation JSON has an error and nothing changes', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const presentation = page.getByRole('textbox', { name: 'Presentation document JSON' });
+  await presentation.fill('{ broken');
+  await page.getByRole('button', { name: 'Rename position accrued' }).click();
+  await page.getByRole('textbox', { name: 'New name for position accrued' }).fill('accrued_interest');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Fix the presentation JSON before renaming.' })).toBeVisible();
+  await expect(presentation).toHaveValue('{ broken');
+  await expect(page.getByRole('button', { name: 'Rename position accrued' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'New name for position accrued' })).toBeVisible();
+});

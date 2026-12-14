@@ -10,7 +10,7 @@ import { NameCell, type Renamed } from './names-editor';
 import type { Presentation } from '../../lib/presentation-doc';
 
 type Change = (next: Configuration) => void;
-interface Renaming { document: Presentation | undefined; onRename: (next: Renamed) => void }
+interface Renaming { document: Presentation | undefined; onRename: (next: Renamed) => string | void }
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
 export const TIMINGS: { value: Timing; label: string }[] = [{ value: 'StartOfDay', label: 'Start of day' }, { value: 'EndOfDay', label: 'End of day' }];
