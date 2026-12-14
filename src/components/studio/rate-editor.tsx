@@ -27,9 +27,10 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
     return () => { active = false; };
   }, [api, revision]);
 
-  const rates = useMemo(() => fromRateTables(tables), [tables]);
   const problems = useMemo(() => rateProblems(tables), [tables]);
-  const changed = useMemo(() => changedTables(base?.configuration.rates, rates), [base, rates]);
+  // Conversion needs valid decimals, so it only runs once there are no problems.
+  const rates = useMemo(() => problems.length ? undefined : fromRateTables(tables), [problems, tables]);
+  const changed = useMemo(() => rates ? changedTables(base?.configuration.rates, rates) : [], [base, rates]);
   const suggested = 'Rates: ' + changed.join(', ');
   useEffect(() => { if (!noteEdited) setNote(changed.length ? suggested : ''); }, [noteEdited, changed.length, suggested]);
 
@@ -52,7 +53,7 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
 
   async function publish(event: FormEvent) {
     event.preventDefault();
-    if (!base) return;
+    if (!base || !rates) return;
     setError(''); setDiagnostics([]); setLatest(undefined);
     setBusy(true);
     try {

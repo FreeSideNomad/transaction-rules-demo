@@ -126,17 +126,26 @@ export function rateProblems(tables: RateTable[]): RateProblem[] {
   return problems;
 }
 
+// Stable text for comparison: object keys sorted, so key order never reads as a change.
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (isRecord(value)) {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 export function changedTables(before: unknown, after: unknown): string[] {
   const byName = new Map<string, string>();
   if (Array.isArray(before)) {
-    for (const entry of before) if (isRecord(entry)) byName.set(String(entry.name), JSON.stringify(entry));
+    for (const entry of before) if (isRecord(entry)) byName.set(String(entry.name), canonical(entry));
   }
   const changed: string[] = [];
   if (Array.isArray(after)) {
     for (const entry of after) {
       if (!isRecord(entry)) continue;
       const name = String(entry.name);
-      if (byName.get(name) !== JSON.stringify(entry)) changed.push(name);
+      if (byName.get(name) !== canonical(entry)) changed.push(name);
     }
   }
   return changed;

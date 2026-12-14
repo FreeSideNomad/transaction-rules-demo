@@ -64,3 +64,10 @@ test('changed tables are named in configuration order', () => {
   after[0].tiers['2027-01-01'][1].rate = '0.04';
   expect(changedTables(savings, after)).toEqual(['interest']);
 });
+
+test('key order alone is not a change', () => {
+  const reordered = [{ tiers: { '2027-01-01': [
+    { rate: '0.01825', to: '10000', from: '0' }, { rate: '0.0365', to: '1000000', from: '10000' },
+  ] }, name: 'interest' }];
+  expect(changedTables(savings, reordered)).toEqual([]);
+});
