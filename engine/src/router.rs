@@ -22,6 +22,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/account-type-revisions"),
     ("GET", "/account-type-revisions/{revision}"),
     ("POST", "/account-opening-previews"),
+    ("POST", "/account-type-comparisons"),
     ("GET", "/accounts"),
     ("POST", "/accounts"),
     ("GET", "/accounts/{id}"),
@@ -50,6 +51,7 @@ pub fn router(service: Arc<Service>) -> Router {
         ),
         ("/account-type-revisions/{revision}", get(get_type)),
         ("/account-opening-previews", post(preview_opening)),
+        ("/account-type-comparisons", post(compare_types)),
         ("/accounts", get(list_accounts).post(open_account)),
         ("/accounts/{id}", get(get_account)),
         ("/accounts/{id}/terms", get(terms)),
@@ -404,6 +406,16 @@ async fn preview_opening(State(service): Shared, headers: HeaderMap, body: Bytes
     let revision = field_string(&data, "productRevision")?.to_owned();
     let request = opening_request(&mut data)?;
     Ok(created(service.preview_opening(&revision, request).await?))
+}
+
+async fn compare_types(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let left = field_string(&data, "left")?.to_owned();
+    let right = field_string(&data, "right")?.to_owned();
+    let form = field_object(&mut data, "form")?;
+    let form = serde_json::from_value(form).map_err(|_| invalid_field("form"))?;
+    let through = optional_text(&data, "through")?;
+    Ok(ok(service.compare(&left, &right, form, through).await?))
 }
 
 async fn list_accounts(State(service): Shared) -> Reply {

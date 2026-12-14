@@ -27,6 +27,7 @@ const TYPES: Operation = ("GET", "/account-type-revisions");
 const PUBLISH: Operation = ("POST", "/account-type-revisions");
 const TYPE: Operation = ("GET", "/account-type-revisions/{revision}");
 const OPENING: Operation = ("POST", "/account-opening-previews");
+const COMPARE: Operation = ("POST", "/account-type-comparisons");
 const ACCOUNTS: Operation = ("GET", "/accounts");
 const OPEN: Operation = ("POST", "/accounts");
 const ACCOUNT: Operation = ("GET", "/accounts/{id}");
@@ -459,6 +460,21 @@ fn every_documented_response_conforms() {
         "form": { "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }
     })
     .to_string();
+    let compared = json!({
+        "left": "tiered-savings-v2", "right": "fixed-mortgage-v1", "through": "2027-01-31",
+        "form": { "mode": "live", "opened_on": "2027-01-01", "values": { "initial_deposit": "20000", "margin_percent": "0" } }
+    })
+    .to_string();
+    let compared_unknown = json!({
+        "left": "missing", "right": "tiered-savings-v2",
+        "form": { "opened_on": "2027-01-01" }
+    })
+    .to_string();
+    let compared_early = json!({
+        "left": "tiered-savings-v2", "right": "tiered-savings-v2", "through": "2026-12-31",
+        "form": { "opened_on": "2027-01-01" }
+    })
+    .to_string();
     let stale = [JSON, ("if-match", "\"9\"")];
     let current = [JSON, ("if-match", "\"1\"")];
     let post_deposit = json!({ "action": {
@@ -503,6 +519,12 @@ fn every_documented_response_conforms() {
         (OPENING, "/account-opening-previews", &[JSON], &both, 400),
         (OPENING, "/account-opening-previews", &[JSON], &good_form, 201),
         (OPENING, "/account-opening-previews", &[JSON], &empty_form, 422),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared, 200),
+        (COMPARE, "/account-type-comparisons", &[JSON], "{}", 400),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared_unknown, 404),
+        (COMPARE, "/account-type-comparisons", &[], "", 405),
+        (COMPARE, "/account-type-comparisons", &text, "{}", 415),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared_early, 422),
         (ACCOUNTS, "/accounts", &[], "", 200),
         (OPEN, "/accounts", &[JSON], "{}", 400),
         (OPEN, "/accounts", &[JSON], r#"{"label":"a","previewId":"missing"}"#, 404),

@@ -1150,3 +1150,121 @@ fn upgrade_binds_embedded_calendars() {
     assert_eq!(bound, vec![json!(1), json!(1), json!(1)]);
     block_on(service.get_account("calendar-mortgage")).unwrap();
 }
+
+fn opening_form(mode: Option<Mode>, opened_on: &str, values: &[(&str, &str)]) -> OpeningForm {
+    match form(mode, opened_on, values) {
+        OpeningRequest::Form(form) => form,
+        OpeningRequest::Inputs(_) => unreachable!(),
+    }
+}
+
+fn savings_form() -> OpeningForm {
+    opening_form(
+        Some(Mode::Live),
+        "2027-01-01",
+        &[("initial_deposit", "20000"), ("margin_percent", "0")],
+    )
+}
+
+#[test]
+fn comparing_two_savings_rates_shows_the_interest_difference() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let mut configuration = base["configuration"].clone();
+    configuration["rates"][0]["tiers"]["2027-01-01"][1]["rate"] = json!("0.0465");
+    let mut next = publication(configuration, Some(base["presentation"].clone()));
+    next.base_revision = Some("tiered-savings-v2".into());
+    let right = block_on(service.publish_type(next)).unwrap();
+    let right = right["product_revision"].as_str().unwrap();
+    let result = block_on(service.compare(
+        "tiered-savings-v2",
+        right,
+        savings_form(),
+        Some("2027-01-31".into()),
+    ))
+    .unwrap();
+    assert_eq!(result["left"]["number"], 1);
+    assert_eq!(result["right"]["number"], 2);
+    assert_eq!(result["left"]["snapshot"]["businessDate"], "2027-01-31");
+    assert!(result["left"]["snapshot"].get("state").is_none());
+    let accrued = result["outcomes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|o| o["name"] == "accrued")
+        .unwrap();
+    assert!(decimal(&accrued["difference"]) > Decimal::ZERO);
+    assert_eq!(
+        decimal(&accrued["right"]) - decimal(&accrued["left"]),
+        decimal(&accrued["difference"])
+    );
+    let paths: Vec<_> = result["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["path"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        paths,
+        vec!["/configuration/rates/0/tiers/2027-01-01/1/rate"]
+    );
+}
+
+#[test]
+fn comparing_mortgages_reports_payments_and_a_rejected_side() {
+    let service = seeded();
+    let form = opening_form(
+        Some(Mode::Forecast),
+        "2025-01-15",
+        &[("loan_amount", "500000"), ("term_years", "30")],
+    );
+    let same =
+        block_on(service.compare("fixed-mortgage-v1", "fixed-mortgage-v1", form.clone(), None))
+            .unwrap();
+    let kinds: Vec<_> = same["outcomes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| o["kind"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(
+        kinds.contains(&"first_payment".to_owned()) && kinds.contains(&"total_payments".to_owned())
+    );
+    assert!(same["changes"].as_array().unwrap().is_empty());
+    // Savings' recipe does not know the mortgage fields: that side is rejected, the other still opens.
+    let mixed =
+        block_on(service.compare("fixed-mortgage-v1", "tiered-savings-v2", form, None)).unwrap();
+    assert!(mixed["left"]["snapshot"].is_object());
+    assert_eq!(mixed["right"]["error"]["code"], "opening_invalid");
+    assert!(mixed["outcomes"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn comparison_errors_and_nothing_is_stored() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let before = count_previews(&store);
+    failure(
+        block_on(service.compare("missing", "tiered-savings-v2", savings_form(), None)),
+        404,
+        "account_type_not_found",
+    );
+    let found = diagnostics(
+        block_on(service.compare(
+            "tiered-savings-v2",
+            "tiered-savings-v2",
+            savings_form(),
+            Some("2026-12-31".into()),
+        )),
+        "through_invalid",
+    );
+    assert_eq!(found[0].path, "/through");
+    block_on(service.compare(
+        "tiered-savings-v2",
+        "tiered-savings-v2",
+        savings_form(),
+        Some("2027-01-10".into()),
+    ))
+    .unwrap();
+    assert_eq!(count_previews(&store), before);
+}

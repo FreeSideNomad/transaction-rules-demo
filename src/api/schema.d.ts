@@ -71,6 +71,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/account-type-comparisons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare two Account Type revisions on the same opening inputs
+         * @description Opens the same form on both revisions without storing anything. A live side is then run through `through`; a forecast side ignores it. A side the engine or its recipe rejects carries an `error` and the other side is still returned.
+         */
+        post: operations["compareAccountTypes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts": {
         parameters: {
             query?: never;
@@ -324,6 +344,53 @@ export interface components {
             values?: {
                 [key: string]: string;
             };
+        };
+        ComparisonRequest: {
+            /** @description The product revision on the left. */
+            left: string;
+            /** @description The product revision on the right. */
+            right: string;
+            form: components["schemas"]["OpeningForm"];
+            /**
+             * Format: date
+             * @description Run live sides through this date. On or after the opening date.
+             */
+            through?: string;
+        };
+        /** @description Exactly one of `snapshot` and `error` is present. */
+        ComparisonSide: {
+            product_revision: string;
+            /** @description The revision's number within its lineage. */
+            number: number;
+            snapshot?: components["schemas"]["AccountPreviewView"];
+            error?: components["schemas"]["Error"];
+        };
+        ComparisonOutcome: {
+            /** @enum {string} */
+            kind: "position" | "first_payment" | "total_payments";
+            /** @description The position name, or `payment`. */
+            name: string;
+            /** @description A decimal amount; null when this side has none. */
+            left: string | null;
+            /** @description A decimal amount; null when this side has none. */
+            right: string | null;
+            /** @description Right minus left as a decimal; null when either side has no amount. */
+            difference: string | null;
+        };
+        ConfigurationChange: {
+            /** @description An RFC 6901 JSON Pointer into configuration, presentation or calendars. */
+            path: string;
+            /** @description The value on the left. null means absent or null. */
+            left: unknown;
+            /** @description The value on the right. null means absent or null. */
+            right: unknown;
+        };
+        Comparison: {
+            left: components["schemas"]["ComparisonSide"];
+            right: components["schemas"]["ComparisonSide"];
+            /** @description Empty unless both sides have a snapshot. */
+            outcomes: components["schemas"]["ComparisonOutcome"][];
+            changes: components["schemas"]["ConfigurationChange"][];
         };
         AccountOpening: {
             mode: components["schemas"]["AccountMode"];
@@ -1262,6 +1329,43 @@ export interface operations {
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["UnprocessableOpening"];
+        };
+    };
+    compareAccountTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComparisonRequest"];
+            };
+        };
+        responses: {
+            /** @description Both revisions exist; each side holds a snapshot or an error. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
+            415: components["responses"]["UnsupportedMediaType"];
+            /** @description The run-through date is not a date on or after the opening date (through_invalid). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     listAccounts: {

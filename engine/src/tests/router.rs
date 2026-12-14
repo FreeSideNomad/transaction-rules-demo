@@ -653,3 +653,38 @@ fn publishing_from_a_stale_base_is_a_conflict() {
     .body;
     assert_eq!(listed.as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn comparing_revisions_answers_200_and_names_bad_fields() {
+    let app = app();
+    let form = json!({
+        "mode": "live", "opened_on": "2027-01-01",
+        "values": { "initial_deposit": "20000", "margin_percent": "0" }
+    });
+    let reply = post(
+        &app,
+        "/api/v1/account-type-comparisons",
+        json!({ "left": "tiered-savings-v2", "right": "tiered-savings-v2", "form": form, "through": "2027-01-31" }),
+    );
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    for key in ["left", "right", "outcomes", "changes"] {
+        assert!(reply.body.get(key).is_some(), "{key}");
+    }
+    for (body, field) in [
+        (json!({ "right": "a", "form": form }), "left"),
+        (json!({ "left": "a", "right": " ", "form": form }), "right"),
+        (json!({ "left": "a", "right": "b", "form": [] }), "form"),
+        (
+            json!({ "left": "a", "right": "b", "form": { "values": 1 } }),
+            "form",
+        ),
+        (
+            json!({ "left": "a", "right": "b", "form": form, "through": 5 }),
+            "through",
+        ),
+    ] {
+        let reply = post(&app, "/api/v1/account-type-comparisons", body);
+        let detail = failed(reply, 400, "invalid_field");
+        assert!(detail.contains(field), "{detail}");
+    }
+}

@@ -120,6 +120,35 @@ paths:
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/UnprocessableOpening' }
 
+  /account-type-comparisons:
+    post:
+      operationId: compareAccountTypes
+      summary: Compare two Account Type revisions on the same opening inputs
+      description: >-
+        Opens the same form on both revisions without storing anything. A live side is then run
+        through `through`; a forecast side ignores it. A side the engine or its recipe rejects
+        carries an `error` and the other side is still returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ComparisonRequest' }
+      responses:
+        '200':
+          description: Both revisions exist; each side holds a snapshot or an error.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Comparison' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422':
+          description: The run-through date is not a date on or after the opening date (through_invalid).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   /accounts:
     get:
       operationId: listAccounts
@@ -592,6 +621,67 @@ components:
           type: object
           description: Field id to the entered text.
           additionalProperties: { type: string }
+
+    ComparisonRequest:
+      type: object
+      additionalProperties: false
+      required: [left, right, form]
+      properties:
+        left: { type: string, pattern: '\S', description: The product revision on the left. }
+        right: { type: string, pattern: '\S', description: The product revision on the right. }
+        form: { $ref: '#/components/schemas/OpeningForm' }
+        through:
+          type: string
+          format: date
+          description: Run live sides through this date. On or after the opening date.
+
+    ComparisonSide:
+      type: object
+      additionalProperties: false
+      required: [product_revision, number]
+      description: Exactly one of `snapshot` and `error` is present.
+      properties:
+        product_revision: { type: string }
+        number: { type: integer, description: The revision's number within its lineage. }
+        snapshot: { $ref: '#/components/schemas/AccountPreviewView' }
+        error: { $ref: '#/components/schemas/Error' }
+
+    ComparisonOutcome:
+      type: object
+      additionalProperties: false
+      required: [kind, name, left, right, difference]
+      properties:
+        kind: { type: string, enum: [position, first_payment, total_payments] }
+        name: { type: string, description: 'The position name, or `payment`.' }
+        left: { type: [string, 'null'], description: 'A decimal amount; null when this side has none.' }
+        right: { type: [string, 'null'], description: 'A decimal amount; null when this side has none.' }
+        difference:
+          type: [string, 'null']
+          description: Right minus left as a decimal; null when either side has no amount.
+
+    ConfigurationChange:
+      type: object
+      additionalProperties: false
+      required: [path, left, right]
+      properties:
+        path: { type: string, description: 'An RFC 6901 JSON Pointer into configuration, presentation or calendars.' }
+        left: { description: The value on the left. null means absent or null. }
+        right: { description: The value on the right. null means absent or null. }
+
+    Comparison:
+      type: object
+      additionalProperties: false
+      required: [left, right, outcomes, changes]
+      properties:
+        left: { $ref: '#/components/schemas/ComparisonSide' }
+        right: { $ref: '#/components/schemas/ComparisonSide' }
+        outcomes:
+          type: array
+          description: Empty unless both sides have a snapshot.
+          items: { $ref: '#/components/schemas/ComparisonOutcome' }
+        changes:
+          type: array
+          items: { $ref: '#/components/schemas/ConfigurationChange' }
 
     AccountOpening:
       type: object

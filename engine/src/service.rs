@@ -11,9 +11,11 @@ use crate::repo::{
 };
 use crate::{currencies, engine_call, seed};
 use http::StatusCode;
+use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
+use std::str::FromStr;
 use std::sync::Arc;
 
 pub struct Service {
@@ -262,6 +264,135 @@ fn embedded_calendars(configuration: &Value) -> ApiResult<Vec<CalendarRef>> {
         refs.push(CalendarRef::Body(body));
     }
     Ok(refs)
+}
+
+/// One side of a comparison: the account as it would open, run through `through`
+/// when it is live, or the reason it could not be.
+fn comparison_side(
+    kind: &AccountTypeRecord,
+    form: &OpeningForm,
+    through: Option<&str>,
+) -> (Value, Option<Value>) {
+    let mut side = json!({ "product_revision": kind.revision, "number": kind.number });
+    let run = || -> ApiResult<Value> {
+        let (mut view, _) = candidate(kind, OpeningRequest::Form(form.clone()))?;
+        if let Some(to) = through
+            && view["mode"] == "live"
+        {
+            view = act(
+                kind,
+                &view["state"],
+                &json!({ "kind": "advance", "to": to }),
+            )
+            .map_err(rejected)?;
+        }
+        Ok(without(view, &["state"]))
+    };
+    match run() {
+        Ok(snapshot) => {
+            side["snapshot"] = snapshot.clone();
+            (side, Some(snapshot))
+        }
+        Err(error) => {
+            side["error"] = json!({
+                "code": error.code,
+                "detail": error.detail,
+                "diagnostics": error.diagnostics,
+            });
+            (side, None)
+        }
+    }
+}
+
+fn amount_of(value: &Value) -> Option<Decimal> {
+    value.as_str().and_then(|text| Decimal::from_str(text).ok())
+}
+
+fn outcome_row(kind: &str, name: &str, left: Option<Decimal>, right: Option<Decimal>) -> Value {
+    // `right - left` keeps the larger scale of its operands.
+    let difference = left.zip(right).map(|(left, right)| right - left);
+    json!({
+        "kind": kind,
+        "name": name,
+        "left": left.map(|amount| amount.to_string()),
+        "right": right.map(|amount| amount.to_string()),
+        "difference": difference.map(|amount| amount.to_string()),
+    })
+}
+
+/// Positions by name in order of first appearance, then the payments of two forecasts.
+fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
+    let positions = |view: &Value| -> Vec<(String, Option<Decimal>)> {
+        view["positions"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|row| {
+                let name = row["name"].as_str().unwrap_or_default().to_owned();
+                (name, amount_of(&row["amount"]))
+            })
+            .collect()
+    };
+    let (left_positions, right_positions) = (positions(left), positions(right));
+    let mut names: Vec<&String> = Vec::new();
+    for (name, _) in left_positions.iter().chain(&right_positions) {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    let amount = |rows: &[(String, Option<Decimal>)], name: &String| {
+        rows.iter()
+            .find(|(found, _)| found == name)
+            .and_then(|(_, amount)| *amount)
+    };
+    let mut rows: Vec<Value> = names
+        .into_iter()
+        .map(|name| {
+            let (l, r) = (
+                amount(&left_positions, name),
+                amount(&right_positions, name),
+            );
+            outcome_row("position", name, l, r)
+        })
+        .collect();
+    let payments = |view: &Value| -> Vec<Decimal> {
+        if view["mode"] != "forecast" {
+            return Vec::new();
+        }
+        view["instalments"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|row| amount_of(&row["amount"]))
+            .collect()
+    };
+    let (left_payments, right_payments) = (payments(left), payments(right));
+    if !left_payments.is_empty() && !right_payments.is_empty() {
+        let first = |payments: &[Decimal]| payments.first().copied();
+        let total = |payments: &[Decimal]| Some(payments.iter().copied().sum::<Decimal>());
+        rows.push(outcome_row(
+            "first_payment",
+            "payment",
+            first(&left_payments),
+            first(&right_payments),
+        ));
+        rows.push(outcome_row(
+            "total_payments",
+            "payment",
+            total(&left_payments),
+            total(&right_payments),
+        ));
+    }
+    rows
+}
+
+/// The parts of a published revision that a comparison diffs.
+fn comparable(published: &Value) -> Value {
+    json!({
+        "configuration": published["configuration"],
+        "presentation": published["presentation"],
+        "calendars": published["calendars"],
+    })
 }
 
 /// What a publish request carries.
@@ -575,6 +706,54 @@ impl Service {
             account_id,
         };
         self.commit(preview_id, commit).await
+    }
+
+    /// Opens the same form on two revisions, without storing anything, and reports
+    /// what differs in their outcomes and in their documents. A live side runs through
+    /// `through`; a side the engine or its recipe rejects carries its `error` instead.
+    pub async fn compare(
+        &self,
+        left: &str,
+        right: &str,
+        form: OpeningForm,
+        through: Option<String>,
+    ) -> ApiResult<Value> {
+        let (left_kind, right_kind) = (
+            self.account_type(left).await?,
+            self.account_type(right).await?,
+        );
+        if let Some(through) = &through {
+            let is_date =
+                |text: &str| serde_json::from_value::<transaction_rules::Date>(json!(text)).is_ok();
+            // ISO dates order as text; an unreadable opening date is reported by the sides.
+            let valid = is_date(through)
+                && (!is_date(&form.opened_on) || through.as_str() >= form.opened_on.as_str());
+            if !valid {
+                let detail = "Run through a date on or after the opening date.";
+                return Err(ApiError::invalid(
+                    "through_invalid",
+                    detail,
+                    vec![Diagnostic::new("/through", "through_invalid", detail)],
+                ));
+            }
+        }
+        let calendars = self.calendars_by_revision().await?;
+        let (left_side, left_view) = comparison_side(&left_kind, &form, through.as_deref());
+        let (right_side, right_view) = comparison_side(&right_kind, &form, through.as_deref());
+        let outcomes = match (&left_view, &right_view) {
+            (Some(left), Some(right)) => comparison_outcomes(left, right),
+            _ => Vec::new(),
+        };
+        let changes = crate::diff::changes(
+            &comparable(&published(&left_kind, &calendars)?),
+            &comparable(&published(&right_kind, &calendars)?),
+        );
+        Ok(json!({
+            "left": left_side,
+            "right": right_side,
+            "outcomes": outcomes,
+            "changes": changes,
+        }))
     }
 
     pub async fn list_accounts(&self) -> ApiResult<Vec<Value>> {
