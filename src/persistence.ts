@@ -218,3 +218,15 @@ export async function saveSavings(snapshot: SavingsSnapshot, expectedRevision: n
     database.close();
   }
 }
+
+export async function ensureSeedAccount(record: ConfiguredAccount) {
+  const key = configuredAccountKey(record.id);
+  try {
+    return await addRecord(key, record);
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'ConstraintError') throw error;
+    const existing = await readConfiguredAccount(record.id);
+    if (!existing) throw error;
+    return existing;
+  }
+}
