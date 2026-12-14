@@ -19,6 +19,8 @@ import deferredInterestFinancing from '../engine/fixtures/catalog/11-deferred-in
 
 import studentLoan from '../engine/fixtures/catalog/12-student-loan.seed.json';
 
+import overdraft from '../engine/fixtures/catalog/13-overdraft.seed.json';
+
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
@@ -36,4 +38,5 @@ export const demoAccountIds: string[] = [
   equipmentLease.id,
   deferredInterestFinancing.id,
   studentLoan.id,
+  overdraft.id,
 ];

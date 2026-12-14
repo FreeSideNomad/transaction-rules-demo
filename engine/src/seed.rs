@@ -68,4 +68,5 @@ pub(crate) const BUNDLES: &[Bundle] = &[
     bundle!("catalog/10-equipment-lease.json", ["catalog/10-equipment-lease.seed.json"], "catalog/10-equipment-lease.presentation.json"),
     bundle!("catalog/11-deferred-interest-financing.json", ["catalog/11-deferred-interest-financing.seed.json"], "catalog/11-deferred-interest-financing.presentation.json"),
     bundle!("catalog/12-student-loan.json", ["catalog/12-student-loan.seed.json"], "catalog/12-student-loan.presentation.json"),
+    bundle!("catalog/13-overdraft.json", ["catalog/13-overdraft.seed.json"], "catalog/13-overdraft.presentation.json"),
 ];

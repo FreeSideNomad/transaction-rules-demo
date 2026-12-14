@@ -1,0 +1,190 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Spring Bank Holiday",
+          "value": "2027-05-31"
+        }
+      ],
+      "is_default": false,
+      "name": "GB"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [
+    {
+      "expression": "account.balance >= -account.overdraft_limit",
+      "name": "within_limit",
+      "reason": "overdraft_limit_exceeded"
+    }
+  ],
+  "dates": [],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "overdraft_facility",
+  "positions": [
+    "balance",
+    "debit_interest",
+    "fees"
+  ],
+  "properties": [
+    "overdraft_limit"
+  ],
+  "rates": [
+    {
+      "name": "overdraft_apr",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.146",
+            "to": "1000000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "usage_fee",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0",
+            "to": "500"
+          },
+          {
+            "from": "500",
+            "rate": "0.01",
+            "to": "50000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "PreviousWorkingDay",
+      "calendar_names": [
+        "GB"
+      ],
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "MonthEnd",
+      "interval_expression": "1",
+      "name": "month_end",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "max(0, -account.balance) * accountType.overdraft_apr.get_rate(value_date, max(0, -account.balance)) / 365",
+      "name": "od_accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "od_interest"
+    },
+    {
+      "amount_expression": "account.debit_interest",
+      "name": "cap_od",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "cap_od_interest"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "deposit",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "withdrawal",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "od_interest",
+      "rules": [
+        [
+          "Credit",
+          "debit_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cap_od_interest",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ],
+        [
+          "Debit",
+          "debit_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "draw_fee",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ],
+        [
+          "Credit",
+          "fees"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [
+    {
+      "amount_expression": "accountType.usage_fee.get_fee(value_date, 0, transaction.amount)",
+      "generated": "draw_fee",
+      "name": "usage_fee_trig",
+      "trigger": "withdrawal"
+    }
+  ],
+  "version": 0
+}

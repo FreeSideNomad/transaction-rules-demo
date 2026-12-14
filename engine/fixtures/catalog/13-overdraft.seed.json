@@ -1,0 +1,12 @@
+{
+  "id": "overdraft",
+  "label": "Overdraft",
+  "product_revision": "overdraft-v1",
+  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "overdraft_limit": "1000" } },
+  "actions": [
+    { "kind": "property", "name": "overdraft_limit", "from": "2027-01-01", "value": "2000" },
+    { "kind": "post", "transaction_type": "withdrawal", "amount": "1000", "value_date": "2027-01-01" },
+    { "kind": "advance", "to": "2027-01-11" },
+    { "kind": "advance", "to": "2027-01-30" }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Overdraft facility",
+    "description": "A UK current account with an authorised overdraft limit that rejects any withdrawal, fee included, taking it past the limit, accruing daily debit interest, charging a tiered usage fee on each draw and settling interest on the previous UK business day of each month." },
+  "positions": {
+    "balance": { "label": "Balance", "unit": "currency" },
+    "debit_interest": { "label": "Debit interest accrued", "unit": "currency" },
+    "fees": { "label": "Usage fees", "unit": "currency" }
+  },
+  "properties": { "overdraft_limit": { "label": "Overdraft limit", "unit": "currency" } },
+  "transaction_types": {
+    "deposit": { "label": "Deposit" }, "withdrawal": { "label": "Withdrawal" },
+    "od_interest": { "label": "Daily overdraft interest", "accrual": true },
+    "cap_od_interest": { "label": "Overdraft interest charged" },
+    "draw_fee": { "label": "Usage fee" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "overdraft_limit", "label": "Overdraft limit", "type": "decimal", "unit": "currency", "required": true, "default": "1000", "min": "0" }
+    ],
+    "properties": { "overdraft_limit": { "source": "field", "field": "overdraft_limit" } }
+  },
+  "overview": { "featured_positions": ["balance", "debit_interest", "fees"], "summary_position": "balance" },
+  "actions": [
+    { "id": "deposit", "kind": "post", "label": "Deposit", "transaction_type": "deposit" },
+    { "id": "withdraw", "kind": "post", "label": "Withdraw", "transaction_type": "withdrawal" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "limit", "kind": "property", "label": "Change overdraft limit", "property": "overdraft_limit", "placement": "terms",
+      "inputs": { "value": { "label": "New limit", "type": "decimal", "unit": "currency" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:balance"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}
