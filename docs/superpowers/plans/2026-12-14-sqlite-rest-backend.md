@@ -781,9 +781,9 @@ export function onWorkspaceStatus(listener: (status: WorkspaceStatus) => void): 
 export function workerFetch(request: Request): Promise<Response>;
 ```
 
-- [ ] **Step 1: Implement `wasm.rs`** as specified. `handle` builds `http::Request` from the JSON, calls `router.clone().oneshot(req).await`, and collects the body with `axum::body::to_bytes(body, usize::MAX)`.
-- [ ] **Step 2: OPFS contract test.** Add `#[cfg(all(test, target_family = "wasm"))]` to `repo/sqlite.rs`, with `wasm_bindgen_test_configure!(run_in_dedicated_worker)` and a `#[wasm_bindgen_test] async fn sqlite_store_meets_the_repository_contract_on_opfs()`. It installs `sahpool` with `OpfsSAHPoolCfgBuilder::new().directory("contract-tests").clear_on_init(true).build()`, opens `contract.sqlite3`, and runs `run_all`. Run it with `CHROMEDRIVER=$(which chromedriver) cargo test --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown repository_contract` (chromedriver comes from `brew install chromedriver`). Expected: PASS.
-- [ ] **Step 3: Write `src/backend-worker.ts`:**
+- [x] **Step 1: Implement `wasm.rs`** as specified. `handle` builds `http::Request` from the JSON, calls `router.clone().oneshot(req).await`, and collects the body with `axum::body::to_bytes(body, usize::MAX)`.
+- [x] **Step 2: OPFS contract test.** Add `#[cfg(all(test, target_family = "wasm"))]` to `repo/sqlite.rs`, with `wasm_bindgen_test_configure!(run_in_dedicated_worker)` and a `#[wasm_bindgen_test] async fn sqlite_store_meets_the_repository_contract_on_opfs()`. It installs `sahpool` with `OpfsSAHPoolCfgBuilder::new().directory("contract-tests").clear_on_init(true).build()`, opens `contract.sqlite3`, and runs `run_all`. Run it with `CHROMEDRIVER=$(which chromedriver) cargo test --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown repository_contract` (chromedriver comes from `brew install chromedriver`). Expected: PASS.
+- [x] **Step 3: Write `src/backend-worker.ts`:**
 
 ```ts
 /// <reference lib="webworker" />
@@ -839,13 +839,13 @@ scope.onmessage = ({ data }: MessageEvent<Inbound>) => {
 ```
 
   The `423` and `503` responses come from the shim, not the router, so the OpenAPI spec documents `423` only as a transport response in its description. `workerFetch` waits for `ready` before sending requests, so the UI never sees `503` in normal use.
-- [ ] **Step 4: Write `src/worker-fetch.ts`.** It creates `new Worker(new URL('./backend-worker.ts', import.meta.url), { type: 'module' })` once, posts `boot` with `new URL(import.meta.env.BASE_URL, location.origin).href`, and tracks status for the listeners.
+- [x] **Step 4: Write `src/worker-fetch.ts`.** It creates `new Worker(new URL('./backend-worker.ts', import.meta.url), { type: 'module' })` once, posts `boot` with `new URL(import.meta.env.BASE_URL, location.origin).href`, and tracks status for the listeners.
   - `workerFetch(request)` waits until the status is no longer `starting`. Then it:
     1. strips `base.pathname` from `request.url`'s pathname, keeping the query;
     2. reads `await request.text()` when the method is not GET;
     3. posts the request with an incrementing id and resolves the matching `response` message as `new Response(body || null, { status, headers })`, with a `null` body for 204.
   - It rewrites a `Location` header that starts with `/` to `base.pathname` + the value without its leading slash.
-- [ ] **Step 5: Switch the client.**
+- [x] **Step 5: Switch the client.**
   - `src/account-api.ts` becomes:
     - aliases of `components['schemas']` from `./api/schema`: `AccountMode`, `AccountTypeDescriptor`, `AccountOpening`, `AccountPosting`, `AdjustmentAmounts`, `AccountOperation`, `RateTier`, `OverrideRuleKind`, `AccountOverride`, `AccountTerms`, `AccountAction`, `PublishedAccountType`, `AccountResource`, `AccountSummaryResource`, `AccountDetailResource`, `PreviewResource`, `PostingPage`;
     - `AccountView = AccountResource['snapshot']` and `AccountPreview = PreviewResource['snapshot']`;
@@ -854,14 +854,18 @@ scope.onmessage = ({ data }: MessageEvent<Inbound>) => {
   - `src/account-browser-api.ts` uses `createClient<paths>({ baseUrl: new URL('api/v1', base).href, fetch: workerFetch })` and implements each method with the matching path. It sends `If-Match: "<revision>"` and maps a `412` with `revision_conflict` to `AccountRevisionConflict`, and any other error to `AccountHttpError(status, code, detail)`.
   - Update the imports in `main.tsx` and `configured-accounts.tsx` from `./account-rest` to `./account-api`, and change `useState<AccountResource[]>` in `main.tsx` to `AccountSummaryResource[]`.
   - In `main.tsx`, subscribe to `onWorkspaceStatus`. Show a blocking panel for `locked` ("This workspace is open in another tab. Close it or use that tab.") and for `failed` (the detail plus a Reload button).
-- [ ] **Step 6: Vite.** Remove the `account-api-worker` input and the `entryFileNames` override. Add `worker: { format: 'es', plugins: () => [gluePlugin] }`, and rename the plugin to `worker-wasm-glue`. Delete the files listed above, and remove `bun scripts/check-rest.ts` from the workflow.
-- [ ] **Step 7: Verify.** Run `bun run build:engine && bun run build`. Expected: success. Then run `bun run dev` and use the browser pane:
+- [x] **Step 6: Vite.** Remove the `account-api-worker` input and the `entryFileNames` override. Add `worker: { format: 'es', plugins: () => [gluePlugin] }`, and rename the plugin to `worker-wasm-glue`. Delete the files listed above, and remove `bun scripts/check-rest.ts` from the workflow.
+- [x] **Step 7: Verify.** Run `bun run build:engine && bun run build`. Expected: success. Then run `bun run dev` and use the browser pane:
   1. Open the accounts list; it shows both demo accounts.
   2. Open the savings account and post a deposit through the preview, then apply it.
   3. Reload; the deposit is still there.
   4. Open a second tab; it shows the locked panel.
   5. Run a solve on the mortgage, apply it, and reload.
-- [ ] **Step 8: Commit** with the message "Run the account REST API from a dedicated worker on SQLite OPFS", then push and deploy. Verify the deployed site with the same flow in the browser pane and in Safari if it is available. Note in the commit that IndexedDB data is no longer read.
+- [x] **Step 8: Commit** with the message "Run the account REST API from a dedicated worker on SQLite OPFS", then push and deploy. Verify the deployed site with the same flow in the browser pane and in Safari if it is available. Note in the commit that IndexedDB data is no longer read.
+
+> **Deviations (Task 9):** the worker waits up to 3 s for the Web Lock so a reload is not reported as locked, then shows the locked panel and takes over when the other tab closes. It retries OPFS startup, answers pending requests after a WASM trap, unregisters the old service worker, and has a dev-only request log, as the spec asks. `demo-catalog.ts` is kept, reduced to the demo ids. The wasm contract test ran with `NO_HEADLESS=1` in the built-in browser. The deployed site was checked in the built-in (Chromium) browser only: all three accounts load, a deposit survives a reload, and a second tab is locked. Safari was not checked.
+
+> **Follow-up:** a persisted workspace never picks up changed or added demo fixtures, and the failed panel offers no reset. Decide a seed version or reset action before the first migration or fixture change.
 
 ### Task 10: Browser end-to-end and CI
 
