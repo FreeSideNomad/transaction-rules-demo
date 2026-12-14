@@ -1,6 +1,8 @@
 import { AccountRevisionConflict, type AccountApi } from './account-api';
 import { AccountHttpError, accountApiPath } from './account-rest';
 
+declare const __ENGINE_DIRECTORY__: string;
+
 export function createRestAccountApi(base: URL, transport: typeof fetch = fetch): AccountApi {
   const root = new URL(accountApiPath, base);
   const account = (id: string) => 'accounts/' + encodeURIComponent(id);
@@ -49,6 +51,8 @@ function connectBrowserService(base: URL) {
   const serviceWorkers = navigator.serviceWorker;
   if (!serviceWorkers) return Promise.reject(new Error('The local REST API needs service worker support.'));
   const script = new URL(import.meta.env.DEV ? 'account-api-worker.ts' : 'account-api-worker.js', base);
+  // Wait for the worker that matches this release's WASM assets.
+  if (import.meta.env.PROD) script.searchParams.set('engine', __ENGINE_DIRECTORY__.split('/')[1]);
   return serviceWorkers.register(script, { type: 'module', scope: base.pathname, updateViaCache: 'none' }).then(() => {
     if (serviceWorkers.controller?.scriptURL === script.href) return;
     return new Promise<void>((resolve, reject) => {
