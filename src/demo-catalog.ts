@@ -7,6 +7,7 @@ import everydayChecking from '../engine/fixtures/catalog/01-everyday-checking.se
 import certificateOfDeposit from '../engine/fixtures/catalog/03-certificate-of-deposit.seed.json';
 import balloonMortgage from '../engine/fixtures/catalog/08-balloon-mortgage.seed.json';
 import goalSaver from '../engine/fixtures/catalog/04-goal-saver.seed.json';
+import interestOnlyMortgage from '../engine/fixtures/catalog/07-interest-only-mortgage.seed.json';
 
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
@@ -19,4 +20,5 @@ export const demoAccountIds: string[] = [
   certificateOfDeposit.id,
   balloonMortgage.id,
   goalSaver.id,
+  interestOnlyMortgage.id,
 ];

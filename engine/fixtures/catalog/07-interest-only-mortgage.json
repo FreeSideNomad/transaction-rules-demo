@@ -1,0 +1,228 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Family Day",
+          "value": "2025-02-17"
+        },
+        {
+          "description": "Family Day",
+          "value": "2026-02-16"
+        }
+      ],
+      "is_default": false,
+      "name": "CA"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "io_end",
+    "end_date"
+  ],
+  "instalment": {
+    "schedule": "redemption",
+    "solve_for_date": "end_date",
+    "solve_for_zero_position": "principal",
+    "timing": "StartOfDay",
+    "transaction_type": "redemption"
+  },
+  "max_back_value_days": 0,
+  "name": "io_then_amort_mortgage",
+  "positions": [
+    "principal",
+    "accrued",
+    "io_paid",
+    "interest_capitalized"
+  ],
+  "properties": [
+    "advance"
+  ],
+  "rates": [
+    {
+      "name": "interest",
+      "tiers": {
+        "2020-01-01": [
+          {
+            "from": "0",
+            "rate": "0.05",
+            "to": "79228162514264337593543950335"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": "account.start_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "advance",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "calendar_names": [
+        "CA"
+      ],
+      "end_date_expression": "account.io_end",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "1",
+      "name": "io_sched",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date + months(1)"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "calendar_names": [
+        "CA"
+      ],
+      "end_date_expression": "account.end_date",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "1",
+      "name": "amort_sched",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.io_end + months(1)"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "calendar_names": [
+        "CA"
+      ],
+      "end_date_expression": "account.end_date",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "1",
+      "name": "redemption",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date + months(1)"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.advance",
+      "name": "advance",
+      "schedule": "advance",
+      "timing": "StartOfDay",
+      "transaction_type": "advance"
+    },
+    {
+      "amount_expression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "io_payout",
+      "schedule": "io_sched",
+      "timing": "EndOfDay",
+      "transaction_type": "io_payout"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "cap",
+      "schedule": "amort_sched",
+      "timing": "EndOfDay",
+      "transaction_type": "cap"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "advance",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "io_payout",
+      "rules": [
+        [
+          "Debit",
+          "accrued"
+        ],
+        [
+          "Credit",
+          "io_paid"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cap",
+      "rules": [
+        [
+          "Credit",
+          "interest_capitalized"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ],
+        [
+          "Credit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "redemption",
+      "rules": [
+        [
+          "Debit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

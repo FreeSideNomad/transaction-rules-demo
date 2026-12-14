@@ -1,0 +1,59 @@
+{
+  "presentation_version": 1,
+  "account_type": {
+    "label": "Interest-Only Mortgage",
+    "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; the seeded account fixes the amortisation start, and a newly opened account solves its instalments in the schedule."
+  },
+  "positions": {
+    "principal": { "label": "Outstanding principal", "unit": "currency" },
+    "accrued": { "label": "Accrued interest", "unit": "currency" },
+    "io_paid": { "label": "Interest paid in the interest-only phase", "unit": "currency" },
+    "interest_capitalized": { "label": "Interest charged", "unit": "currency" }
+  },
+  "properties": {
+    "advance": { "label": "Loan amount", "unit": "currency" }
+  },
+  "dates": {
+    "io_end": { "label": "End of interest-only phase" },
+    "end_date": { "label": "Maturity date" }
+  },
+  "transaction_types": {
+    "advance": { "label": "Loan advance" },
+    "accrual": { "label": "Interest accrued", "accrual": true },
+    "io_payout": { "label": "Interest-only payment" },
+    "cap": { "label": "Interest charged" },
+    "redemption": { "label": "Repayment" }
+  },
+  "opening": {
+    "modes": ["forecast"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Advanced to the borrower on the opening date." },
+      { "id": "io_years", "label": "Interest-only term", "type": "integer", "unit": "years", "default": "1", "min": "1", "max": "10" },
+      { "id": "term_years", "label": "Term", "type": "integer", "unit": "years", "default": "10", "min": "2", "max": "40" }
+    ],
+    "layout": [{ "title": "Loan", "fields": ["loan_amount", "io_years", "term_years"] }],
+    "properties": {
+      "advance": { "source": "field", "field": "loan_amount" }
+    },
+    "dates": {
+      "io_end": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "io_years" } },
+      "end_date": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "term_years" } }
+    },
+    "steps": [{ "kind": "solve", "from": { "source": "date_offset", "from": { "source": "opened_on" },
+      "years": { "source": "field", "field": "io_years" }, "months": { "source": "fixed", "value": "1" } }, "adjust_final": true }]
+  },
+  "overview": {
+    "featured_positions": ["principal", "io_paid", "interest_capitalized"],
+    "summary_position": "principal",
+    "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "io_paid", "label": "Interest paid" }] }
+  },
+  "actions": [
+    { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
+    { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
+    { "id": "io_end", "kind": "date", "label": "Change the end of the interest-only phase", "date": "io_end" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+}
