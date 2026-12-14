@@ -23,7 +23,7 @@ function Opening({ revision }: { revision: PublishedAccountType }) {
       {recipe.sets.length > 0 && <p>Sets: {recipe.sets.join('; ')}.</p>}
       {recipe.transaction && <p>Opening transaction: {recipe.transaction}.</p>}
       {recipe.then.length > 0 && <p>Then: {recipe.then.join('; ')}.</p>}
-      <p>Form sections: {recipe.sections.join('; ')}.</p>
+      {recipe.sections.length > 0 && <p>Form sections: {recipe.sections.join('; ')}.</p>}
     </div>
   </section>;
 }
