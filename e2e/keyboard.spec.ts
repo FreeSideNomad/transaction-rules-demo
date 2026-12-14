@@ -15,7 +15,7 @@ async function tabTo(page: Page, locator: Locator, max = 80) {
   throw new Error(`Tab did not reach ${locator} in ${max} presses`);
 }
 
-test('an account flow works with the keyboard alone', async ({ page, browserName }) => {
+test('an account flow works with the keyboard alone', async ({ page }) => {
   await resetWorkspace(page);
 
   await tabTo(page, page.getByRole('link', { name: /skip to/i }));
@@ -33,10 +33,9 @@ test('an account flow works with the keyboard alone', async ({ page, browserName
   await page.keyboard.type('250');
   const valueDate = page.getByLabel('Value date');
   await tabTo(page, valueDate);
-  // Playwright's WebKit does not apply typed digits to the segments of a date field predictably
-  // (typing 01022027 gave 2027-12-04), so WebKit sets the focused field's value directly.
-  if (browserName === 'webkit') await valueDate.fill('2027-01-02');
-  else await page.keyboard.type('2027-01-02');
+  // A date field splits typed digits into segments in the browser's own locale order (WebKit gave
+  // 2027-12-04, Firefox on Linux 7010-02-02), so once Tab has reached it the value is set directly.
+  await valueDate.fill('2027-01-02');
   await expect(valueDate).toHaveValue('2027-01-02');
   await tabTo(page, page.getByRole('button', { name: 'Preview', exact: true }));
   await page.keyboard.press('Enter');
