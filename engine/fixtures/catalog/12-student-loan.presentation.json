@@ -1,0 +1,58 @@
+{
+  "presentation_version": 1,
+  "account_type": {
+    "label": "Student Loan",
+    "description": "An education loan that accrues interest daily during an in-school grace period, capitalises that interest once when repayment starts, then amortises to maturity; the grace period can be extended."
+  },
+  "positions": {
+    "principal": { "label": "Outstanding principal", "unit": "currency" },
+    "accrued": { "label": "Accrued interest", "unit": "currency" },
+    "capitalised": { "label": "Interest capitalised", "unit": "currency" }
+  },
+  "properties": {
+    "advance": { "label": "Loan amount", "unit": "currency" }
+  },
+  "dates": {
+    "repayment_start": { "label": "Repayment start" },
+    "maturity": { "label": "Maturity date" }
+  },
+  "transaction_types": {
+    "disburse": { "label": "Loan disbursement" },
+    "accrual": { "label": "Interest accrued", "accrual": true },
+    "cap": { "label": "Interest capitalised" },
+    "repay": { "label": "Repayment" }
+  },
+  "opening": {
+    "modes": ["forecast"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Disbursed to the borrower on the opening date." },
+      { "id": "repayment_start", "label": "Repayment start", "type": "date", "required": true,
+        "help": "Interest accrues until this date and is capitalised then. A weekend or holiday date moves to the next working day." },
+      { "id": "maturity", "label": "Maturity date", "type": "date", "required": true,
+        "help": "A weekend or holiday maturity moves to the next working day." }
+    ],
+    "layout": [{ "title": "Loan", "fields": ["loan_amount", "repayment_start", "maturity"] }],
+    "properties": {
+      "advance": { "source": "field", "field": "loan_amount" }
+    },
+    "dates": {
+      "repayment_start": { "source": "field", "field": "repayment_start" },
+      "maturity": { "source": "field", "field": "maturity" }
+    },
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }]
+  },
+  "overview": {
+    "featured_positions": ["principal", "accrued", "capitalised"],
+    "summary_position": "principal",
+    "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "capitalised", "label": "Interest capitalised" }] }
+  },
+  "actions": [
+    { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
+    { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
+    { "id": "repayment_start", "kind": "date", "label": "Extend grace period", "date": "repayment_start" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+}
