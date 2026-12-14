@@ -171,9 +171,10 @@ fn checked(
 /// Only the problems that stop a scope from being built are reported here; the
 /// rest of `check` is the business of validating the whole configuration.
 fn scoped(configuration: &Value) -> ApiResult<(transaction_rules::AccountType, Scope)> {
-    const SCOPE_CODES: [&str; 6] = [
+    const SCOPE_CODES: [&str; 7] = [
         "required",
         "duplicate_name",
+        "shadowed_name",
         "reserved_name",
         "invalid_name",
         "invalid_shape",

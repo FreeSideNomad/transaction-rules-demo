@@ -117,6 +117,13 @@ describe('rename', () => {
   test('works without a presentation', () => {
     expect(ok(rename(mortgage, undefined, 'position', 'accrued', 'x')).presentation).toBeUndefined();
   });
+  test('a name used by another account.* kind is refused', () => {
+    const c = { ...mortgage, positions: ['principal', 'accrued'], properties: ['rate'], dates: ['end_date'] };
+    expect(rename(c, undefined, 'property', 'rate', 'principal')).toEqual({ problem: 'Another name in account.* is already principal.' });
+    expect(rename(c, undefined, 'date', 'end_date', 'rate')).toEqual({ problem: 'Another name in account.* is already rate.' });
+    expect(rename(c, undefined, 'position', 'accrued', 'end_date')).toEqual({ problem: 'Another name in account.* is already end_date.' });
+    expect('problem' in rename(c, undefined, 'property', 'rate', 'fresh')).toBe(false);
+  });
   test('refusals leave the documents alone', () => {
     expect(rename(mortgage, mortgageP, 'position', 'accrued', 'principal')).toEqual({ problem: 'Another position is named principal.' });
     expect(rename(mortgage, mortgageP, 'date', 'end_date', 'start_date')).toEqual({ problem: 'start_date is reserved.' });

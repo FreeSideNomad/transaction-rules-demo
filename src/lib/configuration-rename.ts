@@ -58,6 +58,10 @@ function problemWith(c: Configuration, kind: NameKind, to: string): string | und
   if (!strict && to.trim() === '') return 'Enter a name.';
   if ((kind === 'position' || kind === 'property' || kind === 'date') && to === 'start_date') return 'start_date is reserved.';
   if (namesOf(c, kind).includes(to)) return `Another ${KIND_WORDS[kind]} is named ${to}.`;
+  // The engine resolves a clash in the account namespace silently, so expressions would change meaning.
+  if (kind === 'position' || kind === 'property' || kind === 'date') {
+    if ([...c.positions, ...c.properties, ...c.dates].includes(to)) return `Another name in account.* is already ${to}.`;
+  }
   return undefined;
 }
 

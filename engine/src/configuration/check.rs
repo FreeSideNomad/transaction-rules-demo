@@ -197,6 +197,35 @@ fn names(c: &ProductConfiguration, out: &mut Vec<Diagnostic>) {
         ),
         out,
     );
+    shadowed(p, out);
+}
+
+/// Positions, properties and dates share the `account.` namespace and the engine resolves a
+/// clash silently: positions win, then properties, then dates. Report the one that loses.
+fn shadowed(p: &AccountType, out: &mut Vec<Diagnostic>) {
+    let positions: HashSet<&str> = p.positions.iter().map(String::as_str).collect();
+    let properties: HashSet<&str> = p.properties.iter().map(String::as_str).collect();
+    let mut report = |list: &str, items: &[String], winners: &[(&str, &HashSet<&str>)]| {
+        for (i, name) in items.iter().enumerate() {
+            if let Some((winner, _)) = winners.iter().find(|(_, set)| set.contains(name.as_str())) {
+                out.push(Diagnostic::new(
+                    format!("/configuration/{list}/{i}"),
+                    "shadowed_name",
+                    format!("{name} is also a {winner}; expressions would read the {winner}."),
+                ));
+            }
+        }
+    };
+    report(
+        "properties",
+        &p.properties,
+        &[("position", &positions)],
+    );
+    report(
+        "dates",
+        &p.dates,
+        &[("position", &positions), ("property", &properties)],
+    );
 }
 
 fn references(c: &ProductConfiguration, out: &mut Vec<Diagnostic>) {

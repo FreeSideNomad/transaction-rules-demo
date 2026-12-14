@@ -1953,6 +1953,38 @@ fn a_duplicate_name_is_reported_and_expressions_are_skipped() {
 }
 
 #[test]
+fn a_property_or_date_named_like_a_position_or_property_is_shadowed() {
+    let mut configuration = mortgage_configuration();
+    configuration["properties"] = json!(["principal", "rate"]);
+    configuration["dates"] = json!(["end_date", "rate", "principal"]);
+    let problems: Vec<_> = found(&configuration)
+        .into_iter()
+        .filter(|d| d.code == "shadowed_name")
+        .collect();
+    let summary: Vec<_> = problems
+        .iter()
+        .map(|d| (d.path.as_str(), d.message.as_str()))
+        .collect();
+    assert_eq!(
+        summary,
+        vec![
+            (
+                "/configuration/properties/0",
+                "principal is also a position; expressions would read the position."
+            ),
+            (
+                "/configuration/dates/1",
+                "rate is also a property; expressions would read the property."
+            ),
+            (
+                "/configuration/dates/2",
+                "principal is also a position; expressions would read the position."
+            ),
+        ]
+    );
+}
+
+#[test]
 fn a_bad_expression_is_reported_with_its_span() {
     let mut configuration = mortgage_configuration();
     configuration["scheduled_transactions"][0]["amount_expression"] = json!("account.principl * 2");
