@@ -104,9 +104,10 @@ Status as of 2026-12-14: everything through *Migrate existing account workflows*
 
 Account Type revisions define the engine model. The API describes their opening fields, positions, supported modes, transaction types, and capabilities.
 
-Each Account Type revision also carries a **presentation document**. This is demo-owned configuration added on top of the `transaction-rules` `AccountType`. The engine never reads it. It is a versioned JSON document (`presentation_version`) stored and published with the revision, and it describes:
+Each Account Type revision also carries a **presentation document**. It drives the UI and the account-opening flow through configuration. This is demo-owned configuration added on top of the `transaction-rules` `AccountType`. The engine never reads it. It is a versioned JSON document (`presentation_version`) stored and published with the revision, and it describes:
 
 - display names, descriptions, and units for positions, properties, dates, and transaction types
+- the opening recipe: which properties and dates the user is asked for, and how the rest are derived from those inputs (for example term in years to `end_date`, or a fixed `payment` of 0). It also lists the opening transactions posted from those inputs (savings posts a Deposit of the initial amount, a mortgage posts its advance from the Loan Amount) and the follow-up steps that run at opening, such as solving the instalment schedule from the properties. Every account opened through the UI follows its recipe, and the seed fixtures use the same recipe instead of hand-written follow-up actions
 - opening form layout: field order, groups, defaults, help text, and hidden or fixed fields
 - the featured positions and balance shown on the account overview and in the account list, plus chart series
 - which eligible actions appear, their order and labels, and the input fields each one asks for
