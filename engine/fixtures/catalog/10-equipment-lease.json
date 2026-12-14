@@ -1,0 +1,210 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Neujahr",
+          "value": "2027-01-01"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2028-01-01"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2029-01-01"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2030-01-01"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2027-05-01"
+        }
+      ],
+      "is_default": false,
+      "name": "DE"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "maturity"
+  ],
+  "instalment": {
+    "schedule": "monthly",
+    "solve_for_date": "maturity",
+    "solve_for_zero_position": "lease_receivable",
+    "timing": "StartOfDay",
+    "transaction_type": "rental"
+  },
+  "max_back_value_days": 0,
+  "name": "equipment_lease",
+  "positions": [
+    "lease_receivable",
+    "accrued",
+    "fees_billed"
+  ],
+  "properties": [
+    "capex",
+    "down_payment",
+    "monthly_admin_fee"
+  ],
+  "rates": [
+    {
+      "name": "lease_rate",
+      "tiers": {
+        "2020-01-01": [
+          {
+            "from": "0",
+            "rate": "0.06",
+            "to": "79228162514264337593543950335"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": "account.start_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "init",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDayThisMonthOrPrevious",
+      "calendar_names": [
+        "DE"
+      ],
+      "end_date_expression": "account.maturity",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "1",
+      "name": "monthly",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date + months(1)"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.capex - account.down_payment",
+      "name": "fund",
+      "schedule": "init",
+      "timing": "StartOfDay",
+      "transaction_type": "fund_lease"
+    },
+    {
+      "amount_expression": "account.lease_receivable * accountType.lease_rate.get_rate(value_date, account.lease_receivable) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "cap",
+      "schedule": "monthly",
+      "timing": "EndOfDay",
+      "transaction_type": "cap"
+    },
+    {
+      "amount_expression": "account.monthly_admin_fee",
+      "name": "admin_fee",
+      "schedule": "monthly",
+      "timing": "StartOfDay",
+      "transaction_type": "admin_fee"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "fund_lease",
+      "rules": [
+        [
+          "Credit",
+          "lease_receivable"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cap",
+      "rules": [
+        [
+          "Credit",
+          "lease_receivable"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "admin_fee",
+      "rules": [
+        [
+          "Credit",
+          "lease_receivable"
+        ],
+        [
+          "Credit",
+          "fees_billed"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "rental",
+      "rules": [
+        [
+          "Debit",
+          "lease_receivable"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

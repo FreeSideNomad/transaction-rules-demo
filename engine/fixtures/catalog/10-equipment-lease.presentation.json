@@ -1,0 +1,59 @@
+{
+  "presentation_version": 1,
+  "account_type": {
+    "label": "Equipment Lease",
+    "description": "German closed-end vehicle or equipment finance lease funded at cost less down payment, with daily lease interest, a monthly servicing fee added to the rental and a guaranteed residual buyout on the adjusted maturity business day. The seeded account fixes the 15,000 residual on that date; a newly opened account can fix it in the schedule."
+  },
+  "positions": {
+    "lease_receivable": { "label": "Lease balance", "unit": "currency" },
+    "accrued": { "label": "Accrued lease interest", "unit": "currency" },
+    "fees_billed": { "label": "Servicing fees billed", "unit": "currency" }
+  },
+  "properties": {
+    "capex": { "label": "Equipment cost", "unit": "currency" },
+    "down_payment": { "label": "Down payment", "unit": "currency" },
+    "monthly_admin_fee": { "label": "Monthly servicing fee", "unit": "currency" }
+  },
+  "dates": { "maturity": { "label": "Lease maturity" } },
+  "transaction_types": {
+    "fund_lease": { "label": "Lease funding" },
+    "accrual": { "label": "Lease interest accrued", "accrual": true },
+    "cap": { "label": "Interest added to lease" },
+    "admin_fee": { "label": "Servicing fee" },
+    "rental": { "label": "Lease rental" }
+  },
+  "opening": {
+    "modes": ["forecast"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "equipment_cost", "label": "Equipment cost", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Total price of the vehicle or equipment." },
+      { "id": "down_payment", "label": "Down payment", "type": "decimal", "unit": "currency", "default": "0", "min": "0",
+        "help": "The lease is funded at the equipment cost less this amount." },
+      { "id": "admin_fee", "label": "Monthly servicing fee", "type": "decimal", "unit": "currency", "default": "0", "min": "0" },
+      { "id": "maturity", "label": "Lease maturity", "type": "date", "required": true,
+        "help": "A German holiday or weekend maturity moves to the next working day." }
+    ],
+    "layout": [{ "title": "Lease", "fields": ["equipment_cost", "down_payment", "admin_fee", "maturity"] }],
+    "properties": {
+      "capex": { "source": "field", "field": "equipment_cost" },
+      "down_payment": { "source": "field", "field": "down_payment" },
+      "monthly_admin_fee": { "source": "field", "field": "admin_fee" }
+    },
+    "dates": {
+      "maturity": { "source": "field", "field": "maturity" }
+    },
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }]
+  },
+  "overview": {
+    "featured_positions": ["lease_receivable", "accrued", "fees_billed"],
+    "summary_position": "lease_receivable",
+    "chart": { "series": [{ "position": "lease_receivable", "label": "Lease balance" }] }
+  },
+  "actions": [
+    { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
+    { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+}

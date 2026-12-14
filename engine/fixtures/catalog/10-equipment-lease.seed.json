@@ -1,0 +1,10 @@
+{
+  "id": "equipment-lease",
+  "label": "Equipment Lease",
+  "product_revision": "equipment-lease-v1",
+  "form": { "opened_on": "2027-01-01", "currency": "USD", "values": { "equipment_cost": "50000", "down_payment": "5000", "admin_fee": "15", "maturity": "2030-01-01" } },
+  "actions": [
+    { "kind": "solve", "from": "2027-01-01", "fixed": { "2030-01-02": "15000" }, "adjust_final": true },
+    { "kind": "forecast", "to": "2030-01-02" }
+  ]
+}
