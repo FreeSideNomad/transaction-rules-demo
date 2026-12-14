@@ -111,4 +111,16 @@ const unfix = call({
 });
 assert.equal(unfix.instalments[0].fixed, false);
 assert.equal(Number(unfix.projection.endingPosition), 0);
+const smallSavings = call({
+  operation: 'open_account', ...revision, inputs: {
+    ...savingsSeed.inputs, opening_posting: { transaction_type: 'deposit', amount: '100' },
+  },
+});
+const applySavings = (snapshot, action) => call({ operation: 'preview_account', ...revision, state: snapshot.state, action });
+const nextDay = applySavings(smallSavings, { kind: 'advance', to: '2027-01-02' });
+const withdrawal = applySavings(nextDay, { kind: 'post', transaction_type: 'withdrawal', value_date: '2027-01-02', amount: '80' });
+const funded = applySavings(withdrawal, { kind: 'post', transaction_type: 'deposit', value_date: '2027-01-02', amount: '200' });
+assert.throws(() => applySavings(funded, {
+  kind: 'post', transaction_type: 'withdrawal', value_date: '2027-01-01', amount: '30',
+}), /Insufficient funds on 2027-01-02/);
 console.log('WASM checks passed for configurable opening, posting, day-end, replay, terms, and instalment solving.');

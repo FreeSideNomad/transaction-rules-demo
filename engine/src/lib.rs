@@ -3,7 +3,7 @@ mod journal;
 mod terms;
 
 use serde::Deserialize;
-use transaction_rules::{AccountType, Date};
+use transaction_rules::Date;
 use wasm_bindgen::prelude::*;
 
 type EngineResult<T> = Result<T, Box<dyn std::error::Error>>;
@@ -12,26 +12,26 @@ type EngineResult<T> = Result<T, Box<dyn std::error::Error>>;
 #[serde(tag = "operation", rename_all = "snake_case")]
 enum Request {
     DescribeAccountType {
-        configuration: AccountType,
+        configuration: accounts::ProductConfiguration,
     },
     OpenAccount {
-        configuration: AccountType,
+        configuration: accounts::ProductConfiguration,
         product_revision: String,
         inputs: accounts::OpenInputs,
     },
     InspectAccount {
-        configuration: AccountType,
+        configuration: accounts::ProductConfiguration,
         product_revision: String,
         state: String,
     },
     InspectAccountTerms {
-        configuration: AccountType,
+        configuration: accounts::ProductConfiguration,
         product_revision: String,
         state: String,
         date: Date,
     },
     PreviewAccount {
-        configuration: AccountType,
+        configuration: accounts::ProductConfiguration,
         product_revision: String,
         state: String,
         action: accounts::AccountAction,

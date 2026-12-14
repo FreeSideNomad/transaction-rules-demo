@@ -5,8 +5,77 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
     AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Date,
-    ExternalTransaction, ForecastAccount, OpenParams, PostOutcome, Transaction,
+    ExternalTransaction, ForecastAccount, Op, OpenParams, PostOutcome, Transaction,
 };
+
+#[derive(Deserialize)]
+pub(crate) struct ProductConfiguration {
+    #[serde(flatten)]
+    product: AccountType,
+    #[serde(default)]
+    replay_minimums: BTreeMap<String, Decimal>,
+}
+
+fn check_replay_positions(
+    product: &AccountType,
+    minimums: &BTreeMap<String, Decimal>,
+) -> EngineResult<()> {
+    for name in minimums.keys() {
+        if !product.positions.contains(name)
+            || product.transaction_types.iter().any(|kind| {
+                kind.rules.iter().any(|(op, position)| {
+                    position == name && (kind.internal || !matches!(op, Op::Credit | Op::Debit))
+                })
+            })
+        {
+            return Err(
+                format!("Replay minimum requires a visible additive position: {name}.").into(),
+            );
+        }
+    }
+    Ok(())
+}
+
+fn enforce_replay_minimums(
+    product: &AccountType,
+    journal: &Journal,
+    from: Date,
+    minimums: &BTreeMap<String, Decimal>,
+) -> EngineResult<()> {
+    if minimums.is_empty() {
+        return Ok(());
+    }
+    let mut postings = journal.entries.iter().collect::<Vec<_>>();
+    postings.sort_by_key(|posting| posting.value_date);
+    let mut balances: BTreeMap<&str, Decimal> = minimums
+        .keys()
+        .map(|name| (name.as_str(), Decimal::ZERO))
+        .collect();
+    for posting in postings {
+        let kind = product
+            .transaction_types
+            .get(usize::from(posting.transaction_type))
+            .ok_or("Unknown posting type.")?;
+        for (op, name) in &kind.rules {
+            if let Some(balance) = balances.get_mut(name.as_str()) {
+                *balance = match op {
+                    Op::Credit => balance.checked_add(posting.amount),
+                    Op::Debit => balance.checked_sub(posting.amount),
+                    _ => None,
+                }
+                .ok_or("Replay position total overflow.")?;
+                if posting.value_date >= from && *balance < minimums[name] {
+                    return Err(format!(
+                        "Insufficient funds on {}: {name} falls below its configured minimum.",
+                        posting.value_date
+                    )
+                    .into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -101,8 +170,9 @@ enum StoredMode {
     },
 }
 
-pub(crate) fn describe(configuration: AccountType) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration)?;
+pub(crate) fn describe(configuration: ProductConfiguration) -> EngineResult<Value> {
+    check_replay_positions(&configuration.product, &configuration.replay_minimums)?;
+    let runtime = AccountTypeRuntime::new(configuration.product)?;
     let product = runtime.product();
     let calculates_instalments = product.instalment.is_some();
     let transaction_types = product
@@ -126,11 +196,11 @@ pub(crate) fn describe(configuration: AccountType) -> EngineResult<Value> {
 }
 
 pub(crate) fn open(
-    configuration: AccountType,
+    configuration: ProductConfiguration,
     product_revision: String,
     inputs: OpenInputs,
 ) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration)?;
+    let runtime = AccountTypeRuntime::new(configuration.product)?;
     let params = inputs.params();
     let account = match inputs.mode {
         Mode::Live => {
@@ -170,23 +240,23 @@ pub(crate) fn open(
 }
 
 pub(crate) fn inspect(
-    configuration: AccountType,
+    configuration: ProductConfiguration,
     product_revision: &str,
     serialized: &str,
 ) -> EngineResult<Value> {
     view(
-        &AccountTypeRuntime::new(configuration)?,
+        &AccountTypeRuntime::new(configuration.product)?,
         restore(product_revision, serialized)?,
     )
 }
 
 pub(crate) fn inspect_terms(
-    configuration: AccountType,
+    configuration: ProductConfiguration,
     revision: &str,
     state: &str,
     date: Date,
 ) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration)?;
+    let runtime = AccountTypeRuntime::new(configuration.product)?;
     match restore(revision, state)?.account {
         StoredMode::Live { snapshot, .. } => {
             crate::terms::inspect(&runtime, &*runtime.load_state(*snapshot)?, date)
@@ -206,12 +276,12 @@ fn restore(product_revision: &str, serialized: &str) -> EngineResult<StoredAccou
 }
 
 pub(crate) fn preview(
-    configuration: AccountType,
+    configuration: ProductConfiguration,
     product_revision: &str,
     serialized: &str,
     action: AccountAction,
 ) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration)?;
+    let runtime = AccountTypeRuntime::new(configuration.product)?;
     let mut stored = restore(product_revision, serialized)?;
     let mut projection = None;
     match (&mut stored.account, action) {
@@ -251,6 +321,14 @@ pub(crate) fn preview(
                             Some(transaction.amount.to_string()),
                         )),
                     )?;
+                    if transaction.value_date < action_date {
+                        enforce_replay_minimums(
+                            runtime.product(),
+                            journal,
+                            transaction.value_date,
+                            &configuration.replay_minimums,
+                        )?;
+                    }
                 }
                 AccountAction::Property { name, from, value } => {
                     let history = journal

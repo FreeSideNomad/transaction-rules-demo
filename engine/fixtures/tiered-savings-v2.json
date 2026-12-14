@@ -109,6 +109,7 @@
   "triggered_transactions": [],
   "instalment": null,
   "version": 1,
+  "replay_minimums": { "balance": "0" },
   "compatible_versions": [
     0
   ],
