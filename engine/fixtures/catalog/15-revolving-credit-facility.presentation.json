@@ -1,0 +1,50 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Revolving Credit Facility",
+    "description": "A corporate revolving credit facility where the borrower draws and repays up to a limit, paying drawn interest plus an undrawn commitment fee, both accrued daily and billed quarterly on joint US and UK business days. The seeded account carries a negotiated drawn rate and an account-local utilisation fee table; newly opened accounts start on the standard rates, and you can add the same overrides in Terms." },
+  "positions": {
+    "drawn": { "label": "Drawn balance", "unit": "currency" },
+    "accrued_interest": { "label": "Interest accrued", "unit": "currency" },
+    "accrued_commitment": { "label": "Commitment fee accrued", "unit": "currency" },
+    "billed_interest": { "label": "Interest billed", "unit": "currency" },
+    "billed_commitment": { "label": "Commitment fee billed", "unit": "currency" }
+  },
+  "properties": {
+    "facility_limit": { "label": "Facility limit", "unit": "currency" }
+  },
+  "transaction_types": {
+    "draw": { "label": "Drawdown" },
+    "repay": { "label": "Repayment" },
+    "accrue_int": { "label": "Drawn interest accrual", "accrual": true },
+    "accrue_comm": { "label": "Commitment fee accrual", "accrual": true },
+    "bill_int": { "label": "Interest billed" },
+    "bill_comm": { "label": "Commitment fee billed" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "facility_limit", "label": "Facility limit", "type": "decimal", "unit": "currency", "required": true, "min": "1", "default": "1000000",
+        "help": "The most the borrower can have drawn at any time." },
+      { "id": "initial_draw", "label": "Initial drawdown", "type": "decimal", "unit": "currency", "required": true, "min": "0.01", "default": "400000" }
+    ],
+    "properties": {
+      "facility_limit": { "source": "field", "field": "facility_limit" }
+    },
+    "opening_transaction": { "transaction_type": "draw", "amount": { "source": "field", "field": "initial_draw" } },
+    "calendars": { "default": ["US", "GB"] }
+  },
+  "overview": { "featured_positions": ["drawn", "accrued_interest", "accrued_commitment", "billed_interest", "billed_commitment"], "summary_position": "billed_interest" },
+  "actions": [
+    { "id": "draw", "kind": "post", "label": "Draw down", "transaction_type": "draw" },
+    { "id": "repay", "kind": "post", "label": "Repay", "transaction_type": "repay" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "facility_limit", "kind": "property", "label": "Change facility limit", "property": "facility_limit", "placement": "terms",
+      "inputs": { "value": { "label": "New facility limit", "type": "decimal", "unit": "currency" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:drawn"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

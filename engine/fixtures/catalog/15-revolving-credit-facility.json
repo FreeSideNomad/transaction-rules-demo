@@ -1,0 +1,214 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Memorial Day",
+          "value": "2027-05-31"
+        }
+      ],
+      "is_default": false,
+      "name": "US"
+    },
+    {
+      "holidays": [
+        {
+          "description": "Spring Bank Holiday",
+          "value": "2027-05-31"
+        }
+      ],
+      "is_default": false,
+      "name": "GB"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [
+    {
+      "expression": "account.drawn >= 0 && account.drawn <= account.facility_limit",
+      "name": "within_limit",
+      "reason": "facility_breach"
+    }
+  ],
+  "dates": [],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "corporate_rcf",
+  "positions": [
+    "drawn",
+    "accrued_interest",
+    "accrued_commitment",
+    "billed_interest",
+    "billed_commitment"
+  ],
+  "properties": [
+    "facility_limit"
+  ],
+  "rates": [
+    {
+      "name": "drawn_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.073",
+            "to": "100000000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "commitment_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.0073",
+            "to": "100000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDayThisMonthOrPrevious",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "MonthEnd",
+      "interval_expression": "3",
+      "name": "quarterly_bill",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "date(2027, 2, 28)"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.drawn * accountType.drawn_rate.get_rate(value_date, account.drawn) / 365",
+      "name": "drawn_int",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrue_int"
+    },
+    {
+      "amount_expression": "max(0, account.facility_limit - account.drawn) * accountType.commitment_rate.get_rate(value_date, account.facility_limit) / 365",
+      "name": "undrawn_comm",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrue_comm"
+    },
+    {
+      "amount_expression": "account.accrued_interest",
+      "name": "bill_int",
+      "schedule": "quarterly_bill",
+      "timing": "StartOfDay",
+      "transaction_type": "bill_int"
+    },
+    {
+      "amount_expression": "account.accrued_commitment",
+      "name": "bill_comm",
+      "schedule": "quarterly_bill",
+      "timing": "StartOfDay",
+      "transaction_type": "bill_comm"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "draw",
+      "rules": [
+        [
+          "Credit",
+          "drawn"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "repay",
+      "rules": [
+        [
+          "Debit",
+          "drawn"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrue_int",
+      "rules": [
+        [
+          "Credit",
+          "accrued_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrue_comm",
+      "rules": [
+        [
+          "Credit",
+          "accrued_commitment"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "bill_int",
+      "rules": [
+        [
+          "Credit",
+          "billed_interest"
+        ],
+        [
+          "Debit",
+          "accrued_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "bill_comm",
+      "rules": [
+        [
+          "Credit",
+          "billed_commitment"
+        ],
+        [
+          "Debit",
+          "accrued_commitment"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

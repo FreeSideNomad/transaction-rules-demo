@@ -1,0 +1,17 @@
+{
+  "id": "revolving-credit-facility",
+  "label": "Revolving Credit Facility",
+  "product_revision": "revolving-credit-facility-v1",
+  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "facility_limit": "1000000", "initial_draw": "400000" } },
+  "actions": [
+    { "kind": "override", "id": "neg-drawn", "from": "2027-01-02", "to": null, "change": {
+      "type": "rate", "name": "drawn_rate", "tiers": [{ "from": "0", "to": "100000000", "rate": "0.0365" }] } },
+    { "kind": "override", "id": "util-tbl", "from": "2027-01-02", "to": null, "change": {
+      "type": "add_rate", "name": "util_fee", "tiers": [{ "from": "0", "to": "100000000", "rate": "0.00365" }] } },
+    { "kind": "override", "id": "util-tx", "from": "2027-01-02", "to": null, "change": {
+      "type": "add_scheduled_transaction", "name": "util_surcharge", "schedule": "daily", "new_schedule": null,
+      "timing": "EndOfDay", "transaction_type": "accrue_int",
+      "amount_expression": "account.drawn * accountRate.util_fee.get_rate(value_date, account.drawn) / 365" } },
+    { "kind": "advance", "to": "2027-03-01" }
+  ]
+}
