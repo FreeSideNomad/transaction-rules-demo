@@ -16,7 +16,7 @@ import {
   type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';
-import { childrenBySequence, movedPositions, parentOf } from '../lib/posting-tree';
+import { childrenBySequence, movedPositions, parentOf, withTriggeringParents } from '../lib/posting-tree';
 import { OpeningForm } from './opening-form';
 import { studioRevisionPath } from './studio/studio-paths';
 import { ActionFields, actionsFor, buildAction } from './account-actions';
@@ -390,13 +390,14 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
   // Filtering only hides rows. Each row keeps the running totals it was posted with, and a change of a
   // traced position is judged against the posting before it, shown or not. Accruals follow their own
   // toggle, except that a trace always has the ones that move its positions.
-  const visiblePostings = snapshot.mode === 'live' ? snapshot.postings.filter((row, index, rows) => {
+  const visiblePostings = snapshot.mode === 'live' ? withTriggeringParents(snapshot.postings, (row, index) => {
+    const rows = snapshot.postings;
     if (!origins.includes(originOf(row))) return false;
     const movesTrace = traces.some(({ name }) =>
       normalizeDecimal(row.positions?.[name] ?? '0') !== normalizeDecimal(rows[index - 1]?.positions?.[name] ?? '0'));
     if (isAccrual(display, row.type)) return showAccruals || movesTrace;
     return !traces.length || movesTrace;
-  }) : [];
+  }, row => origins.includes(originOf(row))) : [];
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const forecast = preview?.mode === 'forecast' ? preview.projection : undefined;
   const appliedRows = appliedOverride?.previous.mode === 'live' && snapshot.mode === 'live'

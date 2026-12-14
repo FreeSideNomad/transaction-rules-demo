@@ -34,3 +34,24 @@ export function movedPositions(rows: AccountPosting[], row: AccountPosting): str
       normalizeDecimal(row.positions?.[name] ?? '0') !== normalizeDecimal(before?.positions?.[name] ?? '0'))
     .sort();
 }
+
+/**
+ * Rows that pass `shown`, plus any row that `eligible` allows and that triggered a row which stays:
+ * a filter never leaves a waterfall child without its parent.
+ */
+export function withTriggeringParents(
+  rows: AccountPosting[], shown: (row: AccountPosting, index: number) => boolean, eligible: (row: AccountPosting) => boolean,
+): AccountPosting[] {
+  const keep = new Set(rows.filter(shown).map(row => row.sequence));
+  const bySeq = new Map(rows.map(row => [row.sequence, row]));
+  for (const sequence of [...keep]) {
+    let parent = bySeq.get(sequence)?.parent;
+    while (parent != null && !keep.has(parent)) {
+      const row = bySeq.get(parent);
+      if (!row || !eligible(row)) break;
+      keep.add(parent);
+      parent = row.parent;
+    }
+  }
+  return rows.filter(row => keep.has(row.sequence));
+}

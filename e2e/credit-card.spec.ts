@@ -41,6 +41,7 @@ test('a payment lists the postings it triggered, and each of them names the paym
   await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
 
   const history = panel(page, 'Posting history');
+  await expect(history.locator('tbody tr').filter({ hasText: 'Triggered postings (5)' })).toHaveCount(1);
   await history.getByRole('button', { name: /Trace positions/ }).click();
   for (const name of ['Fees', 'Cash advances', 'Purchases']) {
     const item = page.getByRole('menuitemcheckbox', { name, exact: true });

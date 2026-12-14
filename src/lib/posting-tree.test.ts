@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountPosting } from '../account-api';
-import { childrenBySequence, movedPositions, parentOf } from './posting-tree';
+import { childrenBySequence, movedPositions, parentOf, withTriggeringParents } from './posting-tree';
 
 function posting(sequence: string, parent: string | null, positions: Record<string, string>): AccountPosting {
   return {
@@ -36,5 +36,16 @@ describe('posting tree', () => {
     const a = posting('1', null, { fees: '10' });
     const b = posting('2', null, { fees: '10.00' });
     expect(movedPositions([b, a], b)).toEqual([]);
+  });
+});
+
+describe('withTriggeringParents', () => {
+  const rows = [other, payment, fees, cash];
+  const only = (...sequences: string[]) => (row: AccountPosting) => sequences.includes(row.sequence);
+  test('a shown child brings its parent back', () => {
+    expect(withTriggeringParents(rows, only('11'), () => true).map(row => row.sequence)).toEqual(['10', '11']);
+  });
+  test('a parent the filter rules out stays hidden', () => {
+    expect(withTriggeringParents(rows, only('11'), row => row.sequence !== '10').map(row => row.sequence)).toEqual(['11']);
   });
 });
