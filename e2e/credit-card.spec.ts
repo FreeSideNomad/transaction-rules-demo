@@ -128,8 +128,27 @@ test('a late-fee waiver on one card shows up when it is compared with its twin',
   await page.keyboard.press('Escape');
   await expect(ledgerRow(page, 'Purchase interest billed').filter({ hasText: '2027-02-28' }).first()).toBeVisible();
 
-  // 5. Compare. The card is now at 2027-03-01 and the twin still at 2027-02-17, so the page warns
-  // about the different business dates (the twin is not advanced).
+  // Cash interest accrued can be traced too. Purchase interest accrued cannot: its grace-period waiver is an
+  // internal posting, and the journal deliberately keeps no running total for it.
+  const traces = panel(page, 'Posting history').getByRole('button', { name: /Trace positions/ });
+  await traces.click();
+  for (const name of ['Billed interest', 'Fees', 'Cash advances', 'Purchases']) {
+    const item = page.getByRole('menuitemcheckbox', { name, exact: true });
+    if (await item.getAttribute('aria-checked') === 'true') await item.click();
+  }
+  await page.getByRole('menuitemcheckbox', { name: 'Cash interest accrued', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(ledgerRow(page, 'Cash interest accrual').first()).toBeVisible();
+  // The ledger shows 20 rows a page, and the billing row is on the second.
+  await panel(page, 'Posting history').getByRole('button', { name: 'Next' }).click();
+  await expect(ledgerRow(page, 'Cash interest billed').filter({ hasText: '2027-02-28' })).toContainText('$3.16');
+
+  // The twin runs on to 2027-03-01 as well, so both cards sit on one business date and the page has no warning.
+  await page.goto('#/accounts/credit-card-twin');
+  await runDayEnds(page, '2027-03-01');
+
+  // 5. Compare, from the card.
+  await page.goto('#/accounts/credit-card');
   await page.getByRole('link', { name: 'Compare', exact: true }).click();
   await page.getByLabel('Compare with').selectOption({ label: 'Revolving card · twin' });
   await expect(page).toHaveURL(/#\/accounts\/detail\/credit-card\/compare\?with=credit-card-twin$/);
@@ -140,14 +159,15 @@ test('a late-fee waiver on one card shows up when it is compared with its twin',
   await expectComparison(page);
 });
 
-// The figures here are the ones the app showed. The card ran on to 2027-03-01 and took its billing
-// run, so its interest and statement positions differ from the twin's; the rows asserted are the ones
-// the late-fee waiver explains. After both payments the fees are cleared on both cards (0 and 0). The
-// twin's payment spent $35.00 more on its late fee, so $35.00 less went to cash advances: 110 against 145.
+// The figures here are the ones the app showed. Both cards are at 2027-03-01. After the payments the
+// fees are cleared on both (0 and 0). The twin's payment spent $35.00 more on its late fee, so $35.00
+// less went to cash advances: 110 against 145. Interest rows are not asserted, as they also move with
+// the late fee and the billing run.
 async function expectComparison(page: Page) {
   const compare = panel(page, 'Compare');
   await expect(compare.getByLabel('Compare with')).toHaveValue('credit-card-twin');
-  await expect(compare.getByText('The accounts are at different business dates')).toBeVisible();
+  await expect(compare.getByRole('table', { name: /^Positions on/ })).toBeVisible();
+  await expect(compare.getByText('The accounts are at different business dates')).toHaveCount(0);
 
   const positions = compare.getByRole('table', { name: /^Positions on/ });
   await expect(positions.getByRole('columnheader')).toHaveText(['Position', 'Revolving card', 'Revolving card · twin', 'Difference']);
