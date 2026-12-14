@@ -106,3 +106,15 @@ test('savings labels and actions are edited without JSON', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Pay in', exact: true })).toBeVisible();
   await expect(page.getByText('Savings balance').first()).toBeVisible();
 });
+
+test('the mortgage configuration reads without JSON', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1');
+  const engine = panel(page, 'Engine configuration');
+  await expect(engine).toContainText('interest: every 1 month(s) from account.start_date + months(1) until account.end_date; no business-day adjustment.');
+  const scheduled = engine.getByRole('table', { name: 'Scheduled transactions' });
+  await expect(scheduled.getByRole('row', { name: /interestAccrued/ })).toContainText(
+    'account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
+  await expect(engine.getByRole('table', { name: 'Transaction types' }).getByRole('row', { name: /interestCapitalized/ }))
+    .toContainText('Debit Accrued interest (accrued)');
+  await expect(engine).toContainText('reaches zero on');
+});

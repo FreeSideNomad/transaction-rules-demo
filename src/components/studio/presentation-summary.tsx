@@ -86,20 +86,3 @@ export function PresentationSummary({ revision }: { revision: PublishedAccountTy
     <Screens revision={revision} />
   </>;
 }
-
-export function ConfigurationSummary({ revision }: { revision: PublishedAccountType }) {
-  const { display } = revision;
-  const list = (title: string, items: { name: string; label: string }[]) => <div>
-    <h3>{title}</h3>
-    <ul className="summary-list">{items.map(item => <li key={item.name}>{item.label} ({item.name})</li>)}</ul>
-  </div>;
-  return <section className="panel">
-    <div className="panel-head"><h2>Engine configuration</h2></div>
-    <div className="panel-body">
-      {list('Positions', display.positions)}
-      {list('Properties', display.properties)}
-      {list('Dates', display.dates)}
-      {list('Transaction types', display.transaction_types)}
-    </div>
-  </section>;
-}

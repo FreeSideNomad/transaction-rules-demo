@@ -5,7 +5,8 @@ import { configuredOpeningPath, displayModelName } from '../configured-accounts'
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { toRateTables } from '../../lib/rate-tables';
-import { ConfigurationSummary, PresentationSummary } from './presentation-summary';
+import { ConfigurationSummary } from './configuration-summary';
+import { PresentationSummary } from './presentation-summary';
 import { studioComparePath, studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }) {
