@@ -3,6 +3,8 @@ import type { Presentation } from './presentation-doc';
 
 const isPresentation = (d: Diagnostic) => d.path === '/presentation' || d.path.startsWith('/presentation/');
 
+const isConfiguration = (d: Diagnostic) => d.path === '/configuration' || d.path.startsWith('/configuration/');
+
 /** The diagnostics that are not about the presentation document. */
 export const otherDiagnostics = (diagnostics: Diagnostic[]) => diagnostics.filter(d => !isPresentation(d));
 
@@ -55,11 +57,13 @@ export function diagnosticsAt(diagnostics: Diagnostic[], pointer: string, deep =
 }
 
 /** Splits diagnostics into the presentation's (paths relative to the document) and the rest. */
-export function splitDiagnostics(code: string | undefined, diagnostics: Diagnostic[]): { presentation: Diagnostic[]; other: Diagnostic[] } {
+export function splitDiagnostics(code: string | undefined, diagnostics: Diagnostic[]): { presentation: Diagnostic[]; configuration: Diagnostic[]; other: Diagnostic[] } {
   if (code === 'presentation_invalid') {
     const presentation = diagnostics.map(d => d.path === '/presentation' ? { ...d, path: '' }
       : d.path.startsWith('/presentation/') ? { ...d, path: d.path.slice('/presentation'.length) } : d);
-    return { presentation, other: [] };
+    return { presentation, configuration: [], other: [] };
   }
-  return { presentation: presentationDiagnostics(diagnostics), other: otherDiagnostics(diagnostics) };
+  const rest = otherDiagnostics(diagnostics);
+  const configuration = rest.filter(isConfiguration);
+  return { presentation: presentationDiagnostics(diagnostics), configuration, other: rest.filter(d => !isConfiguration(d)) };
 }

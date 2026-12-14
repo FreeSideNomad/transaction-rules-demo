@@ -134,7 +134,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     <Notice text={status} />
     <Notice text={keyProblem ?? ''} error />
     <Notice text={jsonError} error />
-    <PublishErrors error={error} latest={latest} diagnostics={split.other} />
+    <PublishErrors error={error} latest={latest} diagnostics={[...split.configuration, ...split.other]} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}

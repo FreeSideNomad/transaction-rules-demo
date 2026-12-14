@@ -54,4 +54,12 @@ describe('presentation diagnostics', () => {
     expect(split.presentation.map(d => d.path)).toEqual(['/opening']);
     expect(split.other.map(d => d.path)).toEqual(['/name']);
   });
+
+  test('configuration diagnostics get their own bucket', () => {
+    const split = splitDiagnostics(undefined, [{ path: '/configuration/positions/1', code: 'c', message: 'a' },
+      { path: '/presentation/x', code: 'c', message: 'b' }, { path: '', code: 'c', message: 'c' }]);
+    expect(split.configuration.map(d => d.path)).toEqual(['/configuration/positions/1']);
+    expect(split.presentation.map(d => d.path)).toEqual(['/x']);
+    expect(split.other.map(d => d.path)).toEqual(['']);
+  });
 });
