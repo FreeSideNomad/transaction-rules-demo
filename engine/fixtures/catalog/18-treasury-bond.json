@@ -1,0 +1,195 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "MLK Day",
+          "value": "2028-01-17"
+        }
+      ],
+      "is_default": false,
+      "name": "US"
+    },
+    {
+      "holidays": [
+        {
+          "description": "Canada Day",
+          "value": "2027-07-01"
+        }
+      ],
+      "is_default": false,
+      "name": "CA"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "maturity"
+  ],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "treasury_bond",
+  "positions": [
+    "face_value",
+    "accrued_coupon",
+    "coupons_paid",
+    "redemption_paid"
+  ],
+  "properties": [
+    "par",
+    "coupon_rate"
+  ],
+  "rates": [],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": "account.start_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "issue",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDayThisMonthOrPrevious",
+      "end_date_expression": "account.maturity",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "6",
+      "name": "coupon_dates",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date + months(6)"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "end_date_expression": "account.maturity",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "maturity",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.maturity"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.par",
+      "name": "issue",
+      "schedule": "issue",
+      "timing": "StartOfDay",
+      "transaction_type": "issue"
+    },
+    {
+      "amount_expression": "account.face_value * account.coupon_rate / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "StartOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "round(account.face_value * account.coupon_rate / 2, 2)",
+      "name": "coupon",
+      "schedule": "coupon_dates",
+      "timing": "EndOfDay",
+      "transaction_type": "coupon_payout"
+    },
+    {
+      "amount_expression": "0",
+      "name": "reset_coupon",
+      "schedule": "coupon_dates",
+      "timing": "EndOfDay",
+      "transaction_type": "reset_coupon"
+    },
+    {
+      "amount_expression": "account.face_value",
+      "name": "redeem",
+      "schedule": "maturity",
+      "timing": "EndOfDay",
+      "transaction_type": "redeem"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "issue",
+      "rules": [
+        [
+          "Credit",
+          "face_value"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued_coupon"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "coupon_payout",
+      "rules": [
+        [
+          "Credit",
+          "coupons_paid"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": true,
+      "maximum_precision": true,
+      "name": "reset_coupon",
+      "rules": [
+        [
+          "Set",
+          "accrued_coupon"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "redeem",
+      "rules": [
+        [
+          "Debit",
+          "face_value"
+        ],
+        [
+          "Credit",
+          "redemption_paid"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

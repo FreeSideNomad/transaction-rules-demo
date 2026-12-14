@@ -1,0 +1,51 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Treasury Bond",
+    "description": "A fixed-coupon Treasury bond that accrues its coupon daily, pays it every six months and repays par at maturity, each moved to the next US and Canadian business day, with a maturity that can be rolled over." },
+  "positions": {
+    "face_value": { "label": "Face value", "unit": "currency" },
+    "accrued_coupon": { "label": "Accrued coupon", "unit": "currency" },
+    "coupons_paid": { "label": "Coupons paid", "unit": "currency" },
+    "redemption_paid": { "label": "Redeemed at maturity", "unit": "currency" }
+  },
+  "properties": {
+    "par": { "label": "Par value", "unit": "currency" },
+    "coupon_rate": { "label": "Coupon rate", "unit": "percent" }
+  },
+  "dates": { "maturity": { "label": "Maturity date" } },
+  "transaction_types": {
+    "issue": { "label": "Bond issued" },
+    "accrual": { "label": "Daily coupon accrual", "accrual": true },
+    "coupon_payout": { "label": "Coupon paid" },
+    "reset_coupon": { "label": "Accrued coupon reset" },
+    "redeem": { "label": "Redeemed at par" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "par_value", "label": "Par value", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" },
+      { "id": "coupon_percent", "label": "Coupon rate", "type": "decimal", "unit": "percent", "required": true, "min": "0",
+        "help": "Annual rate, accrued daily and paid every six months." },
+      { "id": "maturity_date", "label": "Maturity date", "type": "date", "required": true,
+        "help": "Par is repaid on this date, or the next US and Canadian business day." }
+    ],
+    "properties": {
+      "par": { "source": "field", "field": "par_value" },
+      "coupon_rate": { "source": "percent", "of": { "source": "field", "field": "coupon_percent" } }
+    },
+    "dates": { "maturity": { "source": "field", "field": "maturity_date" } },
+    "calendars": { "default": ["US", "CA"] }
+  },
+  "overview": { "featured_positions": ["face_value", "accrued_coupon", "coupons_paid", "redemption_paid"], "summary_position": "redemption_paid" },
+  "actions": [
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "rollover", "kind": "date", "date": "maturity", "label": "Roll over maturity" },
+    { "id": "coupon_rate", "kind": "property", "label": "Change coupon rate", "property": "coupon_rate", "placement": "terms",
+      "inputs": { "value": { "label": "New coupon rate", "type": "decimal", "unit": "percent", "convert": "percent" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:coupons_paid"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

@@ -27,6 +27,8 @@ import invoiceFactoring from '../engine/fixtures/catalog/16-invoice-factoring.se
 
 import escrow from '../engine/fixtures/catalog/17-escrow.seed.json';
 
+import treasuryBond from '../engine/fixtures/catalog/18-treasury-bond.seed.json';
+
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
@@ -48,4 +50,5 @@ export const demoAccountIds: string[] = [
   revolvingCreditFacility.id,
   invoiceFactoring.id,
   escrow.id,
+  treasuryBond.id,
 ];
