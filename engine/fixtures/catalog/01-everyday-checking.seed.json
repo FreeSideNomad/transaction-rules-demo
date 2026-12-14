@@ -1,0 +1,21 @@
+{
+  "id": "everyday-checking",
+  "label": "Everyday Checking",
+  "product_revision": "everyday-checking-v1",
+  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "10000" } },
+  "actions": [
+    { "kind": "override", "id": "so-sched", "from": "2027-01-15", "to": null, "change": {
+      "type": "add_schedule", "definition": {
+        "name": "rent", "frequency": "Monthly", "end_type": "NoEnd", "business_day_adjustment": "NoAdjustment",
+        "interval_expression": "1", "start_date_expression": "date(2027, 1, 15)", "end_date_expression": null,
+        "number_of_repeats_expression": null, "calendar_names": []
+      } } },
+    { "kind": "override", "id": "so-tx", "from": "2027-01-15", "to": null, "change": {
+      "type": "add_scheduled_transaction", "name": "rent", "schedule": "account:rent", "new_schedule": null,
+      "timing": "StartOfDay", "transaction_type": "standing_order_out",
+      "amount_expression": "min(6000, max(0, account.balance))" } },
+    { "kind": "override", "id": "waive-feb", "from": "2027-02-01", "to": "2027-03-01", "change": {
+      "type": "suppress", "kind": "ScheduledTransaction", "name": "monthly_fee" } },
+    { "kind": "advance", "to": "2027-03-01" }
+  ]
+}

@@ -1,0 +1,187 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Memorial Day",
+          "value": "2027-05-31"
+        }
+      ],
+      "is_default": true,
+      "name": "US"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [
+    {
+      "expression": "account.balance >= 0",
+      "name": "covered",
+      "reason": "insufficient_funds"
+    }
+  ],
+  "dates": [],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "everyday_checking",
+  "positions": [
+    "balance",
+    "accrued"
+  ],
+  "properties": [],
+  "rates": [
+    {
+      "name": "credit_interest",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.0073",
+            "to": "5000"
+          },
+          {
+            "from": "5000",
+            "rate": "0.0146",
+            "to": "1000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "PreviousWorkingDay",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "MonthEnd",
+      "interval_expression": "1",
+      "name": "month_end",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "round(accountType.credit_interest.get_fee(value_date, 0, max(0, account.balance)) / 365, 10)",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "capitalise",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "capitalise"
+    },
+    {
+      "amount_expression": "5",
+      "name": "monthly_fee",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "monthly_fee"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "deposit",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ]
+      ],
+      "validations": [
+        {
+          "expression": "transaction.amount > 0",
+          "name": "transaction.amount > 0",
+          "reason": "positive_amount"
+        }
+      ]
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "withdrawal",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "capitalise",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "monthly_fee",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "standing_order_out",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

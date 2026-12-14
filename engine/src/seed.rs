@@ -51,7 +51,7 @@ macro_rules! bundle {
     };
 }
 
-pub(crate) const BUNDLES: [Bundle; 4] = [
+pub(crate) const BUNDLES: [Bundle; 5] = [
     bundle!(
         "tiered-savings-v2.json",
         ["tiered-savings.seed.json"],
@@ -71,5 +71,10 @@ pub(crate) const BUNDLES: [Bundle; 4] = [
         "credit-card.json",
         ["credit-card.seed.json", "credit-card-twin.seed.json"],
         "credit-card.presentation.json"
+    ),
+    bundle!(
+        "catalog/01-everyday-checking.json",
+        ["catalog/01-everyday-checking.seed.json"],
+        "catalog/01-everyday-checking.presentation.json"
     ),
 ];

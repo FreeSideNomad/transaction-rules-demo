@@ -113,7 +113,8 @@ fn lists_the_seeded_account_types() {
             "tiered-savings-v2",
             "fixed-mortgage-v1",
             "calendar-mortgage-v1",
-            "credit-card-v1"
+            "credit-card-v1",
+            "everyday-checking-v1"
         ]
     );
 }
@@ -509,7 +510,7 @@ fn an_opened_account_has_a_location_and_revision() {
 fn reset_restores_the_demo_accounts() {
     let app = app();
     let before = get(&app, "/api/v1/accounts").body;
-    assert_eq!(before.as_array().unwrap().len(), 5);
+    assert_eq!(before.as_array().unwrap().len(), 6);
     let published = post(&app, REVISIONS, json!({ "configuration": reserve() }));
     assert_eq!(published.status, 201);
 
@@ -517,7 +518,7 @@ fn reset_restores_the_demo_accounts() {
     assert_eq!(reply.status, 204);
     assert_eq!(reply.body, Value::Null);
     assert_eq!(get(&app, "/api/v1/accounts").body, before);
-    assert_eq!(get(&app, REVISIONS).body.as_array().unwrap().len(), 4);
+    assert_eq!(get(&app, REVISIONS).body.as_array().unwrap().len(), 5);
 }
 
 const OPENINGS: &str = "/api/v1/account-opening-previews";

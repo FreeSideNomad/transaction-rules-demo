@@ -11,12 +11,13 @@ use serde_json::{Value, json};
 use std::str::FromStr;
 use std::sync::Arc;
 
-const SEEDS: [(&str, &str); 5] = [
+const SEEDS: [(&str, &str); 6] = [
     ("tiered-savings", "tiered-savings-v2"),
     ("fixed-mortgage", "fixed-mortgage-v1"),
     ("calendar-mortgage", "calendar-mortgage-v1"),
     ("credit-card", "credit-card-v1"),
     ("credit-card-twin", "credit-card-v1"),
+    ("everyday-checking", "everyday-checking-v1"),
 ];
 
 /// The revisions of `SEEDS`, once each, in seeding order.
@@ -238,8 +239,8 @@ fn published_types_open_accounts() {
     assert_eq!(account["revision"], 1);
     assert_eq!(account["snapshot"]["positions"][0]["amount"], "125");
     assert!(account["snapshot"].get("state").is_none());
-    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 5);
-    assert_eq!(block_on(service.list_accounts()).unwrap().len(), 6);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 6);
+    assert_eq!(block_on(service.list_accounts()).unwrap().len(), 7);
 }
 
 #[test]
@@ -542,11 +543,12 @@ fn descriptors_come_from_the_running_engine() {
     );
 }
 
-const BUNDLED_DOCUMENTS: [&str; 4] = [
+const BUNDLED_DOCUMENTS: [&str; 5] = [
     include_str!("../../fixtures/tiered-savings.presentation.json"),
     include_str!("../../fixtures/mortgage.presentation.json"),
     include_str!("../../fixtures/calendar-mortgage.presentation.json"),
     include_str!("../../fixtures/credit-card.presentation.json"),
+    include_str!("../../fixtures/catalog/01-everyday-checking.presentation.json"),
 ];
 
 fn stored() -> (Arc<SqliteStore>, Service) {
@@ -682,7 +684,7 @@ fn form_preview_echoes_the_expansion() {
         account["snapshot"]["instalments"],
         preview["snapshot"]["instalments"]
     );
-    assert_eq!(count_previews(&store), 6);
+    assert_eq!(count_previews(&store), 7);
 }
 
 #[test]
@@ -825,8 +827,12 @@ fn upgrade_backfills_bundled_documents() {
         presentation("credit-card-v1"),
         fixture(BUNDLED_DOCUMENTS[3])
     );
+    assert_eq!(
+        presentation("everyday-checking-v1"),
+        fixture(BUNDLED_DOCUMENTS[4])
+    );
     assert_eq!(presentation(revision), Value::Null);
-    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 5);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 6);
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
 }
 
@@ -1007,7 +1013,7 @@ fn seeded_calendars_are_revision_one_and_bound() {
             (json!("settlement_fixture"), json!(1))
         ]
     );
-    assert_eq!(block_on(service.list_calendars(None)).unwrap().len(), 4);
+    assert_eq!(block_on(service.list_calendars(None)).unwrap().len(), 5);
     assert_eq!(
         block_on(service.get_type("tiered-savings-v2")).unwrap()["calendars"],
         json!([])

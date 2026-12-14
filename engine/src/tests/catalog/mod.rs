@@ -11,6 +11,8 @@ use futures::executor::block_on;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
+mod p01_everyday_checking;
+
 use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
 
 fn path(file: &str) -> PathBuf {
@@ -64,7 +66,7 @@ pub(super) fn runtime(file: &str) -> AccountTypeRuntime {
 }
 
 /// (seed account id, position, amount after the seed scenario). One row per catalog bundle.
-const SEEDED: &[(&str, &str, &str)] = &[];
+const SEEDED: &[(&str, &str, &str)] = &[("everyday-checking", "balance", "1.28")];
 
 #[test]
 fn every_bundle_seeds_its_expected_outcome() {

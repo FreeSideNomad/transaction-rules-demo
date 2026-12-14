@@ -1,0 +1,31 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Everyday interest-bearing checking account",
+    "description": "An everyday consumer checking account earning tiered daily interest, paid on the last US business day of each month, with a monthly maintenance fee and standing orders capped at available funds." },
+  "positions": { "balance": { "label": "Balance", "unit": "currency" }, "accrued": { "label": "Interest earned", "unit": "currency" } },
+  "transaction_types": {
+    "deposit": { "label": "Deposit" }, "withdrawal": { "label": "Withdrawal" },
+    "standing_order_out": { "label": "Standing order" },
+    "accrual": { "label": "Daily interest", "accrual": true },
+    "capitalise": { "label": "Interest paid" }, "monthly_fee": { "label": "Monthly maintenance fee" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "initial_deposit", "label": "Initial deposit", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" }
+    ],
+    "opening_transaction": { "transaction_type": "deposit", "amount": { "source": "field", "field": "initial_deposit" } }
+  },
+  "overview": { "featured_positions": ["balance", "accrued"], "summary_position": "balance" },
+  "actions": [
+    { "id": "deposit", "kind": "post", "label": "Deposit", "transaction_type": "deposit" },
+    { "id": "withdraw", "kind": "post", "label": "Withdraw", "transaction_type": "withdrawal" },
+    { "id": "standing_order", "kind": "post", "label": "Pay a standing order", "transaction_type": "standing_order_out" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:balance"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

@@ -3,6 +3,7 @@ import mortgage from '../engine/fixtures/mortgage.seed.json';
 import calendarMortgage from '../engine/fixtures/calendar-mortgage.seed.json';
 import creditCard from '../engine/fixtures/credit-card.seed.json';
 import creditCardTwin from '../engine/fixtures/credit-card-twin.seed.json';
+import everydayChecking from '../engine/fixtures/catalog/01-everyday-checking.seed.json';
 
 /** The ids of the demo accounts the backend seeds, which have short links. */
-export const demoAccountIds: string[] = [savings.id, mortgage.id, calendarMortgage.id, creditCard.id, creditCardTwin.id];
+export const demoAccountIds: string[] = [savings.id, mortgage.id, calendarMortgage.id, creditCard.id, creditCardTwin.id, everydayChecking.id];
