@@ -46,3 +46,32 @@ export function asConfiguration(value: Record<string, unknown>): Configuration {
   if (typeof out.name !== 'string') out.name = '';
   return out as Configuration;
 }
+
+const ITEM_LISTS = ['transaction_types', 'scheduled_transactions', 'triggered_transactions'] as const;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+/** Describes the first shape problem that would make the structured editor throw, or undefined when it is safe. */
+export function configurationProblem(value: Record<string, unknown>): string | undefined {
+  for (const key of LISTS) if (key in value && value[key] !== undefined && !Array.isArray(value[key])) return `${key} is not a list.`;
+  for (const key of ITEM_LISTS) {
+    const list = value[key];
+    if (!Array.isArray(list)) continue;
+    for (let i = 0; i < list.length; i++) {
+      const item: unknown = list[i];
+      const at = `${key}[${i}]`;
+      if (!isObject(item)) return `${at} is not an object.`;
+      if (key !== 'transaction_types') continue;
+      if (!Array.isArray(item.rules)) return `${at} has no rules list.`;
+      for (let r = 0; r < item.rules.length; r++) {
+        const rule: unknown = item.rules[r];
+        if (!Array.isArray(rule) || rule.length !== 2) return `${at}.rules[${r}] is not an [op, position] pair.`;
+      }
+      if (item.validations !== undefined) {
+        if (!Array.isArray(item.validations)) return `${at}.validations is not a list.`;
+        for (let v = 0; v < item.validations.length; v++) if (!isObject(item.validations[v])) return `${at}.validations[${v}] is not an object.`;
+      }
+    }
+  }
+  return undefined;
+}

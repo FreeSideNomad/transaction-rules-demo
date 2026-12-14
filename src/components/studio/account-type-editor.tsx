@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
 import { AccountHttpError, type AccountApi, type CalendarRevision, type Diagnostic, type PublishedAccountType } from '../../account-api';
 import { configurationNote } from '../../lib/configuration-note';
-import { asConfiguration, type Configuration } from '../../lib/configuration-doc';
+import { asConfiguration, configurationProblem, type Configuration } from '../../lib/configuration-doc';
 import { calendarNote } from '../../lib/calendar-bindings';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { joinNotes, presentationNote } from '../../lib/presentation-note';
@@ -80,7 +80,10 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     return () => { active = false; };
   }, [api, base, bind]);
   const currentConfiguration = useMemo(() => {
-    try { return asConfiguration(parse(configuration, 'Configuration')!); } catch { return undefined; }
+    try {
+      const value = parse(configuration, 'Configuration')!;
+      return configurationProblem(value) ? undefined : asConfiguration(value);
+    } catch { return undefined; }
   }, [configuration]);
   const note = noteEdited ? noteText : joinNotes([calendarNote(bindings, chosen, options),
     currentConfiguration ? configurationNote(baseConfiguration, currentConfiguration) : '',
@@ -149,7 +152,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <div className="panel-body">
         <ConfigurationEditor text={configuration} onText={text => { setConfiguration(text); reset(); }} diagnostics={split.configuration}
-          busy={busy || loading} hint={bindings.length > 0 ? 'Calendars are chosen above; edit holidays on the Calendars page.' : undefined} />
+          busy={busy || loading} loading={loading} hint={bindings.length > 0 ? 'Calendars are chosen above; edit holidays on the Calendars page.' : undefined} />
       </div>
     </section>
     {bindings.length > 0 && <section className="panel">

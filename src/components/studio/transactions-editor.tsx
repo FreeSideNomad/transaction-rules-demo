@@ -88,7 +88,7 @@ function TypeBlock({ c, index, onChange, disabled }: { c: Configuration; index: 
     <DiagnosticText pointer={base + '/rules'} />
     <Button type="button" variant="outline" size="sm" disabled={disabled} aria-label={`Add rule to ${type.name}`}
       onClick={() => onChange(setRules(c, index, [...type.rules, ['Credit', c.positions[0] ?? '']]))}><Plus />Add rule</Button>
-    <span><input type="checkbox" checked={type.maximum_precision} disabled={disabled} aria-label={`Full precision for ${type.name}`}
+    <span><input type="checkbox" checked={Boolean(type.maximum_precision)} disabled={disabled} aria-label={`Full precision for ${type.name}`}
       onChange={event => patch({ maximum_precision: event.target.checked })} /> Full precision</span>
     <span>Kind <select aria-label={`Kind of ${type.name}`} value={kindOf(type)} disabled={disabled} onChange={event => setKind(event.target.value as Kind)}>
       <option value="external">External</option><option value="frozen">Frozen</option><option value="internal">Internal</option>
@@ -103,7 +103,7 @@ function TypeBlock({ c, index, onChange, disabled }: { c: Configuration; index: 
       onClick={() => onChange(setValidations(c, index, [...validations, { name: 'validation' + (validations.length + 1), reason: '', expression: 'true' }]))}>
       <Plus />Add validation</Button>
     <div className="actions"><Button type="button" variant="outline" size="sm" disabled={disabled}
-      onClick={() => onChange(removeItem(c, 'transaction_types', index))}><Trash2 />Remove {type.name}</Button></div>
+      onClick={() => onChange(removeItem(c, 'transaction_types', index))}><Trash2 />Remove transaction type {type.name}</Button></div>
   </fieldset>;
 }
 
@@ -125,7 +125,7 @@ function ScheduledRow({ c, index, onChange, disabled }: { c: Configuration; inde
       onChange={value => patch({ transaction_type: value })} /><DiagnosticText pointer={base + '/transaction_type'} /></td>
     <td><input aria-label={`Amount of ${item.name}`} value={item.amount_expression} disabled={disabled} {...dAmount.props}
       onChange={event => patch({ amount_expression: event.target.value })} /><DiagnosticText pointer={base + '/amount_expression'} /></td>
-    <td className="row-actions"><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${item.name}`} disabled={disabled}
+    <td className="row-actions"><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove scheduled transaction ${item.name}`} disabled={disabled}
       onClick={() => onChange(removeItem(c, 'scheduled_transactions', index))}><Trash2 /></Button></td>
   </tr>;
 }
@@ -144,9 +144,9 @@ function TriggeredRow({ c, index, onChange, disabled }: { c: Configuration; inde
       onChange={value => patch({ trigger: value })} /><DiagnosticText pointer={base + '/trigger'} /></td>
     <td><Choice label={`Posts of ${item.name}`} value={item.generated} options={types} disabled={disabled}
       onChange={value => patch({ generated: value })} /><DiagnosticText pointer={base + '/generated'} /></td>
-    <td><input aria-label={`Amount of ${item.name}`} value={item.amount_expression} disabled={disabled} {...dAmount.props}
+    <td><input aria-label={`Amount of triggered transaction ${item.name}`} value={item.amount_expression} disabled={disabled} {...dAmount.props}
       onChange={event => patch({ amount_expression: event.target.value })} /><DiagnosticText pointer={base + '/amount_expression'} /></td>
-    <td className="row-actions"><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${item.name}`} disabled={disabled}
+    <td className="row-actions"><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove triggered transaction ${item.name}`} disabled={disabled}
       onClick={() => onChange(removeItem(c, 'triggered_transactions', index))}><Trash2 /></Button></td>
   </tr>;
 }

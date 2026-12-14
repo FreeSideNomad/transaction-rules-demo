@@ -1,23 +1,29 @@
 import { useMemo } from 'react';
 import { Tabs } from 'radix-ui';
 import type { Diagnostic } from '../../account-api';
-import { asConfiguration, type Configuration } from '../../lib/configuration-doc';
+import { asConfiguration, configurationProblem, type Configuration } from '../../lib/configuration-doc';
 import { locateConfiguration } from '../../lib/configuration-diagnostics';
 import { DiagnosticsProvider } from './diagnostics-context';
 import { TransactionsEditor } from './transactions-editor';
 
-function parseConfiguration(text: string): Configuration | undefined {
+type Parsed = { configuration?: Configuration; problem?: string };
+
+function parseConfiguration(text: string): Parsed {
   try {
     const value: unknown = JSON.parse(text);
-    if (value && typeof value === 'object' && !Array.isArray(value)) return asConfiguration(value as Record<string, unknown>);
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const problem = configurationProblem(value as Record<string, unknown>);
+      if (problem) return { problem };
+      return { configuration: asConfiguration(value as Record<string, unknown>) };
+    }
   } catch { /* the Advanced tab shows the text as typed */ }
-  return undefined;
+  return {};
 }
 
-export function ConfigurationEditor({ text, onText, diagnostics, busy, hint }: {
-  text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; hint?: string;
+export function ConfigurationEditor({ text, onText, diagnostics, busy, loading, hint }: {
+  text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
 }) {
-  const configuration = useMemo(() => parseConfiguration(text), [text]);
+  const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
   return <DiagnosticsProvider diagnostics={diagnostics}>
     {diagnostics.length > 0 && <div role="alert" className="notice error"><ul>
       {diagnostics.map((item, index) => <li key={index}><strong>{locateConfiguration(item.path, configuration)}</strong> {item.message}</li>)}
@@ -34,7 +40,8 @@ export function ConfigurationEditor({ text, onText, diagnostics, busy, hint }: {
             if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
           }}><TransactionsEditor configuration={configuration} busy={busy}
             onChange={next => onText(JSON.stringify(next, null, 2))} /></div>
-          : <p className="notice error">Fix the JSON in Advanced (JSON) to edit here.</p>}
+          : loading ? <p className="hint">Loading…</p>
+            : <div className="notice error"><p>Fix the JSON in Advanced (JSON) to edit here.</p>{problem && <p>{problem}</p>}</div>}
       </Tabs.Content>
       <Tabs.Content value="advanced">
         <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={text} spellCheck={false} rows={20}
