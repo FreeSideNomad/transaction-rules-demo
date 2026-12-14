@@ -781,7 +781,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The account. Repeating the request returns the same account. */
+            /** @description The account. Repeating the request returns the same account while it is unchanged. */
             201: {
                 headers: {
                     Location: components["headers"]["Location"];
@@ -934,7 +934,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The updated account. Repeating the request returns the same account. */
+            /** @description The updated account. Repeating the request returns the same account while it is unchanged; after a later change it returns 412. */
             200: {
                 headers: {
                     ETag: components["headers"]["ETag"];

@@ -8,7 +8,9 @@ info:
 
     Every response carries `Cache-Control: no-store`. Besides the responses listed per
     operation, any operation can fail with `500 internal_error` using the `Error` body.
-    The worker transport can answer `423` when another tab holds the workspace.
+    A path with malformed percent-encoding fails with `400 invalid_path`.
+    The worker transport can answer `423 workspace_locked` when another tab holds the
+    workspace, and `503 workspace_unavailable` before the workspace is ready.
 servers:
   - url: api/v1
 security: []
@@ -130,7 +132,7 @@ paths:
                 previewId: { type: string, pattern: '\S' }
       responses:
         '201':
-          description: The account. Repeating the request returns the same account.
+          description: The account. Repeating the request returns the same account while it is unchanged.
           headers:
             Location: { $ref: '#/components/headers/Location' }
             ETag: { $ref: '#/components/headers/ETag' }
@@ -251,7 +253,7 @@ paths:
         - { $ref: '#/components/parameters/IfMatch' }
       responses:
         '200':
-          description: The updated account. Repeating the request returns the same account.
+          description: The updated account. Repeating the request returns the same account while it is unchanged; after a later change it returns 412.
           headers:
             ETag: { $ref: '#/components/headers/ETag' }
           content:
