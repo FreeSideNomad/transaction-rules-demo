@@ -1961,6 +1961,19 @@ fn an_unknown_calendar_and_a_bad_shape_are_reported() {
 }
 
 #[test]
+fn a_shape_error_inside_the_product_names_its_path() {
+    let mut configuration = mortgage_configuration();
+    configuration["scheduled_transactions"][0]["amount_expression"] = json!(5);
+    let problems = found(&configuration);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].code, "invalid_shape");
+    assert_eq!(
+        problems[0].path,
+        "/configuration/scheduled_transactions/0/amount_expression"
+    );
+}
+
+#[test]
 fn validating_a_bad_configuration_lists_its_problems() {
     let mut configuration = mortgage_configuration();
     configuration["transaction_types"][0]["rules"][0][1] = json!("nope");

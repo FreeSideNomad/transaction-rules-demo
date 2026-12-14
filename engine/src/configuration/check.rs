@@ -3,17 +3,19 @@
 use crate::accounts::ProductConfiguration;
 use crate::configuration::expressions::{Place, Scope};
 use crate::presentation::Diagnostic;
+use rust_decimal::Decimal;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::collections::HashSet;
-use transaction_rules::EndType;
+use transaction_rules::{AccountType, Calendar, EndType};
 
 const NAME_HELP: &str = "Use letters, digits and _ only, starting with a letter or _.";
 
 /// The problems of `configuration`, with paths under `/configuration`.
 pub fn check(configuration: &Value) -> Vec<Diagnostic> {
-    let parsed: ProductConfiguration = match serde_path_to_error::deserialize(configuration) {
+    let parsed = match parse(configuration) {
         Ok(parsed) => parsed,
-        Err(error) => return vec![shape_problem(&error)],
+        Err(problem) => return vec![problem],
     };
     let mut out = Vec::new();
     names(&parsed, &mut out);
@@ -26,6 +28,27 @@ pub fn check(configuration: &Value) -> Vec<Diagnostic> {
         expressions(&parsed, &mut out);
     }
     out
+}
+
+/// The product is read on its own, because serde_path_to_error cannot see
+/// through the flattened product of `ProductConfiguration`.
+fn parse(configuration: &Value) -> Result<ProductConfiguration, Diagnostic> {
+    #[derive(serde::Deserialize)]
+    struct Members {
+        #[serde(default)]
+        replay_minimums: BTreeMap<String, Decimal>,
+        #[serde(default)]
+        calendars: Vec<Calendar>,
+    }
+    let product: AccountType =
+        serde_path_to_error::deserialize(configuration).map_err(|e| shape_problem(&e))?;
+    let members: Members =
+        serde_path_to_error::deserialize(configuration).map_err(|e| shape_problem(&e))?;
+    Ok(ProductConfiguration {
+        product,
+        replay_minimums: members.replay_minimums,
+        calendars: members.calendars,
+    })
 }
 
 fn shape_problem(error: &serde_path_to_error::Error<serde_json::Error>) -> Diagnostic {
@@ -116,7 +139,7 @@ fn names(c: &ProductConfiguration, out: &mut Vec<Diagnostic>) {
             out,
         );
     };
-    let dotted = |noun, start| Kind {
+    let identifier = |noun, start| Kind {
         noun,
         identifier: true,
         reserves_start_date: start,
@@ -127,18 +150,18 @@ fn names(c: &ProductConfiguration, out: &mut Vec<Diagnostic>) {
         reserves_start_date: false,
     };
     run(
-        dotted("position", true),
+        identifier("position", true),
         simple("positions", &p.positions),
         out,
     );
     run(
-        dotted("property", true),
+        identifier("property", true),
         simple("properties", &p.properties),
         out,
     );
-    run(dotted("date", true), simple("dates", &p.dates), out);
+    run(identifier("date", true), simple("dates", &p.dates), out);
     run(
-        dotted("rate", false),
+        identifier("rate", false),
         field("rates", p.rates.iter().map(|r| &r.name).collect()),
         out,
     );
