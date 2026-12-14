@@ -647,7 +647,15 @@ impl Service {
                 base_revision,
                 body,
             })
-            .await?;
+            .await
+            .map_err(|failure| match failure {
+                RepoError::Stale => ApiError::new(
+                    StatusCode::CONFLICT,
+                    "revision_conflict",
+                    "Another revision of this calendar was published first. Start again from the latest revision.",
+                ),
+                other => other.into(),
+            })?;
         Ok(calendar_resource(&record))
     }
 
@@ -732,8 +740,19 @@ impl Service {
                 (Ok(_), Err(_)) => true,
                 (Err(_), _) => false,
             };
-            if !valid {
-                let detail = "Run through a date on or after the opening date.";
+            // Both dates are canonical YYYY-MM-DD here, so text order is date order.
+            let year = form.opened_on.get(..4).and_then(|y| y.parse::<u32>().ok());
+            let too_far = valid
+                && year.is_some_and(|year| {
+                    let limit = format!("{:04}{}", year + 50, &form.opened_on[4..]);
+                    through.as_str() > limit.as_str()
+                });
+            if !valid || too_far {
+                let detail = if valid {
+                    "Run through a date within 50 years of the opening date."
+                } else {
+                    "Run through a date on or after the opening date."
+                };
                 return Err(ApiError::invalid(
                     "through_invalid",
                     detail,

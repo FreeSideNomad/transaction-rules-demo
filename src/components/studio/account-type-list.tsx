@@ -3,6 +3,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import type { AccountApi, AccountSummaryResource, PublishedAccountType } from '../../account-api';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
+import { latestByLineage } from '../../lib/revisions';
 import { collidingLineages } from '../../lib/comparison';
 import { studioNewTypePath, studioRevisionPath } from './studio-paths';
 
@@ -19,12 +20,9 @@ export function AccountTypeList({ api }: { api: AccountApi }) {
     }).catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, [api]);
-  const lineages = new Map<string, PublishedAccountType[]>();
-  for (const revision of revisions ?? []) lineages.set(revision.lineage, [...lineages.get(revision.lineage) ?? [], revision]);
-  const rows = [...lineages.values()].map(list => {
-    const latest = list.reduce((best, item) => item.number > best.number ? item : best);
-    const ids = new Set(list.map(item => item.product_revision));
-    return { latest, count: list.length, accounts: accounts.filter(account => ids.has(account.snapshot.productRevision)).length };
+  const rows = latestByLineage(revisions ?? []).map(latest => {
+    const ids = new Set((revisions ?? []).filter(item => item.lineage === latest.lineage).map(item => item.product_revision));
+    return { latest, count: ids.size, accounts: accounts.filter(account => ids.has(account.snapshot.productRevision)).length };
   });
   const colliding = collidingLineages(rows.map(row => ({ lineage: row.latest.lineage, label: row.latest.display.account_type.label })));
   return <>

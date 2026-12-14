@@ -1037,10 +1037,14 @@ fn calendar_publishing_errors() {
         "/base_revision"
     );
     block_on(service.publish_calendar(body.clone(), Some(bank1.clone()))).unwrap();
-    failure(
+    let stale = failure(
         block_on(service.publish_calendar(body.clone(), Some(bank1.clone()))),
         409,
         "revision_conflict",
+    );
+    assert_eq!(
+        stale,
+        "Another revision of this calendar was published first. Start again from the latest revision."
     );
     failure(
         block_on(service.publish_calendar(body, Some("missing".into()))),
@@ -1340,6 +1344,30 @@ fn an_unreadable_through_is_through_invalid() {
         );
         assert_eq!(found[0].path, "/through");
     }
+}
+
+#[test]
+fn a_through_more_than_fifty_years_out_is_through_invalid() {
+    let service = seeded();
+    let detail_of = |through: &str| {
+        block_on(service.compare(
+            "tiered-savings-v2",
+            "tiered-savings-v2",
+            savings_form(),
+            Some(through.into()),
+        ))
+    };
+    let opened = savings_form().opened_on;
+    let year: u32 = opened[..4].parse().unwrap();
+    let far = format!("{}{}", year + 50, &opened[4..]);
+    let too_far = format!("{}{}", year + 51, &opened[4..]);
+    assert!(detail_of(&far).is_ok());
+    let found = diagnostics(detail_of(&too_far), "through_invalid");
+    assert_eq!(found[0].path, "/through");
+    assert_eq!(
+        found[0].message,
+        "Run through a date within 50 years of the opening date."
+    );
 }
 
 #[test]

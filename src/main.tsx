@@ -56,6 +56,8 @@ function currentRoute(): Route {
       return { page: 'account-type' };
     }
     if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
+    // 'new' is the create route, never a revision called new.
+    if (id === 'new') return { page: 'account-type' };
     if (studioType[2] === '/rates') return { page: 'account-type-rates', id };
     if (studioType[2] === '/edit') {
       return { page: 'account-type-edit', id, bind: bindParam(hash) };

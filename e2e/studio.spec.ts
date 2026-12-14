@@ -128,3 +128,12 @@ test('a comparison with an unknown revision says it is unavailable', async ({ pa
   await page.goto('#/studio/compare?left=tiered-savings-v2&right=nope');
   await expect(page.getByText('That revision is unavailable.')).toBeVisible();
 });
+
+test('the Account Type editor leaves calendars to the selects', async ({ page }) => {
+  await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
+  await expect(page.getByLabel('Calendar Bank fixture')).toBeVisible();
+  const text = await page.getByLabel('Account Type configuration JSON').inputValue();
+  expect(text).not.toContain('"calendars"');
+  expect(text).toContain('"name"');
+  await expect(page.getByText('Calendars are chosen above; edit holidays on the Calendars page.')).toBeVisible();
+});

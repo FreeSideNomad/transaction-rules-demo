@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
 import type { AccountApi, CalendarRevision, Diagnostic, PublishedAccountType } from '../../account-api';
 import { calendarNote } from '../../lib/calendar-bindings';
+import { calendarsKeyProblem, withBoundCalendars, withoutCalendars } from '../../lib/configuration-calendars';
 import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -55,7 +56,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
         byName[binding.name] = revisions;
         picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
       });
-      setConfiguration(pretty(found.configuration));
+      setConfiguration(pretty(withoutCalendars(found.configuration, bound.length > 0)));
       setPresentation(pretty(found.presentation));
       setBindings(bound);
       setOptions(byName);
@@ -65,6 +66,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     return () => { active = false; };
   }, [api, base, bind]);
   const note = noteEdited ? noteText : calendarNote(bindings, chosen, options);
+  const keyProblem = calendarsKeyProblem(configuration, bindings.length > 0);
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setLatest(undefined); };
 
   async function run(event: FormEvent | undefined, publish: boolean) {
@@ -79,6 +81,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       setError((failure as Error).message);
       return;
     }
+    if (keyProblem) { setError(keyProblem); return; }
     setBusy(true);
     try {
       if (publish) {
@@ -89,7 +92,9 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
         window.location.hash = studioRevisionPath(published.product_revision);
         return;
       }
-      const { descriptor, display } = await api.describeType(config!, document);
+      const bodies = bindings.map(binding => options[binding.name]?.find(item => item.revision === chosen[binding.name])?.calendar);
+      const full = bindings.length > 0 && bodies.every(Boolean) ? withBoundCalendars(config!, bodies as Record<string, unknown>[]) : config!;
+      const { descriptor, display } = await api.describeType(full, document);
       setStatus('Valid. ' + display.account_type.label + ' has ' + descriptor.positions.length + ' positions.');
     } catch (failure) {
       const failed = describePublishFailure(failure);
@@ -106,14 +111,16 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       description="Publishing creates a new immutable revision. Existing accounts stay on the revision they opened with.">
       <Button type="button" variant="outline" disabled={busy || loading || loadFailed} onClick={() => void run(undefined, false)}>
         <CheckCircle2 />Validate</Button>
-      <Button type="submit" disabled={busy || loading || loadFailed}>Publish revision</Button>
+      <Button type="submit" disabled={busy || loading || loadFailed || Boolean(keyProblem)}>Publish revision</Button>
     </PageTitle>
     <Notice text={status} />
+    <Notice text={keyProblem ?? ''} error />
     <PublishErrors error={error} latest={latest} diagnostics={diagnostics} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}
           disabled={busy || loading} onChange={event => { setConfiguration(event.target.value); reset(); }} /></label>
+      {bindings.length > 0 && <p className="hint">Calendars are chosen above; edit holidays on the Calendars page.</p>}
     </section>
     {bindings.length > 0 && <section className="panel">
       <div className="panel-head"><h2>Calendars</h2></div>

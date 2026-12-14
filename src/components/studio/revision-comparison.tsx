@@ -9,7 +9,7 @@ import { positionLabel } from '../../lib/presentation';
 import { configuredOpeningPath } from '../configured-accounts';
 import { OpeningForm } from '../opening-form';
 import { Notice, PageTitle } from '../page-chrome';
-import { studioComparePath } from './studio-paths';
+import { studioComparePath, studioRevisionPath } from './studio-paths';
 
 type Side = Comparison['left'];
 
@@ -84,7 +84,7 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
   </>;
   return <>
     <PageTitle title="Compare revisions" description={'Lineage ' + leftType.lineage + ' · ' + display.account_type.label}>
-      <a className="back-link" href={'#/studio/account-types/' + encodeURIComponent(right)}>Back to revision</a>
+      <a className="back-link" href={studioRevisionPath(right)}>Back to revision</a>
     </PageTitle>
     <section className="panel panel-body">
       <div className="field-grid">

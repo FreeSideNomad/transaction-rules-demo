@@ -29,13 +29,15 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
   const latest = history.length ? history[history.length - 1] : revision;
   const number = (target: string | null) => history.find(item => item.product_revision === target)?.number;
   const base = revision.base_revision;
+  const lower = history.filter(item => item.number < revision.number);
+  const previous = base ?? (lower.length ? lower.reduce((a, b) => b.number > a.number ? b : a).product_revision : undefined);
   const label = revision.display.account_type.label;
   const rateTables = toRateTables(revision.configuration.rates);
   return <>
     <PageTitle title={label + ' · revision ' + revision.number}>
       <Button asChild variant="outline"><a href={studioEditPath(id)}>Edit as new revision</a></Button>
       {rateTables.length > 0 && <Button asChild variant="outline"><a href={studioRatesPath(id)}>Edit rates</a></Button>}
-      {base && <Button asChild variant="outline"><a href={studioComparePath(base, id)}>Compare with previous</a></Button>}
+      {previous && <Button asChild variant="outline"><a href={studioComparePath(previous, id)}>Compare with previous</a></Button>}
       <Button asChild variant="outline"><a href={configuredOpeningPath(id)}>Open account</a></Button>
     </PageTitle>
     {latest.product_revision !== id && <p className="notice">

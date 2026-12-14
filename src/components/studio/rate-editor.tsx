@@ -63,6 +63,7 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
       const published = await api.publishType({ ...base.configuration, rates }, {
         ...(base.presentation && { presentation: base.presentation }),
         base_revision: revision,
+        ...(base.calendars?.length && { calendars: base.calendars.map(binding => binding.revision) }),
         ...(note.trim() && { note: note.trim() }),
       });
       window.location.hash = studioRevisionPath(published.product_revision);

@@ -353,7 +353,7 @@ export interface components {
             form: components["schemas"]["OpeningForm"];
             /**
              * Format: date
-             * @description Run live sides through this date. On or after the opening date.
+             * @description Run live sides through this date. On or after the opening date and within 50 years of it.
              */
             through?: string;
         };
@@ -1357,7 +1357,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
-            /** @description The run-through date is not a date on or after the opening date (through_invalid). */
+            /** @description The run-through date is not a date on or after the opening date, or is more than 50 years after it (through_invalid). */
             422: {
                 headers: {
                     [name: string]: unknown;
