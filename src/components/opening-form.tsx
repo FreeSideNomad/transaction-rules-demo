@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AccountMode, AccountTypeDisplay, OpeningForm as OpeningFormValues } from '../account-api';
 import { accountCurrencies } from '../lib/account-money';
 import { Button } from './ui/button';
@@ -22,7 +22,7 @@ function openingTransactionFields({ fields, opening_transaction: transaction }: 
 }
 
 function ErrorText({ id, error }: { id: string; error?: string }) {
-  return error ? <small id={id} className="field-error">{error}</small> : null;
+  return error ? <small id={id} className="field-error" role="alert">{error}</small> : null;
 }
 
 const invalid = (id: string, error?: string) =>
@@ -45,7 +45,7 @@ function RecipeField({ field, currency, emptyLabel, required, busy, error, onCho
     <div className="field-input">
       {field.type === 'choice' ? <select {...shared} defaultValue={field.fixed ?? field.default}
         onChange={event => onChoose?.(event.target.value)}>
-        {!field.required && <option value="">{emptyLabel}</option>}
+        {!field.required && field.fixed === undefined && <option value="">{emptyLabel}</option>}
         {field.options?.filter(option => field.fixed === undefined || option.value === field.fixed)
           .map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select> : <input {...shared} type={field.type === 'date' ? 'date' : 'text'}
@@ -77,16 +77,24 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
   const optionalAmount = transaction.type && !transaction.type.required && transaction.amount && !transaction.amount.required;
   const visible = (field: Field) => field.modes.includes(mode) &&
     !(optionalAmount && !chosenType && field.id === transaction.amount?.id);
-  const groups = opening.layout.map(group => ({
+  // The index in the whole layout identifies a group, whichever groups the mode leaves empty.
+  const groups = opening.layout.map((group, index) => ({
+    index,
     title: group.title,
     fields: group.fields.flatMap(id => opening.fields.filter(field => field.id === id && visible(field))),
   })).filter(group => group.fields.length);
 
-  const shown = new Set(['/form/currency', '/form/opened_on',
+  const shown = new Set(['/label', '/form/currency', '/form/opened_on',
     ...groups.flatMap(group => group.fields.map(field => '/form/values/' + field.id))]);
   if (opening.modes.length > 1) shown.add('/form/mode');
   if (opening.calendars.available.length) shown.add('/form/calendars');
   const unplaced = Object.entries(errors).filter(([path]) => !shown.has(path));
+
+  const formElement = useRef<HTMLFormElement>(null);
+  // Controls are disabled while the server answers, so wait until they can take the focus.
+  useEffect(() => {
+    if (!busy) formElement.current?.querySelector<HTMLElement>('input[aria-invalid="true"], select[aria-invalid="true"]')?.focus();
+  }, [errors, busy]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,10 +109,15 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
   }
 
   // The server checks the form, so that every problem is reported in one place.
-  return <form className="panel panel-body account-operation-form" noValidate onSubmit={submit} onInput={onEdit}>
+  // onChange, not onInput: re-rendering between the two would put a select back to its old value.
+  return <form ref={formElement} className="panel panel-body account-operation-form" noValidate onSubmit={submit} onChange={onEdit}>
     {unplaced.length > 0 && <div className="notice error" role="alert">{unplaced.map(([path, text]) => <p key={path}>{text}</p>)}</div>}
     <div className="field-grid">
-      <label>Account name<input name="label" required disabled={busy} /></label>
+      <div className="field">
+        <label htmlFor="opening-label">Account name</label>
+        <input id="opening-label" name="label" required disabled={busy} {...invalid('opening-label', errors['/label'])} />
+        <ErrorText id="opening-label-error" error={errors['/label']} />
+      </div>
       <div className="field">
         <label htmlFor="opening-currency">Currency</label>
         {opening.currency_fixed
@@ -134,17 +147,16 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
         <ErrorText id="opening-mode-error" error={errors['/form/mode']} />
       </div>}
     </div>
-    {opening.calendars.available.length > 0 && <fieldset className="actions" disabled={busy}
-      aria-describedby={errors['/form/calendars'] ? 'opening-calendars-error' : undefined}>
+    {opening.calendars.available.length > 0 && <fieldset className="actions" disabled={busy}>
       <legend>Account calendars (optional)</legend>
       {opening.calendars.available.map(calendar => <label key={calendar.name} className="inline-checkbox">
-        <input type="checkbox" name="calendar" value={calendar.name}
+        <input type="checkbox" name="calendar" value={calendar.name} {...invalid('opening-calendars', errors['/form/calendars'])}
           defaultChecked={opening.calendars.default.includes(calendar.name)} /> {calendar.label}
       </label>)}
       <ErrorText id="opening-calendars-error" error={errors['/form/calendars']} />
     </fieldset>}
     {/* Keyed on the mode so that what was typed for one mode does not carry into another. */}
-    {groups.map((group, index) => <fieldset key={mode + ':' + index}>
+    {groups.map(group => <fieldset key={mode + ':' + group.index}>
       {group.title && <legend>{group.title}</legend>}
       <div className="field-grid">
         {group.fields.map(field => <RecipeField key={field.id} field={field} currency={currency} busy={busy}

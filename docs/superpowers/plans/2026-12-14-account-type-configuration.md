@@ -877,3 +877,6 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
 - **Task 7 schemas follow serde where the brief differs.** `OpeningForm` requires only `opened_on` (`values` may be left out). In `display.opening.fields`, `required` (left out when false) and `options` (left out when empty) are optional.
 - **Account Type 422 responses** have their own OpenAPI components, `UnprocessableType` and `UnprocessableOpening`, so that the descriptions name `presentation_invalid` and `opening_invalid` without changing the other routes.
 - **`describeType` returns `AccountTypeValidation`** (`{descriptor, display}`); the Account types screen reads `descriptor.name` from it.
+- **The opening form has `noValidate`.** The `required` attributes stay, but the browser's own validation would stop the submit before the server could report its field diagnostics. React checks the account name.
+- **`OpeningForm` takes `onEdit`**, called from the form's `onChange`, to clear the preview and the errors. `onInput` re-rendered between a select's `input` and `change` events and put the old value back.
+- **Only the opening form's field groups are keyed on the mode**, not the whole form, so the account name, currency and opening date survive a mode change.

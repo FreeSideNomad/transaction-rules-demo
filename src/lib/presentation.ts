@@ -15,16 +15,21 @@ export const isAccrual = (display: Display, type: string) =>
 
 /** Multiplies a decimal string by 100 by moving its point, without floating point. */
 function hundredfold(value: string) {
-  const [, sign, whole, fraction = ''] = /^(-?)(\d*)(?:\.(\d*))?$/.exec(normalizeDecimal(value))!;
+  const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(normalizeDecimal(value));
+  if (!match) return undefined;
+  const [, sign, whole, fraction = ''] = match;
   const digits = fraction.padEnd(2, '0');
   const moved = (whole + digits.slice(0, 2)).replace(/^0+(?=\d)/, '');
-  return sign + moved + (digits.length > 2 ? '.' + digits.slice(2) : '');
+  return (sign === '-' ? sign : '') + moved + (digits.length > 2 ? '.' + digits.slice(2) : '');
 }
 
 export function formatUnitValue(value: string, unit: string | undefined, currency: string): string {
   switch (unit) {
     case 'currency': return formatAccountAmount(value, currency);
-    case 'rate': return hundredfold(value) + '%';
+    case 'rate': {
+      const percent = hundredfold(value);
+      return percent === undefined ? value : percent + '%';
+    }
     case 'percent': return value + '%';
     case 'years':
     case 'months':

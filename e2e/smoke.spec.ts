@@ -138,15 +138,35 @@ test('a saved mortgage scenario and an account override survive a reload', async
 test('a mortgage opens from its loan amount and term', async ({ page }) => {
   await page.goto('#/accounts/new/fixed-mortgage-v1');
   await expect(page.getByLabel('Term')).toHaveValue('30');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await expect(page.getByLabel('Account name')).toBeFocused();
+  await expect(page.getByLabel('Account name')).toHaveAccessibleDescription('Enter an account name.');
   await page.getByLabel('Account name').fill('Smoke mortgage');
   await page.getByLabel('Opening date').fill('2027-03-15');
   await page.getByRole('button', { name: 'Review opening' }).click();
   await expect(page.getByLabel('Loan amount')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Loan amount')).toBeFocused();
+  await expect(page.getByRole('alert')).toHaveText('Loan amount is required.');
   await page.getByLabel('Loan amount').fill('300000');
   await page.getByRole('button', { name: 'Review opening' }).click();
   await expect(panel(page, 'Opening preview').getByText('2057-03-15')).toBeVisible();
   await page.getByRole('button', { name: 'Open account' }).click();
   await expect(panel(page, 'Instalment schedule').getByRole('cell', { name: '2027-04-15' })).toBeVisible();
+});
+
+// `selectOption` sets the value and fires both events at once; a user's keystroke does not.
+test('mode and currency keep what is chosen at the keyboard', async ({ page }) => {
+  await page.goto('#/accounts/new/tiered-savings-v2');
+  const currency = page.getByLabel('Currency');
+  await currency.focus();
+  await page.keyboard.press('g');
+  await expect(currency).toHaveValue('GBP');
+  const mode = page.getByLabel('Account mode');
+  await mode.focus();
+  await page.keyboard.press('f');
+  await expect(mode).toHaveValue('forecast');
+  await expect(page.getByLabel('Initial deposit')).toHaveCount(0);
+  await expect(currency).toHaveValue('GBP');
 });
 
 test('a second tab is locked out until the first closes and it is reloaded', async ({ context, page }) => {

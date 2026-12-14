@@ -132,7 +132,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   async function review(label: string, form: OpeningFormValues) {
     if (busy) return;
     clear();
-    if (!label) { setError('Enter an account name.'); return; }
+    if (!label) { setFieldErrors({ '/label': 'Enter an account name.' }); return; }
     setBusy(true);
     try {
       setCandidate({ label, preview: await api.previewOpeningForm(revision, form) });
