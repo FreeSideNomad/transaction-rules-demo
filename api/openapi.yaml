@@ -404,7 +404,7 @@ components:
         path: { type: string, description: A JSON Pointer to the problem. }
         code:
           type: string
-          description: For example unknown_position, required or unknown_calendar.
+          description: For example unknown_position, required, percent_unconverted or unknown_calendar.
         message: { type: string }
 
     AccountMode:
@@ -1321,10 +1321,19 @@ components:
       properties:
         label: { type: string }
         help: { type: string }
-        default: { type: string, description: 'A literal, business_date, opened_on or as_of.' }
+        default:
+          type: string
+          description: >-
+            amount and value take a decimal literal. value_date, to and from take business_date,
+            opened_on, as_of or a date.
         type: { $ref: '#/components/schemas/FieldType' }
         unit: { $ref: '#/components/schemas/Unit' }
-        convert: { type: string, enum: [percent] }
+        convert:
+          type: string
+          enum: [percent]
+          description: >-
+            Divides by 100 before sending. Required when unit is percent, unless the property is
+            held in percent.
 
     LedgerPresentation:
       type: object

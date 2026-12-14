@@ -531,6 +531,97 @@ fn action_members() {
 }
 
 #[test]
+fn action_input_defaults_must_suit_the_input() {
+    let found = codes(
+        document(json!({ "actions": [
+            { "id": "a", "kind": "post", "inputs": {
+                "amount": { "default": "ten" }, "value_date": { "default": "bussiness_date" } } },
+            { "id": "b", "kind": "property", "property": "margin", "inputs": {
+                "value": { "default": "business_date" }, "from": { "default": "2027-13-01" } } },
+            { "id": "c", "kind": "advance", "inputs": { "to": { "default": "today" } } }
+        ] })),
+        &savings_names(),
+    );
+    let mut expected = vec![
+        pair("/actions/0/inputs/amount/default", "invalid_value"),
+        pair("/actions/0/inputs/value_date/default", "invalid_value"),
+        pair("/actions/1/inputs/value/default", "invalid_value"),
+        pair("/actions/1/inputs/from/default", "invalid_value"),
+        pair("/actions/2/inputs/to/default", "invalid_value"),
+    ];
+    let mut found = found;
+    found.sort();
+    expected.sort();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn action_input_default_tokens_and_literals_are_accepted() {
+    let doc = document(json!({ "actions": [
+        { "id": "a", "kind": "post", "inputs": {
+            "amount": { "default": "10.50" }, "value_date": { "default": "business_date" } } },
+        { "id": "b", "kind": "property", "property": "margin", "inputs": {
+            "value": { "default": "0.01" }, "from": { "default": "as_of" } } },
+        { "id": "c", "kind": "advance", "inputs": { "to": { "default": "opened_on" } } },
+        { "id": "d", "kind": "forecast", "inputs": { "to": { "default": "2027-01-31" } } }
+    ] }));
+    assert!(validate(&doc, &savings_names()).is_ok());
+}
+
+#[test]
+fn a_percent_input_without_conversion_is_rejected() {
+    let percent = json!({ "unit": "percent" });
+    let found = codes(
+        document(json!({ "actions": [
+            { "id": "a", "kind": "property", "property": "margin", "inputs": { "value": percent } },
+            { "id": "b", "kind": "property", "inputs": { "value": percent } },
+            { "id": "c", "kind": "post", "inputs": { "amount": percent } }
+        ] })),
+        &savings_names(),
+    );
+    let mut expected = vec![
+        pair("/actions/0/inputs/value/unit", "percent_unconverted"),
+        pair("/actions/1/inputs/value/unit", "percent_unconverted"),
+        pair("/actions/2/inputs/amount/unit", "percent_unconverted"),
+    ];
+    let mut found = found;
+    found.sort();
+    expected.sort();
+    assert_eq!(found, expected);
+}
+
+#[test]
+fn a_percent_field_bound_without_conversion_is_rejected() {
+    let found = codes(
+        document(json!({ "opening": {
+            "fields": [{ "id": "m", "label": "Margin", "type": "decimal", "unit": "percent" }],
+            "properties": { "margin": { "source": "field", "field": "m" } }
+        } })),
+        &savings_names(),
+    );
+    assert_eq!(
+        found,
+        [pair("/opening/properties/margin", "percent_unconverted")]
+    );
+}
+
+#[test]
+fn a_property_held_in_percent_takes_a_percent_as_it_is() {
+    let doc = document(json!({
+        "properties": { "margin": { "unit": "percent" } },
+        "opening": {
+            "fields": [{ "id": "m", "label": "Margin", "type": "decimal", "unit": "percent" }],
+            "properties": { "margin": { "source": "field", "field": "m" } }
+        },
+        "actions": [
+            { "id": "a", "kind": "property", "property": "margin",
+              "inputs": { "value": { "unit": "percent" } } }
+        ]
+    }));
+    assert!(validate(&doc, &savings_names()).is_ok());
+}
+
+#[test]
 fn solve_needs_instalments() {
     let found = codes(
         document(json!({ "opening": { "steps": [

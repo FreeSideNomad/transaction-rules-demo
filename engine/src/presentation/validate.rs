@@ -15,6 +15,8 @@ const LEDGER_COLUMNS: [&str; 5] = [
     "amount",
 ];
 const SCHEDULE_COLUMNS: [&str; 3] = ["due_date", "status", "amount"];
+/// The words an action input's default may use for a date of the account.
+const DEFAULT_TOKENS: [&str; 3] = ["business_date", "opened_on", "as_of"];
 const TRANSACTION_TYPE: &str = "/opening/opening_transaction/transaction_type";
 
 /// Parses the document and reports every problem found in it.
@@ -267,12 +269,13 @@ impl<'a> Checker<'a> {
         self.labels(document);
         let offered = self.modes(document.opening.as_ref());
         if let Some(opening) = &document.opening {
-            self.opening(opening, &offered);
+            self.opening(opening, &offered, &document.properties);
         }
         if let Some(overview) = &document.overview {
             self.overview(overview);
         }
-        self.actions(document.actions.as_deref().unwrap_or_default(), &offered);
+        let actions = document.actions.as_deref().unwrap_or_default();
+        self.actions(actions, &offered, &document.properties);
         self.columns(document);
     }
 
@@ -327,7 +330,12 @@ impl<'a> Checker<'a> {
             .collect()
     }
 
-    fn opening(&mut self, opening: &'a Opening, offered: &[Mode]) {
+    fn opening(
+        &mut self,
+        opening: &'a Opening,
+        offered: &[Mode],
+        properties: &BTreeMap<String, Label>,
+    ) {
         if let Some(date) = &opening.opened_on_default
             && date != "today"
             && parse_date(date).is_none()
@@ -366,6 +374,12 @@ impl<'a> Checker<'a> {
                 path.clone(),
             ) {
                 self.source(source, Kind::Decimal, &path);
+                if self.takes_percent_field(source) && !held_in_percent(properties, key) {
+                    let message = format!(
+                        "A field in percent would reach {key} a hundredfold. Bind it through a percent source."
+                    );
+                    self.push(path, "percent_unconverted", message);
+                }
             } else {
                 source.collect_fields(&mut self.used);
             }
@@ -553,6 +567,17 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Whether the source passes on a field entered in percent as it is.
+    fn takes_percent_field(&self, source: &Source) -> bool {
+        match source {
+            Source::Field { field } => self
+                .fields
+                .get(field.as_str())
+                .is_some_and(|(_, found)| found.unit == Some(Unit::Percent)),
+            _ => false,
+        }
+    }
+
     fn transaction_type(&mut self, transaction_type: &'a TypeRef) {
         match transaction_type {
             TypeRef::Name(name) => self.external(name, TRANSACTION_TYPE.into()),
@@ -619,7 +644,57 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn actions(&mut self, actions: &[ActionSpec], offered: &[Mode]) {
+    /// The default and unit of an input the action has.
+    fn input(
+        &mut self,
+        action: &ActionSpec,
+        key: &str,
+        input: &ActionInput,
+        properties: &BTreeMap<String, Label>,
+        path: &str,
+    ) {
+        let kind = match key {
+            "amount" | "value" => Kind::Decimal,
+            _ => Kind::Date,
+        };
+        if let Some(value) = &input.default {
+            let token = matches!(kind, Kind::Date) && DEFAULT_TOKENS.contains(&value.as_str());
+            if !token && !kind.parses(value) {
+                let expected = match kind {
+                    Kind::Date => "business_date, opened_on, as_of or a date",
+                    _ => kind.noun(),
+                };
+                let message = format!("{value} is not {expected}.");
+                self.push(format!("{path}/default"), "invalid_value", message);
+            }
+        }
+        if input.unit == Some(Unit::Percent) && input.convert.is_none() {
+            // Without a fixed property the user picks one, so all must take percent.
+            let held = key == "value"
+                && match &action.property {
+                    Some(name) => held_in_percent(properties, name),
+                    None => self
+                        .names
+                        .properties
+                        .iter()
+                        .all(|name| held_in_percent(properties, name)),
+                };
+            if !held {
+                self.push(
+                    format!("{path}/unit"),
+                    "percent_unconverted",
+                    "A percentage would be sent a hundredfold. Set convert to percent.",
+                );
+            }
+        }
+    }
+
+    fn actions(
+        &mut self,
+        actions: &[ActionSpec],
+        offered: &[Mode],
+        properties: &BTreeMap<String, Label>,
+    ) {
         let names = self.names;
         let mut ids = BTreeSet::new();
         for (i, action) in actions.iter().enumerate() {
@@ -664,10 +739,12 @@ impl<'a> Checker<'a> {
                     );
                 }
             }
-            for key in action.inputs.keys() {
-                if !inputs.contains(&key.as_str()) {
+            for (key, input) in &action.inputs {
+                let at = pointer(&format!("{path}/inputs"), key);
+                if inputs.contains(&key.as_str()) {
+                    self.input(action, key, input, properties, &at);
+                } else {
                     let message = format!("This action has no input {key}.");
-                    let at = pointer(&format!("{path}/inputs"), key);
                     self.push(at, "invalid_action", message);
                 }
             }
@@ -694,4 +771,9 @@ impl<'a> Checker<'a> {
             }
         }
     }
+}
+
+/// Whether the engine holds the property as a number of percent rather than a fraction.
+fn held_in_percent(properties: &BTreeMap<String, Label>, name: &str) -> bool {
+    properties.get(name).and_then(|label| label.unit) == Some(Unit::Percent)
 }

@@ -210,6 +210,8 @@ An Account Type without a document therefore renders exactly as it does today.
 | Duplicate action id; `placement` not `header` or `terms`; an unknown action input | `invalid_action` |
 | Ledger column or running position unknown; schedule column unknown | `invalid_column` |
 | `fixed`, `default`, `min`, `max` not valid for the field type, or `min > max` | `invalid_value` |
+| An action input `default` that does not suit the input: `amount` and `value` take a decimal literal; `value_date`, `to` and `from` take `business_date`, `opened_on`, `as_of` or a date; at `/actions/<i>/inputs/<key>/default` | `invalid_value` |
+| `unit: percent` without `convert: percent` on an action input, at `.../<key>/unit`; a `percent` field bound to a property by a plain `field` source, at `/opening/properties/<name>`. A property whose document unit is `percent` is held in percent and takes both | `percent_unconverted` |
 | `currency.default` or `currency.fixed` not in the supported currency list (`engine/src/currencies.rs`) | `invalid_value` |
 | A default calendar the configuration does not register, at `/opening/calendars/default/<i>` | `unknown_calendar` |
 | A default calendar listed twice, at `/opening/calendars/default/<i>` | `invalid_value` |

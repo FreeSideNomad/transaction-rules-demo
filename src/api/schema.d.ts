@@ -215,7 +215,7 @@ export interface components {
         Diagnostic: {
             /** @description A JSON Pointer to the problem. */
             path: string;
-            /** @description For example unknown_position, required or unknown_calendar. */
+            /** @description For example unknown_position, required, percent_unconverted or unknown_calendar. */
             code: string;
             message: string;
         };
@@ -840,11 +840,14 @@ export interface components {
         ActionInput: {
             label?: string;
             help?: string;
-            /** @description A literal, business_date, opened_on or as_of. */
+            /** @description amount and value take a decimal literal. value_date, to and from take business_date, opened_on, as_of or a date. */
             default?: string;
             type?: components["schemas"]["FieldType"];
             unit?: components["schemas"]["Unit"];
-            /** @enum {string} */
+            /**
+             * @description Divides by 100 before sending. Required when unit is percent, unless the property is held in percent.
+             * @enum {string}
+             */
             convert?: "percent";
         };
         LedgerPresentation: {

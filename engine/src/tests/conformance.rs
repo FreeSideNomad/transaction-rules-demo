@@ -927,6 +927,30 @@ fn documents_and_opening_forms_conform() {
     );
     assert_eq!(problem["code"], "presentation_invalid");
     assert_eq!(problem["diagnostics"][0]["code"], "unknown_position");
+    for (action, path, code) in [
+        (
+            json!({ "id": "a", "kind": "advance", "inputs": { "to": { "default": "tomorrow" } } }),
+            "/actions/0/inputs/to/default",
+            "invalid_value",
+        ),
+        (
+            json!({ "id": "a", "kind": "property", "inputs": { "value": { "unit": "percent" } } }),
+            "/actions/0/inputs/value/unit",
+            "percent_unconverted",
+        ),
+    ] {
+        let problem = refused(
+            PUBLISH,
+            "/account-type-revisions",
+            json!({
+                "configuration": configuration,
+                "presentation": { "presentation_version": 1, "actions": [action] }
+            }),
+        );
+        assert_eq!(problem["code"], "presentation_invalid");
+        assert_eq!(problem["diagnostics"][0]["path"], path);
+        assert_eq!(problem["diagnostics"][0]["code"], code);
+    }
     let problem = refused(
         OPENING,
         "/account-opening-previews",
