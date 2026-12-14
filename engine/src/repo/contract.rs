@@ -5,6 +5,7 @@ pub async fn run_all(store: &dyn Store) {
     account_types_round_trip(store).await;
     workspace_seed_marker_and_reset(store).await;
     workspace_export_round_trips(store).await;
+    workspace_import_refuses_bad_documents(store).await;
     action_commit_checks_revision_and_is_idempotent(store).await;
     failed_commits_change_nothing(store).await;
     forecast_accounts_keep_order_and_have_no_journal(store).await;
@@ -973,4 +974,33 @@ async fn an_equal_body_binds_the_highest_numbered_revision(store: &dyn Store) {
     let bound = store.insert_account_type(new).await.unwrap();
     assert_eq!(bound.calendar_bindings, vec![last]);
     assert_eq!(store.calendars().await.unwrap().len(), 3);
+}
+
+/// The import's refusals, each of which leaves the workspace as it was.
+async fn workspace_import_refuses_bad_documents(store: &dyn Store) {
+    store.reset().await.unwrap();
+    opening_creates_account_once(store).await;
+    store.mark_seeded().await.unwrap();
+    let dump = store.export_workspace().await.unwrap();
+    let mut unknown = dump.clone();
+    unknown.tables.insert("secrets".into(), json!([]));
+    let mut missing = dump.clone();
+    missing.tables.remove("postings");
+    let mut real = dump.clone();
+    real.tables["accounts"].as_array_mut().unwrap()[0]
+        .as_object_mut()
+        .unwrap()
+        .insert("product_revision".into(), json!(1.5));
+    let mut nested = dump.clone();
+    nested.tables["accounts"].as_array_mut().unwrap()[0]
+        .as_object_mut()
+        .unwrap()
+        .insert("product_revision".into(), json!([1]));
+    for bad in [unknown, missing, real, nested] {
+        assert!(matches!(
+            store.import_workspace(bad).await,
+            Err(RepoError::Invalid(_))
+        ));
+        assert_eq!(store.export_workspace().await.unwrap(), dump);
+    }
 }
