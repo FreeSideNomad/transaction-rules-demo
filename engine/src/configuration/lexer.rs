@@ -43,13 +43,21 @@ pub fn tokens(source: &str) -> Vec<Token> {
                     i += 1;
                 }
             }
-            out.push(Token { kind: TokenKind::Number, start: s, end: i });
+            out.push(Token {
+                kind: TokenKind::Number,
+                start: s,
+                end: i,
+            });
         } else if c.is_ascii_alphabetic() || c == b'_' {
             let s = i;
             while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {
                 i += 1;
             }
-            out.push(Token { kind: TokenKind::Ident, start: s, end: i });
+            out.push(Token {
+                kind: TokenKind::Ident,
+                start: s,
+                end: i,
+            });
         } else if c == b'"' || c == b'\'' {
             let s = i;
             i += 1;
@@ -60,9 +68,17 @@ pub fn tokens(source: &str) -> Vec<Token> {
                 break; // unterminated string
             }
             i += 1;
-            out.push(Token { kind: TokenKind::String, start: s, end: i });
+            out.push(Token {
+                kind: TokenKind::String,
+                start: s,
+                end: i,
+            });
         } else if let Some(op) = OPS.iter().find(|op| source[i..].starts_with(**op)) {
-            out.push(Token { kind: TokenKind::Op, start: i, end: i + op.len() });
+            out.push(Token {
+                kind: TokenKind::Op,
+                start: i,
+                end: i + op.len(),
+            });
             i += op.len();
         } else {
             break;
@@ -72,7 +88,7 @@ pub fn tokens(source: &str) -> Vec<Token> {
 }
 
 /// The byte range of the token that starts at or covers `offset`, else
-/// `offset..offset+1` clamped to the source.
+/// the character at `offset` (the last character at end of input).
 #[allow(dead_code)]
 pub fn token_at(source: &str, offset: usize) -> (usize, usize) {
     tokens(source)
@@ -81,7 +97,22 @@ pub fn token_at(source: &str, offset: usize) -> (usize, usize) {
         .map(|t| (t.start, t.end))
         .unwrap_or_else(|| {
             let len = source.len();
-            (offset.min(len), (offset + 1).min(len))
+            let mut start = offset.min(len);
+            while !source.is_char_boundary(start) {
+                start -= 1;
+            }
+            let mut end = start + 1;
+            while end < len && !source.is_char_boundary(end) {
+                end += 1;
+            }
+            let end = end.min(len);
+            if start == len {
+                // at end of input: cover the last character
+                let last = source.char_indices().next_back().map_or(0, |(i, _)| i);
+                (last, len)
+            } else {
+                (start, end)
+            }
         })
 }
 
@@ -126,10 +157,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn end_of_input_spans_the_last_character() {
+        assert_eq!(token_at("a + (1", 6), (5, 6));
+        assert_eq!(token_at("", 0), (0, 0));
+        // 'é' is two bytes; the span starts at its first byte
+        assert_eq!(token_at("a é", 10), (2, 4));
+    }
+
+    #[test]
+    fn the_fallback_span_ends_on_a_char_boundary() {
+        // offset 1 is a gap between tokens; offset+1 would be inside 'é'
+        let src = "é é";
+        let (start, end) = token_at(src, 0);
+        assert!(src.is_char_boundary(start) && src.is_char_boundary(end));
+        let (start, end) = token_at(src, 1);
+        assert!(src.is_char_boundary(start) && src.is_char_boundary(end));
+        assert!(end > start);
+    }
+
+    #[test]
     fn lexes_a_formula() {
         let src = "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365";
-        let kinds: Vec<_> = tokens(src).iter().map(|t| (t.kind, &src[t.start..t.end])).collect();
-        assert_eq!(kinds[..4], [(TokenKind::Ident, "account"), (TokenKind::Op, "."), (TokenKind::Ident, "principal"), (TokenKind::Op, "*")]);
+        let kinds: Vec<_> = tokens(src)
+            .iter()
+            .map(|t| (t.kind, &src[t.start..t.end]))
+            .collect();
+        assert_eq!(
+            kinds[..4],
+            [
+                (TokenKind::Ident, "account"),
+                (TokenKind::Op, "."),
+                (TokenKind::Ident, "principal"),
+                (TokenKind::Op, "*")
+            ]
+        );
         assert_eq!(kinds.last(), Some(&(TokenKind::Number, "365")));
     }
 

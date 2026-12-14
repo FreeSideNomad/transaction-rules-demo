@@ -1,7 +1,6 @@
 //! Checks one expression in the scope of a draft Account Type.
 #![allow(dead_code)] // wired into the engine endpoints by the next task
 
-
 use crate::configuration::lexer;
 use crate::presentation::Diagnostic;
 use std::cell::{OnceCell, RefCell};
@@ -90,7 +89,11 @@ impl Scope {
             .borrow_mut()
             .take()
             .ok_or("the expression environment was not captured")?;
-        Ok(Scope { env, runtime, sample: OnceCell::new() })
+        Ok(Scope {
+            env,
+            runtime,
+            sample: OnceCell::new(),
+        })
     }
 
     fn sample(&self) -> Option<&transaction_rules::ForecastAccount> {
@@ -131,10 +134,15 @@ impl Scope {
                     span,
                 );
             }
-            return Vec::new();
         }
         let expected = place.expects();
-        match self.type_of(source) {
+        // The runtime cannot be given a transaction when evaluating ad hoc, so
+        // stand in a sample amount for `transaction.amount` to judge the type.
+        let mut sampled = source.to_string();
+        while let Some((start, end)) = lexer::find_path(&sampled, "transaction.amount") {
+            sampled.replace_range(start..end, "(100)");
+        }
+        match self.type_of(&sampled) {
             Some(actual) if !compatible(actual, expected) => vec![
                 Diagnostic::new(
                     path,
@@ -154,7 +162,10 @@ impl Scope {
     /// The type `source` evaluates to on a sample account, when that can be found.
     pub fn type_of(&self, source: &str) -> Option<ValueType> {
         let account = self.sample()?;
-        let value = self.runtime.evaluate(account, source, Date::constant(2027, 1, 1)).ok()?;
+        let value = self
+            .runtime
+            .evaluate(account, source, Date::constant(2027, 1, 1))
+            .ok()?;
         Some(match value {
             Value::Num(n) if n.fract().is_zero() => ValueType::WholeNumber,
             Value::Num(_) => ValueType::Number,
@@ -178,9 +189,13 @@ fn error_span(source: &str, message: &str) -> Option<(usize, usize)> {
         let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
         return digits.parse().ok().map(|n| lexer::token_at(source, n));
     }
-    let named = ["unknown variable '", "unknown function '", "unknown method '"]
-        .iter()
-        .any(|p| message.starts_with(p))
+    let named = [
+        "unknown variable '",
+        "unknown function '",
+        "unknown method '",
+    ]
+    .iter()
+    .any(|p| message.starts_with(p))
         || message.contains("cannot be indexed")
         || message.contains("must be indexed")
         || message.contains("does not accept");
@@ -206,17 +221,45 @@ mod tests {
         let scope = Scope::new(&mortgage()).unwrap();
         let src = "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365";
         assert!(scope.check(src, Place::ScheduledAmount, "/x").is_empty());
-        assert_eq!(scope.type_of("account.start_date + months(1)"), Some(ValueType::Date));
+        assert_eq!(
+            scope.type_of("account.start_date + months(1)"),
+            Some(ValueType::Date)
+        );
+    }
+
+    #[test]
+    fn transaction_amount_is_type_checked_with_a_sample() {
+        let scope = Scope::new(&mortgage()).unwrap();
+        let found = scope.check("transaction.amount", Place::Validation, "/v");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].code, "expression_type");
+        assert!(
+            scope
+                .check("transaction.amount > 0", Place::Validation, "/v")
+                .is_empty()
+        );
+        assert!(
+            scope
+                .check("transaction.amount * 2", Place::TriggeredAmount, "/v")
+                .is_empty()
+        );
     }
 
     #[test]
     fn a_syntax_error_points_at_its_token() {
         let scope = Scope::new(&mortgage()).unwrap();
         let src = "account.principal * (1 + 2";
-        let found = scope.check(src, Place::ScheduledAmount, "/configuration/scheduled_transactions/0/amount_expression");
+        let found = scope.check(
+            src,
+            Place::ScheduledAmount,
+            "/configuration/scheduled_transactions/0/amount_expression",
+        );
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].code, "expression_invalid");
-        assert_eq!(found[0].path, "/configuration/scheduled_transactions/0/amount_expression");
+        assert_eq!(
+            found[0].path,
+            "/configuration/scheduled_transactions/0/amount_expression"
+        );
         assert!(found[0].span.is_some());
     }
 
@@ -232,13 +275,33 @@ mod tests {
     #[test]
     fn types_and_transaction_amount_follow_the_place() {
         let scope = Scope::new(&mortgage()).unwrap();
-        assert_eq!(scope.check("account.start_date", Place::ScheduledAmount, "/p")[0].code, "expression_type");
-        assert!(scope.check("account.start_date + months(1)", Place::ScheduleStart, "/p").is_empty());
+        assert_eq!(
+            scope.check("account.start_date", Place::ScheduledAmount, "/p")[0].code,
+            "expression_type"
+        );
+        assert!(
+            scope
+                .check("account.start_date + months(1)", Place::ScheduleStart, "/p")
+                .is_empty()
+        );
         assert!(scope.check("1", Place::ScheduleInterval, "/p").is_empty());
-        assert_eq!(scope.check("1.5", Place::ScheduleInterval, "/p")[0].code, "expression_type");
-        assert_eq!(scope.check("transaction.amount", Place::ScheduledAmount, "/p")[0].code, "expression_invalid");
-        assert!(scope.check("transaction.amount * 2", Place::TriggeredAmount, "/p").is_empty());
-        assert_eq!(scope.check("  ", Place::Constraint, "/p")[0].code, "required");
+        assert_eq!(
+            scope.check("1.5", Place::ScheduleInterval, "/p")[0].code,
+            "expression_type"
+        );
+        assert_eq!(
+            scope.check("transaction.amount", Place::ScheduledAmount, "/p")[0].code,
+            "expression_invalid"
+        );
+        assert!(
+            scope
+                .check("transaction.amount * 2", Place::TriggeredAmount, "/p")
+                .is_empty()
+        );
+        assert_eq!(
+            scope.check("  ", Place::Constraint, "/p")[0].code,
+            "required"
+        );
     }
 
     #[test]
@@ -246,8 +309,17 @@ mod tests {
         let scope = Scope::new(&mortgage()).unwrap();
         for f in FUNCTIONS {
             let args = vec!["1"; f.parameters.len()].join(", ");
-            let diags = scope.check(&format!("{}({})", f.name, args), Place::ScheduledAmount, "/p");
-            assert!(diags.iter().all(|d| d.code != "expression_invalid"), "{} {:?}", f.name, diags);
+            let diags = scope.check(
+                &format!("{}({})", f.name, args),
+                Place::ScheduledAmount,
+                "/p",
+            );
+            assert!(
+                diags.iter().all(|d| d.code != "expression_invalid"),
+                "{} {:?}",
+                f.name,
+                diags
+            );
         }
     }
 
@@ -255,8 +327,15 @@ mod tests {
     fn the_vocabulary_lists_names_and_rates() {
         let v = vocabulary(&mortgage());
         assert!(v.account.iter().any(|t| t.insert == "account.principal"));
-        assert!(v.rates.iter().any(|t| t.insert == "accountType.interest.get_rate(date, amount)"));
+        assert!(
+            v.rates
+                .iter()
+                .any(|t| t.insert == "accountType.interest.get_rate(date, amount)")
+        );
         assert!(v.functions.iter().any(|t| t.insert == "months(n)"));
-        assert_eq!(v.variables[1].places, Some(vec![Place::TriggeredAmount, Place::Validation]));
+        assert_eq!(
+            v.variables[1].places,
+            Some(vec![Place::TriggeredAmount, Place::Validation])
+        );
     }
 }
