@@ -1,5 +1,5 @@
 import createClient from 'openapi-fetch';
-import { AccountHttpError, AccountRevisionConflict, LineageConflict, type AccountApi, type Diagnostic } from './account-api';
+import { AccountHttpError, AccountRevisionConflict, LineageConflict, type AccountApi, type Diagnostic, type WorkspaceDocument } from './account-api';
 import type { paths } from './api/schema';
 import { workerFetch } from './worker-fetch';
 
@@ -40,6 +40,13 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
       body: { configuration, ...publication },
     })),
     resetWorkspace: async () => { await result(client.POST('/workspace/reset', {})); },
+    exportWorkspace: async () => ({
+      ...await result(client.GET('/workspace/export', {})),
+      exported_at: new Date().toISOString(),
+    }),
+    importWorkspace: async document => {
+      await result(client.POST('/workspace/import', { body: document as WorkspaceDocument }));
+    },
     listTypes: lineage => result(client.GET('/account-type-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),
     getType: revision => result(client.GET('/account-type-revisions/{revision}', { params: { path: { revision } } })),
     listCalendars: lineage => result(client.GET('/calendar-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),

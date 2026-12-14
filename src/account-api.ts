@@ -14,6 +14,7 @@ export type ExpressionPlace = Schemas['ExpressionPlace'];
 export type ExpressionValidation = Schemas['ExpressionValidation'];
 export type ExpressionVocabulary = Schemas['ExpressionVocabulary'];
 export type PaletteItem = Schemas['PaletteItem'];
+export type WorkspaceDocument = Schemas['WorkspaceDocument'];
 export type AccountPosting = Schemas['AccountPosting'];
 export type AdjustmentAmounts = Schemas['AdjustmentAmounts'];
 export type AccountOperation = Schemas['AccountOperation'];
@@ -91,4 +92,8 @@ export interface AccountApi {
   applyAction(id: string, revision: number, previewId: string): Promise<AccountResource>;
   /** Deletes all data and restores the bundled demo accounts. */
   resetWorkspace(): Promise<void>;
+  /** Every persistent table as one document, stamped with the export time. */
+  exportWorkspace(): Promise<WorkspaceDocument>;
+  /** Replaces the whole workspace with an exported document, or fails and changes nothing. */
+  importWorkspace(document: unknown): Promise<void>;
 }
