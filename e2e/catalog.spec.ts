@@ -8,6 +8,11 @@ export const catalogAccounts: { label: string; product: string; figure: string }
   { label: 'Goal Saver', product: 'Goal Saver', figure: '10,047.11' },
   { label: 'Interest-Only Mortgage', product: 'Interest-Only Mortgage', figure: '0.00' },
   { label: 'Balloon Mortgage', product: 'Balloon Mortgage', figure: '0.00' },
+  { label: 'Tracker Mortgage', product: 'Tracker Mortgage', figure: '0.00' },
+  { label: 'Personal Loan', product: 'Personal Loan', figure: '0.00' },
+  { label: 'Equipment Lease', product: 'Equipment Lease', figure: '0.00' },
+  { label: 'Deferred-Interest Financing', product: 'Deferred-Interest Financing', figure: '0.00' },
+  { label: 'Student Loan', product: 'Student Loan', figure: '0.00' },
 ];
 
 test('each catalog account opens on its catalog outcome', async ({ page }) => {

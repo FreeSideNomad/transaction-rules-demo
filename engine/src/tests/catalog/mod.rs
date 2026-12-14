@@ -118,3 +118,28 @@ fn every_bundle_seeds_its_expected_outcome() {
         assert_eq!(found["amount"], *amount, "{id} {position}");
     }
 }
+
+/// (seed account id, date, solved instalment) per forecast bundle, from the forecast view's
+/// `instalments`. Each amount is one the catalog fixes for the seeded scenario.
+const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
+    ("equipment-lease", "2030-01-02", "15000"),
+    ("deferred-interest-financing", "2027-02-01", "200"),
+    ("deferred-interest-financing", "2027-05-03", "200"),
+];
+
+#[test]
+fn every_forecast_bundle_seeds_its_catalog_instalments() {
+    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    block_on(service.ensure_seeded()).unwrap();
+    for (id, date, amount) in SEEDED_INSTALMENTS {
+        let account = block_on(service.get_account(id)).unwrap();
+        let instalments = account["record"]["snapshot"]["instalments"]
+            .as_array()
+            .unwrap();
+        let found = instalments
+            .iter()
+            .find(|item| item["date"] == *date)
+            .unwrap_or_else(|| panic!("{id} has no instalment on {date}"));
+        assert_eq!(found["amount"], *amount, "{id} {date}");
+    }
+}
