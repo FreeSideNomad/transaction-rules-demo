@@ -11,24 +11,41 @@ use serde_json::{Value, json};
 use std::str::FromStr;
 use std::sync::Arc;
 
-const SEEDS: [(&str, &str); 6] = [
-    ("tiered-savings", "tiered-savings-v2"),
-    ("fixed-mortgage", "fixed-mortgage-v1"),
-    ("calendar-mortgage", "calendar-mortgage-v1"),
-    ("credit-card", "credit-card-v1"),
-    ("credit-card-twin", "credit-card-v1"),
-    ("everyday-checking", "everyday-checking-v1"),
-];
+/// Every seeded account as (id, product revision), in seeding order.
+fn seeds() -> Vec<(String, String)> {
+    let mut seeds = Vec::new();
+    for bundle in crate::seed::BUNDLES.iter() {
+        for seed in bundle.seeds().unwrap() {
+            seeds.push((seed.id, seed.product_revision));
+        }
+    }
+    seeds
+}
 
-/// The revisions of `SEEDS`, once each, in seeding order.
-fn seeded_revisions() -> Vec<&'static str> {
-    let mut revisions: Vec<&str> = Vec::new();
-    for (_, revision) in SEEDS {
+/// The revisions of the bundles, once each, in seeding order.
+fn seeded_revisions() -> Vec<String> {
+    let mut revisions: Vec<String> = Vec::new();
+    for (_, revision) in seeds() {
         if !revisions.contains(&revision) {
             revisions.push(revision);
         }
     }
     revisions
+}
+
+/// The calendar records the bundles seed: a body that two configurations share is
+/// stored once, as the store reuses a revision whose body is unchanged.
+fn seeded_calendar_count() -> usize {
+    let mut bodies: Vec<Value> = Vec::new();
+    for bundle in crate::seed::BUNDLES.iter() {
+        let configuration: Value = serde_json::from_str(bundle.configuration).unwrap();
+        for body in configuration["calendars"].as_array().into_iter().flatten() {
+            if !bodies.contains(body) {
+                bodies.push(body.clone());
+            }
+        }
+    }
+    bodies.len()
 }
 
 fn empty() -> Service {
@@ -47,15 +64,15 @@ fn a_seeded_workspace_receives_bundles_it_is_missing() {
     // An older release seeded this workspace before any of today's bundles existed.
     block_on(service.store_for_tests().mark_seeded()).unwrap();
     block_on(service.ensure_seeded()).unwrap();
-    for (account, revision) in SEEDS {
+    for (account, revision) in seeds() {
         assert!(
-            block_on(service.store_for_tests().account(account))
+            block_on(service.store_for_tests().account(&account))
                 .unwrap()
                 .is_some(),
             "{account}"
         );
         assert!(
-            block_on(service.store_for_tests().account_type(revision))
+            block_on(service.store_for_tests().account_type(&revision))
                 .unwrap()
                 .is_some(),
             "{revision}"
@@ -67,7 +84,7 @@ fn a_seeded_workspace_receives_bundles_it_is_missing() {
         block_on(service.store_for_tests().accounts())
             .unwrap()
             .len(),
-        SEEDS.len()
+        seeds().len()
     );
 }
 
@@ -192,7 +209,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
             .iter()
             .map(|account| text(&account["id"]))
             .collect::<Vec<_>>(),
-        SEEDS.map(|(id, _)| id)
+        seeds().into_iter().map(|(id, _)| id).collect::<Vec<_>>()
     );
     for account in &accounts {
         // Seed actions are part of the opening, so no revision has been spent.
@@ -239,8 +256,14 @@ fn published_types_open_accounts() {
     assert_eq!(account["revision"], 1);
     assert_eq!(account["snapshot"]["positions"][0]["amount"], "125");
     assert!(account["snapshot"].get("state").is_none());
-    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 6);
-    assert_eq!(block_on(service.list_accounts()).unwrap().len(), 7);
+    assert_eq!(
+        block_on(service.list_types(None)).unwrap().len(),
+        seeded_revisions().len() + 1
+    );
+    assert_eq!(
+        block_on(service.list_accounts()).unwrap().len(),
+        seeds().len() + 1
+    );
 }
 
 #[test]
@@ -543,14 +566,6 @@ fn descriptors_come_from_the_running_engine() {
     );
 }
 
-const BUNDLED_DOCUMENTS: [&str; 5] = [
-    include_str!("../../fixtures/tiered-savings.presentation.json"),
-    include_str!("../../fixtures/mortgage.presentation.json"),
-    include_str!("../../fixtures/calendar-mortgage.presentation.json"),
-    include_str!("../../fixtures/credit-card.presentation.json"),
-    include_str!("../../fixtures/catalog/01-everyday-checking.presentation.json"),
-];
-
 fn stored() -> (Arc<SqliteStore>, Service) {
     let store = Arc::new(SqliteStore::in_memory().unwrap());
     let service = Service::new(store.clone());
@@ -684,7 +699,7 @@ fn form_preview_echoes_the_expansion() {
         account["snapshot"]["instalments"],
         preview["snapshot"]["instalments"]
     );
-    assert_eq!(count_previews(&store), 7);
+    assert_eq!(count_previews(&store), seeds().len() as i64 + 1);
 }
 
 #[test]
@@ -811,28 +826,19 @@ fn upgrade_backfills_bundled_documents() {
 
     let presentation =
         |revision: &str| block_on(service.get_type(revision)).unwrap()["presentation"].clone();
-    assert_eq!(
-        presentation("tiered-savings-v2"),
-        fixture(BUNDLED_DOCUMENTS[0])
-    );
-    assert_eq!(
-        presentation("fixed-mortgage-v1"),
-        fixture(BUNDLED_DOCUMENTS[1])
-    );
-    assert_eq!(
-        presentation("calendar-mortgage-v1"),
-        fixture(BUNDLED_DOCUMENTS[2])
-    );
-    assert_eq!(
-        presentation("credit-card-v1"),
-        fixture(BUNDLED_DOCUMENTS[3])
-    );
-    assert_eq!(
-        presentation("everyday-checking-v1"),
-        fixture(BUNDLED_DOCUMENTS[4])
-    );
+    for bundle in crate::seed::BUNDLES.iter() {
+        let revision = bundle.seeds().unwrap().remove(0).product_revision;
+        assert_eq!(
+            presentation(&revision),
+            bundle.presentation().unwrap(),
+            "{revision}"
+        );
+    }
     assert_eq!(presentation(revision), Value::Null);
-    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 6);
+    assert_eq!(
+        block_on(service.list_types(None)).unwrap().len(),
+        seeded_revisions().len() + 1
+    );
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
 }
 
@@ -1013,7 +1019,10 @@ fn seeded_calendars_are_revision_one_and_bound() {
             (json!("settlement_fixture"), json!(1))
         ]
     );
-    assert_eq!(block_on(service.list_calendars(None)).unwrap().len(), 5);
+    assert_eq!(
+        block_on(service.list_calendars(None)).unwrap().len(),
+        seeded_calendar_count()
+    );
     assert_eq!(
         block_on(service.get_type("tiered-savings-v2")).unwrap()["calendars"],
         json!([])
@@ -1715,9 +1724,13 @@ fn a_date_action_moves_a_forecasts_end_date() {
         let rows = snapshot["instalments"].as_array().unwrap();
         text(&rows[rows.len() - 1]["date"]).to_owned()
     };
-    let before = block_on(service.get_account("fixed-mortgage")).unwrap()["record"]["snapshot"]
-        .clone();
-    assert!(last_due(&before).starts_with("2055"), "{}", last_due(&before));
+    let before =
+        block_on(service.get_account("fixed-mortgage")).unwrap()["record"]["snapshot"].clone();
+    assert!(
+        last_due(&before).starts_with("2055"),
+        "{}",
+        last_due(&before)
+    );
     let preview = block_on(service.preview_action(
         "fixed-mortgage",
         1,
@@ -1771,11 +1784,8 @@ fn a_per_account_extension_feeds_the_accrual_and_survives_a_restore() {
     let service = seeded();
     let published = block_on(service.publish_type(publication(boosted(), None))).unwrap();
     let revision = published["product_revision"].as_str().unwrap();
-    let preview = block_on(service.preview_opening(
-        revision,
-        raw(boosted_inputs(Some("0.0365"))),
-    ))
-    .unwrap();
+    let preview =
+        block_on(service.preview_opening(revision, raw(boosted_inputs(Some("0.0365"))))).unwrap();
     let account = block_on(service.open_account("Boosted", text(&preview["id"]), None)).unwrap();
     let id = text(&account["id"]);
     // Two days: the second round trip restores the account from storage.
@@ -1783,7 +1793,9 @@ fn a_per_account_extension_feeds_the_accrual_and_survives_a_restore() {
     assert_eq!(accrued(&first["snapshot"]), Decimal::from(1));
     let second = advance_to(&service, id, 2, "2027-01-03");
     assert_eq!(accrued(&second["snapshot"]), Decimal::from(2));
-    let stored = block_on(service.store_for_tests().account(id)).unwrap().unwrap();
+    let stored = block_on(service.store_for_tests().account(id))
+        .unwrap()
+        .unwrap();
     assert!(stored.state.contains("loyalty_boost"), "{}", stored.state);
 }
 
@@ -1792,8 +1804,7 @@ fn an_account_missing_its_extension_is_rejected_not_a_panic() {
     let service = seeded();
     let published = block_on(service.publish_type(publication(boosted(), None))).unwrap();
     let revision = published["product_revision"].as_str().unwrap();
-    let preview =
-        block_on(service.preview_opening(revision, raw(boosted_inputs(None)))).unwrap();
+    let preview = block_on(service.preview_opening(revision, raw(boosted_inputs(None)))).unwrap();
     let account = block_on(service.open_account("Bare", text(&preview["id"]), None)).unwrap();
     // The first accrual reads the missing input; it is an engine error.
     let result = block_on(service.preview_action(
