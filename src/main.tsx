@@ -3,7 +3,7 @@ import { formatAccountAmount } from './lib/account-money';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, FileSliders, Landmark, List, Search,
+  ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, FileSliders, HardDrive, Landmark, List, Search,
 } from 'lucide-react';
 import { create } from 'zustand';
 import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath } from './components/configured-accounts';
@@ -17,6 +17,7 @@ import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
 import { Button } from './components/ui/button';
+import { WorkspacePage } from './components/workspace-page';
 import { browserAccountApi } from './account-browser-api';
 import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
@@ -34,6 +35,7 @@ const pages = {
   'account-type-edit': { path: 'studio/account-types/edit', label: 'Edit Account Type' },
   'account-type-rates': { path: 'studio/account-types/rates', label: 'Edit rates' },
   'revision-comparison': { path: 'studio/compare', label: 'Compare revisions' },
+  workspace: { path: 'workspace', label: 'Workspace' },
   calendar: { path: 'studio/calendars', label: 'Calendars' },
   'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
@@ -176,7 +178,10 @@ function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [page, id]);
   const studio = page === 'calendar' || page === 'calendar-revision' || studioTypePages.some(item => item === page);
   const navItems = [
-    { label: 'Account workspace', links: [{ page: 'accounts', icon: List, label: 'All accounts' }] },
+    { label: 'Account workspace', links: [
+      { page: 'accounts', icon: List, label: 'All accounts' },
+      { page: 'workspace', icon: HardDrive, label: 'Workspace' },
+    ] },
     { label: 'Product Studio', links: [
       { page: 'account-type', icon: FileSliders, label: 'Account types' },
       { page: 'calendar', icon: CalendarDays, label: 'Calendars' },
@@ -224,6 +229,7 @@ function App() {
           {page === 'account-type-edit' && <AccountTypeEditor base={id} bind={bind} api={browserAccountApi} key={(id ?? 'new') + (bind ?? '')} />}
           {page === 'account-type-rates' && id && <RateEditor revision={id} api={browserAccountApi} key={id} />}
           {page === 'revision-comparison' && id && right && <RevisionComparison left={id} right={right} api={browserAccountApi} key={id + right} />}
+          {page === 'workspace' && <WorkspacePage api={browserAccountApi} />}
           {page === 'calendar' && <CalendarList api={browserAccountApi} />}
           {page === 'calendar-revision' && id && <CalendarRevision id={id} api={browserAccountApi} key={id} />}
         </WorkspaceGate>

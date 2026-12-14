@@ -33,6 +33,7 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     publishType: (configuration, publication = {}) => result(client.POST('/account-type-revisions', {
       body: { configuration, ...publication },
     })),
+    resetWorkspace: async () => { await result(client.POST('/workspace/reset', {})); },
     listTypes: lineage => result(client.GET('/account-type-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),
     getType: revision => result(client.GET('/account-type-revisions/{revision}', { params: { path: { revision } } })),
     listCalendars: lineage => result(client.GET('/calendar-revisions', { params: { query: lineage !== undefined ? { lineage } : {} } })),

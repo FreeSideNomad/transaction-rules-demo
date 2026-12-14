@@ -79,4 +79,6 @@ export interface AccountApi {
   getPostings(id: string, offset: number, limit: number): Promise<PostingPage>;
   previewAction(id: string, revision: number, action: AccountAction): Promise<PreviewResource>;
   applyAction(id: string, revision: number, previewId: string): Promise<AccountResource>;
+  /** Deletes all data and restores the bundled demo accounts. */
+  resetWorkspace(): Promise<void>;
 }
