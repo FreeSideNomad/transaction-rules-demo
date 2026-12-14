@@ -1,0 +1,77 @@
+import { describe, expect, test } from 'bun:test';
+import type { Presentation } from './presentation-doc';
+import { addField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+
+const mortgage = (): Presentation => ({
+  presentation_version: 1,
+  account_type: { label: 'Fixed-rate mortgage' },
+  opening: {
+    modes: ['forecast'], currency: { default: 'USD' },
+    fields: [
+      { id: 'loan_amount', label: 'Loan amount', type: 'decimal', unit: 'currency', required: true, min: '1' },
+      { id: 'term_years', label: 'Term', type: 'integer', unit: 'years', default: '30' },
+    ],
+    layout: [{ title: 'Loan', fields: ['loan_amount', 'term_years'] }],
+    properties: { advance: { source: 'field', field: 'loan_amount' } },
+    dates: { end_date: { source: 'date_offset', from: { source: 'opened_on' }, years: { source: 'field', field: 'term_years' } } },
+    opening_transaction: { transaction_type: 'advance', amount: { source: 'field', field: 'loan_amount' } },
+    steps: [{ kind: 'solve', from: { source: 'opened_on' }, adjust_final: true }],
+  },
+  overview: { summary_position: 'principal' },
+});
+
+describe('opening edits', () => {
+  test('renaming a field id rewrites layout and every source', () => {
+    const next = updateField(mortgage(), 1, { id: 'term' });
+    expect(next.opening!.fields![1].id).toBe('term');
+    expect(next.opening!.layout![0].fields).toEqual(['loan_amount', 'term']);
+    expect(next.opening!.dates!.end_date).toEqual({ source: 'date_offset', from: { source: 'opened_on' }, years: { source: 'field', field: 'term' } });
+    const amount = updateField(mortgage(), 0, { id: 'principal_amount' });
+    expect(amount.opening!.properties!.advance).toEqual({ source: 'field', field: 'principal_amount' });
+    expect(amount.opening!.opening_transaction!.amount).toEqual({ source: 'field', field: 'principal_amount' });
+  });
+  test('a patch with undefined deletes the key; the original is untouched', () => {
+    const before = mortgage();
+    const next = updateField(before, 0, { min: undefined, help: '' });
+    expect('min' in next.opening!.fields![0]).toBe(false);
+    expect('help' in next.opening!.fields![0]).toBe(false);
+    expect(before.opening!.fields![0].min).toBe('1');
+    expect(next.overview).toEqual({ summary_position: 'principal' });
+  });
+  test('adding, moving and removing fields keeps the layout in step', () => {
+    const id = newFieldId(mortgage());
+    expect(id).toBe('field_1');
+    let next = addField(mortgage(), { id, label: 'Extra months', type: 'integer' });
+    expect(next.opening!.fields!.map(f => f.id)).toEqual(['loan_amount', 'term_years', 'field_1']);
+    expect(next.opening!.layout![0].fields).toEqual(['loan_amount', 'term_years', 'field_1']);
+    next = moveField(next, 2, -1);
+    expect(next.opening!.fields!.map(f => f.id)).toEqual(['loan_amount', 'field_1', 'term_years']);
+    next = removeField(next, 1);
+    expect(next.opening!.fields!.map(f => f.id)).toEqual(['loan_amount', 'term_years']);
+    expect(next.opening!.layout![0].fields).toEqual(['loan_amount', 'term_years']);
+    expect(moveField(next, 0, -1)).toEqual(next);
+  });
+  test('removing a field keeps sources that named it, for validation to report', () => {
+    const next = removeField(mortgage(), 1);
+    expect(next.opening!.dates!.end_date).toEqual(mortgage().opening!.dates!.end_date);
+  });
+  test('sources, groups, steps and opening settings', () => {
+    let next = setSource(mortgage(), 'properties', 'payment', { source: 'fixed', value: '0' });
+    expect(next.opening!.properties!.payment).toEqual({ source: 'fixed', value: '0' });
+    next = setSource(next, 'properties', 'advance', undefined);
+    next = setSource(next, 'properties', 'payment', undefined);
+    expect(next.opening!.properties).toBeUndefined();
+    next = addGroup(next);
+    expect(next.opening!.layout![1]).toEqual({ title: 'Section 2', fields: [] });
+    next = updateGroup(next, 1, { title: 'Extras', fields: ['term_years'] });
+    expect(next.opening!.layout![1]).toEqual({ title: 'Extras', fields: ['term_years'] });
+    next = removeGroup(next, 1);
+    expect(next.opening!.layout!.length).toBe(1);
+    next = setSteps(next, []);
+    expect(next.opening!.steps).toBeUndefined();
+    next = updateOpening(next, { currency: { default: 'EUR', fixed: 'EUR' }, opened_on_default: 'today', modes: undefined });
+    expect(next.opening!.currency).toEqual({ default: 'EUR', fixed: 'EUR' });
+    expect(next.opening!.opened_on_default).toBe('today');
+    expect('modes' in next.opening!).toBe(false);
+  });
+});

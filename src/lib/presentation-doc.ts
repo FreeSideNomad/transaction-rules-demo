@@ -1,0 +1,100 @@
+import type { components } from '../api/schema';
+
+type S = components['schemas'];
+export type Presentation = S['AccountTypePresentation'];
+export type Opening = S['PresentationOpening'];
+export type Field = S['PresentationField'];
+export type Source = S['PresentationSource'];
+export type Step = S['OpeningStep'];
+export type Group = S['FieldGroup'];
+export type Label = S['Label'];
+export type TransactionLabel = S['TransactionLabel'];
+export type Action = S['PresentationAction'];
+
+export interface EngineNames {
+  name: string;
+  positions: string[];
+  properties: string[];
+  dates: string[];
+  transactionTypes: string[];
+  externalTypes: string[];
+  calendars: string[];
+  modes: S['AccountMode'][];
+  instalments: boolean;
+}
+
+export const emptyDocument: Presentation = { presentation_version: 1 };
+
+export function engineNamesOf(descriptor: S['AccountTypeDescriptor'], display: S['AccountTypeDisplay']): EngineNames {
+  return {
+    name: descriptor.name,
+    positions: descriptor.positions,
+    properties: descriptor.properties,
+    dates: descriptor.dates,
+    transactionTypes: descriptor.transactionTypes,
+    externalTypes: display.transaction_types.filter(t => t.external).map(t => t.name),
+    calendars: descriptor.calendars,
+    modes: descriptor.modes,
+    instalments: descriptor.capabilities.instalments,
+  };
+}
+
+export function jsonPointer(...parts: (string | number)[]): string {
+  return parts.map(p => '/' + String(p).replace(/~/g, '~0').replace(/\//g, '~1')).join('');
+}
+
+type Json = Record<string, unknown>;
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isEmptyObject = (v: unknown) => isObject(v) && Object.keys(v).length === 0;
+
+// Drops '' and undefined everywhere; a fixed source keeps its value.
+function strip(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(strip);
+  if (!isObject(value)) return value;
+  const keepValue = value.source === 'fixed';
+  const out: Json = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (v === undefined) continue;
+    if (v === '' && !(keepValue && k === 'value')) continue;
+    out[k] = strip(v);
+  }
+  return out;
+}
+
+function dropEmptyEntries(map: unknown): Json | undefined {
+  if (!isObject(map)) return undefined;
+  const out: Json = {};
+  for (const [k, v] of Object.entries(map)) if (!isEmptyObject(v)) out[k] = v;
+  return Object.keys(out).length ? out : undefined;
+}
+
+export function prune(document: Presentation): Presentation {
+  const doc = strip(document) as Json;
+  for (const key of ['positions', 'properties', 'dates', 'transaction_types']) {
+    const next = dropEmptyEntries(doc[key]);
+    if (next) doc[key] = next; else delete doc[key];
+  }
+  for (const key of ['account_type', 'overview', 'ledger', 'schedule']) {
+    if (isEmptyObject(doc[key])) delete doc[key];
+  }
+  const opening = doc.opening;
+  if (isObject(opening)) {
+    for (const key of ['fields', 'layout', 'steps']) {
+      if (Array.isArray(opening[key]) && (opening[key] as unknown[]).length === 0) delete opening[key];
+    }
+    for (const key of ['properties', 'dates', 'currency']) {
+      if (isEmptyObject(opening[key])) delete opening[key];
+    }
+  }
+  return doc as Presentation;
+}
+
+export function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i]));
+  }
+  if (!isObject(a) || !isObject(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(k => k in b && same(a[k], b[k]));
+}
