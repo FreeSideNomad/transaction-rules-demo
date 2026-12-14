@@ -42,7 +42,17 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
   await expect(page.getByText('Business date 2027-01-04')).toBeVisible();
   const history = panel(page, 'Posting history');
-  await expect(history.getByRole('cell', { name: 'Adjustment', exact: true })).toHaveCount(0);
+
+  // The history traces the balance only; adjustments recalculate accrued interest.
+  const adjustments = history.getByRole('cell', { name: 'Adjustment', exact: true });
+  async function traceAccrued() {
+    await history.getByRole('button', { name: /Trace positions/ }).click();
+    await page.getByRole('menuitemcheckbox', { name: 'Accrued' }).click();
+    await page.keyboard.press('Escape');
+    await expect(history.getByRole('columnheader', { name: 'Running Accrued' })).toBeVisible();
+  }
+  await traceAccrued();
+  await expect(adjustments).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Post transaction' }).click();
   await page.getByLabel('Transaction type').selectOption('deposit');
@@ -54,15 +64,6 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
   await preview.getByRole('button', { name: 'Apply preview' }).click();
   await expect(preview).toHaveCount(0);
 
-  // The history traces the balance only; adjustments recalculate accrued interest.
-  const adjustments = history.getByRole('cell', { name: 'Adjustment', exact: true });
-  async function traceAccrued() {
-    await history.getByRole('button', { name: /Trace positions/ }).click();
-    await page.getByRole('menuitemcheckbox', { name: 'Accrued' }).click();
-    await page.keyboard.press('Escape');
-    await expect(history.getByRole('columnheader', { name: 'Running Accrued' })).toBeVisible();
-  }
-  await traceAccrued();
   await expect(adjustments.first()).toBeVisible();
   const count = await adjustments.count();
   await expect(history.getByRole('cell', { name: '2027-01-02' }).first()).toBeVisible();

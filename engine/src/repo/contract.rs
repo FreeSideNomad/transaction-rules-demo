@@ -9,6 +9,7 @@ pub async fn run_all(store: &dyn Store) {
     forecast_accounts_keep_order_and_have_no_journal(store).await;
     replays_show_the_current_account(store).await;
     replayed_views_keep_the_shape_of_their_mode(store).await;
+    superseded_previews_are_pruned_but_receipts_are_kept(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -528,4 +529,108 @@ async fn replayed_views_keep_the_shape_of_their_mode(store: &dyn Store) {
         assert_eq!(first.view, view);
         assert_eq!(store.commit_preview(&preview, open).await.unwrap(), first);
     }
+}
+
+async fn superseded_previews_are_pruned_but_receipts_are_kept(store: &dyn Store) {
+    store.reset().await.unwrap();
+    store
+        .insert_account_type(sample_type(Some("reserve-v1")))
+        .await
+        .unwrap();
+    let open = |id: &str| Commit::Opening {
+        label: "Reserve".into(),
+        account_id: Some(id.into()),
+    };
+    let act = |id: &str, revision| Commit::Action {
+        account_id: id.into(),
+        revision,
+    };
+    let opening_receipt =
+        new_preview(store, PreviewKind::Opening, None, live_view("10", 1)).await;
+    store
+        .commit_preview(&opening_receipt, open("acct-1"))
+        .await
+        .unwrap();
+    let other = new_preview(store, PreviewKind::Opening, None, live_view("10", 1)).await;
+    store.commit_preview(&other, open("acct-2")).await.unwrap();
+    let receipt = new_preview(
+        store,
+        PreviewKind::Action,
+        Some("acct-2"),
+        live_view("20", 1),
+    )
+    .await;
+    store
+        .commit_preview(&receipt, act("acct-2", 1))
+        .await
+        .unwrap();
+    let untouched = new_preview(
+        store,
+        PreviewKind::Action,
+        Some("acct-1"),
+        live_view("20", 1),
+    )
+    .await;
+
+    // Nine previews per group: only the oldest of each is superseded.
+    let mut openings = Vec::new();
+    let mut actions = Vec::new();
+    for _ in 0..9 {
+        openings.push(new_preview(store, PreviewKind::Opening, None, live_view("30", 1)).await);
+        actions.push(
+            new_preview(
+                store,
+                PreviewKind::Action,
+                Some("acct-2"),
+                live_view("30", 2),
+            )
+            .await,
+        );
+    }
+    let pruned = Err(RepoError::NotFound(Missing::Preview));
+    assert_eq!(
+        store.commit_preview(&openings[0], open("acct-3")).await,
+        pruned
+    );
+    assert_eq!(
+        store.commit_preview(&actions[0], act("acct-2", 2)).await,
+        pruned
+    );
+    // These are based on revision 1, so the oldest kept one is stale, not missing.
+    assert_eq!(
+        store.commit_preview(&actions[1], act("acct-2", 2)).await,
+        Err(RepoError::Conflict)
+    );
+    store
+        .commit_preview(&openings[1], open("acct-3"))
+        .await
+        .unwrap();
+    store
+        .commit_preview(&untouched, act("acct-1", 1))
+        .await
+        .unwrap();
+    store
+        .commit_preview(&opening_receipt, open("acct-1"))
+        .await
+        .unwrap();
+    store
+        .commit_preview(&receipt, act("acct-2", 1))
+        .await
+        .unwrap();
+
+    let newest = store
+        .store_preview(NewPreview {
+            kind: PreviewKind::Action,
+            account_id: Some("acct-2".into()),
+            base_revision: Some(2),
+            product_revision: "reserve-v1".into(),
+            view: live_view("40", 2),
+        })
+        .await
+        .unwrap();
+    let applied = store
+        .commit_preview(&newest, act("acct-2", 2))
+        .await
+        .unwrap();
+    assert_eq!(applied.account.revision, 3);
 }

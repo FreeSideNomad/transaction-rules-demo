@@ -67,9 +67,14 @@ jobs:
       - name: Test the repository contract on OPFS
         # `.cargo/config.toml` runs wasm tests with `wasm-bindgen-test-runner` from the release
         # archive above, in headless Chrome through the runner image's chromedriver.
+        # A filter that matches nothing still exits 0, so require that the one test passed.
         run: |
+          set -o pipefail
           export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
-          cargo test --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --lib repository_contract
+          log="$RUNNER_TEMP/opfs-contract.log"
+          cargo test --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --lib repository_contract 2>&1 | tee "$log"
+          grep -E 'sqlite_store_meets_the_repository_contract_on_opfs \.\.\. ok' "$log"
+          grep -F 'test result: ok. 1 passed;' "$log"
 
       - name: Build the WASM engine
         run: bun run build:engine

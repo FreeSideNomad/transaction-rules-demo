@@ -8,6 +8,8 @@ const port = 4317;
 export default defineConfig({
   testDir: 'e2e',
   retries: 0,
+  forbidOnly: !!process.env.CI,
+  timeout: 90_000,
   // Playwright's WebKit keeps OPFS in one store per origin for every persistent profile, so
   // parallel WebKit tests would share (and race on) one database. Chromium takes ~10 s anyway.
   workers: 1,

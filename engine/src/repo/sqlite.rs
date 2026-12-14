@@ -5,6 +5,8 @@ use std::sync::Mutex;
 
 const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../../migrations/0001_init.sql"))];
 const NEW_ID: &str = "lower(hex(randomblob(16)))";
+/// Each preview holds a full journal, so only the newest few unapplied ones are kept.
+const UNAPPLIED_PREVIEWS_KEPT: i64 = 8;
 
 pub struct SqliteStore {
     db: Mutex<Connection>,
@@ -437,12 +439,15 @@ fn apply_action(
 impl Previews for SqliteStore {
     async fn store_preview(&self, new: NewPreview) -> RepoResult<String> {
         self.with(|db| {
-            let id = new_id(db)?;
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let id = new_id(&tx)?;
             let kind = match new.kind {
                 PreviewKind::Opening => "opening",
                 PreviewKind::Action => "action",
             };
-            db.execute(
+            tx.execute(
                 "INSERT INTO previews (id, kind, account_id, base_revision, product_revision, view)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![
@@ -455,6 +460,16 @@ impl Previews for SqliteStore {
                 ],
             )
             .map_err(storage)?;
+            // Openings have no account, so `IS` groups their NULLs together.
+            tx.execute(
+                "DELETE FROM previews WHERE rowid IN (
+                     SELECT rowid FROM previews
+                     WHERE account_id IS ?1 AND applied_account_id IS NULL
+                     ORDER BY rowid DESC LIMIT -1 OFFSET ?2)",
+                params![new.account_id, UNAPPLIED_PREVIEWS_KEPT],
+            )
+            .map_err(storage)?;
+            tx.commit().map_err(storage)?;
             Ok(id)
         })
     }
