@@ -1,11 +1,12 @@
+mod savings;
+
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use transaction_rules::{
-    AccountChange, AccountState, AccountType, AccountTypeRuntime, Date, EndType,
-    ExternalTransaction, Frequency, OpenParams, PostOutcome, ScheduleType, Timing, Transaction,
-};
+use transaction_rules::{AccountType, AccountTypeRuntime, Date, OpenParams};
 use wasm_bindgen::prelude::*;
+
+use savings::{SavedSavings, SavingsChange, SavingsDayEnd};
 
 type EngineResult<T> = Result<T, Box<dyn std::error::Error>>;
 
@@ -13,10 +14,28 @@ type EngineResult<T> = Result<T, Box<dyn std::error::Error>>;
 #[serde(tag = "operation", rename_all = "snake_case")]
 enum Request {
     OpenSavings,
+    OpenSavingsAccount {
+        product_revision: String,
+        opened_on: Date,
+        opening_deposit: Option<Decimal>,
+        margin: Decimal,
+    },
     PreviewSavings {
-        state: String,
-        history: String,
+        #[serde(flatten)]
+        saved: SavedSavings,
         change: SavingsChange,
+    },
+    InspectSavings(SavedSavings),
+    RunSavingsDayEnd(SavedSavings),
+    PreviewSavingsDayEnd {
+        #[serde(flatten)]
+        saved: SavedSavings,
+        target_open_date: Option<Date>,
+    },
+    ConfirmSavingsDayEnd {
+        #[serde(flatten)]
+        saved: SavedSavings,
+        pending: String,
     },
     SolveMortgage {
         fixed: Vec<(Date, Decimal)>,
@@ -28,13 +47,6 @@ enum Request {
     },
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-enum SavingsChange {
-    Deposit { date: Date, amount: Decimal },
-    Margin { date: Date, value: Decimal },
-}
-
 #[wasm_bindgen]
 pub fn dispatch(request: &str) -> Result<String, JsValue> {
     handle(request).map_err(|error| JsValue::from_str(&error.to_string()))
@@ -42,16 +54,23 @@ pub fn dispatch(request: &str) -> Result<String, JsValue> {
 
 fn handle(request: &str) -> EngineResult<String> {
     let result = match serde_json::from_str::<Request>(request)? {
-        Request::OpenSavings => open_savings()?,
-        Request::PreviewSavings {
-            state,
-            history,
-            change,
-        } => preview_savings(
-            serde_json::from_str(&state)?,
-            serde_json::from_str(&history)?,
-            change,
-        )?,
+        Request::OpenSavings => savings::open_seed()?,
+        Request::OpenSavingsAccount {
+            product_revision,
+            opened_on,
+            opening_deposit,
+            margin,
+        } => savings::open_account(&product_revision, opened_on, opening_deposit, margin)?,
+        Request::PreviewSavings { saved, change } => savings::preview_change(saved, change)?,
+        Request::InspectSavings(saved) => savings::inspect(saved)?,
+        Request::RunSavingsDayEnd(saved) => savings::day_end(saved, SavingsDayEnd::Run)?,
+        Request::PreviewSavingsDayEnd {
+            saved,
+            target_open_date,
+        } => savings::day_end(saved, SavingsDayEnd::Preview(target_open_date))?,
+        Request::ConfirmSavingsDayEnd { saved, pending } => {
+            savings::day_end(saved, SavingsDayEnd::Confirm(&pending))?
+        }
         Request::SolveMortgage {
             fixed,
             from,
@@ -64,132 +83,6 @@ fn handle(request: &str) -> EngineResult<String> {
         }
     };
     Ok(serde_json::to_string(&result)?)
-}
-
-fn savings_runtime() -> EngineResult<AccountTypeRuntime> {
-    let mut product = AccountType::new("tiered_savings");
-    product.max_back_value_days = 15;
-    for position in ["balance", "accrued"] {
-        product.add_position_type(position);
-    }
-    product.add_property_type("margin");
-    let rates = product.add_rate_type("interest");
-    let effective = "2027-01-01".parse()?;
-    rates.add_tier(effective, Decimal::from(10_000), Decimal::new(1825, 5));
-    rates.add_tier(effective, Decimal::from(1_000_000), Decimal::new(365, 4));
-    product
-        .add_transaction_type("deposit", false)
-        .credit("balance")
-        .validate("transaction.amount > 0", "Deposit amount must be positive.");
-    product
-        .add_transaction_type("daily_interest", true)
-        .credit("accrued");
-    product.add_schedule_type(ScheduleType::new(
-        "daily",
-        Frequency::Daily,
-        EndType::NoEnd,
-        "1",
-        "account.start_date",
-    ));
-    product.add_scheduled_transaction(
-        "interest", "daily", Timing::EndOfDay, "daily_interest",
-        "round((accountType.interest.get_fee(value_date, 0, account.balance) + account.balance * account.margin) / 365, 10)",
-    );
-    Ok(AccountTypeRuntime::new(product)?)
-}
-
-fn live_result(
-    runtime: &AccountTypeRuntime,
-    mut account: transaction_rules::LiveAccount,
-    history: Vec<Transaction>,
-) -> EngineResult<Value> {
-    let postings = runtime.take_postings(&mut account)?;
-    let state = runtime.save_state(&account)?;
-    let ledger = history
-        .iter()
-        .chain(&postings)
-        .map(|entry| {
-            json!({
-                "sequence": entry.sequence.to_string(),
-                "parent": entry.parent.map(|sequence| sequence.to_string()),
-                "valueDate": entry.value_date,
-                "type": runtime.product().transaction_type_name(entry.transaction_type),
-                "amount": entry.amount.to_string(),
-                "adjustment": entry.adjustment,
-            })
-        })
-        .collect::<Vec<_>>();
-    let history = history.into_iter().chain(postings).collect::<Vec<_>>();
-    Ok(json!({
-        "state": serde_json::to_string(&state)?,
-        "history": serde_json::to_string(&history)?,
-        "ledger": ledger,
-        "balance": runtime.position(&account, "balance")?.to_string(),
-        "accrued": runtime.position(&account, "accrued")?.to_string(),
-    }))
-}
-
-fn open_savings() -> EngineResult<Value> {
-    let runtime = savings_runtime()?;
-    let start = "2027-01-01".parse()?;
-    let mut account =
-        runtime.open_live(OpenParams::new(start).with_property("margin", Decimal::ZERO))?;
-    runtime.post(
-        &mut account,
-        &ExternalTransaction {
-            transaction_type: "deposit".into(),
-            amount: Decimal::from(10_000),
-            value_date: start,
-        },
-    )?;
-    runtime.advance(&mut account, "2027-01-04".parse()?)?;
-    live_result(&runtime, account, Vec::new())
-}
-
-fn preview_savings(
-    snapshot: AccountState,
-    history: Vec<Transaction>,
-    change: SavingsChange,
-) -> EngineResult<Value> {
-    let runtime = savings_runtime()?;
-    let mut account = runtime.load_state(snapshot)?;
-    let date = match &change {
-        SavingsChange::Deposit { date, .. } | SavingsChange::Margin { date, .. } => *date,
-    };
-    let replay = history
-        .iter()
-        .filter(|entry| entry.value_date >= date)
-        .cloned()
-        .collect::<Vec<_>>();
-    match change {
-        SavingsChange::Deposit { date, amount } => {
-            let transaction = ExternalTransaction {
-                transaction_type: "deposit".into(),
-                amount,
-                value_date: date,
-            };
-            let outcome = if date == account.open_day() {
-                runtime.post(&mut account, &transaction)?
-            } else {
-                runtime.post_back_valued(&mut account, &transaction, &replay)?
-            };
-            if let PostOutcome::Rejected { reason, .. } = outcome {
-                return Err(reason.into());
-            }
-        }
-        SavingsChange::Margin { date, value } => {
-            runtime.apply_changes(
-                &mut account,
-                &[AccountChange::Property {
-                    name: "margin".into(),
-                    from: date,
-                    value: value.into(),
-                }],
-                &replay,
-            )?;
-        }
-    }
-    live_result(&runtime, account, history)
 }
 
 fn solve_mortgage(
@@ -228,7 +121,7 @@ mod tests {
 
     #[test]
     fn reloads_live_state_and_replays_backdated_deposit() {
-        let open = open_savings().unwrap();
+        let open = savings::open_seed().unwrap();
         assert_eq!(
             open["accrued"]
                 .as_str()
@@ -237,15 +130,18 @@ mod tests {
                 .unwrap(),
             Decimal::new(15, 1)
         );
-        let state = serde_json::from_str(open["state"].as_str().unwrap()).unwrap();
-        let history = serde_json::from_str(open["history"].as_str().unwrap()).unwrap();
-        let result = preview_savings(
-            state,
-            history,
-            SavingsChange::Deposit {
-                date: "2027-01-02".parse().unwrap(),
-                amount: Decimal::from(10_000),
-            },
+        let result: Value = serde_json::from_str(
+            &handle(
+                &json!({
+                    "operation": "preview_savings",
+                    "state": open["state"],
+                    "history": open["history"],
+                    "action_dates": open["actionDates"],
+                    "change": { "kind": "deposit", "date": "2027-01-02", "amount": "10000" }
+                })
+                .to_string(),
+            )
+            .unwrap(),
         )
         .unwrap();
         let adjustments = result["ledger"]
@@ -262,14 +158,19 @@ mod tests {
 
     #[test]
     fn replays_backdated_margin_and_saves_new_terms() {
-        let open = open_savings().unwrap();
-        let result = preview_savings(
-            serde_json::from_str(open["state"].as_str().unwrap()).unwrap(),
-            serde_json::from_str(open["history"].as_str().unwrap()).unwrap(),
-            SavingsChange::Margin {
-                date: "2027-01-02".parse().unwrap(),
-                value: Decimal::new(365, 4),
-            },
+        let open = savings::open_seed().unwrap();
+        let result: Value = serde_json::from_str(
+            &handle(
+                &json!({
+                    "operation": "preview_savings",
+                    "state": open["state"],
+                    "history": open["history"],
+                    "action_dates": open["actionDates"],
+                    "change": { "kind": "margin", "date": "2027-01-02", "value": "0.0365" }
+                })
+                .to_string(),
+            )
+            .unwrap(),
         )
         .unwrap();
         let adjustments = result["ledger"]

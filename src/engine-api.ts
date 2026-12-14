@@ -2,9 +2,31 @@ export interface Posting {
   sequence: string;
   parent: string | null;
   valueDate: string;
+  actionDate: string | null;
   type: string;
   amount: string;
   adjustment: boolean;
+  legacyAdjustment?: AdjustmentAmounts | null;
+  systemGenerated: boolean;
+  frozen: boolean;
+  positions: Record<SavingsPosition, string>;
+}
+
+export type SavingsPosition = 'balance' | 'accrued';
+
+interface AdjustmentAmounts {
+  previousAmount: string;
+  recalculatedAmount: string;
+}
+
+export interface SavingsOperation {
+  kind: 'deposit' | 'withdrawal' | 'margin' | 'day_end';
+  valueDate: string;
+  actionDate: string;
+  input: string | null;
+  postings: string[];
+  frozenPostings: string[];
+  adjustments: Record<string, AdjustmentAmounts>;
 }
 
 export interface SavingsSnapshot {
@@ -13,11 +35,28 @@ export interface SavingsSnapshot {
   ledger: Posting[];
   balance: string;
   accrued: string;
+  openDate: string;
+  earliestValueDate: string;
+  actionDates: Record<string, string>;
+  operations: SavingsOperation[];
+  productRevision: SavingsProductRevision;
+}
+
+type SavedSavingsPayload = Pick<SavingsSnapshot, 'state' | 'history'> & {
+  action_dates?: SavingsSnapshot['actionDates'];
+  operations?: SavingsSnapshot['operations'];
+};
+
+export function savedSavingsPayload({ state, history, actionDates, operations }: SavingsSnapshot): SavedSavingsPayload {
+  return { state, history, action_dates: actionDates, operations };
 }
 
 export type SavingsChange =
-  | { kind: 'deposit'; date: string; amount: string }
+  | { kind: 'deposit' | 'withdrawal'; date: string; amount: string }
   | { kind: 'margin'; date: string; value: string };
+
+export type SavingsProductRevision = 'tiered-savings-v1' | 'tiered-savings-v2';
+export const savingsProductRevision = 'tiered-savings-v2';
 
 export interface MortgageSolution {
   payment: string;
@@ -28,10 +67,17 @@ export interface MortgageSolution {
 
 interface Operations {
   open_savings: { input: undefined; output: SavingsSnapshot };
-  preview_savings: {
-    input: Pick<SavingsSnapshot, 'state' | 'history'> & { change: SavingsChange };
+  open_savings_account: {
+    input: { product_revision: typeof savingsProductRevision; opened_on: string; opening_deposit: string | null; margin: string };
     output: SavingsSnapshot;
   };
+  preview_savings: {
+    input: SavedSavingsPayload & { change: SavingsChange };
+    output: SavingsSnapshot;
+  };
+  inspect_savings: { input: SavedSavingsPayload; output: SavingsSnapshot };
+  preview_savings_day_end: { input: SavedSavingsPayload & { target_open_date?: string }; output: { pending: string; snapshot: SavingsSnapshot } };
+  confirm_savings_day_end: { input: SavedSavingsPayload & { pending: string }; output: SavingsSnapshot };
   solve_mortgage: {
     input: { fixed: [string, string][]; from: string; adjust_final: boolean };
     output: MortgageSolution;
