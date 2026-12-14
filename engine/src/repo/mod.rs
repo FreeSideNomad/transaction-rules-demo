@@ -108,6 +108,8 @@ pub enum RepoError {
     Conflict,
     Stale,
     Storage(String),
+    /// A workspace dump that cannot be loaded.
+    Invalid(String),
 }
 pub type RepoResult<T> = Result<T, RepoError>;
 
@@ -153,6 +155,16 @@ pub trait Workspace: Send + Sync {
     async fn is_seeded(&self) -> RepoResult<bool>;
     async fn mark_seeded(&self) -> RepoResult<()>;
     async fn reset(&self) -> RepoResult<()>;
+    async fn export_workspace(&self) -> RepoResult<WorkspaceDump>;
+    /// Replaces every exported table and clears previews, atomically.
+    async fn import_workspace(&self, dump: WorkspaceDump) -> RepoResult<()>;
+}
+/// Rows of the persistent tables, by table name, in insert order.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct WorkspaceDump {
+    pub schema: i64,
+    /// Each value is an array of row objects.
+    pub tables: serde_json::Map<String, Value>,
 }
 pub trait Store: AccountTypes + Accounts + Previews + Workspace + Calendars {}
 impl<T: AccountTypes + Accounts + Previews + Workspace + Calendars> Store for T {}

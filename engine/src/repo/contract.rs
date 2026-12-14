@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 pub async fn run_all(store: &dyn Store) {
     account_types_round_trip(store).await;
     workspace_seed_marker_and_reset(store).await;
+    workspace_export_round_trips(store).await;
     action_commit_checks_revision_and_is_idempotent(store).await;
     failed_commits_change_nothing(store).await;
     forecast_accounts_keep_order_and_have_no_journal(store).await;
@@ -87,6 +88,63 @@ async fn workspace_seed_marker_and_reset(store: &dyn Store) {
     store.reset().await.unwrap();
     assert!(!store.is_seeded().await.unwrap());
     assert!(store.account_types().await.unwrap().is_empty());
+}
+
+async fn workspace_export_round_trips(store: &dyn Store) {
+    store.reset().await.unwrap();
+    opening_creates_account_once(store).await;
+    store.mark_seeded().await.unwrap();
+    let page = Page {
+        offset: 0,
+        limit: 50,
+    };
+    let account = store.account("acct-1").await.unwrap();
+    let postings = store.postings("acct-1", page).await.unwrap();
+    let operations = store.operations("acct-1").await.unwrap();
+    // A stored preview is not exported.
+    store
+        .store_preview(NewPreview {
+            kind: PreviewKind::Action,
+            account_id: Some("acct-1".into()),
+            base_revision: Some(1),
+            product_revision: "reserve-v1".into(),
+            view: live_view("20", 3),
+        })
+        .await
+        .unwrap();
+    let dump = store.export_workspace().await.unwrap();
+    assert_eq!(dump.tables["account_types"].as_array().unwrap().len(), 1);
+    assert_eq!(dump.tables["accounts"].as_array().unwrap().len(), 1);
+    assert!(!dump.tables.contains_key("previews"));
+
+    store.reset().await.unwrap();
+    store.import_workspace(dump.clone()).await.unwrap();
+    assert!(store.is_seeded().await.unwrap());
+    assert_eq!(store.export_workspace().await.unwrap(), dump);
+    assert_eq!(store.account("acct-1").await.unwrap(), account);
+    assert_eq!(store.postings("acct-1", page).await.unwrap(), postings);
+    assert_eq!(store.operations("acct-1").await.unwrap(), operations);
+
+    // A bad dump changes nothing.
+    let mut bad = dump.clone();
+    bad.tables["account_types"].as_array_mut().unwrap()[0]
+        .as_object_mut()
+        .unwrap()
+        .insert("nope".into(), json!(1));
+    assert!(matches!(
+        store.import_workspace(bad).await,
+        Err(RepoError::Invalid(_))
+    ));
+    let mut other_schema = dump.clone();
+    other_schema.schema += 1;
+    assert!(store.import_workspace(other_schema).await.is_err());
+    let mut orphan = dump.clone();
+    orphan.tables["accounts"].as_array_mut().unwrap()[0]
+        .as_object_mut()
+        .unwrap()
+        .insert("product_revision".into(), json!("missing"));
+    assert!(store.import_workspace(orphan).await.is_err());
+    assert_eq!(store.export_workspace().await.unwrap(), dump);
 }
 
 fn live_view(balance: &str, postings: usize) -> Value {

@@ -502,6 +502,162 @@ impl Workspace for SqliteStore {
             tx.commit().map_err(storage)
         })
     }
+    async fn export_workspace(&self) -> RepoResult<WorkspaceDump> {
+        self.with(|db| {
+            let tx = db.transaction().map_err(storage)?;
+            let schema = current_schema(&tx)?;
+            let mut tables = serde_json::Map::new();
+            for table in EXPORTED {
+                tables.insert(table.to_owned(), Value::Array(table_rows(&tx, table)?));
+            }
+            Ok(WorkspaceDump { schema, tables })
+        })
+    }
+    async fn import_workspace(&self, dump: WorkspaceDump) -> RepoResult<()> {
+        self.with(|db| {
+            // Dropping the transaction on an early return rolls it back.
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            if dump.schema != current_schema(&tx)? {
+                return Err(RepoError::Invalid(
+                    "This workspace export was made by a different version of the demo.".into(),
+                ));
+            }
+            if let Some(unknown) = dump.tables.keys().find(|k| !EXPORTED.contains(&k.as_str())) {
+                return Err(RepoError::Invalid(format!("Unknown table {unknown}.")));
+            }
+            let mut loaded = Vec::new();
+            for table in EXPORTED {
+                let rows = dump
+                    .tables
+                    .get(table)
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| {
+                        RepoError::Invalid(format!("The export has no {table} rows."))
+                    })?;
+                loaded.push((table, rows));
+            }
+            tx.execute("DELETE FROM previews", []).map_err(storage)?;
+            for table in EXPORTED.iter().rev() {
+                tx.execute(&format!("DELETE FROM {table}"), [])
+                    .map_err(storage)?;
+            }
+            for (table, rows) in loaded {
+                insert_rows(&tx, table, rows)?;
+            }
+            tx.commit().map_err(storage)
+        })
+    }
+}
+
+/// The persistent tables, in insert order. Constants, never user input.
+const EXPORTED: [&str; 6] = [
+    "account_types",
+    "calendar_revisions",
+    "accounts",
+    "postings",
+    "operations",
+    "workspace",
+];
+
+fn current_schema(db: &Connection) -> RepoResult<i64> {
+    db.query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
+        r.get(0)
+    })
+    .map_err(storage)
+}
+
+fn table_rows(db: &Connection, table: &str) -> RepoResult<Vec<Value>> {
+    use rusqlite::types::ValueRef;
+    let mut statement = db
+        .prepare(&format!("SELECT * FROM {table} ORDER BY rowid"))
+        .map_err(storage)?;
+    let names: Vec<String> = statement
+        .column_names()
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+    let mut rows = statement.query([]).map_err(storage)?;
+    let mut out = Vec::new();
+    while let Some(row) = rows.next().map_err(storage)? {
+        let mut object = serde_json::Map::new();
+        for (index, name) in names.iter().enumerate() {
+            let value = match row.get_ref(index).map_err(storage)? {
+                ValueRef::Null => Value::Null,
+                ValueRef::Integer(n) => json!(n),
+                ValueRef::Text(bytes) => Value::String(
+                    String::from_utf8(bytes.to_vec())
+                        .map_err(|e| RepoError::Invalid(e.to_string()))?,
+                ),
+                ValueRef::Real(_) | ValueRef::Blob(_) => {
+                    return Err(RepoError::Invalid(format!(
+                        "Column {name} of {table} holds a value the export cannot carry."
+                    )));
+                }
+            };
+            object.insert(name.clone(), value);
+        }
+        out.push(Value::Object(object));
+    }
+    Ok(out)
+}
+
+fn insert_rows(db: &Connection, table: &str, rows: &[Value]) -> RepoResult<()> {
+    use rusqlite::types::Value as Sql;
+    let mut known = Vec::new();
+    let mut info = db
+        .prepare(&format!("PRAGMA table_info({table})"))
+        .map_err(storage)?;
+    let names = info
+        .query_map([], |r| r.get::<_, String>(1))
+        .map_err(storage)?;
+    for name in names {
+        known.push(name.map_err(storage)?);
+    }
+    for row in rows {
+        let object = row
+            .as_object()
+            .ok_or_else(|| RepoError::Invalid(format!("A row of {table} is not an object.")))?;
+        if object.is_empty() {
+            return Err(RepoError::Invalid(format!("A row of {table} is empty.")));
+        }
+        let mut columns = Vec::new();
+        let mut values = Vec::new();
+        for (column, value) in object {
+            if !known.contains(column) {
+                return Err(RepoError::Invalid(format!(
+                    "{table} has no column {column}."
+                )));
+            }
+            values.push(match value {
+                Value::Null => Sql::Null,
+                Value::String(s) => Sql::Text(s.clone()),
+                Value::Number(n) => Sql::Integer(n.as_i64().ok_or_else(|| {
+                    RepoError::Invalid(format!("{column} of {table} is not an integer."))
+                })?),
+                _ => {
+                    return Err(RepoError::Invalid(format!(
+                        "{column} of {table} is not text, a number or null."
+                    )));
+                }
+            });
+            columns.push(column.as_str());
+        }
+        let marks = (1..=columns.len())
+            .map(|i| format!("?{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        db.execute(
+            &format!(
+                "INSERT INTO {table} ({}) VALUES ({marks})",
+                columns.join(", ")
+            ),
+            rusqlite::params_from_iter(values),
+        )
+        .map_err(|e| RepoError::Invalid(e.to_string()))?;
+    }
+    Ok(())
 }
 
 /// Checks `base` is the latest revision of the lineage in `table` and returns

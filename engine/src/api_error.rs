@@ -76,6 +76,11 @@ impl From<RepoError> for ApiError {
                 "revision_conflict",
                 "Another revision of this Account Type was published first. Start again from the latest revision.",
             ),
+            RepoError::Invalid(detail) => Self::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_workspace",
+                detail,
+            ),
             RepoError::Storage(_) => Self::internal(),
         }
     }
