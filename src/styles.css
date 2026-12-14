@@ -65,6 +65,10 @@ h2 { font-size: 16px; font-weight: 730; letter-spacing: -.018em; }
 .actions, .inline-icon, .inline-form { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .inline-form { align-items: end; gap: 12px; }
 .inline-form label { flex: 1 1 145px; max-width: 235px; }
+.mortgage-form { display: grid; gap: 14px; }
+.mortgage-form .mortgage-check { display: flex; align-items: center; gap: 8px; max-width: none; min-height: 36px; }
+.mortgage-check input { width: auto; margin: 0; }
+.mortgage-fixed { padding-top: 12px; border-top: 1px solid var(--line); }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 17px; }
 .metrics section, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px #1b3d5510; }
 .metrics section { min-width: 0; padding: 14px 17px; }

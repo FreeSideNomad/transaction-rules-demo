@@ -212,6 +212,24 @@ const solved = call({
 assert.equal(solved.schedule.length, 360);
 assert.equal(solved.schedule[0].amount, '3000');
 assert.equal(Number(solved.endingPosition), 0);
+const mortgageScenario = call({
+  operation: 'solve_mortgage',
+  fixed: [['2025-02-15', '3000'], ['2025-03-15', '0']],
+  from: '2025-02-15',
+  adjust_final: true,
+});
+assert.deepEqual(mortgageScenario.schedule.slice(0, 2).map(row => [row.amount, row.fixed]), [
+  ['3000', true], ['0', true],
+]);
+assert.equal(Number(mortgageScenario.endingPosition), 0);
+assert.ok(mortgageScenario.schedule.at(-1).adjusted);
+assert.deepEqual(call({ operation: 'restore_mortgage', state: mortgageScenario.state }), mortgageScenario);
+assert.throws(() => call({
+  operation: 'solve_mortgage',
+  fixed: [['2025-02-15', '3000'], ['2025-02-15', '0']],
+  from: '2025-01-15',
+  adjust_final: true,
+}), /once/i);
 
 const configuration = JSON.parse(await readFile(new URL('../engine/fixtures/mortgage.json', import.meta.url), 'utf8'));
 assert.equal(call({ operation: 'validate_account_type', configuration }).name, 'mortgage');

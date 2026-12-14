@@ -12,8 +12,8 @@ import { OpenSavingsDialog } from './components/open-savings-dialog';
 import { Button } from './components/ui/button';
 import { Calendar } from './components/ui/calendar';
 import { PostingDetails, PostingTable, ReplayDetails, SavingsLedger } from './components/savings-postings';
-import { engine, savedSavingsPayload, savingsProductRevision, type MortgageSolution, type SavingsChange, type SavingsSnapshot } from './engine-api';
-import { listOpenedSavings, readSavings, saveSavings, SavingsRevisionConflict, type OpenedSavings, type SavedAccount } from './persistence';
+import { engine, savedSavingsPayload, savingsProductRevision, type MortgageInputs, type MortgageSolution, type SavingsChange, type SavingsSnapshot } from './engine-api';
+import { listOpenedSavings, readMortgage, readSavings, saveMortgage, saveSavings, SavingsRevisionConflict, type OpenedSavings, type SavedAccount } from './persistence';
 import './styles.css';
 
 const pages = {
@@ -310,20 +310,69 @@ function Savings({ id, businessDateTarget }: { id?: string; businessDateTarget: 
   </>;
 }
 
+const mortgageBaseline: MortgageInputs = { fixed: [], from: '2025-01-15', adjust_final: true };
+
 function Mortgage() {
+  const [baseline, setBaseline] = useState<MortgageSolution>();
   const [solution, setSolution] = useState<MortgageSolution>();
+  const [inputs, setInputs] = useState<MortgageInputs>(mortgageBaseline);
+  const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState(0);
   const rowsPerPage = 12;
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const [initial, saved] = await Promise.all([
+          engine.call('solve_mortgage', mortgageBaseline), readMortgage(),
+        ]);
+        if (!active) return;
+        if (saved) {
+          try {
+            const restored = await engine.call('restore_mortgage', { state: saved.state });
+            if (!active) return;
+            setInputs(saved.inputs);
+            setSolution(restored);
+            setStatus('Saved scenario restored.');
+          } catch (failure) {
+            if (active) setError(String(failure));
+          }
+        }
+        if (active) setBaseline(initial);
+      } catch (failure) {
+        if (active) setError(String(failure));
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+
+  function changeInputs(next: MortgageInputs) {
+    setInputs(next);
+    setSolution(undefined);
+    setStatus('');
+    setError('');
+  }
+
+  function editFixed(index: number, next: [string, string]) {
+    changeInputs({ ...inputs, fixed: inputs.fixed.map((item, i) => i === index ? next : item) });
+  }
+
+  function addFixed() {
+    const slot = baseline?.schedule.find(row => inputs.fixed.every(([date]) => row.date !== date));
+    if (slot) changeInputs({ ...inputs, fixed: [...inputs.fixed, [slot.date, slot.amount]] });
+  }
+
   async function solve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const fixed: [string, string][] = [[String(fields.get('date')), String(fields.get('amount'))]];
     setError('');
+    setStatus('');
     setBusy(true);
     try {
-      const result = await engine.call('solve_mortgage', { fixed, from: '2025-01-15', adjust_final: true });
+      const result = await engine.call('solve_mortgage', inputs);
       setPage(0);
       setSolution(result);
     } catch (failure) {
@@ -332,29 +381,74 @@ function Mortgage() {
       setBusy(false);
     }
   }
-  const pagesOfResults = Math.ceil((solution?.schedule.length ?? 0) / rowsPerPage);
+  async function save() {
+    if (!solution) return;
+    setBusy(true);
+    setError('');
+    setStatus('');
+    try {
+      await saveMortgage({ state: solution.state, inputs });
+      setStatus('Scenario saved to this browser.');
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const rows = solution?.schedule ?? baseline?.schedule ?? [];
+  const pagesOfResults = Math.ceil(rows.length / rowsPerPage);
   return <>
     <PageTitle title="Fixed Mortgage" description="Forecast account · 30-year term" />
     <section className="panel">
-      <div className="panel-head"><div><h2>Instalment solver</h2><p>Fix a payment and calculate the remaining instalments.</p></div></div>
-      <form className="inline-form panel-body" onSubmit={solve}>
-        <label>Instalment date<input name="date" type="date" defaultValue="2025-02-15" disabled={busy} required /></label>
-        <label>Fixed amount (USD)<input name="amount" inputMode="decimal" defaultValue="3000" disabled={busy} required /></label>
-        <Button disabled={busy}>{busy ? 'Solving…' : 'Solve remaining instalments'}</Button>
+      <div className="panel-head"><div><h2>Instalment solver</h2><p>Fix individual payments and compare the recalculated schedule with the original forecast.</p></div></div>
+      <form className="panel-body mortgage-form" onSubmit={solve}>
+        <div className="inline-form">
+          <label>Solve from<input type="date" value={inputs.from} min={mortgageBaseline.from}
+            max={baseline?.schedule.at(-1)?.date} disabled={!baseline || busy} required
+            onChange={event => changeInputs({ ...inputs, from: event.target.value })} /></label>
+          <label className="mortgage-check"><input type="checkbox" checked={inputs.adjust_final}
+            disabled={!baseline || busy} onChange={event => changeInputs({ ...inputs, adjust_final: event.target.checked })} />
+            Adjust final instalment to pay off exactly</label>
+        </div>
+        {inputs.fixed.map(([date, amount], index) => <div className="inline-form mortgage-fixed" key={index}>
+          <label>Fixed date {index + 1}<input type="date" value={date} disabled={busy} required
+            onChange={event => editFixed(index, [event.target.value, amount])} /></label>
+          <label>Fixed amount {index + 1} (USD)<input value={amount} inputMode="decimal" disabled={busy} required
+            onChange={event => editFixed(index, [date, event.target.value])} /></label>
+          <Button variant="outline" type="button" aria-label={'Unfix instalment ' + (index + 1)} disabled={busy}
+            onClick={() => changeInputs({ ...inputs, fixed: inputs.fixed.filter((_, i) => i !== index) })}>Unfix</Button>
+        </div>)}
+        <div className="actions">
+          <Button variant="outline" type="button" disabled={!baseline || busy || inputs.fixed.length >= baseline.schedule.length}
+            onClick={addFixed}>Fix an instalment</Button>
+          <Button type="submit" disabled={!baseline || busy}>Solve remaining instalments</Button>
+          {solution && <Button variant="outline" type="button" disabled={busy} onClick={() => void save()}>Save scenario</Button>}
+          {(!baseline && !error || busy) && <span role="status" className="hint">{!baseline ? 'Loading forecast…' : 'Working…'}</span>}
+        </div>
       </form>
     </section>
     <Notice text={error} error />
-    {solution && <>
+    <Notice text={status} />
+    {baseline && <>
       <div className="metrics">
-        <section><span>Regular payment</span><strong>{currency(solution.payment)}</strong></section>
-        <section><span>Final payment</span><strong>{currency(solution.lastPayment)}</strong></section>
-        <section><span>Ending principal</span><strong>{currency(solution.endingPosition)}</strong></section>
+        <section><span>Regular payment</span><strong>{currency((solution ?? baseline).payment)}</strong>
+          {solution && <span>Baseline {currency(baseline.payment)}</span>}</section>
+        <section><span>Total payments</span><strong>{currency((solution ?? baseline).totalPayments)}</strong>
+          {solution && <span>Baseline {currency(baseline.totalPayments)}</span>}</section>
+        <section><span>Ending principal</span><strong>{currency((solution ?? baseline).endingPosition)}</strong>
+          {solution && <span>Baseline {currency(baseline.endingPosition)}</span>}</section>
       </div>
       <section className="panel">
-        <div className="panel-head"><div><h2>Payment schedule</h2><p>{solution.schedule.length} instalments</p></div></div>
-        <div className="table-scroll"><table><thead><tr><th>Due date</th><th>Payment type</th><th className="numeric">Amount (USD)</th></tr></thead>
-          <tbody>{solution.schedule.slice(page * rowsPerPage, (page + 1) * rowsPerPage).map(row => <tr key={row.date}>
-            <td className="date-text">{row.date}</td><td>{row.fixed ? <Badge tone="forecast">Fixed</Badge> : 'Calculated'}</td><td className="numeric">{currency(row.amount)}</td>
+        <div className="panel-head"><div><h2>Payment schedule</h2><p>{rows.length} instalments</p></div></div>
+        <div className="table-scroll"><table><thead><tr><th>Due date</th><th>Payment type</th><th className="numeric">Baseline (USD)</th>
+          {solution && <th className="numeric">Scenario (USD)</th>}</tr></thead>
+          <tbody>{rows.slice(page * rowsPerPage, (page + 1) * rowsPerPage).map((row, index) => <tr key={row.date}>
+            <td className="date-text">{row.date}</td>
+            <td>{row.fixed ? <Badge tone="forecast">{Number(row.amount) === 0 ? 'Payment holiday' : 'Fixed'}</Badge> :
+              row.adjusted ? <Badge tone="adjustment">Adjusted</Badge> : 'Calculated'}</td>
+            <td className="numeric">{currency(baseline.schedule[page * rowsPerPage + index].amount)}</td>
+            {solution && <td className="numeric">{currency(row.amount)}</td>}
           </tr>)}</tbody>
         </table></div>
         <div className="panel-footer"><span>Page {page + 1} of {pagesOfResults}</span><div className="actions">

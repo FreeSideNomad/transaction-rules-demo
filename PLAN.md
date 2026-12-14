@@ -76,4 +76,17 @@ See the [engine guide for v0.3.1](https://github.com/FreeSideNomad/transaction-r
 | #13 Overdraft, #15 Revolving credit facility, #16 Factoring | Demonstrate a rejected limit breach, negotiated rates with undrawn commitment fees, and movement between invoice advance and reserve on a joint calendar. |
 | #17 Escrow, #18 Treasury bond, #19 Brokerage margin, #20 Treasury sweep | Show joint-calendar disbursement, coupon accrual and redemption, back-dated custody-fee adjustments, and cash movement between operating and reserve positions. |
 
-The worker-based WASM build, native and WASM reference cases, and live savings reload are verified. The [Superpowers brief](docs/superpowers/transaction-rules-prompt.md) carries the full roadmap forward. The [account-opening plan](docs/superpowers/plans/2026-12-13-account-opening.md) records the first completed slice from that brief. The [live-account lifecycle plan](docs/superpowers/plans/2026-12-13-live-account-lifecycle.md) records the completed savings withdrawals, day-end previews, and backdated posting details. Forecast reload and cross-browser performance remain to be verified.
+The worker-based WASM build, native and WASM reference cases, and live savings and mortgage scenario reload are verified. The [Superpowers brief](docs/superpowers/transaction-rules-prompt.md) carries the full roadmap forward. The [account-opening plan](docs/superpowers/plans/2026-12-13-account-opening.md) records the first completed slice from that brief. The [live-account lifecycle plan](docs/superpowers/plans/2026-12-13-live-account-lifecycle.md) records savings withdrawals, day-end previews, and backdated posting details. Cross-browser acceptance and performance measurements remain open.
+
+## GitHub Pages releases
+
+Publish each verified slice to `main`, wait for the Pages action, and exercise the changed route on the deployed site. Before publishing, check the native and WASM results, a production build with the Pages base path, and the browser workflow including reload for persisted changes. Keep product and calendar revisions bound to existing accounts across releases.
+
+| Release | User-facing acceptance |
+|---|---|
+| Live savings | Open and reopen a savings account, post deposits and withdrawals, review a backdated adjustment, and preview and confirm multiple day ends. |
+| Mortgage solver | Compare baseline and scenario schedules, fix and unfix multiple instalments, try a payment holiday, and save and restore a solved forecast. |
+| Effective terms | Inspect dated properties, rates, rules, and calendars as of a selected date. Preview property replay on savings, apply account overrides, and re-solve the mortgage with a dated terms change. |
+| Product Studio | Edit and publish Account Type, rate, and calendar revisions. Compare two versions with the same inputs and open an account on the new revision. Verify the old account retains its bindings. |
+| Revolving credit card | Post a payment, trace the waterfall and interest buckets, and compare an account-specific fee waiver with an unchanged account. |
+| Catalog and polish | Ship the other 17 catalog products in functional groups, with an engine assertion per product. Verify browser compatibility, keyboard and narrow layouts, offline use after load, export/import, and reset. |

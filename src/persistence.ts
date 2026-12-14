@@ -1,4 +1,4 @@
-import type { SavingsProductRevision, SavingsSnapshot } from './engine-api';
+import type { MortgageInputs, SavingsProductRevision, SavingsSnapshot } from './engine-api';
 
 export interface SavingsIdentity {
   id: string;
@@ -31,13 +31,42 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export async function readSavings(id?: string): Promise<SavedAccount | undefined> {
+async function readAccount<T>(key: string): Promise<T | undefined> {
   const database = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const request = database.transaction('accounts').objectStore('accounts').get(accountKey(id));
+      const request = database.transaction('accounts').objectStore('accounts').get(key);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+export function readSavings(id?: string): Promise<SavedAccount | undefined> {
+  return readAccount(accountKey(id));
+}
+
+interface SavedMortgage {
+  state: string;
+  inputs: MortgageInputs;
+}
+
+const mortgageKey = 'fixed-mortgage-scenario';
+
+export function readMortgage(): Promise<SavedMortgage | undefined> {
+  return readAccount(mortgageKey);
+}
+
+export async function saveMortgage(scenario: SavedMortgage): Promise<void> {
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('accounts', 'readwrite');
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+      transaction.objectStore('accounts').put(scenario, mortgageKey);
     });
   } finally {
     database.close();

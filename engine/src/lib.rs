@@ -1,9 +1,10 @@
+mod mortgage;
 mod savings;
 
 use rust_decimal::Decimal;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use transaction_rules::{AccountType, AccountTypeRuntime, Date, OpenParams};
+use transaction_rules::{AccountType, AccountTypeRuntime, Date};
 use wasm_bindgen::prelude::*;
 
 use savings::{SavedSavings, SavingsChange, SavingsDayEnd};
@@ -42,6 +43,9 @@ enum Request {
         from: Date,
         adjust_final: bool,
     },
+    RestoreMortgage {
+        state: String,
+    },
     ValidateAccountType {
         configuration: Value,
     },
@@ -75,7 +79,8 @@ fn handle(request: &str) -> EngineResult<String> {
             fixed,
             from,
             adjust_final,
-        } => solve_mortgage(fixed, from, adjust_final)?,
+        } => mortgage::solve(fixed, from, adjust_final)?,
+        Request::RestoreMortgage { state } => mortgage::restore(&state)?,
         Request::ValidateAccountType { configuration } => {
             let product: AccountType = serde_json::from_value(configuration)?;
             let runtime = AccountTypeRuntime::new(product)?;
@@ -83,36 +88,6 @@ fn handle(request: &str) -> EngineResult<String> {
         }
     };
     Ok(serde_json::to_string(&result)?)
-}
-
-fn solve_mortgage(
-    fixed: Vec<(Date, Decimal)>,
-    from: Date,
-    adjust_final: bool,
-) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(serde_json::from_str(include_str!(
-        "../fixtures/mortgage.json"
-    ))?)?;
-    let mut account = runtime.open(
-        OpenParams::new("2025-01-15".parse()?)
-            .with_property("advance", Decimal::from(500_000))
-            .with_property("payment", Decimal::ZERO)
-            .with_date("end_date", "2055-01-15".parse::<Date>()?),
-    )?;
-    runtime.calculate_payment(&mut account, true)?;
-    for (date, amount) in &fixed {
-        runtime.fix_instalment(&mut account, *date, *amount)?;
-    }
-    let solved = runtime.calculate_payment_from(&mut account, from, adjust_final)?;
-    let schedule = runtime.instalments(&account).into_iter().map(|(date, amount)| {
-        json!({ "date": date, "amount": amount.to_string(), "fixed": fixed.iter().any(|(day, _)| *day == date) })
-    }).collect::<Vec<_>>();
-    Ok(json!({
-        "payment": solved.payment.to_string(),
-        "lastPayment": solved.last_payment.to_string(),
-        "endingPosition": solved.balance.to_string(),
-        "schedule": schedule,
-    }))
 }
 
 #[cfg(test)]
@@ -193,7 +168,7 @@ mod tests {
     #[test]
     fn solves_thirty_year_mortgage_with_a_fixed_payment() {
         let fixed = [("2025-02-15".parse().unwrap(), Decimal::from(3000))];
-        let result = solve_mortgage(fixed.to_vec(), "2025-01-15".parse().unwrap(), true).unwrap();
+        let result = mortgage::solve(fixed.to_vec(), "2025-01-15".parse().unwrap(), true).unwrap();
         assert_eq!(result["schedule"][0]["amount"], "3000");
         assert_eq!(result["schedule"][0]["fixed"], true);
         assert!(

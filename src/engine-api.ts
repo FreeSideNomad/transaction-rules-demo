@@ -59,10 +59,18 @@ export type SavingsProductRevision = 'tiered-savings-v1' | 'tiered-savings-v2';
 export const savingsProductRevision = 'tiered-savings-v2';
 
 export interface MortgageSolution {
+  state: string;
   payment: string;
   lastPayment: string;
   endingPosition: string;
-  schedule: { date: string; amount: string; fixed: boolean }[];
+  totalPayments: string;
+  schedule: { date: string; amount: string; fixed: boolean; adjusted: boolean }[];
+}
+
+export interface MortgageInputs {
+  fixed: [string, string][];
+  from: string;
+  adjust_final: boolean;
 }
 
 interface Operations {
@@ -79,7 +87,11 @@ interface Operations {
   preview_savings_day_end: { input: SavedSavingsPayload & { target_open_date?: string }; output: { pending: string; snapshot: SavingsSnapshot } };
   confirm_savings_day_end: { input: SavedSavingsPayload & { pending: string }; output: SavingsSnapshot };
   solve_mortgage: {
-    input: { fixed: [string, string][]; from: string; adjust_final: boolean };
+    input: MortgageInputs;
+    output: MortgageSolution;
+  };
+  restore_mortgage: {
+    input: { state: string };
     output: MortgageSolution;
   };
   validate_account_type: {

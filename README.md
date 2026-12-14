@@ -20,7 +20,7 @@ bun run dev
 
 - **Accounts** opens a named live savings account from the bundled published revision. Preview the opening deposit before saving, then find and reopen the saved account from the directory.
 - **Tiered Savings** previews same-day and backdated deposits and withdrawals, plus dated margin changes, through the Rust engine. Day end previews postings through a selected target business date, which becomes the next open day when confirmed. Posting details show the source, position changes, and previous versus recalculated amounts for replay adjustments. Applying saves the snapshot, ledger, and operation details together in IndexedDB.
-- **Fixed Mortgage** solves a 360-payment fixture with one user-fixed instalment in the UI. The engine API accepts multiple fixed instalments.
+- **Fixed Mortgage** compares a 360-payment baseline with a scenario. Fix or unfix multiple instalments, enter zero for a payment holiday, choose the solve date, and optionally adjust the final payment to pay off exactly. Save the scenario to reopen the forecast from IndexedDB.
 - **Product Studio** validates editable Account Type JSON against the same Rust engine and provides a month grid for a sample calendar. Structured Account Type editors and catalog management are planned.
 
 ## API boundary
