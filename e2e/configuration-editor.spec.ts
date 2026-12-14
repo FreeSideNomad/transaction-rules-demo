@@ -43,6 +43,9 @@ test('an expression is built from the palette, validated, broken and highlighted
   await palette('Account').getByRole('button', { name: 'account.principal', exact: true }).click();
   await palette('Operators').getByRole('button', { name: '*', exact: true }).click();
   await palette('Account type').getByRole('button', { name: /^accountType\.interest\.get_rate/ }).click();
+  // A function arrives with its parameters, and the first one is selected, ready to be replaced.
+  await expect.poll(() => amount.evaluate((input: HTMLInputElement) =>
+    input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toBe('date');
   // the call's first parameter is selected, so this replaces it
   await palette('Variables').getByRole('button', { name: 'value_date', exact: true }).click();
   // Buttons steal focus, so put the caret on the second parameter the way a user would select it.
