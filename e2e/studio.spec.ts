@@ -92,3 +92,39 @@ test('a new calendar revision reaches a new Account Type revision and leaves the
   await page.reload();
   await expect(page.getByRole('link', { name: 'Bank fixture · revision 1' })).toBeVisible();
 });
+
+test('a rate revision is compared on the same inputs and opens a new account while the old one keeps its bindings', async ({ page }) => {
+  // Publish revision 2 with a higher top tier.
+  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
+  await page.getByLabel('Rate (%) tier 2, 2027-01-01, interest').fill('4.65');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');
+
+  await page.getByRole('link', { name: 'Compare with previous' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare revisions');
+  await page.getByLabel('Opening date').fill('2027-01-01');
+  await page.getByLabel('Initial deposit').fill('20000');
+  await page.getByLabel('Run through').fill('2027-01-31');
+  await page.getByRole('button', { name: 'Run comparison' }).click();
+  const outcome = page.getByRole('table', { name: 'Outcome' });
+  await expect(outcome.getByRole('row', { name: /Interest earned/ })).toContainText('+');
+  await expect(page.getByRole('table', { name: 'Configuration changes' })).toContainText('/configuration/rates/0/tiers/2027-01-01/1/rate');
+
+  await page.getByRole('link', { name: 'Open account on revision 2' }).click();
+  await page.getByLabel('Account name').fill('Higher rate savings');
+  await page.getByLabel('Opening date').fill('2027-01-01');
+  await page.getByLabel('Initial deposit').fill('20000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+  await expect(page.getByRole('link', { name: 'Tiered savings · revision 2' })).toBeVisible();
+
+  await page.goto('#/accounts');
+  await page.getByRole('link', { name: 'Open Tiered Savings' }).click();
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Tiered savings · revision 1' })).toBeVisible();
+});
+
+test('a comparison with an unknown revision says it is unavailable', async ({ page }) => {
+  await page.goto('#/studio/compare?left=tiered-savings-v2&right=nope');
+  await expect(page.getByText('That revision is unavailable.')).toBeVisible();
+});

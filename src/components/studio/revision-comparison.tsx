@@ -77,8 +77,9 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
   const display = leftType.display;
   const live = display.opening.modes.includes('live');
   const choose = (nextLeft: string, nextRight: string) => { window.location.hash = studioComparePath(nextLeft, nextRight); };
+  const known = (id: string) => history.some(item => item.product_revision === id);
   const options = (selected: string) => <>
-    {!history.some(item => item.product_revision === selected) && <option value={selected}>Unknown revision</option>}
+    {!known(selected) && <option value={selected}>Unknown revision</option>}
     {history.map(item => <option key={item.product_revision} value={item.product_revision}>revision {item.number}</option>)}
   </>;
   return <>
@@ -101,7 +102,7 @@ export function RevisionComparison({ left, right, api }: { left: string; right: 
         </div>
       </div>
     </section>
-    <Notice text={runError} error />
+    <Notice text={runError || (known(left) && known(right) ? '' : 'That revision is unavailable.')} error />
     <OpeningForm display={display} busy={busy} errors={fieldErrors} onEdit={clear} nameless submitLabel="Run comparison"
       onSubmit={(_label, form) => void run(form)}>
       {live && <div className="field">
