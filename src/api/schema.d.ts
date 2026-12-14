@@ -185,6 +185,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar-revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published calendar revisions */
+        get: operations["listCalendars"];
+        put?: never;
+        /** Publish a new calendar revision */
+        post: operations["publishCalendar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar-revisions/{revision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision: string;
+            };
+            cookie?: never;
+        };
+        /** Read one calendar revision */
+        get: operations["getCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspace/reset": {
         parameters: {
             query?: never;
@@ -251,6 +288,24 @@ export interface components {
             /** @description The revision this one was edited from. */
             base_revision: string | null;
             note: string | null;
+            /** @description The calendar revisions the type is bound to, in configuration order. */
+            calendars: components["schemas"]["CalendarBinding"][];
+        };
+        CalendarBinding: {
+            name: string;
+            revision: string;
+            number: number;
+        };
+        CalendarRevision: {
+            revision: string;
+            /** @description The calendar name. */
+            lineage: string;
+            /** @description Position of the revision in its lineage. */
+            number: number;
+            base_revision: string | null;
+            calendar: {
+                [key: string]: unknown;
+            };
         };
         AccountTypeValidation: {
             descriptor: components["schemas"]["AccountTypeDescriptor"];
@@ -1011,7 +1066,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics). Publishing can also answer lineage_mismatch or note_too_long. Both validating and publishing answer name_required when the Account Type has no name. */
+        /** @description The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics). Publishing can also answer lineage_mismatch or note_too_long. Both validating and publishing answer name_required when the Account Type has no name. Calendar problems answer calendar_invalid (publishing a calendar), calendar_unknown or calendar_duplicate (listed in diagnostics as /calendars/<i>). */
         UnprocessableType: {
             headers: {
                 [name: string]: unknown;
@@ -1059,6 +1114,8 @@ export interface components {
                     base_revision?: string;
                     /** @description Up to 200 characters. */
                     note?: string;
+                    /** @description Calendar revision ids to bind, in order. Omit to bind the configuration's embedded calendars. */
+                    calendars?: string[];
                 };
             };
         };
@@ -1411,6 +1468,89 @@ export interface operations {
             405: components["responses"]["MethodNotAllowed"];
             412: components["responses"]["PreconditionFailed"];
             428: components["responses"]["PreconditionRequired"];
+        };
+    };
+    listCalendars: {
+        parameters: {
+            query?: {
+                lineage?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bundled and published calendar revisions, in publish order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarRevision"][];
+                };
+            };
+        };
+    };
+    publishCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    calendar: {
+                        [key: string]: unknown;
+                    };
+                    /** @description The revision this one was edited from. It must be the latest of its lineage. */
+                    base_revision?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The revision was published. */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarRevision"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["UnprocessableType"];
+        };
+    };
+    getCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revision. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarRevision"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
         };
     };
     resetWorkspace: {

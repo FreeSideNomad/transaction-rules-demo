@@ -29,6 +29,9 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/accounts/{id}/postings"),
     ("POST", "/accounts/{id}/previews"),
     ("POST", "/accounts/{id}/previews/{previewId}/apply"),
+    ("GET", "/calendar-revisions"),
+    ("POST", "/calendar-revisions"),
+    ("GET", "/calendar-revisions/{revision}"),
     ("POST", "/workspace/reset"),
 ];
 
@@ -56,6 +59,11 @@ pub fn router(service: Arc<Service>) -> Router {
             "/accounts/{id}/previews/{previewId}/apply",
             post(apply_action),
         ),
+        (
+            "/calendar-revisions",
+            get(list_calendars).post(publish_calendar),
+        ),
+        ("/calendar-revisions/{revision}", get(get_calendar)),
         ("/workspace/reset", post(reset)),
     ];
     let api = resources
@@ -319,11 +327,31 @@ fn submitted_type(headers: &HeaderMap, body: &[u8]) -> ApiResult<Publication> {
     };
     let base_revision = optional_text("base_revision")?;
     let note = optional_text("note")?;
+    let calendars = data
+        .get("calendars")
+        .map(|value| {
+            value
+                .as_array()
+                .and_then(|ids| {
+                    ids.iter()
+                        .map(|id| id.as_str().map(str::to_owned))
+                        .collect::<Option<Vec<_>>>()
+                })
+                .ok_or_else(|| {
+                    ApiError::new(
+                        StatusCode::BAD_REQUEST,
+                        "invalid_body",
+                        "Provide calendars as a list of calendar revision ids.",
+                    )
+                })
+        })
+        .transpose()?;
     Ok(Publication {
         configuration,
         presentation,
         base_revision,
         note,
+        calendars,
     })
 }
 
@@ -441,6 +469,33 @@ async fn apply_action(
     let revision = expected_revision(&headers)?;
     let account = service.apply_action(&id, revision, &preview).await?;
     Ok(([(header::ETAG, etag(&account))], ok(account)).into_response())
+}
+
+async fn list_calendars(State(service): Shared, Query(query): Parameters) -> Reply {
+    let lineage = parameter(&query, "lineage");
+    Ok(ok(service.list_calendars(lineage).await?))
+}
+
+async fn publish_calendar(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let calendar = field_object(&mut data, "calendar")?;
+    let base_revision = data
+        .get("base_revision")
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| invalid_field("base_revision"))
+        })
+        .transpose()?;
+    let published = service.publish_calendar(calendar, base_revision).await?;
+    let revision = encoded(text(&published["revision"]));
+    let location = format!("{BASE}/calendar-revisions/{revision}");
+    Ok(([(header::LOCATION, location)], created(published)).into_response())
+}
+
+async fn get_calendar(State(service): Shared, Path(revision): Path<String>) -> Reply {
+    Ok(ok(service.get_calendar(&revision).await?))
 }
 
 async fn reset(State(service): Shared) -> Reply {

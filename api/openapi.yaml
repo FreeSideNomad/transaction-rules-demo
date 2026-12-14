@@ -280,6 +280,68 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
 
+  /calendar-revisions:
+    get:
+      operationId: listCalendars
+      summary: List published calendar revisions
+      parameters:
+        - { name: lineage, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Bundled and published calendar revisions, in publish order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CalendarRevision' }
+    post:
+      operationId: publishCalendar
+      summary: Publish a new calendar revision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [calendar]
+              properties:
+                calendar: { type: object, additionalProperties: true }
+                base_revision:
+                  type: string
+                  description: The revision this one was edited from. It must be the latest of its lineage.
+      responses:
+        '201':
+          description: The revision was published.
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarRevision' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/UnprocessableType' }
+
+  /calendar-revisions/{revision}:
+    parameters:
+      - name: revision
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getCalendar
+      summary: Read one calendar revision
+      responses:
+        '200':
+          description: The revision.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarRevision' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
   /workspace/reset:
     post:
       operationId: resetWorkspace
@@ -339,6 +401,10 @@ components:
               note:
                 type: string
                 description: Up to 200 characters.
+              calendars:
+                type: array
+                items: { type: string }
+                description: Calendar revision ids to bind, in order. Omit to bind the configuration's embedded calendars.
 
   responses:
     Conflict:
@@ -383,7 +449,8 @@ components:
         The engine rejected the configuration (engine_rejected), or the presentation document
         has problems (presentation_invalid, listed in diagnostics). Publishing can also answer
         lineage_mismatch or note_too_long. Both validating and publishing answer name_required
-        when the Account Type has no name.
+        when the Account Type has no name. Calendar problems answer calendar_invalid (publishing a
+        calendar), calendar_unknown or calendar_duplicate (listed in diagnostics as /calendars/<i>).
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -452,7 +519,7 @@ components:
       type: object
       additionalProperties: false
       required:
-        [product_revision, configuration, descriptor, presentation, display, lineage, number, base_revision, note]
+        [product_revision, configuration, descriptor, presentation, display, lineage, number, base_revision, note, calendars]
       properties:
         product_revision: { type: string }
         configuration: { type: object, additionalProperties: true }
@@ -474,6 +541,30 @@ components:
           type: [string, 'null']
           description: The revision this one was edited from.
         note: { type: [string, 'null'], maxLength: 200 }
+        calendars:
+          type: array
+          description: The calendar revisions the type is bound to, in configuration order.
+          items: { $ref: '#/components/schemas/CalendarBinding' }
+
+    CalendarBinding:
+      type: object
+      additionalProperties: false
+      required: [name, revision, number]
+      properties:
+        name: { type: string }
+        revision: { type: string }
+        number: { type: integer, minimum: 1 }
+
+    CalendarRevision:
+      type: object
+      additionalProperties: false
+      required: [revision, lineage, number, base_revision, calendar]
+      properties:
+        revision: { type: string }
+        lineage: { type: string, description: The calendar name. }
+        number: { type: integer, minimum: 1, description: Position of the revision in its lineage. }
+        base_revision: { type: [string, 'null'] }
+        calendar: { type: object, additionalProperties: true }
 
     AccountTypeValidation:
       type: object

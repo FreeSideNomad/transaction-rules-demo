@@ -6,13 +6,14 @@ use crate::presentation::resolve::resolve;
 use crate::presentation::validate::validate;
 use crate::presentation::{Diagnostic, Display, EngineNames, Presentation};
 use crate::repo::{
-    AccountRecord, AccountTypeRecord, Commit, Missing, NewAccountType, NewPreview, Page,
-    PreviewKind, RepoError, Store,
+    AccountRecord, AccountTypeRecord, CalendarRecord, CalendarRef, Commit, Missing, NewAccountType,
+    NewCalendar, NewPreview, Page, PreviewKind, RepoError, Store,
 };
 use crate::{currencies, engine_call, seed};
 use http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 pub struct Service {
@@ -74,7 +75,28 @@ fn display_of(kind: &AccountTypeRecord, descriptor: &Value) -> ApiResult<Display
     Ok(resolve(presentation.as_ref(), &names))
 }
 
-fn published(record: &AccountTypeRecord) -> ApiResult<Value> {
+/// The engine's form of a calendar, or why it is not one.
+fn normalised(body: &Value) -> Result<Value, String> {
+    let calendar: transaction_rules::Calendar =
+        serde_json::from_value(body.clone()).map_err(|e| e.to_string())?;
+    serde_json::to_value(calendar).map_err(|e| e.to_string())
+}
+
+fn calendar_resource(record: &CalendarRecord) -> Value {
+    json!({
+        "revision": record.revision,
+        "lineage": record.lineage,
+        "number": record.number,
+        "base_revision": record.base_revision,
+        "calendar": record.body,
+    })
+}
+
+fn calendar_diagnostic(code: &'static str, path: String, detail: &str) -> ApiError {
+    ApiError::invalid(code, detail, vec![Diagnostic::new(path, code, detail)])
+}
+
+fn published(record: &AccountTypeRecord, calendars: Vec<Value>) -> ApiResult<Value> {
     let descriptor = descriptor_of(record)?;
     let display = display_of(record, &descriptor)?;
     Ok(json!({
@@ -87,6 +109,7 @@ fn published(record: &AccountTypeRecord) -> ApiResult<Value> {
         "number": record.number,
         "base_revision": record.base_revision,
         "note": record.note,
+        "calendars": calendars,
     }))
 }
 
@@ -204,12 +227,26 @@ fn resource(account: &AccountRecord, snapshot: Value) -> Value {
     })
 }
 
+/// The configuration's own calendars as the references a new revision binds: the
+/// ones that are calendars. The engine rejects the rest when the type is checked.
+fn embedded_calendars(configuration: &Value) -> Vec<CalendarRef> {
+    configuration["calendars"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|body| normalised(body).ok())
+        .map(CalendarRef::Body)
+        .collect()
+}
+
 /// What a publish request carries.
 pub struct Publication {
     pub configuration: Value,
     pub presentation: Option<Value>,
     pub base_revision: Option<String>,
     pub note: Option<String>,
+    /// Calendar revision ids to bind, in order. `None` binds the configuration's own.
+    pub calendars: Option<Vec<String>>,
 }
 
 impl Service {
@@ -222,6 +259,9 @@ impl Service {
     pub async fn ensure_seeded(&self) -> ApiResult<()> {
         if self.store.is_seeded().await? {
             self.store.backfill_lineage().await?;
+            self.store
+                .backfill_calendar_bindings(&|body| normalised(body).ok())
+                .await?;
             return self.backfill().await;
         }
         self.reset().await?;
@@ -249,6 +289,7 @@ impl Service {
         let seed = bundle.seed()?;
         let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
         let lineage = lineage_of(&configuration);
+        let calendars = embedded_calendars(&configuration);
         let kind = self
             .store
             .insert_account_type(NewAccountType {
@@ -259,7 +300,7 @@ impl Service {
                 lineage,
                 base_revision: None,
                 note: None,
-                calendars: vec![],
+                calendars,
             })
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
@@ -304,6 +345,7 @@ impl Service {
             presentation,
             base_revision,
             note,
+            calendars,
         } = publication;
         let note = note
             .map(|note| note.trim().to_owned())
@@ -316,6 +358,16 @@ impl Service {
                 vec![Diagnostic::new("/note", "too_long", detail)],
             ));
         }
+        let mut configuration = configuration;
+        let refs = match calendars {
+            Some(ids) => {
+                let bound = self.bound_calendars(&ids).await?;
+                configuration["calendars"] =
+                    Value::Array(bound.into_iter().map(|record| record.body).collect());
+                ids.into_iter().map(CalendarRef::Revision).collect()
+            }
+            None => embedded_calendars(&configuration),
+        };
         let (descriptor, _) = checked(&configuration, presentation.as_ref())?;
         let lineage = lineage_of(&configuration);
         if let Some(base) = &base_revision {
@@ -345,23 +397,132 @@ impl Service {
                 lineage,
                 base_revision,
                 note,
-                calendars: vec![],
+                calendars: refs,
             })
             .await?;
-        published(&kind)
+        self.published(&kind).await
+    }
+
+    /// The calendar revisions named, in order. Each id and each name may appear once.
+    async fn bound_calendars(&self, ids: &[String]) -> ApiResult<Vec<CalendarRecord>> {
+        let mut seen_ids = HashSet::new();
+        let mut seen_names = HashSet::new();
+        let mut bound = Vec::new();
+        for (index, id) in ids.iter().enumerate() {
+            let path = format!("/calendars/{index}");
+            if !seen_ids.insert(id.as_str()) {
+                return Err(calendar_diagnostic(
+                    "calendar_duplicate",
+                    path,
+                    "This calendar revision is listed twice.",
+                ));
+            }
+            let Some(record) = self.store.calendar(id).await? else {
+                return Err(calendar_diagnostic(
+                    "calendar_unknown",
+                    path,
+                    "This calendar revision is unavailable.",
+                ));
+            };
+            if !seen_names.insert(record.lineage.clone()) {
+                return Err(calendar_diagnostic(
+                    "calendar_duplicate",
+                    path,
+                    "Another revision of this calendar is already listed.",
+                ));
+            }
+            bound.push(record);
+        }
+        Ok(bound)
+    }
+
+    /// The Account Type as published, with the calendar revisions it is bound to.
+    async fn published(&self, record: &AccountTypeRecord) -> ApiResult<Value> {
+        let mut calendars = Vec::new();
+        for id in &record.calendar_bindings {
+            let bound = self.store.calendar(id).await?;
+            let bound = bound.ok_or_else(ApiError::internal)?;
+            calendars.push(json!({
+                "name": bound.lineage,
+                "revision": bound.revision,
+                "number": bound.number,
+            }));
+        }
+        published(record, calendars)
+    }
+
+    /// A calendar is stored as the engine reads it. A base revision must be the
+    /// latest of its lineage; the store refuses a stale one.
+    pub async fn publish_calendar(
+        &self,
+        calendar: Value,
+        base_revision: Option<String>,
+    ) -> ApiResult<Value> {
+        let body = normalised(&calendar).map_err(|message| {
+            calendar_diagnostic("calendar_invalid", "/calendar".into(), &message)
+        })?;
+        let lineage = body["name"].as_str().unwrap_or_default().to_owned();
+        if lineage.trim().is_empty() {
+            return Err(calendar_diagnostic(
+                "calendar_invalid",
+                "/calendar/name".into(),
+                "Give the calendar a name.",
+            ));
+        }
+        if let Some(base) = &base_revision {
+            let base = self.store.calendar(base).await?;
+            let base = base.ok_or(RepoError::NotFound(Missing::Calendar))?;
+            if base.lineage != lineage {
+                let detail = format!(
+                    "The base revision belongs to {}, not {}.",
+                    base.lineage, lineage
+                );
+                return Err(calendar_diagnostic(
+                    "lineage_mismatch",
+                    "/base_revision".into(),
+                    &detail,
+                ));
+            }
+        }
+        let record = self
+            .store
+            .insert_calendar(NewCalendar {
+                lineage,
+                base_revision,
+                body,
+            })
+            .await?;
+        Ok(calendar_resource(&record))
+    }
+
+    pub async fn list_calendars(&self, lineage: Option<&str>) -> ApiResult<Vec<Value>> {
+        let records = self.store.calendars().await?;
+        Ok(records
+            .iter()
+            .filter(|record| lineage.is_none_or(|lineage| record.lineage == lineage))
+            .map(calendar_resource)
+            .collect())
+    }
+
+    pub async fn get_calendar(&self, revision: &str) -> ApiResult<Value> {
+        let record = self.store.calendar(revision).await?;
+        let record = record.ok_or(RepoError::NotFound(Missing::Calendar))?;
+        Ok(calendar_resource(&record))
     }
 
     pub async fn list_types(&self, lineage: Option<&str>) -> ApiResult<Vec<Value>> {
         let kinds = self.store.account_types().await?;
-        kinds
-            .iter()
-            .filter(|kind| lineage.is_none_or(|lineage| kind.lineage == lineage))
-            .map(published)
-            .collect()
+        let mut listed = Vec::new();
+        for kind in &kinds {
+            if lineage.is_none_or(|lineage| kind.lineage == lineage) {
+                listed.push(self.published(kind).await?);
+            }
+        }
+        Ok(listed)
     }
 
     pub async fn get_type(&self, revision: &str) -> ApiResult<Value> {
-        published(&self.account_type(revision).await?)
+        self.published(&self.account_type(revision).await?).await
     }
 
     /// A form's preview also echoes what the recipe made of it, as `opening`.
@@ -409,7 +570,7 @@ impl Service {
             .map_err(|_| ApiError::internal())?;
         Ok(json!({
             "record": resource(&account, without(view, &["state"])),
-            "product": published(&kind)?,
+            "product": self.published(&kind).await?,
         }))
     }
 

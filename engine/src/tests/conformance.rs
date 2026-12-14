@@ -34,6 +34,9 @@ const TERMS: Operation = ("GET", "/accounts/{id}/terms");
 const POSTINGS: Operation = ("GET", "/accounts/{id}/postings");
 const PREVIEW: Operation = ("POST", "/accounts/{id}/previews");
 const APPLY: Operation = ("POST", "/accounts/{id}/previews/{previewId}/apply");
+const CALENDARS: Operation = ("GET", "/calendar-revisions");
+const PUBLISH_CALENDAR: Operation = ("POST", "/calendar-revisions");
+const CALENDAR: Operation = ("GET", "/calendar-revisions/{revision}");
 const RESET: Operation = ("POST", "/workspace/reset");
 
 /// Operation, path, headers, body and expected status.
@@ -553,7 +556,55 @@ fn every_documented_response_conforms() {
     api.call(APPLY, &apply, &[("if-match", "\"3\"")], "", 412);
     api.call(APPLY, &apply, &[("if-match", "\"1\"")], "", 200);
 
+    calendar_cases(&api, &text);
+
     assert_eq!(*api.covered.borrow(), api.documented());
+}
+
+/// The calendar routes; the ids are the ones the service chose.
+fn calendar_cases(api: &Api, text: &[(&str, &str)]) {
+    let listed = api.get(CALENDARS, "/calendar-revisions");
+    let bank = listed.as_array().unwrap()[0].clone();
+    let id = bank["revision"].as_str().unwrap();
+    api.get(CALENDARS, "/calendar-revisions?lineage=bank_fixture");
+    api.get(CALENDAR, &format!("/calendar-revisions/{id}"));
+    let published = api.call(
+        PUBLISH_CALENDAR,
+        "/calendar-revisions",
+        &[JSON],
+        &json!({ "calendar": bank["calendar"], "base_revision": id }).to_string(),
+        201,
+    );
+    assert_eq!(
+        published.headers["location"],
+        format!(
+            "/api/v1/calendar-revisions/{}",
+            published.body["revision"].as_str().unwrap()
+        )
+    );
+    let stale = json!({ "calendar": bank["calendar"], "base_revision": id }).to_string();
+    let missing = json!({ "calendar": bank["calendar"], "base_revision": "missing" }).to_string();
+    let foreign = json!({
+        "calendar": { "name": "other", "is_default": false, "holidays": [] }, "base_revision": id
+    })
+    .to_string();
+    let invalid = json!({ "calendar": { "name": "x", "holidays": 3 } }).to_string();
+    #[rustfmt::skip]
+    let cases: &[Case] = &[
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[JSON], &stale, 409),
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[JSON], &missing, 404),
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[JSON], &foreign, 422),
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[JSON], &invalid, 422),
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[JSON], "nonsense", 400),
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[JSON], "{}", 400),
+        (PUBLISH_CALENDAR, "/calendar-revisions", &[], "", 405),
+        (PUBLISH_CALENDAR, "/calendar-revisions", text, "{}", 415),
+        (CALENDAR, "/calendar-revisions/missing", &[], "", 404),
+        (CALENDAR, "/calendar-revisions/missing", &[], "", 405),
+    ];
+    for &(operation, uri, headers, body, status) in cases {
+        api.call(operation, uri, headers, body, status);
+    }
 }
 
 #[test]

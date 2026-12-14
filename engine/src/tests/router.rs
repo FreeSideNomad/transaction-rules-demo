@@ -318,6 +318,38 @@ fn publishing_a_type_names_its_location() {
 }
 
 #[test]
+fn publishing_a_calendar_names_its_location() {
+    let app = app();
+    let calendar = json!({ "name": "studio", "is_default": false, "holidays": [] });
+    let reply = post(
+        &app,
+        "/api/v1/calendar-revisions",
+        json!({ "calendar": calendar }),
+    );
+    assert_eq!(reply.status, 201, "{}", reply.body);
+    let revision = reply.body["revision"].as_str().unwrap();
+    let location = format!("/api/v1/calendar-revisions/{revision}");
+    assert_eq!(reply.header("location"), location);
+    let read = get(&app, &location);
+    assert_eq!(read.status, 200);
+    assert_eq!(read.body, reply.body);
+}
+
+#[test]
+fn calendars_must_be_a_list_of_ids() {
+    let app = app();
+    for calendars in [json!("a"), json!([1]), json!({})] {
+        let reply = post(
+            &app,
+            REVISIONS,
+            json!({ "configuration": reserve(), "calendars": calendars }),
+        );
+        let detail = failed(reply, 400, "invalid_body");
+        assert!(detail.contains("calendars"), "{detail}");
+    }
+}
+
+#[test]
 fn postings_pages_are_bounded() {
     let app = app();
     let postings = "/api/v1/accounts/tiered-savings/postings";

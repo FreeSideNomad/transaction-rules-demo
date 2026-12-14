@@ -92,6 +92,7 @@ fn publication(configuration: Value, presentation: Option<Value>) -> Publication
         presentation,
         base_revision: None,
         note: None,
+        calendars: None,
     }
 }
 
@@ -837,6 +838,7 @@ fn a_revision_published_from_the_latest_base_is_numbered_next() {
         presentation: Some(base["presentation"].clone()),
         base_revision: Some("tiered-savings-v2".into()),
         note: Some("  Relabelled  ".into()),
+        calendars: None,
     }))
     .unwrap();
     assert_eq!(published["lineage"], "tiered_savings");
@@ -858,6 +860,7 @@ fn a_stale_or_foreign_base_is_refused() {
         presentation: None,
         base_revision: Some(revision.into()),
         note: None,
+        calendars: None,
     };
     block_on(service.publish_type(from("tiered-savings-v2"))).unwrap();
     failure(
@@ -897,6 +900,7 @@ fn a_nameless_type_is_refused() {
         presentation: None,
         base_revision: Some("missing".into()),
         note: None,
+        calendars: None,
     };
     let found = diagnostics(block_on(service.publish_type(publication)), "name_required");
     assert_eq!(found[0].path, "/configuration/name");
@@ -919,4 +923,166 @@ fn upgrade_backfills_lineage_and_number() {
     let mortgage = block_on(service.get_type("fixed-mortgage-v1")).unwrap();
     assert_eq!(mortgage["number"], 1);
     assert_eq!(mortgage["lineage"], mortgage["configuration"]["name"]);
+}
+
+#[test]
+fn seeded_calendars_are_revision_one_and_bound() {
+    let service = seeded();
+    let kind = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let names: Vec<_> = kind["calendars"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["name"].clone(), c["number"].clone()))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            (json!("bank_fixture"), json!(1)),
+            (json!("branch_fixture"), json!(1)),
+            (json!("settlement_fixture"), json!(1))
+        ]
+    );
+    assert_eq!(block_on(service.list_calendars(None)).unwrap().len(), 3);
+    assert_eq!(
+        block_on(service.get_type("tiered-savings-v2")).unwrap()["calendars"],
+        json!([])
+    );
+}
+
+#[test]
+fn a_new_calendar_revision_is_bound_only_by_a_new_account_type_revision() {
+    let service = seeded();
+    let kind = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let bank1 = kind["calendars"][0]["revision"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut body = block_on(service.get_calendar(&bank1)).unwrap()["calendar"].clone();
+    body["holidays"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "description": "Studio holiday", "value": "2026-06-15" }));
+    let bank2 = block_on(service.publish_calendar(body, Some(bank1.clone()))).unwrap();
+    assert_eq!(bank2["number"], 2);
+    // The published Account Type is unchanged.
+    assert_eq!(
+        block_on(service.get_type("calendar-mortgage-v1")).unwrap()["calendars"][0]["revision"],
+        bank1
+    );
+    let ids: Vec<String> = kind["calendars"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["revision"].as_str().unwrap().to_owned())
+        .collect();
+    let rebound = block_on(service.publish_type(Publication {
+        configuration: kind["configuration"].clone(),
+        presentation: Some(kind["presentation"].clone()),
+        base_revision: Some("calendar-mortgage-v1".into()),
+        note: None,
+        calendars: Some(vec![
+            bank2["revision"].as_str().unwrap().into(),
+            ids[1].clone(),
+            ids[2].clone(),
+        ]),
+    }))
+    .unwrap();
+    assert_eq!(rebound["calendars"][0]["number"], 2);
+    let holidays = rebound["configuration"]["calendars"][0]["holidays"]
+        .as_array()
+        .unwrap();
+    assert!(holidays.iter().any(|h| h["value"] == "2026-06-15"));
+    // The seeded account still runs on revision 1 of the type, and so on bank_fixture revision 1.
+    let account = block_on(service.get_account("calendar-mortgage")).unwrap();
+    assert_eq!(account["product"]["calendars"][0]["revision"], bank1);
+}
+
+#[test]
+fn calendar_publishing_errors() {
+    let service = seeded();
+    let bank1 = block_on(service.list_calendars(Some("bank_fixture"))).unwrap()[0]["revision"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let body = block_on(service.get_calendar(&bank1)).unwrap()["calendar"].clone();
+    diagnostics(
+        block_on(service.publish_calendar(json!({ "name": "x", "holidays": 3 }), None)),
+        "calendar_invalid",
+    );
+    let nameless = json!({ "name": " ", "is_default": false, "holidays": [] });
+    assert_eq!(
+        diagnostics(
+            block_on(service.publish_calendar(nameless, None)),
+            "calendar_invalid"
+        )[0]
+        .path,
+        "/calendar/name"
+    );
+    let other = json!({ "name": "other_calendar", "is_default": false, "holidays": [] });
+    assert_eq!(
+        diagnostics(
+            block_on(service.publish_calendar(other, Some(bank1.clone()))),
+            "lineage_mismatch"
+        )[0]
+        .path,
+        "/base_revision"
+    );
+    block_on(service.publish_calendar(body.clone(), Some(bank1.clone()))).unwrap();
+    failure(
+        block_on(service.publish_calendar(body.clone(), Some(bank1.clone()))),
+        409,
+        "revision_conflict",
+    );
+    failure(
+        block_on(service.publish_calendar(body, Some("missing".into()))),
+        404,
+        "calendar_not_found",
+    );
+    let kind = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let with = |ids: Vec<String>| Publication {
+        configuration: kind["configuration"].clone(),
+        presentation: None,
+        base_revision: None,
+        note: None,
+        calendars: Some(ids),
+    };
+    assert_eq!(
+        diagnostics(
+            block_on(service.publish_type(with(vec!["missing".into()]))),
+            "calendar_unknown"
+        )[0]
+        .path,
+        "/calendars/0"
+    );
+    assert_eq!(
+        diagnostics(
+            block_on(service.publish_type(with(vec![bank1.clone(), bank1]))),
+            "calendar_duplicate"
+        )[0]
+        .path,
+        "/calendars/1"
+    );
+}
+
+#[test]
+fn upgrade_binds_embedded_calendars() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    store
+        .connection()
+        .execute_batch(
+            "UPDATE account_types SET calendar_bindings = NULL; DELETE FROM calendar_revisions;",
+        )
+        .unwrap();
+    block_on(service.ensure_seeded()).unwrap();
+    let kind = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let bound: Vec<_> = kind["calendars"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["number"].clone())
+        .collect();
+    assert_eq!(bound, vec![json!(1), json!(1), json!(1)]);
+    block_on(service.get_account("calendar-mortgage")).unwrap();
 }
