@@ -146,8 +146,9 @@ test('names, replay minimums and settings are edited in the Names tab', async ({
   await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
   await expect(json).toContainText('"max_back_value_days": 30');
   await config.getByRole('tab', { name: 'Names' }).click();
-  await page.getByRole('textbox', { name: 'Back-value days' }).fill('-');
-  await expect(page.getByRole('textbox', { name: 'Back-value days' })).toHaveValue('-');
+  // Only non-negative whole numbers are accepted, so a minus sign is ignored.
+  await page.getByRole('textbox', { name: 'Back-value days' }).fill('-5');
+  await expect(page.getByRole('textbox', { name: 'Back-value days' })).toHaveValue('30');
   await page.getByRole('textbox', { name: 'Back-value days' }).fill('');
   const version = page.getByRole('textbox', { name: 'Version', exact: true });
   await version.fill('2');

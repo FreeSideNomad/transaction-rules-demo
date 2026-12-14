@@ -5,7 +5,7 @@ import {
   addName, addRate, removeName, removeRate, setReplayMinimum, setSettings, type NameListKey,
 } from '../../lib/configuration-edit';
 import { rename, type NameKind } from '../../lib/configuration-rename';
-import type { Presentation } from '../../lib/presentation-doc';
+import { jsonPointer, type Presentation } from '../../lib/presentation-doc';
 import { Button } from '../ui/button';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 
@@ -36,13 +36,13 @@ export function NameCell({ kind, noun, name, pointer, c, document, disabled, onR
   if (draft === undefined) {
     return <>
       <span className="name-text">{name}</span>
-      <Button type="button" variant="outline" size="xs" aria-label={`Rename ${noun} ${name}`} disabled={disabled} {...diagnostic.props}
+      <Button type="button" variant="outline" size="xs" aria-label={`Rename ${noun} ${name}`} disabled={disabled} aria-describedby={diagnostic.props['aria-describedby']}
         onClick={() => setDraft(name)}>Rename</Button>
       <DiagnosticText pointer={pointer} />
     </>;
   }
   return <>
-    <input type="text" aria-label={`New name for ${noun} ${name}`} value={draft} autoFocus aria-invalid={problem ? true : undefined}
+    <input type="text" aria-label={`New name for ${noun} ${name}`} value={draft} autoFocus {...diagnostic.props} aria-invalid={problem || diagnostic.messages.length ? true : undefined}
       onChange={event => { setDraft(event.target.value); setProblem(''); }}
       onKeyDown={event => {
         if (event.key === 'Enter') { event.preventDefault(); save(); }
@@ -56,7 +56,7 @@ export function NameCell({ kind, noun, name, pointer, c, document, disabled, onR
 }
 
 function ReplayMinimum({ c, name, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'onChange'> & { name: string }) {
-  const pointer = `/configuration/replay_minimums/${name}`;
+  const pointer = jsonPointer('configuration', 'replay_minimums', name);
   const { props } = useDiagnostics(pointer);
   return <label className="inline-field">
     <span className="sr-only">{`Replay minimum for ${name}`}</span>
@@ -85,32 +85,32 @@ function NameList({ title, noun, listKey, kind, add, withMinimum, ...shared }: S
   </section>;
 }
 
-const integer = /^-?\d+$/;
+const integer = /^\d+$/;
 
-/** A whole-number field; a lone "-" stays a draft until the digits that follow make it parse. */
-function WholeNumber({ label, value, disabled, onValue }: {
-  label: string; value: number | null | undefined; disabled: boolean; onValue: (next: number | null) => void;
+/** A non-negative whole-number field; characters that would not make one are ignored as typed. */
+function WholeNumber({ label, pointer, value, disabled, onValue }: {
+  label: string; pointer: string; value: number | null | undefined; disabled: boolean; onValue: (next: number | null) => void;
 }) {
-  const [draft, setDraft] = useState<string>();
+  const { props } = useDiagnostics(pointer);
   return <label className="note-field">{label}
-    <input type="text" inputMode="numeric" value={draft ?? (value == null ? '' : String(value))} disabled={disabled}
+    <input type="text" inputMode="numeric" value={value == null ? '' : String(value)} disabled={disabled} {...props}
       onChange={event => {
         const v = event.target.value.trim();
-        if (v === '-') { setDraft(v); return; }
-        if (v === '' || integer.test(v)) { setDraft(undefined); onValue(v === '' ? null : Number(v)); }
-      }}
-      onBlur={() => setDraft(undefined)} />
+        if (v === '' || integer.test(v)) onValue(v === '' ? null : Number(v));
+      }} />
+    <DiagnosticText pointer={pointer} />
   </label>;
 }
 
 function Settings({ c, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'onChange'>) {
   const [compatible, setCompatible] = useState<string>();
   const shown = compatible ?? (c.compatible_versions ?? []).join(', ');
+  const compatibleProps = useDiagnostics('/configuration/compatible_versions', true).props;
   return <section aria-label="Settings" className="names-section">
     <h3>Settings</h3>
-    <WholeNumber label="Version" value={c.version} disabled={disabled} onValue={version => onChange(setSettings(c, { version }))} />
+    <WholeNumber label="Version" pointer="/configuration/version" value={c.version} disabled={disabled} onValue={version => onChange(setSettings(c, { version }))} />
     <label className="note-field">Compatible versions
-      <input type="text" value={shown} disabled={disabled}
+      <input type="text" value={shown} disabled={disabled} {...compatibleProps}
         onChange={event => {
           const text = event.target.value;
           setCompatible(text);
@@ -118,8 +118,9 @@ function Settings({ c, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'on
           if (parts.every(part => integer.test(part))) onChange(setSettings(c, { compatible_versions: parts.length ? parts.map(Number) : null }));
         }}
         onBlur={() => setCompatible(undefined)} />
+      <DiagnosticText pointer="/configuration/compatible_versions" deep />
     </label>
-    <WholeNumber label="Back-value days" value={c.max_back_value_days} disabled={disabled}
+    <WholeNumber label="Back-value days" pointer="/configuration/max_back_value_days" value={c.max_back_value_days} disabled={disabled}
       onValue={max_back_value_days => onChange(setSettings(c, { max_back_value_days }))} />
   </section>;
 }
