@@ -640,6 +640,9 @@ components:
       additionalProperties: false
       required: [product_revision, number]
       description: Exactly one of `snapshot` and `error` is present.
+      oneOf:
+        - required: [snapshot]
+        - required: [error]
       properties:
         product_revision: { type: string }
         number: { type: integer, description: The revision's number within its lineage. }

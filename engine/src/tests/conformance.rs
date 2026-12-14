@@ -465,6 +465,11 @@ fn every_documented_response_conforms() {
         "form": { "mode": "live", "opened_on": "2027-01-01", "values": { "initial_deposit": "20000", "margin_percent": "0" } }
     })
     .to_string();
+    let compared_forecast = json!({
+        "left": "fixed-mortgage-v1", "right": "calendar-mortgage-v1",
+        "form": { "mode": "forecast", "opened_on": "2025-01-15", "values": { "loan_amount": "500000", "term_years": "30" } }
+    })
+    .to_string();
     let compared_unknown = json!({
         "left": "missing", "right": "tiered-savings-v2",
         "form": { "opened_on": "2027-01-01" }
@@ -520,6 +525,7 @@ fn every_documented_response_conforms() {
         (OPENING, "/account-opening-previews", &[JSON], &good_form, 201),
         (OPENING, "/account-opening-previews", &[JSON], &empty_form, 422),
         (COMPARE, "/account-type-comparisons", &[JSON], &compared, 200),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared_forecast, 200),
         (COMPARE, "/account-type-comparisons", &[JSON], "{}", 400),
         (COMPARE, "/account-type-comparisons", &[JSON], &compared_unknown, 404),
         (COMPARE, "/account-type-comparisons", &[], "", 405),

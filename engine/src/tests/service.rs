@@ -1268,3 +1268,159 @@ fn comparison_errors_and_nothing_is_stored() {
     .unwrap();
     assert_eq!(count_previews(&store), before);
 }
+
+fn mortgage_form() -> OpeningForm {
+    opening_form(
+        Some(Mode::Forecast),
+        "2025-01-15",
+        &[("loan_amount", "500000"), ("term_years", "30")],
+    )
+}
+
+fn change_paths(result: &Value) -> Vec<String> {
+    result["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["path"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn forecast_sides_ignore_through() {
+    let service = seeded();
+    let run = |through: Option<&str>| {
+        block_on(service.compare(
+            "fixed-mortgage-v1",
+            "fixed-mortgage-v1",
+            mortgage_form(),
+            through.map(str::to_owned),
+        ))
+        .unwrap()
+    };
+    let with = run(Some("2025-06-01"));
+    assert_eq!(with["left"]["snapshot"]["mode"], "forecast");
+    assert_eq!(with["right"]["snapshot"]["mode"], "forecast");
+    assert!(with["left"].get("error").is_none());
+    assert_eq!(with["left"]["snapshot"], run(None)["left"]["snapshot"]);
+}
+
+#[test]
+fn a_rejected_advance_is_that_sides_error_only() {
+    let service = seeded();
+    // Advancing to the opening date is not after the current business date. Both sides share
+    // the form and `through`, so no seeded input rejects one side only: each carries its
+    // error and the comparison still answers 200.
+    let result = block_on(service.compare(
+        "tiered-savings-v2",
+        "tiered-savings-v2",
+        savings_form(),
+        Some("2027-01-01".into()),
+    ))
+    .unwrap();
+    for side in ["left", "right"] {
+        assert_eq!(result[side]["error"]["code"], "engine_rejected");
+        assert!(result[side].get("snapshot").is_none());
+    }
+    assert!(result["outcomes"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn an_unreadable_through_is_through_invalid() {
+    let service = seeded();
+    for through in ["nope", "2027-1-31", ""] {
+        let found = diagnostics(
+            block_on(service.compare(
+                "tiered-savings-v2",
+                "tiered-savings-v2",
+                savings_form(),
+                Some(through.into()),
+            )),
+            "through_invalid",
+        );
+        assert_eq!(found[0].path, "/through");
+    }
+}
+
+#[test]
+fn a_position_on_one_side_has_no_difference() {
+    use crate::service::comparison_outcomes;
+    let left = json!({ "mode": "live", "positions": [
+        { "name": "balance", "amount": "10" }, { "name": "only_left", "amount": "3" }] });
+    let right = json!({ "mode": "live", "positions": [
+        { "name": "balance", "amount": "12" }, { "name": "only_right", "amount": "4" }] });
+    assert_eq!(
+        comparison_outcomes(&left, &right),
+        vec![
+            json!({ "kind": "position", "name": "balance", "left": "10", "right": "12", "difference": "2" }),
+            json!({ "kind": "position", "name": "only_left", "left": "3", "right": null, "difference": null }),
+            json!({ "kind": "position", "name": "only_right", "left": null, "right": "4", "difference": null }),
+        ]
+    );
+}
+
+#[test]
+fn differences_keep_the_larger_scale_and_overflow_is_null() {
+    use crate::service::comparison_outcomes;
+    let one = |left: &str, right: &str| {
+        let side = |amount: &str| json!({ "positions": [{ "name": "p", "amount": amount }] });
+        comparison_outcomes(&side(left), &side(right))[0]["difference"].clone()
+    };
+    assert_eq!(one("0.5", "1.25"), json!("0.75"));
+    assert_eq!(one("10000.00", "10000"), json!("0.00"));
+    let max = Decimal::MAX.to_string();
+    let min = Decimal::MIN.to_string();
+    assert_eq!(one(&min, &max), Value::Null);
+    // Payment totals that overflow are null rather than a panic.
+    let payments = |amount: &str| {
+        json!({ "mode": "forecast", "positions": [],
+            "instalments": [{ "amount": amount }, { "amount": amount }] })
+    };
+    let rows = comparison_outcomes(&payments(&max), &payments(&max));
+    assert_eq!(rows[1]["kind"], "total_payments");
+    assert_eq!(rows[1]["left"], Value::Null);
+    assert_eq!(rows[1]["difference"], Value::Null);
+}
+
+#[test]
+fn forecast_comparison_outcomes_are_positions_then_payments() {
+    let service = seeded();
+    let result = block_on(service.compare(
+        "fixed-mortgage-v1",
+        "fixed-mortgage-v1",
+        mortgage_form(),
+        None,
+    ))
+    .unwrap();
+    assert_eq!(
+        result["outcomes"],
+        json!([
+            { "kind": "position", "name": "principal", "left": "0", "right": "0", "difference": "0" },
+            { "kind": "position", "name": "accrued", "left": "0", "right": "0", "difference": "0" },
+            { "kind": "position", "name": "interest_capitalized", "left": "0", "right": "0", "difference": "0" },
+            { "kind": "first_payment", "name": "payment", "left": "2761.69", "right": "2761.69", "difference": "0.00" },
+            { "kind": "total_payments", "name": "payment", "left": "994207.00", "right": "994207.00", "difference": "0.00" },
+        ])
+    );
+}
+
+#[test]
+fn changes_include_presentation_and_calendar_paths() {
+    let service = seeded();
+    let result = block_on(service.compare(
+        "calendar-mortgage-v1",
+        "fixed-mortgage-v1",
+        mortgage_form(),
+        None,
+    ))
+    .unwrap();
+    let paths = change_paths(&result);
+    assert!(
+        paths.iter().any(|p| p.starts_with("/calendars/")),
+        "{paths:?}"
+    );
+    assert!(
+        paths.iter().any(|p| p.starts_with("/presentation/")),
+        "{paths:?}"
+    );
+}

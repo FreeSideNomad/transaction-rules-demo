@@ -294,11 +294,7 @@ fn comparison_side(
             (side, Some(snapshot))
         }
         Err(error) => {
-            side["error"] = json!({
-                "code": error.code,
-                "detail": error.detail,
-                "diagnostics": error.diagnostics,
-            });
+            side["error"] = error.body();
             (side, None)
         }
     }
@@ -309,8 +305,10 @@ fn amount_of(value: &Value) -> Option<Decimal> {
 }
 
 fn outcome_row(kind: &str, name: &str, left: Option<Decimal>, right: Option<Decimal>) -> Value {
-    // `right - left` keeps the larger scale of its operands.
-    let difference = left.zip(right).map(|(left, right)| right - left);
+    // `right - left` keeps the larger scale of its operands; null on overflow.
+    let difference = left
+        .zip(right)
+        .and_then(|(left, right)| right.checked_sub(left));
     json!({
         "kind": kind,
         "name": name,
@@ -321,7 +319,7 @@ fn outcome_row(kind: &str, name: &str, left: Option<Decimal>, right: Option<Deci
 }
 
 /// Positions by name in order of first appearance, then the payments of two forecasts.
-fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
+pub(crate) fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
     let positions = |view: &Value| -> Vec<(String, Option<Decimal>)> {
         view["positions"]
             .as_array()
@@ -369,7 +367,11 @@ fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
     let (left_payments, right_payments) = (payments(left), payments(right));
     if !left_payments.is_empty() && !right_payments.is_empty() {
         let first = |payments: &[Decimal]| payments.first().copied();
-        let total = |payments: &[Decimal]| Some(payments.iter().copied().sum::<Decimal>());
+        let total = |payments: &[Decimal]| {
+            payments
+                .iter()
+                .try_fold(Decimal::ZERO, |sum, amount| sum.checked_add(*amount))
+        };
         rows.push(outcome_row(
             "first_payment",
             "payment",
@@ -723,11 +725,13 @@ impl Service {
             self.account_type(right).await?,
         );
         if let Some(through) = &through {
-            let is_date =
-                |text: &str| serde_json::from_value::<transaction_rules::Date>(json!(text)).is_ok();
-            // ISO dates order as text; an unreadable opening date is reported by the sides.
-            let valid = is_date(through)
-                && (!is_date(&form.opened_on) || through.as_str() >= form.opened_on.as_str());
+            let date = |text: &str| serde_json::from_value::<transaction_rules::Date>(json!(text));
+            // An unreadable opening date is reported by the sides.
+            let valid = match (date(through), date(&form.opened_on)) {
+                (Ok(through), Ok(opened)) => through >= opened,
+                (Ok(_), Err(_)) => true,
+                (Err(_), _) => false,
+            };
             if !valid {
                 let detail = "Run through a date on or after the opening date.";
                 return Err(ApiError::invalid(

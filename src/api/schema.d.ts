@@ -364,7 +364,7 @@ export interface components {
             number: number;
             snapshot?: components["schemas"]["AccountPreviewView"];
             error?: components["schemas"]["Error"];
-        };
+        } & (unknown | unknown);
         ComparisonOutcome: {
             /** @enum {string} */
             kind: "position" | "first_payment" | "total_payments";

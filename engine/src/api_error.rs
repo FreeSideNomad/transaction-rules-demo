@@ -81,12 +81,20 @@ impl From<RepoError> for ApiError {
     }
 }
 
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
+impl ApiError {
+    /// The `Error` object of the API.
+    pub fn body(&self) -> serde_json::Value {
         let mut body = json!({ "code": self.code, "detail": self.detail });
         if !self.diagnostics.is_empty() {
             body["diagnostics"] = json!(self.diagnostics);
         }
+        body
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let body = self.body();
         (
             self.status,
             [(header::CACHE_CONTROL, "no-store")],
