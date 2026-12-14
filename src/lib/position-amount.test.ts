@@ -13,8 +13,8 @@ describe('formatPositionAmount', () => {
     expect(formatPositionAmount(display, 'interest', '12.3456', 'USD', false)).toBe('$12.35'));
   test('keeps every decimal of an unrounded currency position, with the symbol', () =>
     expect(formatPositionAmount(display, 'interest', '12.345678', 'USD', true)).toBe('$12.345678'));
-  test('formats a non-currency unit through formatUnitValue', () =>
-    expect(formatPositionAmount(display, 'rate', '0.045', 'USD', false)).toBe('4.5%'));
+  test('shows a non-currency unit as the overview always has', () =>
+    expect(formatPositionAmount(display, 'rate', '0.045', 'USD', false)).toBe('$0.05'));
   test('shows an unknown or unit-less position as an amount', () => {
     expect(formatPositionAmount(display, 'plain', '5', 'USD', false)).toBe('$5.00');
     expect(formatPositionAmount(display, 'plain', '5.123456', 'USD', true)).toBe('5.123456');
