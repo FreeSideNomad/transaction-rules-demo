@@ -436,17 +436,23 @@ impl Service {
     }
 
     /// Seeds the bundles an older release did not have. A bundle counts as
-    /// missing only when neither its revision nor its account exists.
+    /// missing only when neither its revision nor any of its accounts exists.
     async fn top_up(&self) -> ApiResult<()> {
         for bundle in &seed::BUNDLES {
-            let seed = bundle.seed()?;
+            let seeds = bundle.seeds()?;
             if self
                 .store
-                .account_type(&seed.product_revision)
+                .account_type(&revision_of(&seeds)?)
                 .await?
-                .is_none()
-                && self.store.account(&seed.id).await?.is_none()
+                .is_some()
             {
+                continue;
+            }
+            let mut absent = true;
+            for seed in &seeds {
+                absent &= self.store.account(&seed.id).await?.is_none();
+            }
+            if absent {
                 self.seed(bundle).await?;
             }
         }
