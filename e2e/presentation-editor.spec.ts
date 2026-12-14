@@ -22,7 +22,7 @@ test('the presentation editor keeps JSON and the preview in step', async ({ page
   const preview = page.getByRole('region', { name: 'Opening form preview' });
   await expect(preview.getByLabel('Loan amount')).toBeVisible();
   await expect(preview.getByRole('button', { name: 'Preview only' })).toBeDisabled();
-  await page.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   const json = page.getByLabel('Presentation document JSON');
   const document = JSON.parse(await json.inputValue());
   document.opening.fields[0].label = 'Mortgage amount';
@@ -30,7 +30,7 @@ test('the presentation editor keeps JSON and the preview in step', async ({ page
   await page.getByRole('tab', { name: 'Opening' }).click();
   await expect(preview.getByLabel('Mortgage amount')).toBeVisible();
   await expect(page.getByLabel('Note')).toHaveValue('Opening: renamed field Loan amount to Mortgage amount');
-  await page.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   await json.fill('{ nope');
   await expect(page.getByText('Presentation document is not valid JSON')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();

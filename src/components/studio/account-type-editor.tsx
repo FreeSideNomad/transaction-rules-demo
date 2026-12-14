@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
 import { AccountHttpError, type AccountApi, type CalendarRevision, type Diagnostic, type PublishedAccountType } from '../../account-api';
+import { configurationNote } from '../../lib/configuration-note';
+import { asConfiguration, type Configuration } from '../../lib/configuration-doc';
 import { calendarNote } from '../../lib/calendar-bindings';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { joinNotes, presentationNote } from '../../lib/presentation-note';
@@ -10,6 +12,7 @@ import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { studioRevisionPath } from './studio-paths';
+import { ConfigurationEditor } from './configuration-editor';
 import { PresentationEditor } from './presentation-editor';
 import { describePublishFailure, latestRevisionOf, PublishErrors } from './publish-failure';
 
@@ -35,6 +38,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const [configuration, setConfiguration] = useState(base ? '' : template);
   const [document, setDocument] = useState<Presentation>();
   const [baseDocument, setBaseDocument] = useState<Presentation>();
+  const [baseConfiguration, setBaseConfiguration] = useState<Configuration>();
   const [jsonError, setJsonError] = useState('');
   const [noteText, setNoteText] = useState('');
   const [noteEdited, setNoteEdited] = useState(false);
@@ -63,7 +67,9 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
         byName[binding.name] = revisions;
         picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
       });
-      setConfiguration(pretty(withoutCalendars(found.configuration, bound.length > 0)));
+      const loaded = withoutCalendars(found.configuration, bound.length > 0);
+      setConfiguration(pretty(loaded));
+      setBaseConfiguration(asConfiguration(loaded));
       setDocument(found.presentation ?? undefined);
       setBaseDocument(found.presentation ?? undefined);
       setBindings(bound);
@@ -73,7 +79,11 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     }).catch(failure => { if (active) { setError(String(failure)); setLoadFailed(true); setLoading(false); } });
     return () => { active = false; };
   }, [api, base, bind]);
+  const currentConfiguration = useMemo(() => {
+    try { return asConfiguration(parse(configuration, 'Configuration')!); } catch { return undefined; }
+  }, [configuration]);
   const note = noteEdited ? noteText : joinNotes([calendarNote(bindings, chosen, options),
+    currentConfiguration ? configurationNote(baseConfiguration, currentConfiguration) : '',
     presentationNote(baseDocument, document && prune(document))]);
   const describedConfiguration = useMemo(() => {
     let config: Record<string, unknown>;
@@ -134,12 +144,13 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     <Notice text={status} />
     <Notice text={keyProblem ?? ''} error />
     <Notice text={jsonError} error />
-    <PublishErrors error={error} latest={latest} diagnostics={[...split.configuration, ...split.other]} />
+    <PublishErrors error={error} latest={latest} diagnostics={split.other} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
-      <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}
-          disabled={busy || loading} onChange={event => { setConfiguration(event.target.value); reset(); }} /></label>
-      {bindings.length > 0 && <p className="hint">Calendars are chosen above; edit holidays on the Calendars page.</p>}
+      <div className="panel-body">
+        <ConfigurationEditor text={configuration} onText={text => { setConfiguration(text); reset(); }} diagnostics={split.configuration}
+          busy={busy || loading} hint={bindings.length > 0 ? 'Calendars are chosen above; edit holidays on the Calendars page.' : undefined} />
+      </div>
     </section>
     {bindings.length > 0 && <section className="panel">
       <div className="panel-head"><h2>Calendars</h2></div>

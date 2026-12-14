@@ -7,7 +7,7 @@ test('a relabelled savings revision opens new accounts while the seeded one stay
   await page.getByRole('link', { name: 'Tiered savings' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 1');
   await page.getByRole('link', { name: 'Edit as new revision' }).click();
-  await page.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   const presentation = page.getByLabel('Presentation document JSON');
   await expect(presentation).not.toHaveValue('');
   const document = JSON.parse(await presentation.inputValue());
@@ -33,6 +33,7 @@ test('a relabelled savings revision opens new accounts while the seeded one stay
 
 test('publishing from a stale base explains the conflict', async ({ page }) => {
   await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   const field = page.getByLabel('Account Type configuration JSON');
   await expect(field).not.toHaveValue('');
   const configuration = JSON.parse(await field.inputValue());
@@ -133,6 +134,7 @@ test('a comparison with an unknown revision says it is unavailable', async ({ pa
 test('the Account Type editor leaves calendars to the selects', async ({ page }) => {
   await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
   await expect(page.getByLabel('Calendar Bank fixture')).toBeVisible();
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   const text = await page.getByLabel('Account Type configuration JSON').inputValue();
   expect(text).not.toContain('"calendars"');
   expect(text).toContain('"name"');

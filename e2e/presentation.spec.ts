@@ -264,6 +264,7 @@ test('an unknown position is rejected with its path', async ({ page }) => {
 
 test('an Account Type without a document opens and works with engine names', async ({ page }) => {
   await page.goto('#/studio/account-types/new');
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   await page.getByLabel('Account Type configuration JSON').fill(JSON.stringify(reserve));
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Field and equipment reserve · revision 1');
