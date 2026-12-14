@@ -18,7 +18,7 @@ export { expect };
 declare global {
   interface Window {
     __resetWorkspace?: () => Promise<number>;
-    __postApi?: (path: string, body: unknown) => Promise<{ status: number; body: unknown }>;
+    __postApi?: (path: string, body: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: unknown }>;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { expect, panel, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -15,6 +16,8 @@ const reserve = {
   triggered_transactions: [],
   instalment: null,
 };
+
+const bundled = (name: string) => JSON.parse(readFileSync('engine/fixtures/' + name, 'utf8')) as Record<string, unknown>;
 
 const headerButtons = (page: Page) => page.locator('header.page-title').getByRole('button');
 const history = (page: Page) => panel(page, 'Posting history');
@@ -181,6 +184,41 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   await page.keyboard.press('2');
   await expect(instalment).toHaveValue('2025-03-15');
   await expect(preview).toHaveCount(0);
+});
+
+test('a type without instalment fixing re-solves without the fixes an account already has', async ({ page }) => {
+  const published = await page.evaluate(body => window.__postApi!('account-type-revisions', body), {
+    configuration: { ...bundled('mortgage.json'), name: 'mortgage_without_fixing' },
+    presentation: { ...bundled('mortgage.presentation.json'), schedule: { fixable: false } },
+  });
+  expect(published.status).toBe(201);
+  await page.goto('#/accounts/new/' + (published.body as { product_revision: string }).product_revision);
+  await page.getByLabel('Account name').fill('Unfixable mortgage');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Loan amount').fill('300000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+  await expect(page.getByRole('heading', { name: 'Unfixable mortgage', level: 1 })).toBeVisible();
+
+  // No screen of this type fixes an instalment, so the fix is made through the API.
+  const account = 'accounts/' + page.url().split('/').pop();
+  const action = { kind: 'solve', from: '2027-03-15', fixed: { '2027-04-15': '1000' }, adjust_final: true };
+  const preview = await page.evaluate(([path, body]) => window.__postApi!(path, body, { 'If-Match': '"1"' }),
+    [account + '/previews', { action }] as const);
+  expect(preview.status).toBe(201);
+  const applied = await page.evaluate(path => window.__postApi!(path, {}, { 'If-Match': '"1"' }),
+    account + '/previews/' + (preview.body as { id: string }).id + '/apply');
+  expect(applied.status).toBe(200);
+  await page.reload();
+  const schedule = panel(page, 'Instalment schedule');
+  const first = schedule.getByRole('row').filter({ hasText: '2027-04-15' });
+  await expect(first).toContainText('Fixed');
+
+  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
+  await expect(page.getByRole('button', { name: 'Fix an instalment' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await expect(first).toContainText('Calculated');
 });
 
 test('an unknown position is rejected with its path', async ({ page }) => {

@@ -287,7 +287,9 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
   function select(action: Display['actions'][number]) {
     setAppliedOverride(undefined);
     if (action.kind === 'solve' && loaded?.record.snapshot.mode === 'forecast') {
-      setFixed(loaded.record.snapshot.instalments.filter(row => row.fixed).map(row => [row.date, row.amount]));
+      // A type with fixing off sends none, so a solve releases any the account already has.
+      const kept = loaded.product.display.schedule.fixable ? loaded.record.snapshot.instalments.filter(row => row.fixed) : [];
+      setFixed(kept.map(row => [row.date, row.amount]));
     }
     setEditorId(action.id);
     setPreview(undefined);

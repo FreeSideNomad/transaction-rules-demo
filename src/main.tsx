@@ -288,14 +288,14 @@ void navigator.serviceWorker?.getRegistrations().then(registrations => Promise.a
 
 // End-to-end tests restore the seed data through the app's own transport. Never on GitHub Pages.
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-  const post = (path: string, body?: unknown) => workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/' + path, location.origin), {
-    method: 'POST', ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+  const post = (path: string, body?: unknown, headers?: Record<string, string>) => workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/' + path, location.origin), {
+    method: 'POST', ...(body !== undefined && { headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }),
   }));
   Object.assign(window, {
     __resetWorkspace: async () => (await post('workspace/reset')).status,
     // For requests no screen makes, such as publishing a presentation document.
-    __postApi: async (path: string, body: unknown) => {
-      const response = await post(path, body);
+    __postApi: async (path: string, body: unknown, headers?: Record<string, string>) => {
+      const response = await post(path, body, headers);
       return { status: response.status, body: await response.json() as unknown };
     },
   });
