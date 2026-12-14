@@ -280,7 +280,7 @@ pub mod sqlite;
 #[cfg(test)] pub mod contract;
 ```
 
-- [ ] **Step 1: Write the schema** in `engine/migrations/0001_init.sql`:
+- [x] **Step 1: Write the schema** in `engine/migrations/0001_init.sql`:
 
 ```sql
 CREATE TABLE account_types (
@@ -333,7 +333,7 @@ CREATE TABLE workspace (
 );
 ```
 
-- [ ] **Step 2: Write the failing contract tests** for types and workspace in `engine/src/repo/contract.rs`. These are async functions over `&dyn Store`, collected by `run_all`:
+- [x] **Step 2: Write the failing contract tests** for types and workspace in `engine/src/repo/contract.rs`. These are async functions over `&dyn Store`, collected by `run_all`:
 
 ```rust
 use super::*;
@@ -390,8 +390,8 @@ mod tests {
 }
 ```
 
-- [ ] **Step 3: Run** `cargo test --manifest-path engine/Cargo.toml repository_contract`. Expected: it fails to compile, because `SqliteStore` is not defined.
-- [ ] **Step 4: Implement `SqliteStore`** in `engine/src/repo/sqlite.rs`:
+- [x] **Step 3: Run** `cargo test --manifest-path engine/Cargo.toml repository_contract`. Expected: it fails to compile, because `SqliteStore` is not defined.
+- [x] **Step 4: Implement `SqliteStore`** in `engine/src/repo/sqlite.rs`:
 
 ```rust
 use super::*;
@@ -490,8 +490,10 @@ impl Workspace for SqliteStore {
 
 `Accounts` and `Previews` are implemented in Task 4. Until then, add `todo!()`-free stubs that return `Err(RepoError::Storage("not implemented".into()))`, so `Store` is satisfied and `run_all` compiles. Task 4 replaces them.
 
-- [ ] **Step 5: Run** `cargo test --manifest-path engine/Cargo.toml repository_contract`. Expected: PASS.
-- [ ] **Step 6: Commit** with the message "Add repository traits and SQLite Account Type storage" and push (the app is unaffected).
+- [x] **Step 5: Run** `cargo test --manifest-path engine/Cargo.toml repository_contract`. Expected: PASS.
+- [x] **Step 6: Commit** with the message "Add repository traits and SQLite Account Type storage" and push (the app is unaffected).
+
+> **Deviations (Task 3):** the duplicate-revision insert uses `ON CONFLICT (revision) DO NOTHING`, because the planned aggregate `SELECT ... WHERE NOT EXISTS` still returned a row. `reset` uses a rusqlite transaction, so a failed reset rolls back.
 
 ### Task 4: Accounts and preview commits
 
