@@ -259,6 +259,7 @@ impl Service {
                 lineage,
                 base_revision: None,
                 note: None,
+                calendars: vec![],
             })
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
@@ -344,6 +345,7 @@ impl Service {
                 lineage,
                 base_revision,
                 note,
+                calendars: vec![],
             })
             .await?;
         published(&kind)

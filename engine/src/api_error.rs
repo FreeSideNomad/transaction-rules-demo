@@ -62,6 +62,10 @@ impl From<RepoError> for ApiError {
             RepoError::NotFound(Missing::Preview) => {
                 missing("preview_not_found", "The requested preview is unavailable.")
             }
+            RepoError::NotFound(Missing::Calendar) => missing(
+                "calendar_not_found",
+                "This calendar revision is unavailable.",
+            ),
             RepoError::Conflict => Self::new(
                 StatusCode::PRECONDITION_FAILED,
                 "revision_conflict",

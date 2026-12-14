@@ -1,6 +1,7 @@
 use super::*;
 use async_trait::async_trait;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use serde_json::json;
 use std::sync::Mutex;
 
 const MIGRATIONS: &[(i64, &str)] = &[
@@ -12,6 +13,10 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (
         3,
         include_str!("../../migrations/0003_account_type_lineage.sql"),
+    ),
+    (
+        4,
+        include_str!("../../migrations/0004_calendar_revisions.sql"),
     ),
 ];
 const NEW_ID: &str = "lower(hex(randomblob(16)))";
@@ -82,7 +87,7 @@ impl SqliteStore {
     }
 }
 
-const ACCOUNT_TYPES: &str = "SELECT revision, configuration, descriptor, presentation, COALESCE(lineage, ''), COALESCE(number, 0), base_revision, note FROM account_types";
+const ACCOUNT_TYPES: &str = "SELECT revision, configuration, descriptor, presentation, COALESCE(lineage, ''), COALESCE(number, 0), base_revision, note, COALESCE(calendar_bindings, '[]') FROM account_types";
 
 type AccountTypeRow = (
     String,
@@ -93,6 +98,7 @@ type AccountTypeRow = (
     i64,
     Option<String>,
     Option<String>,
+    String,
 );
 
 fn account_type_row(row: &rusqlite::Row) -> rusqlite::Result<AccountTypeRow> {
@@ -105,10 +111,21 @@ fn account_type_row(row: &rusqlite::Row) -> rusqlite::Result<AccountTypeRow> {
         row.get(5)?,
         row.get(6)?,
         row.get(7)?,
+        row.get(8)?,
     ))
 }
 fn to_account_type(
-    (revision, configuration, descriptor, presentation, lineage, number, base_revision, note): AccountTypeRow,
+    (
+        revision,
+        configuration,
+        descriptor,
+        presentation,
+        lineage,
+        number,
+        base_revision,
+        note,
+        bindings,
+    ): AccountTypeRow,
 ) -> RepoResult<AccountTypeRecord> {
     Ok(AccountTypeRecord {
         revision,
@@ -119,6 +136,7 @@ fn to_account_type(
         number,
         base_revision,
         note,
+        calendar_bindings: serde_json::from_str(&bindings).map_err(storage)?,
     })
 }
 
@@ -155,10 +173,15 @@ impl AccountTypes for SqliteStore {
                     |r| r.get(0),
                 )
                 .map_err(storage)?;
+            let calendar_bindings = new
+                .calendars
+                .iter()
+                .map(|calendar| resolve_calendar(&tx, calendar))
+                .collect::<RepoResult<Vec<String>>>()?;
             let inserted = tx
                 .execute(
-                    "INSERT INTO account_types (revision, configuration, descriptor, presentation, lineage, number, base_revision, note, created_seq)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
+                    "INSERT INTO account_types (revision, configuration, descriptor, presentation, lineage, number, base_revision, note, calendar_bindings, created_seq)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
                  ON CONFLICT (revision) DO NOTHING",
                     params![
                         revision,
@@ -168,7 +191,8 @@ impl AccountTypes for SqliteStore {
                         new.lineage,
                         number,
                         new.base_revision,
-                        new.note
+                        new.note,
+                        json_text(&json!(calendar_bindings))
                     ],
                 )
                 .map_err(storage)?;
@@ -185,6 +209,7 @@ impl AccountTypes for SqliteStore {
                 number,
                 base_revision: new.base_revision,
                 note: new.note,
+                calendar_bindings,
             })
         })
     }
@@ -284,6 +309,192 @@ impl AccountTypes for SqliteStore {
     }
 }
 
+const CALENDARS: &str =
+    "SELECT revision, lineage, number, base_revision, body FROM calendar_revisions";
+
+fn calendar_row(
+    row: &rusqlite::Row,
+) -> rusqlite::Result<(String, String, i64, Option<String>, String)> {
+    Ok((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+    ))
+}
+fn to_calendar(
+    (revision, lineage, number, base_revision, body): (String, String, i64, Option<String>, String),
+) -> RepoResult<CalendarRecord> {
+    Ok(CalendarRecord {
+        revision,
+        lineage,
+        number,
+        base_revision,
+        body: parse(body)?,
+    })
+}
+
+/// Numbers and stores a calendar revision inside the caller's transaction.
+fn insert_calendar_in(db: &Connection, new: NewCalendar) -> RepoResult<CalendarRecord> {
+    let revision = new_id(db)?;
+    let latest: Option<String> = db
+        .query_row(
+            "SELECT revision FROM calendar_revisions WHERE lineage = ?1 ORDER BY number DESC LIMIT 1",
+            [&new.lineage],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(storage)?;
+    if let Some(base) = &new.base_revision
+        && latest.as_deref() != Some(base.as_str())
+    {
+        return Err(RepoError::Stale);
+    }
+    let number: i64 = db
+        .query_row(
+            "SELECT COALESCE(MAX(number), 0) + 1 FROM calendar_revisions WHERE lineage = ?1",
+            [&new.lineage],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    db.execute(
+        "INSERT INTO calendar_revisions (revision, lineage, number, base_revision, body, created_seq)
+         VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM calendar_revisions))",
+        params![revision, new.lineage, number, new.base_revision, json_text(&new.body)],
+    )
+    .map_err(storage)?;
+    Ok(CalendarRecord {
+        revision,
+        lineage: new.lineage,
+        number,
+        base_revision: new.base_revision,
+        body: new.body,
+    })
+}
+
+/// The revision id a reference names, storing a new calendar revision when the body is new.
+fn resolve_calendar(db: &Connection, calendar: &CalendarRef) -> RepoResult<String> {
+    match calendar {
+        CalendarRef::Revision(id) => db
+            .query_row(
+                "SELECT revision FROM calendar_revisions WHERE revision = ?1",
+                [id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(storage)?
+            .ok_or(RepoError::NotFound(Missing::Calendar)),
+        CalendarRef::Body(body) => {
+            let lineage = body["name"]
+                .as_str()
+                .ok_or_else(|| storage("calendar without a name"))?;
+            let existing: Vec<CalendarRecord> = {
+                let mut statement = db
+                    .prepare(&format!(
+                        "{CALENDARS} WHERE lineage = ?1 ORDER BY number DESC"
+                    ))
+                    .map_err(storage)?;
+                let rows = statement
+                    .query_map([lineage], calendar_row)
+                    .map_err(storage)?;
+                rows.map(|row| to_calendar(row.map_err(storage)?))
+                    .collect::<RepoResult<_>>()?
+            };
+            if let Some(same) = existing.iter().find(|record| record.body == *body) {
+                return Ok(same.revision.clone());
+            }
+            let latest = existing.first().map(|record| record.revision.clone());
+            Ok(insert_calendar_in(
+                db,
+                NewCalendar {
+                    lineage: lineage.to_owned(),
+                    base_revision: latest,
+                    body: body.clone(),
+                },
+            )?
+            .revision)
+        }
+    }
+}
+
+#[async_trait]
+impl Calendars for SqliteStore {
+    async fn insert_calendar(&self, new: NewCalendar) -> RepoResult<CalendarRecord> {
+        self.with(|db| {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let record = insert_calendar_in(&tx, new)?;
+            tx.commit().map_err(storage)?;
+            Ok(record)
+        })
+    }
+    async fn calendar(&self, revision: &str) -> RepoResult<Option<CalendarRecord>> {
+        self.with(|db| {
+            db.query_row(
+                &format!("{CALENDARS} WHERE revision = ?1"),
+                [revision],
+                calendar_row,
+            )
+            .optional()
+            .map_err(storage)?
+            .map(to_calendar)
+            .transpose()
+        })
+    }
+    async fn calendars(&self) -> RepoResult<Vec<CalendarRecord>> {
+        self.with(|db| {
+            let mut statement = db
+                .prepare(&format!("{CALENDARS} ORDER BY created_seq"))
+                .map_err(storage)?;
+            let rows = statement.query_map([], calendar_row).map_err(storage)?;
+            rows.map(|row| to_calendar(row.map_err(storage)?)).collect()
+        })
+    }
+    async fn backfill_calendar_bindings(
+        &self,
+        normalise: &(dyn for<'a> Fn(&'a Value) -> Option<Value> + Sync),
+    ) -> RepoResult<u64> {
+        self.with(|db| {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let pending: Vec<(String, String)> = {
+                let mut statement = tx
+                    .prepare(
+                        "SELECT revision, configuration FROM account_types
+                         WHERE calendar_bindings IS NULL ORDER BY created_seq",
+                    )
+                    .map_err(storage)?;
+                let rows = statement
+                    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .map_err(storage)?;
+                rows.collect::<Result<_, _>>().map_err(storage)?
+            };
+            let mut changed = 0;
+            for (revision, configuration) in pending {
+                let configuration = parse(configuration)?;
+                let mut bindings = Vec::new();
+                for body in configuration["calendars"].as_array().into_iter().flatten() {
+                    if let Some(body) = normalise(body) {
+                        bindings.push(resolve_calendar(&tx, &CalendarRef::Body(body))?);
+                    }
+                }
+                changed += tx
+                    .execute(
+                        "UPDATE account_types SET calendar_bindings = ?1
+                         WHERE revision = ?2 AND calendar_bindings IS NULL",
+                        params![json_text(&json!(bindings)), revision],
+                    )
+                    .map_err(storage)? as u64;
+            }
+            tx.commit().map_err(storage)?;
+            Ok(changed)
+        })
+    }
+}
+
 #[async_trait]
 impl Workspace for SqliteStore {
     async fn is_seeded(&self) -> RepoResult<bool> {
@@ -307,7 +518,7 @@ impl Workspace for SqliteStore {
                 .map_err(storage)?;
             tx.execute_batch(
                 "DELETE FROM previews; DELETE FROM operations; DELETE FROM postings;
-                 DELETE FROM accounts; DELETE FROM account_types; DELETE FROM workspace;",
+                 DELETE FROM accounts; DELETE FROM account_types; DELETE FROM calendar_revisions; DELETE FROM workspace;",
             )
             .map_err(storage)?;
             tx.commit().map_err(storage)
@@ -707,6 +918,52 @@ mod tests {
     }
 
     #[test]
+    fn backfill_binds_embedded_calendars_once() {
+        use crate::repo::{AccountTypes, Calendars};
+        use futures::executor::block_on;
+        use rusqlite::params;
+        use serde_json::{Value, json};
+
+        let store = super::SqliteStore::in_memory().unwrap();
+        let bank = json!({ "name": "bank", "is_default": true,
+            "holidays": [{ "description": "Holiday", "value": "2027-01-01" }] });
+        {
+            let db = store.connection();
+            for (seq, revision, configuration) in [
+                (
+                    1,
+                    "c1",
+                    json!({ "name": "alpha", "calendars": [bank.clone()] }),
+                ),
+                (2, "c2", json!({ "name": "beta" })),
+            ] {
+                db.execute(
+                    "INSERT INTO account_types (revision, configuration, descriptor, lineage, number, created_seq) VALUES (?1, ?2, '{}', ?1, 1, ?3)",
+                    params![revision, configuration.to_string(), seq],
+                )
+                .unwrap();
+            }
+        }
+        let keep = |v: &Value| Some(v.clone());
+        assert_eq!(
+            block_on(store.backfill_calendar_bindings(&keep)).unwrap(),
+            2
+        );
+        let c1 = block_on(store.account_type("c1")).unwrap().unwrap();
+        assert_eq!(c1.calendar_bindings.len(), 1);
+        let bound = block_on(store.calendar(&c1.calendar_bindings[0]))
+            .unwrap()
+            .unwrap();
+        assert_eq!(bound.body, bank);
+        let c2 = block_on(store.account_type("c2")).unwrap().unwrap();
+        assert!(c2.calendar_bindings.is_empty());
+        assert_eq!(
+            block_on(store.backfill_calendar_bindings(&keep)).unwrap(),
+            0
+        );
+    }
+
+    #[test]
     fn a_database_from_the_first_migration_upgrades_in_place() {
         use crate::repo::AccountTypes;
         use futures::executor::block_on;
@@ -734,7 +991,7 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap();
-        assert_eq!(versions, "1,2,3");
+        assert_eq!(versions, "1,2,3,4");
     }
 
     #[test]

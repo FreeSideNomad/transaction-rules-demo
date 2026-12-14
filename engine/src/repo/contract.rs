@@ -14,6 +14,8 @@ pub async fn run_all(store: &dyn Store) {
     lineages_are_numbered_in_publish_order(store).await;
     a_stale_base_is_refused_and_changes_nothing(store).await;
     backfill_numbers_rows_without_a_lineage(store).await;
+    calendars_are_numbered_and_refuse_a_stale_base(store).await;
+    account_types_bind_calendars_by_revision_or_body(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -25,6 +27,7 @@ pub fn sample_type(revision: Option<&str>) -> NewAccountType {
         lineage: "reserve".into(),
         base_revision: None,
         note: None,
+        calendars: vec![],
     }
 }
 
@@ -37,6 +40,7 @@ pub fn sample_in(lineage: &str, revision: Option<&str>, base: Option<&str>) -> N
         lineage: lineage.into(),
         base_revision: base.map(str::to_owned),
         note: None,
+        calendars: vec![],
     }
 }
 
@@ -765,4 +769,103 @@ async fn backfill_numbers_rows_without_a_lineage(store: &dyn Store) {
         .unwrap();
     // Nothing to do when every row has a lineage.
     assert_eq!(store.backfill_lineage().await.unwrap(), 0);
+}
+
+fn calendar(name: &str, holidays: &[&str]) -> Value {
+    json!({ "name": name, "is_default": true,
+            "holidays": holidays.iter().map(|d| json!({ "description": "Holiday", "value": d })).collect::<Vec<_>>() })
+}
+
+async fn calendars_are_numbered_and_refuse_a_stale_base(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let c1 = store
+        .insert_calendar(NewCalendar {
+            lineage: "bank".into(),
+            base_revision: None,
+            body: calendar("bank", &["2027-01-01"]),
+        })
+        .await
+        .unwrap();
+    let c2 = store
+        .insert_calendar(NewCalendar {
+            lineage: "bank".into(),
+            base_revision: Some(c1.revision.clone()),
+            body: calendar("bank", &["2027-01-01", "2027-12-25"]),
+        })
+        .await
+        .unwrap();
+    assert_eq!((c1.number, c2.number), (1, 2));
+    assert_eq!(c1.revision.len(), 32);
+    let stale = store
+        .insert_calendar(NewCalendar {
+            lineage: "bank".into(),
+            base_revision: Some(c1.revision.clone()),
+            body: calendar("bank", &[]),
+        })
+        .await;
+    assert!(matches!(stale, Err(RepoError::Stale)));
+    assert_eq!(
+        store.calendar(&c2.revision).await.unwrap(),
+        Some(c2.clone())
+    );
+    assert_eq!(store.calendars().await.unwrap().len(), 2);
+    assert_eq!(store.calendar("missing").await.unwrap(), None);
+}
+
+async fn account_types_bind_calendars_by_revision_or_body(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let mut first = sample_in("alpha", Some("a1"), None);
+    first.calendars = vec![
+        CalendarRef::Body(calendar("bank", &["2027-01-01"])),
+        CalendarRef::Body(calendar("branch", &[])),
+    ];
+    let a1 = store.insert_account_type(first).await.unwrap();
+    assert_eq!(a1.calendar_bindings.len(), 2);
+    assert_eq!(store.calendars().await.unwrap().len(), 2);
+    // An equal body binds the existing revision.
+    let mut again = sample_in("beta", Some("b1"), None);
+    again.calendars = vec![CalendarRef::Body(calendar("bank", &["2027-01-01"]))];
+    let b1 = store.insert_account_type(again).await.unwrap();
+    assert_eq!(b1.calendar_bindings[0], a1.calendar_bindings[0]);
+    assert_eq!(store.calendars().await.unwrap().len(), 2);
+    // An explicit revision binds that revision.
+    let bank2 = store
+        .insert_calendar(NewCalendar {
+            lineage: "bank".into(),
+            base_revision: None,
+            body: calendar("bank", &["2027-12-25"]),
+        })
+        .await
+        .unwrap();
+    let mut rebound = sample_in("alpha", Some("a2"), Some("a1"));
+    rebound.calendars = vec![
+        CalendarRef::Revision(bank2.revision.clone()),
+        CalendarRef::Revision(a1.calendar_bindings[1].clone()),
+    ];
+    let a2 = store.insert_account_type(rebound).await.unwrap();
+    assert_eq!(
+        a2.calendar_bindings,
+        vec![bank2.revision.clone(), a1.calendar_bindings[1].clone()]
+    );
+    assert_eq!(
+        store
+            .account_type("a1")
+            .await
+            .unwrap()
+            .unwrap()
+            .calendar_bindings,
+        a1.calendar_bindings
+    );
+    // An unknown revision fails and writes nothing.
+    let mut unknown = sample_in("gamma", Some("g1"), None);
+    unknown.calendars = vec![
+        CalendarRef::Body(calendar("other", &[])),
+        CalendarRef::Revision("missing".into()),
+    ];
+    assert!(matches!(
+        store.insert_account_type(unknown).await,
+        Err(RepoError::NotFound(Missing::Calendar))
+    ));
+    assert_eq!(store.account_type("g1").await.unwrap(), None);
+    assert_eq!(store.calendars().await.unwrap().len(), 3);
 }

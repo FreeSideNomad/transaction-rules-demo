@@ -11,6 +11,8 @@ pub struct AccountTypeRecord {
     pub number: i64,
     pub base_revision: Option<String>,
     pub note: Option<String>,
+    /// Calendar revision ids, in configuration order.
+    pub calendar_bindings: Vec<String>,
 }
 #[derive(Debug, Clone)]
 pub struct NewAccountType {
@@ -21,6 +23,28 @@ pub struct NewAccountType {
     pub lineage: String,
     pub base_revision: Option<String>,
     pub note: Option<String>,
+    /// The calendars of the configuration, in order.
+    pub calendars: Vec<CalendarRef>,
+}
+#[derive(Debug, Clone, PartialEq)]
+pub struct CalendarRecord {
+    pub revision: String,
+    pub lineage: String,
+    pub number: i64,
+    pub base_revision: Option<String>,
+    pub body: Value,
+}
+#[derive(Debug, Clone)]
+pub struct NewCalendar {
+    pub lineage: String,
+    pub base_revision: Option<String>,
+    pub body: Value,
+}
+/// How an Account Type revision names one of its calendars.
+#[derive(Debug, Clone)]
+pub enum CalendarRef {
+    Revision(String),
+    Body(Value),
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct AccountRecord {
@@ -76,6 +100,7 @@ pub enum Missing {
     AccountType,
     Account,
     Preview,
+    Calendar,
 }
 #[derive(Debug, PartialEq)]
 pub enum RepoError {
@@ -100,6 +125,18 @@ pub trait AccountTypes: Send + Sync {
     async fn latest_in_lineage(&self, lineage: &str) -> RepoResult<Option<AccountTypeRecord>>;
 }
 #[async_trait]
+pub trait Calendars: Send + Sync {
+    async fn insert_calendar(&self, new: NewCalendar) -> RepoResult<CalendarRecord>;
+    async fn calendar(&self, revision: &str) -> RepoResult<Option<CalendarRecord>>;
+    async fn calendars(&self) -> RepoResult<Vec<CalendarRecord>>; // publish order
+    /// Binds the calendars of rows whose bindings are NULL, from `configuration.calendars`.
+    /// `normalise` turns a stored body into its normalised form; bodies it rejects are not bound.
+    async fn backfill_calendar_bindings(
+        &self,
+        normalise: &(dyn for<'a> Fn(&'a Value) -> Option<Value> + Sync),
+    ) -> RepoResult<u64>;
+}
+#[async_trait]
 pub trait Accounts: Send + Sync {
     async fn account(&self, id: &str) -> RepoResult<Option<AccountRecord>>;
     async fn accounts(&self) -> RepoResult<Vec<AccountRecord>>; // insertion order
@@ -117,8 +154,8 @@ pub trait Workspace: Send + Sync {
     async fn mark_seeded(&self) -> RepoResult<()>;
     async fn reset(&self) -> RepoResult<()>;
 }
-pub trait Store: AccountTypes + Accounts + Previews + Workspace {}
-impl<T: AccountTypes + Accounts + Previews + Workspace> Store for T {}
+pub trait Store: AccountTypes + Accounts + Previews + Workspace + Calendars {}
+impl<T: AccountTypes + Accounts + Previews + Workspace + Calendars> Store for T {}
 
 /// Fields of a view that are not stored in the account summary.
 pub fn summary_of(view: &Value) -> Value {

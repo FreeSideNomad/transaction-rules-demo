@@ -467,6 +467,7 @@ fn descriptors_come_from_the_running_engine() {
         lineage: "reserve".into(),
         base_revision: None,
         note: None,
+        calendars: vec![],
     };
     block_on(store.insert_account_type(stale)).unwrap();
     let service = Service::new(store);
