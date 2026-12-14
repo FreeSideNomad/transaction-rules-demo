@@ -1,0 +1,18 @@
+{
+  "id": "brokerage-margin",
+  "label": "Brokerage Margin",
+  "product_revision": "brokerage-margin-v1",
+  "form": { "mode": "live", "opened_on": "2027-02-01", "currency": "USD", "values": { "custody_units": "10" } },
+  "actions": [
+    { "kind": "override", "id": "vip-rebate-tbl", "from": "2027-02-01", "to": null, "change": {
+      "type": "add_rate", "name": "vip_rebate", "tiers": [{ "from": "0", "to": "10000000", "rate": "-0.0365" }] } },
+    { "kind": "override", "id": "vip-rebate-tx", "from": "2027-02-01", "to": null, "change": {
+      "type": "add_scheduled_transaction", "name": "vip_margin_rebate", "schedule": "daily", "new_schedule": null,
+      "timing": "EndOfDay", "transaction_type": "margin_accrual",
+      "amount_expression": "max(0, account.margin_loan) * accountRate.vip_rebate.get_rate(value_date, account.margin_loan) / 365" } },
+    { "kind": "post", "transaction_type": "margin_borrow", "amount": "50000", "value_date": "2027-02-01" },
+    { "kind": "advance", "to": "2027-02-15" },
+    { "kind": "property", "name": "custody_units", "from": "2027-02-11", "value": "20" },
+    { "kind": "advance", "to": "2027-03-02" }
+  ]
+}

@@ -26,6 +26,7 @@ mod p15_revolving_credit_facility;
 mod p16_invoice_factoring;
 mod p17_escrow;
 mod p18_treasury_bond;
+mod p19_brokerage_margin;
 
 use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
 
@@ -96,6 +97,7 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("invoice-factoring", "reserve_released", "18500.00"),
     ("escrow", "disbursed", "100285.00"),
     ("treasury-bond", "redemption_paid", "100000"),
+    ("brokerage-margin", "settled_custody_fee", "370"),
 ];
 
 #[test]

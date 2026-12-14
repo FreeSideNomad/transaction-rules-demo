@@ -1,0 +1,239 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Memorial Day",
+          "value": "2027-05-31"
+        }
+      ],
+      "is_default": false,
+      "name": "US"
+    },
+    {
+      "holidays": [
+        {
+          "description": "Constitution Memorial Day",
+          "value": "2027-05-03"
+        }
+      ],
+      "is_default": false,
+      "name": "JP"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [],
+  "instalment": null,
+  "max_back_value_days": 31,
+  "name": "brokerage_margin",
+  "positions": [
+    "cash",
+    "margin_loan",
+    "accrued_margin_interest",
+    "accrued_custody_fee",
+    "settled_margin_interest",
+    "settled_custody_fee"
+  ],
+  "properties": [
+    "custody_units"
+  ],
+  "rates": [
+    {
+      "name": "margin_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.073",
+            "to": "10000000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "custody_fee",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "28",
+            "to": "10"
+          },
+          {
+            "from": "10",
+            "rate": "14",
+            "to": "1000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "ClosestWorkingDay",
+      "calendar_names": [
+        "US",
+        "JP"
+      ],
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "MonthEnd",
+      "interval_expression": "1",
+      "name": "monthly_settle",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "max(0, account.margin_loan) * accountType.margin_rate.get_rate(value_date, account.margin_loan) / 365",
+      "name": "margin_int",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "margin_accrual"
+    },
+    {
+      "amount_expression": "accountType.custody_fee.get_daily_fee(account.custody_units, value_date)",
+      "name": "custody_fee",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "custody_accrual"
+    },
+    {
+      "amount_expression": "account.accrued_margin_interest",
+      "name": "settle_margin",
+      "schedule": "monthly_settle",
+      "timing": "StartOfDay",
+      "transaction_type": "settle_margin"
+    },
+    {
+      "amount_expression": "account.accrued_custody_fee",
+      "name": "settle_custody",
+      "schedule": "monthly_settle",
+      "timing": "StartOfDay",
+      "transaction_type": "settle_custody"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "deposit_cash",
+      "rules": [
+        [
+          "Credit",
+          "cash"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "margin_borrow",
+      "rules": [
+        [
+          "Credit",
+          "margin_loan"
+        ],
+        [
+          "Credit",
+          "cash"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "margin_repay",
+      "rules": [
+        [
+          "Debit",
+          "margin_loan"
+        ],
+        [
+          "Debit",
+          "cash"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "margin_accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued_margin_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "custody_accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued_custody_fee"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "settle_margin",
+      "rules": [
+        [
+          "Credit",
+          "settled_margin_interest"
+        ],
+        [
+          "Debit",
+          "accrued_margin_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "settle_custody",
+      "rules": [
+        [
+          "Credit",
+          "settled_custody_fee"
+        ],
+        [
+          "Debit",
+          "accrued_custody_fee"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}

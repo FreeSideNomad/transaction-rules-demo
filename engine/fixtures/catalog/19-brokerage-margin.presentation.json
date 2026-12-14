@@ -1,0 +1,48 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Brokerage Margin",
+    "description": "A securities margin account that tracks cash and a margin loan, accrues daily margin interest and a tiered custody fee on the value-dated custody units, and settles both monthly on the closest business day shared by the US and Japan; a newly opened account starts without the negotiated margin rebate the seeded account carries (add it in Terms), and a back-dated change to custody units replays the fees." },
+  "positions": {
+    "cash": { "label": "Cash", "unit": "currency" },
+    "margin_loan": { "label": "Margin loan", "unit": "currency" },
+    "accrued_margin_interest": { "label": "Margin interest accrued", "unit": "currency" },
+    "accrued_custody_fee": { "label": "Custody fee accrued", "unit": "currency" },
+    "settled_margin_interest": { "label": "Margin interest settled", "unit": "currency" },
+    "settled_custody_fee": { "label": "Custody fee settled", "unit": "currency" }
+  },
+  "properties": { "custody_units": { "label": "Custody units", "unit": "number" } },
+  "transaction_types": {
+    "deposit_cash": { "label": "Deposit cash" },
+    "margin_borrow": { "label": "Borrow on margin" },
+    "margin_repay": { "label": "Repay margin" },
+    "margin_accrual": { "label": "Daily margin interest", "accrual": true },
+    "custody_accrual": { "label": "Daily custody fee", "accrual": true },
+    "settle_margin": { "label": "Margin interest settled" },
+    "settle_custody": { "label": "Custody fee settled" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "custody_units", "label": "Custody units", "type": "decimal", "unit": "number", "default": "10", "min": "0",
+        "help": "Portfolio value in blocks (for example $10k each) that the tiered custody fee is charged on." }
+    ],
+    "properties": { "custody_units": { "source": "field", "field": "custody_units" } }
+  },
+  "overview": {
+    "featured_positions": ["cash", "margin_loan", "accrued_margin_interest", "accrued_custody_fee", "settled_margin_interest", "settled_custody_fee"],
+    "summary_position": "settled_custody_fee"
+  },
+  "actions": [
+    { "id": "deposit_cash", "kind": "post", "label": "Deposit cash", "transaction_type": "deposit_cash" },
+    { "id": "margin_borrow", "kind": "post", "label": "Borrow on margin", "transaction_type": "margin_borrow" },
+    { "id": "margin_repay", "kind": "post", "label": "Repay margin", "transaction_type": "margin_repay" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "custody_units", "kind": "property", "label": "Change custody units", "property": "custody_units", "placement": "terms",
+      "inputs": { "value": { "label": "New custody units", "type": "decimal", "unit": "number" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:cash"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}
