@@ -276,12 +276,12 @@ fn validating_a_type_returns_its_descriptor_without_publishing() {
     failure(
         block_on(service.validate_type(json!({ "name": "incomplete" }), None)),
         422,
-        "engine_rejected",
+        "configuration_invalid",
     );
     failure(
         block_on(service.publish_type(publication(json!({}), None))),
         422,
-        "engine_rejected",
+        "configuration_invalid",
     );
     assert!(block_on(service.list_types(None)).unwrap().is_empty());
 }
@@ -1188,7 +1188,7 @@ fn an_empty_calendar_list_binds_none() {
     failure(
         block_on(service.publish_type(publication("calendar-mortgage-v1"))),
         422,
-        "engine_rejected",
+        "configuration_invalid",
     );
     let published = block_on(service.publish_type(publication("tiered-savings-v2"))).unwrap();
     assert_eq!(published["configuration"]["calendars"], json!([]));
@@ -1813,4 +1813,161 @@ fn an_account_missing_its_extension_is_rejected_not_a_panic() {
         json!({ "kind": "advance", "to": "2027-01-02" }),
     ));
     assert_eq!(result.unwrap_err().status.as_u16(), 422);
+}
+
+fn found(configuration: &Value) -> Vec<Diagnostic> {
+    crate::configuration::check::check(configuration)
+}
+
+fn mortgage_configuration() -> Value {
+    fixture(include_str!("../../fixtures/mortgage.json"))
+}
+
+#[test]
+fn the_bundled_configurations_have_no_problems() {
+    for text in [
+        include_str!("../../fixtures/mortgage.json"),
+        include_str!("../../fixtures/tiered-savings-v2.json"),
+        include_str!("../../fixtures/credit-card.json"),
+        include_str!("../../fixtures/calendar-mortgage.json"),
+    ] {
+        assert_eq!(found(&fixture(text)), vec![]);
+    }
+}
+
+#[test]
+fn an_unknown_rule_position_is_reported_at_the_rule() {
+    let mut configuration = mortgage_configuration();
+    configuration["transaction_types"][0]["rules"][0][1] = json!("nope");
+    let problems = found(&configuration);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(
+        problems[0].path,
+        "/configuration/transaction_types/0/rules/0/1"
+    );
+    assert_eq!(problems[0].code, "unknown_position");
+}
+
+#[test]
+fn a_duplicate_name_is_reported_and_expressions_are_skipped() {
+    let mut configuration = mortgage_configuration();
+    configuration["positions"] =
+        json!(["principal", "principal", "accrued", "interest_capitalized"]);
+    configuration["scheduled_transactions"][0]["amount_expression"] = json!("account.principl * 2");
+    let problems = found(&configuration);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(problems[0].path, "/configuration/positions/1");
+    assert_eq!(problems[0].code, "duplicate_name");
+    assert_eq!(problems[0].message, "Another position is named principal.");
+}
+
+#[test]
+fn a_bad_expression_is_reported_with_its_span() {
+    let mut configuration = mortgage_configuration();
+    configuration["scheduled_transactions"][0]["amount_expression"] = json!("account.principl * 2");
+    let problems = found(&configuration);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(
+        problems[0].path,
+        "/configuration/scheduled_transactions/0/amount_expression"
+    );
+    assert_eq!(problems[0].code, "expression_invalid");
+    let span = problems[0].span.as_ref().unwrap();
+    assert_eq!((span.start, span.end), (0, 16));
+}
+
+#[test]
+fn several_problems_are_all_reported() {
+    let mut configuration = mortgage_configuration();
+    configuration["scheduled_transactions"][0]["schedule"] = json!("missing");
+    configuration["scheduled_transactions"][0]["amount_expression"] = json!("account.principl * 2");
+    let codes: Vec<_> = found(&configuration).into_iter().map(|d| d.code).collect();
+    assert_eq!(codes, ["unknown_schedule", "expression_invalid"]);
+}
+
+#[test]
+fn names_are_checked_for_shape_reserved_words_and_emptiness() {
+    let mut configuration = mortgage_configuration();
+    configuration["positions"] = json!(["principal", "start_date", "9x", ""]);
+    let codes: Vec<_> = found(&configuration)
+        .into_iter()
+        .filter(|d| d.code != "unknown_position")
+        .map(|d| (d.path, d.code))
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            (
+                "/configuration/positions/1".to_owned(),
+                "reserved_name".to_owned()
+            ),
+            (
+                "/configuration/positions/2".to_owned(),
+                "invalid_name".to_owned()
+            ),
+            (
+                "/configuration/positions/3".to_owned(),
+                "required".to_owned()
+            ),
+        ]
+    );
+}
+
+#[test]
+fn schedules_kinds_and_cycles_are_checked() {
+    let mut configuration = mortgage_configuration();
+    configuration["schedule_types"][0]["end_type"] = json!("EndDate");
+    configuration["schedule_types"][0]["end_date_expression"] = Value::Null;
+    configuration["transaction_types"][0]["frozen"] = json!(true);
+    configuration["transaction_types"][0]["internal"] = json!(true);
+    let name = configuration["transaction_types"][0]["name"].clone();
+    configuration["triggered_transactions"] = json!([
+        { "name": "a", "trigger": name, "generated": "interestCapitalised", "amount_expression": "1" },
+        { "name": "b", "trigger": "interestCapitalised", "generated": name, "amount_expression": "1" }
+    ]);
+    let problems = found(&configuration);
+    let at = |code: &str| problems.iter().find(|d| d.code == code);
+    assert_eq!(
+        at("required").unwrap().path,
+        "/configuration/schedule_types/0/end_date_expression"
+    );
+    assert_eq!(
+        at("invalid_kind").unwrap().path,
+        "/configuration/transaction_types/0/internal"
+    );
+    let cycle = at("trigger_cycle");
+    assert!(cycle.is_some(), "{problems:?}");
+    assert_eq!(
+        cycle.unwrap().path,
+        "/configuration/triggered_transactions/0"
+    );
+}
+
+#[test]
+fn an_unknown_calendar_and_a_bad_shape_are_reported() {
+    let mut configuration = fixture(include_str!("../../fixtures/calendar-mortgage.json"));
+    configuration["calendars"] = json!([]);
+    let problems = found(&configuration);
+    assert!(
+        problems
+            .iter()
+            .all(|d| d.code == "unknown_calendar" && d.path.contains("/calendar_names/")),
+        "{problems:?}"
+    );
+    assert!(!problems.is_empty());
+    let shape = found(&json!({ "name": "x" }));
+    assert_eq!(shape.len(), 1);
+    assert_eq!(shape[0].code, "invalid_shape");
+}
+
+#[test]
+fn validating_a_bad_configuration_lists_its_problems() {
+    let mut configuration = mortgage_configuration();
+    configuration["transaction_types"][0]["rules"][0][1] = json!("nope");
+    let service = empty();
+    let problems = diagnostics(
+        block_on(service.validate_type(configuration, None)),
+        "configuration_invalid",
+    );
+    assert_eq!(problems[0].code, "unknown_position");
 }

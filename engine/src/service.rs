@@ -1,6 +1,7 @@
 //! The account operations of `src/account-rest-backend.ts`, over the repository traits.
 
 use crate::api_error::{ApiError, ApiResult};
+use crate::configuration::check::check;
 use crate::presentation::recipe::{Expansion, OpeningForm, expand};
 use crate::presentation::resolve::resolve;
 use crate::presentation::validate::validate;
@@ -138,6 +139,11 @@ fn checked(
     configuration: &Value,
     presentation: Option<&Value>,
 ) -> ApiResult<(Value, Option<Presentation>)> {
+    let found = check(configuration);
+    if !found.is_empty() {
+        let detail = format!("The configuration has {} problem(s).", found.len());
+        return Err(ApiError::invalid("configuration_invalid", detail, found));
+    }
     let descriptor = describe(configuration).map_err(rejected)?;
     if lineage_of(configuration).trim().is_empty() {
         let detail = "Give the Account Type a name.";

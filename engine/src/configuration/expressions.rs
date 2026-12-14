@@ -1,5 +1,4 @@
 //! Checks one expression in the scope of a draft Account Type.
-#![allow(dead_code)] // wired into the engine endpoints by the next task
 
 use crate::configuration::lexer;
 use crate::presentation::Diagnostic;

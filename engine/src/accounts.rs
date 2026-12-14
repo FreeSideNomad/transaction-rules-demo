@@ -63,11 +63,11 @@ pub(crate) fn attach_customer_tier(account: &mut LiveAccount, loyalty_boost: Dec
 #[derive(Deserialize)]
 pub(crate) struct ProductConfiguration {
     #[serde(flatten)]
-    product: AccountType,
+    pub(crate) product: AccountType,
     #[serde(default)]
-    replay_minimums: BTreeMap<String, Decimal>,
+    pub(crate) replay_minimums: BTreeMap<String, Decimal>,
     #[serde(default)]
-    calendars: Vec<Calendar>,
+    pub(crate) calendars: Vec<Calendar>,
 }
 
 pub(crate) fn build_runtime(product: AccountType, calendars: &[Calendar]) -> EngineResult<AccountTypeRuntime> {
