@@ -3,6 +3,7 @@ pub mod api_error;
 mod currencies;
 mod journal;
 mod overrides;
+pub mod presentation;
 pub mod repo;
 pub mod router;
 mod seed;

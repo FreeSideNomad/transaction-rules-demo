@@ -1,0 +1,97 @@
+//! The Account Type presentation document: how to open an account and how the
+//! shared screens label and lay it out. The engine never reads it.
+
+pub mod model;
+pub mod recipe;
+pub mod resolve;
+pub mod validate;
+
+#[cfg(test)]
+mod tests;
+
+pub use model::*;
+
+use serde::Deserialize;
+use serde_json::Value;
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Diagnostic {
+    pub path: String,
+    pub code: String,
+    pub message: String,
+}
+
+impl Diagnostic {
+    pub fn new(path: impl Into<String>, code: &str, message: impl Into<String>) -> Self {
+        Self {
+            path: path.into(),
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+}
+
+/// Names the document may reference, taken from the engine descriptor and the configuration.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EngineNames {
+    pub name: String,
+    pub positions: Vec<String>,
+    pub properties: Vec<String>,
+    pub dates: Vec<String>,
+    /// Every type in the configuration, in engine order.
+    pub transaction_types: Vec<String>,
+    /// The descriptor's `transactionTypes`.
+    pub external_transaction_types: Vec<String>,
+    pub modes: Vec<Mode>,
+    pub instalments: bool,
+}
+
+impl EngineNames {
+    pub fn new(configuration: &Value, descriptor: &Value) -> Self {
+        fn items(value: &Value) -> impl Iterator<Item = &Value> {
+            value.as_array().into_iter().flatten()
+        }
+        fn strings(value: &Value) -> Vec<String> {
+            items(value)
+                .filter_map(Value::as_str)
+                .map(String::from)
+                .collect()
+        }
+        Self {
+            name: descriptor["name"].as_str().unwrap_or_default().into(),
+            positions: strings(&descriptor["positions"]),
+            properties: strings(&descriptor["properties"]),
+            dates: strings(&descriptor["dates"]),
+            transaction_types: items(&configuration["transaction_types"])
+                .filter_map(|kind| kind["name"].as_str())
+                .map(String::from)
+                .collect(),
+            external_transaction_types: strings(&descriptor["transactionTypes"]),
+            modes: items(&descriptor["modes"])
+                .filter_map(|mode| Mode::deserialize(mode).ok())
+                .collect(),
+            instalments: descriptor["capabilities"]["instalments"] == true,
+        }
+    }
+}
+
+/// Rust port of the UI's `displayModelName`: "interestAccrued" becomes
+/// "Interest Accrued" and "end_date" becomes "End date".
+pub fn display_name(name: &str) -> String {
+    let mut words = String::with_capacity(name.len());
+    let mut previous = None;
+    for letter in name.chars() {
+        if letter.is_ascii_uppercase()
+            && previous.is_some_and(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+        {
+            words.push(' ');
+        }
+        words.push(if letter == '_' { ' ' } else { letter });
+        previous = Some(letter);
+    }
+    let mut letters = words.chars();
+    match letters.next() {
+        Some(first) => first.to_uppercase().chain(letters).collect(),
+        None => words,
+    }
+}

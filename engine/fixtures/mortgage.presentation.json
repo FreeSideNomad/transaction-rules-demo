@@ -1,0 +1,49 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Fixed-rate mortgage", "description": "Repayment mortgage with a level monthly instalment." },
+  "positions": {
+    "principal": { "label": "Outstanding principal", "unit": "currency" },
+    "accrued": { "label": "Accrued interest", "unit": "currency" },
+    "interest_capitalized": { "label": "Interest charged", "unit": "currency" }
+  },
+  "properties": {
+    "advance": { "label": "Loan amount", "unit": "currency" },
+    "payment": { "label": "Regular payment", "unit": "currency" }
+  },
+  "dates": { "end_date": { "label": "Maturity date" } },
+  "transaction_types": {
+    "advance": { "label": "Loan advance" },
+    "redemption": { "label": "Repayment" },
+    "interestAccrued": { "label": "Interest accrued", "accrual": true },
+    "interestCapitalized": { "label": "Interest charged" }
+  },
+  "opening": {
+    "modes": ["forecast"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Advanced to the borrower on the opening date." },
+      { "id": "term_years", "label": "Term", "type": "integer", "unit": "years", "default": "30", "min": "1", "max": "40" }
+    ],
+    "layout": [{ "title": "Loan", "fields": ["loan_amount", "term_years"] }],
+    "properties": {
+      "advance": { "source": "field", "field": "loan_amount" },
+      "payment": { "source": "fixed", "value": "0" }
+    },
+    "dates": {
+      "end_date": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "term_years" } }
+    },
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }]
+  },
+  "overview": {
+    "featured_positions": ["principal", "interest_capitalized"],
+    "summary_position": "principal",
+    "chart": { "series": [{ "position": "principal", "label": "Principal" }] }
+  },
+  "actions": [
+    { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
+    { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+}
