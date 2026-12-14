@@ -1,0 +1,56 @@
+{
+  "presentation_version": 1,
+  "account_type": {
+    "label": "Personal Loan",
+    "description": "An unsecured consumer instalment loan that charges a percentage origination fee added to the principal when the advance is paid out, repays monthly on the next US business day, and can grant a payment holiday. The seeded account has a two-month payment holiday applied as a schedule override; a newly opened account can add the same override in Terms."
+  },
+  "positions": {
+    "principal": { "label": "Outstanding principal", "unit": "currency" },
+    "accrued": { "label": "Accrued interest", "unit": "currency" },
+    "origination_fees": { "label": "Origination fees charged", "unit": "currency" }
+  },
+  "properties": {
+    "advance": { "label": "Loan amount", "unit": "currency" },
+    "fee_rate": { "label": "Origination fee rate", "unit": "percent" }
+  },
+  "dates": { "maturity": { "label": "Maturity date" } },
+  "transaction_types": {
+    "disburse": { "label": "Loan advance" },
+    "origination_fee": { "label": "Origination fee" },
+    "accrual": { "label": "Interest accrued", "accrual": true },
+    "cap": { "label": "Interest charged" },
+    "repay": { "label": "Repayment" }
+  },
+  "opening": {
+    "modes": ["forecast"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Advanced to the borrower on the opening date." },
+      { "id": "fee_rate_percent", "label": "Origination fee", "type": "decimal", "unit": "percent", "default": "3", "min": "0", "max": "10",
+        "help": "A percentage of the advance, added to the principal when the loan is paid out." },
+      { "id": "maturity", "label": "Maturity date", "type": "date", "required": true,
+        "help": "A weekend or US holiday maturity moves to the next US business day." }
+    ],
+    "layout": [{ "title": "Loan", "fields": ["loan_amount", "fee_rate_percent", "maturity"] }],
+    "properties": {
+      "advance": { "source": "field", "field": "loan_amount" },
+      "fee_rate": { "source": "percent", "of": { "source": "field", "field": "fee_rate_percent" } }
+    },
+    "dates": {
+      "maturity": { "source": "field", "field": "maturity" }
+    },
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }]
+  },
+  "overview": {
+    "featured_positions": ["principal", "origination_fees"],
+    "summary_position": "principal",
+    "chart": { "series": [{ "position": "principal", "label": "Principal" }] }
+  },
+  "actions": [
+    { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
+    { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+}

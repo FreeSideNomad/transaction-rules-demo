@@ -1,0 +1,190 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "MLK Day",
+          "value": "2028-01-17"
+        }
+      ],
+      "is_default": true,
+      "name": "US"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "maturity"
+  ],
+  "instalment": {
+    "schedule": "repay",
+    "solve_for_date": "maturity",
+    "solve_for_zero_position": "principal",
+    "timing": "EndOfDay",
+    "transaction_type": "repay"
+  },
+  "max_back_value_days": 0,
+  "name": "personal_loan",
+  "positions": [
+    "principal",
+    "accrued",
+    "origination_fees"
+  ],
+  "properties": [
+    "advance",
+    "fee_rate"
+  ],
+  "rates": [
+    {
+      "name": "interest",
+      "tiers": {
+        "2020-01-01": [
+          {
+            "from": "0",
+            "rate": "0.09",
+            "to": "79228162514264337593543950335"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": "account.start_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "init",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "end_date_expression": "account.maturity",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "1",
+      "name": "repay",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date + months(1)"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.advance",
+      "name": "disburse",
+      "schedule": "init",
+      "timing": "StartOfDay",
+      "transaction_type": "disburse"
+    },
+    {
+      "amount_expression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "cap",
+      "schedule": "repay",
+      "timing": "EndOfDay",
+      "transaction_type": "cap"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "disburse",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "origination_fee",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ],
+        [
+          "Credit",
+          "origination_fees"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cap",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "repay",
+      "rules": [
+        [
+          "Debit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [
+    {
+      "amount_expression": "transaction.amount * account.fee_rate",
+      "generated": "origination_fee",
+      "name": "orig_fee",
+      "trigger": "disburse"
+    }
+  ],
+  "version": 0
+}
