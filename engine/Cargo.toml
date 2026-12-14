@@ -31,7 +31,7 @@ wasm-bindgen-futures = "0.4"
 futures = { version = "0.3", default-features = false, features = ["executor", "std"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
-jsonschema = "0.66"
+jsonschema = { version = "0.66", default-features = false }
 
 [target.'cfg(target_family = "wasm")'.dev-dependencies]
 wasm-bindgen-test = "0.3"

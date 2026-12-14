@@ -1,3 +1,5 @@
+#[cfg(not(target_family = "wasm"))]
+mod conformance;
 mod router;
 mod service;
 
