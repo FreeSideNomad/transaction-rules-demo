@@ -1797,7 +1797,20 @@ components:
       properties:
         featured_positions: { type: array, items: { type: string } }
         summary_position: { type: string }
+        summary_instalment: { $ref: '#/components/schemas/PresentationSummaryInstalment' }
         chart: { $ref: '#/components/schemas/Chart' }
+
+    PresentationSummaryInstalment:
+      type: object
+      description: >-
+        Shown by the account list in place of the summary position when the account is in forecast
+        mode, because a forecast run is a projection and its positions stay at the opening values.
+        The list shows the amount of the first instalment under this label. Needs a non-blank label
+        and an Account Type whose opening offers the forecast mode.
+      additionalProperties: false
+      required: [label]
+      properties:
+        label: { type: string }
 
     Chart:
       type: object
@@ -1966,6 +1979,7 @@ components:
       properties:
         featured_positions: { type: array, items: { type: string } }
         summary_position: { type: string }
+        summary_instalment: { $ref: '#/components/schemas/PresentationSummaryInstalment' }
         chart: { $ref: '#/components/schemas/Chart' }
 
     DisplayAction:

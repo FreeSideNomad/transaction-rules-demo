@@ -47,6 +47,7 @@
   "overview": {
     "featured_positions": ["principal", "io_paid", "interest_capitalized"],
     "summary_position": "principal",
+    "summary_instalment": { "label": "Repayment after interest-only" },
     "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "io_paid", "label": "Interest paid" }] }
   },
   "actions": [

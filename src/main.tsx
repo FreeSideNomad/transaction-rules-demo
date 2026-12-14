@@ -112,12 +112,16 @@ function Accounts() {
   const records = configured.map(account => {
     const display = displays[account.snapshot.productRevision];
     const position = account.snapshot.positions.find(item => item.name === display?.overview.summary_position);
+    // A forecast run is not persisted, so its positions stay at the opening values: show the first instalment instead.
+    const summaryInstalment = display?.overview.summary_instalment;
+    const instalment = account.snapshot.mode === 'forecast' && summaryInstalment ? account.snapshot.instalments[0] : undefined;
     return {
       path: configuredAccountPath(account.id), label: account.label, id: account.id.slice(0, 8),
       type: display?.account_type.label ?? 'Account',
       mode: modeLabels[account.snapshot.mode],
-      amount: position && formatAccountAmount(position.amount, account.snapshot.currency, position.fullPrecision),
-      position: position && display && positionLabel(display, position.name),
+      amount: instalment ? formatAccountAmount(instalment.amount, account.snapshot.currency)
+        : position && formatAccountAmount(position.amount, account.snapshot.currency, position.fullPrecision),
+      position: instalment ? summaryInstalment?.label : position && display && positionLabel(display, position.name),
       icon: Landmark,
     };
   });

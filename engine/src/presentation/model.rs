@@ -297,8 +297,18 @@ pub struct Overview {
     pub featured_positions: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary_position: Option<String>,
+    /// What the account list shows for a forecast account instead of the
+    /// summary position: its first instalment, under this label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary_instalment: Option<SummaryInstalment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chart: Option<Chart>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SummaryInstalment {
+    pub label: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -455,6 +465,8 @@ pub struct CalendarOption {
 pub struct DisplayOverview {
     pub featured_positions: Vec<String>,
     pub summary_position: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary_instalment: Option<SummaryInstalment>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub chart: Option<Chart>,
 }

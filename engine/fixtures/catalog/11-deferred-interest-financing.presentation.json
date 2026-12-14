@@ -48,6 +48,7 @@
   "overview": {
     "featured_positions": ["principal", "deferred_interest", "interest_charged", "interest_waived"],
     "summary_position": "principal",
+    "summary_instalment": { "label": "First payment" },
     "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "deferred_interest", "label": "Deferred interest" }] }
   },
   "actions": [

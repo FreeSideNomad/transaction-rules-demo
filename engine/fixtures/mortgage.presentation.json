@@ -38,6 +38,7 @@
   "overview": {
     "featured_positions": ["principal", "interest_capitalized"],
     "summary_position": "principal",
+    "summary_instalment": { "label": "Monthly payment" },
     "chart": { "series": [{ "position": "principal", "label": "Principal" }] }
   },
   "actions": [

@@ -272,7 +272,7 @@ impl<'a> Checker<'a> {
             self.opening(opening, &offered, &document.properties);
         }
         if let Some(overview) = &document.overview {
-            self.overview(overview);
+            self.overview(overview, &offered);
         }
         let actions = document.actions.as_deref().unwrap_or_default();
         self.actions(actions, &offered, &document.properties);
@@ -643,13 +643,29 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn overview(&mut self, overview: &Overview) {
+    fn overview(&mut self, overview: &Overview, offered: &[Mode]) {
         let featured = overview.featured_positions.iter().flatten();
         for (i, name) in featured.enumerate() {
             self.position(name, format!("/overview/featured_positions/{i}"));
         }
         if let Some(name) = &overview.summary_position {
             self.position(name, "/overview/summary_position".into());
+        }
+        if let Some(instalment) = &overview.summary_instalment {
+            if instalment.label.trim().is_empty() {
+                self.push(
+                    "/overview/summary_instalment/label",
+                    "invalid_value",
+                    "Give the summary instalment a label.",
+                );
+            }
+            if !offered.contains(&Mode::Forecast) {
+                let message = format!(
+                    "The summary instalment is shown for forecast accounts, which {} does not offer.",
+                    self.names.name
+                );
+                self.push("/overview/summary_instalment", "mode_unavailable", message);
+            }
         }
         let series = overview.chart.iter().flat_map(|chart| &chart.series);
         for (i, series) in series.enumerate() {

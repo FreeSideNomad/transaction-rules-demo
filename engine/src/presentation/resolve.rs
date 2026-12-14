@@ -275,9 +275,14 @@ fn layout(mut groups: Vec<Group>, fields: &[Field]) -> Vec<Group> {
 }
 
 fn overview(authored: Option<Overview>, positions: &[String]) -> DisplayOverview {
-    let (featured, summary, chart) = match authored {
-        Some(o) => (o.featured_positions, o.summary_position, o.chart),
-        None => (None, None, None),
+    let (featured, summary, instalment, chart) = match authored {
+        Some(o) => (
+            o.featured_positions,
+            o.summary_position,
+            o.summary_instalment,
+            o.chart,
+        ),
+        None => (None, None, None, None),
     };
     let featured_positions = featured.unwrap_or_else(|| positions.to_vec());
     let summary_position = summary
@@ -287,6 +292,7 @@ fn overview(authored: Option<Overview>, positions: &[String]) -> DisplayOverview
     DisplayOverview {
         featured_positions,
         summary_position,
+        summary_instalment: instalment,
         chart,
     }
 }

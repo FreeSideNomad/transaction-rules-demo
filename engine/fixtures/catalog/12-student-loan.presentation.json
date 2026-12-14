@@ -46,6 +46,7 @@
   "overview": {
     "featured_positions": ["principal", "accrued", "capitalised"],
     "summary_position": "principal",
+    "summary_instalment": { "label": "First payment" },
     "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "capitalised", "label": "Interest capitalised" }] }
   },
   "actions": [

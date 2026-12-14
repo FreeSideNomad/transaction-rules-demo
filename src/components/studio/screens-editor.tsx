@@ -24,6 +24,7 @@ export function OverviewEditor({ document, display, positions, onChange, disable
   const patchSeries = (index: number, patch: Partial<(typeof series)[number]>) =>
     setSeries(series.map((item, at) => at === index ? { ...item, ...patch } : item));
   const dSummary = useDiagnostics('/overview/summary_position');
+  const dInstalment = useDiagnostics('/overview/summary_instalment/label');
   return <>
     {featured === undefined ? <div className="actions">
       <p className="hint">Default: {display?.overview.featured_positions.map(name => labelFor(display, name)).join(', ') || 'none'}.</p>
@@ -42,6 +43,11 @@ export function OverviewEditor({ document, display, positions, onChange, disable
       {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
     </select></label>
     <DiagnosticText pointer="/overview/summary_position" />
+    <label>Summary instalment label <input type="text" aria-label="Summary instalment label" placeholder="e.g. Monthly payment"
+      value={overview.summary_instalment?.label ?? ''} disabled={disabled} {...dInstalment.props}
+      onChange={event => onChange(setOverview(document, { summary_instalment: event.target.value ? { label: event.target.value } : undefined }))} /></label>
+    <p className="hint">Forecast accounts show their first instalment under this label in the account list, since their positions stay at the opening values.</p>
+    <DiagnosticText pointer="/overview/summary_instalment" deep />
     {series.map((item, index) => {
       const n = index + 1;
       return <div key={index} className="inline-form">

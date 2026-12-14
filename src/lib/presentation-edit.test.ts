@@ -106,6 +106,10 @@ describe('label and screen edits', () => {
     expect(next.overview).toEqual({ featured_positions: ['balance'], summary_position: 'balance' });
     next = setOverview(next, { featured_positions: undefined, summary_position: undefined });
     expect(next.overview).toBeUndefined();
+    next = setOverview(next, { summary_instalment: { label: 'Monthly payment' } });
+    expect(next.overview).toEqual({ summary_instalment: { label: 'Monthly payment' } });
+    next = setOverview(next, { summary_instalment: undefined });
+    expect(next.overview).toBeUndefined();
     next = setLedger(next, { columns: ['value_date', 'amount'], default_filters: { origins: ['external'], show_accruals: true } });
     expect(next.ledger!.columns).toEqual(['value_date', 'amount']);
     next = setSchedule(next, { fixable: false });

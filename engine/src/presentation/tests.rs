@@ -484,10 +484,7 @@ fn action_kinds_follow_the_offered_modes() {
     ]);
     for (mode, unavailable) in [
         ("live", vec!["/actions/3", "/actions/4"]),
-        (
-            "forecast",
-            vec!["/actions/0", "/actions/1", "/actions/4"],
-        ),
+        ("forecast", vec!["/actions/0", "/actions/1", "/actions/4"]),
     ] {
         let found = codes(
             document(json!({ "opening": { "modes": [mode] }, "actions": actions })),
@@ -650,6 +647,52 @@ fn overview_positions_must_exist() {
             pair("/overview/chart/series/0/position", "unknown_position"),
         ]
     );
+}
+
+#[test]
+fn summary_instalment_needs_a_label_and_the_forecast_mode() {
+    let found = codes(
+        document(json!({ "overview": { "summary_instalment": { "label": "  " } } })),
+        &mortgage_names(),
+    );
+    assert_eq!(
+        found,
+        [pair("/overview/summary_instalment/label", "invalid_value")]
+    );
+    let found = codes(
+        document(json!({
+            "opening": { "modes": ["live"] },
+            "overview": { "summary_instalment": { "label": "Monthly payment" } }
+        })),
+        &savings_names(),
+    );
+    assert_eq!(
+        found,
+        [pair("/overview/summary_instalment", "mode_unavailable")]
+    );
+    validate(
+        &document(json!({ "overview": { "summary_instalment": { "label": "Monthly payment" } } })),
+        &savings_names(),
+    )
+    .unwrap();
+    let extra = json!({ "label": "x", "extra": 1 });
+    assert!(serde_json::from_value::<SummaryInstalment>(extra).is_err());
+}
+
+#[test]
+fn the_summary_instalment_reaches_the_display() {
+    let d = resolved(
+        json!({ "overview": { "summary_instalment": { "label": "Monthly payment" } } }),
+        &mortgage_names(),
+    );
+    assert_eq!(
+        d.overview.summary_instalment.map(|s| s.label),
+        Some("Monthly payment".to_string())
+    );
+    let d = resolved(json!({}), &mortgage_names());
+    assert!(d.overview.summary_instalment.is_none());
+    let shown = serde_json::to_value(&d.overview).unwrap();
+    assert!(shown.get("summary_instalment").is_none());
 }
 
 #[test]
@@ -843,12 +886,7 @@ fn fallback_dates_are_optional_fields() {
                 "Set dated property",
                 Placement::Terms
             ),
-            (
-                "date",
-                ActionKind::Date,
-                "Set dated date",
-                Placement::Terms
-            )
+            ("date", ActionKind::Date, "Set dated date", Placement::Terms)
         ]
     );
     assert!(d.schedule.fixable);
@@ -1737,7 +1775,10 @@ fn a_date_action_names_a_date_type() {
 #[test]
 fn a_date_action_is_offered_only_for_types_with_dates() {
     let with_dates = resolved(json!({}), &mortgage_names());
-    let date = with_dates.actions.iter().find(|a| a.kind == ActionKind::Date);
+    let date = with_dates
+        .actions
+        .iter()
+        .find(|a| a.kind == ActionKind::Date);
     let date = date.expect("the mortgage has a date");
     assert_eq!(
         (date.label.as_str(), date.placement),
@@ -1760,7 +1801,13 @@ fn opening_extensions_are_limited_to_the_customer_loyalty_boost() {
         document(json!({ "opening": { "extensions": { "customer.unknown": source } } })),
         &savings_names(),
     );
-    assert_eq!(found, [pair("/opening/extensions/customer.unknown", "unknown_extension")]);
+    assert_eq!(
+        found,
+        [pair(
+            "/opening/extensions/customer.unknown",
+            "unknown_extension"
+        )]
+    );
     assert!(
         validate(
             &document(json!({ "opening": { "extensions": { "customer.loyalty_boost": source } } })),
@@ -1779,7 +1826,17 @@ fn an_extension_source_reaches_the_opening_inputs() {
     document["opening"]["extensions"] = json!({
         "customer.loyalty_boost": { "source": "percent", "of": { "source": "field", "field": "boost_percent" } }
     });
-    let display = resolve(Some(&serde_json::from_value(document).unwrap()), &savings_names());
-    let e = expand(&display, &form(None, "2027-01-01", &[("initial_deposit", "1")])).unwrap();
-    assert_eq!(e.inputs["extensions"], json!({ "customer": { "loyalty_boost": "0.0365" } }));
+    let display = resolve(
+        Some(&serde_json::from_value(document).unwrap()),
+        &savings_names(),
+    );
+    let e = expand(
+        &display,
+        &form(None, "2027-01-01", &[("initial_deposit", "1")]),
+    )
+    .unwrap();
+    assert_eq!(
+        e.inputs["extensions"],
+        json!({ "customer": { "loyalty_boost": "0.0365" } })
+    );
 }

@@ -48,6 +48,7 @@
   "overview": {
     "featured_positions": ["lease_receivable", "accrued", "fees_billed"],
     "summary_position": "lease_receivable",
+    "summary_instalment": { "label": "Lease payment" },
     "chart": { "series": [{ "position": "lease_receivable", "label": "Lease balance" }] }
   },
   "actions": [

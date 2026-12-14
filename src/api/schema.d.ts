@@ -1175,7 +1175,12 @@ export interface components {
         PresentationOverview: {
             featured_positions?: string[];
             summary_position?: string;
+            summary_instalment?: components["schemas"]["PresentationSummaryInstalment"];
             chart?: components["schemas"]["Chart"];
+        };
+        /** @description Shown by the account list in place of the summary position when the account is in forecast mode, because a forecast run is a projection and its positions stay at the opening values. The list shows the amount of the first instalment under this label. Needs a non-blank label and an Account Type whose opening offers the forecast mode. */
+        PresentationSummaryInstalment: {
+            label: string;
         };
         Chart: {
             series: components["schemas"]["ChartSeries"][];
@@ -1280,6 +1285,7 @@ export interface components {
         DisplayOverview: {
             featured_positions: string[];
             summary_position: string;
+            summary_instalment?: components["schemas"]["PresentationSummaryInstalment"];
             chart?: components["schemas"]["Chart"];
         };
         DisplayAction: {

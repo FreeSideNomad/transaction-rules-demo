@@ -65,7 +65,9 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await page.getByRole('link', { name: 'All accounts' }).last().click();
   const row = page.getByRole('row').filter({ hasText: 'Presented mortgage' });
   await expect(row).toContainText('Fixed-rate mortgage');
-  await expect(row).toContainText('Outstanding principal');
+  // A forecast account lists its first instalment: its principal stays at the opening value.
+  await expect(row).toContainText('Monthly payment');
+  await expect(row).toContainText('$1,798.70');
   const total = (await page.getByText(/^\d+ of \d+ accounts$/).innerText()).split(' of ')[1];
   await page.getByLabel('Search accounts').fill('presented');
   await expect(page.getByText(`1 of ${total}`)).toBeVisible();

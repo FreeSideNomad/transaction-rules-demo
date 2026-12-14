@@ -10,6 +10,20 @@ test('lists the seeded demo accounts', async ({ page }) => {
   await expect(page.getByText(/^(\d+) of \1 accounts$/)).toBeVisible();
 });
 
+test('forecast mortgages list their first payment, not a paid-off balance', async ({ page }) => {
+  const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Open ' + name, exact: true }) });
+  const fixed = row('Fixed Mortgage');
+  await expect(fixed).toContainText('Monthly payment');
+  await expect(fixed).not.toContainText('$0.00');
+  await expect(fixed).toContainText('$2,761.69');
+  const tracker = row('Tracker Mortgage');
+  await expect(tracker).toContainText('Monthly payment');
+  await expect(tracker).not.toContainText('$0.00');
+  await expect(tracker).toContainText('$2,209.05');
+  // A live account still lists its summary position.
+  await expect(row('Tiered Savings')).toContainText('Balance');
+});
+
 test('a backdated deposit and a day end on savings survive a reload', async ({ page }) => {
   await page.getByRole('link', { name: 'Open Tiered Savings' }).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
