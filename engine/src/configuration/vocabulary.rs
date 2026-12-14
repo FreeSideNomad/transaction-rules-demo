@@ -141,7 +141,7 @@ fn item(text: String, detail: &str, places: Option<Vec<Place>>) -> PaletteItem {
 }
 
 pub fn vocabulary(product: &AccountType) -> Vocabulary {
-    let variables = vec![
+    let mut variables = vec![
         item("value_date".into(), "The day being processed", None),
         item(
             "transaction.amount".into(),
@@ -149,6 +149,9 @@ pub fn vocabulary(product: &AccountType) -> Vocabulary {
             Some(vec![Place::TriggeredAmount, Place::Validation]),
         ),
     ];
+    for (name, detail) in crate::accounts::EXTENSION_FIELDS {
+        variables.push(item((*name).into(), detail, None));
+    }
     let mut account = Vec::new();
     for (names, kind) in [
         (&product.positions, "position"),
@@ -219,5 +222,38 @@ mod start_date_tests {
             .filter(|i| i.insert == "account.start_date")
             .count();
         assert_eq!(count, 1);
+    }
+}
+
+#[cfg(test)]
+mod extension_tests {
+    use super::*;
+    use crate::accounts::EXTENSION_FIELDS;
+    use crate::configuration::expressions::{Place, Scope};
+
+    fn mortgage() -> AccountType {
+        serde_json::from_str(include_str!("../../fixtures/mortgage.json")).unwrap()
+    }
+
+    #[test]
+    fn extension_fields_are_offered_as_variables() {
+        let item = vocabulary(&mortgage())
+            .variables
+            .into_iter()
+            .find(|i| i.insert == "customer.loyalty_boost")
+            .expect("customer.loyalty_boost is in the palette");
+        assert!(item.places.is_none());
+    }
+
+    #[test]
+    fn every_extension_field_compiles_in_scope() {
+        let scope = Scope::new(&mortgage()).unwrap();
+        for (name, _) in EXTENSION_FIELDS {
+            let found = scope.check(name, Place::ScheduledAmount, "p");
+            assert!(
+                found.iter().all(|d| d.code != "expression_invalid"),
+                "{name} does not compile: {found:?}"
+            );
+        }
     }
 }
