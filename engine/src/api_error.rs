@@ -1,0 +1,68 @@
+use crate::repo::{Missing, RepoError};
+use axum::Json;
+use axum::response::{IntoResponse, Response};
+use http::{StatusCode, header};
+use serde_json::json;
+
+/// A failure as the REST API reports it.
+#[derive(Debug)]
+pub struct ApiError {
+    pub status: StatusCode,
+    pub code: &'static str,
+    pub detail: String,
+}
+pub type ApiResult<T> = Result<T, ApiError>;
+
+impl ApiError {
+    pub fn new(status: StatusCode, code: &'static str, detail: impl Into<String>) -> Self {
+        Self {
+            status,
+            code,
+            detail: detail.into(),
+        }
+    }
+
+    /// The cause is deliberately left out of the response.
+    pub(crate) fn internal() -> Self {
+        Self::new(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            "The account service could not complete the request.",
+        )
+    }
+}
+
+impl From<RepoError> for ApiError {
+    fn from(error: RepoError) -> Self {
+        let missing = |code, detail| Self::new(StatusCode::NOT_FOUND, code, detail);
+        match error {
+            RepoError::NotFound(Missing::AccountType) => missing(
+                "account_type_not_found",
+                "This Account Type revision is unavailable.",
+            ),
+            RepoError::NotFound(Missing::Account) => {
+                missing("account_not_found", "This account is unavailable.")
+            }
+            RepoError::NotFound(Missing::Preview) => {
+                missing("preview_not_found", "The requested preview is unavailable.")
+            }
+            RepoError::Conflict => Self::new(
+                StatusCode::PRECONDITION_FAILED,
+                "revision_conflict",
+                "This account changed in another tab. Review a fresh preview before applying.",
+            ),
+            RepoError::Storage(_) => Self::internal(),
+        }
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        (
+            self.status,
+            [(header::CACHE_CONTROL, "no-store")],
+            Json(json!({ "code": self.code, "detail": self.detail })),
+        )
+            .into_response()
+    }
+}

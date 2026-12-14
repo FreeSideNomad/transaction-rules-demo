@@ -1,7 +1,11 @@
 mod accounts;
+pub mod api_error;
+mod currencies;
 mod journal;
 mod overrides;
 pub mod repo;
+mod seed;
+pub mod service;
 mod terms;
 
 use serde::Deserialize;
@@ -42,11 +46,20 @@ enum Request {
 
 #[wasm_bindgen]
 pub fn dispatch(request: &str) -> Result<String, JsValue> {
-    handle(request).map_err(|error| JsValue::from_str(&error.to_string()))
+    serde_json::from_str(request)
+        .map_err(|error| error.to_string())
+        .and_then(engine_call)
+        .map(|result| result.to_string())
+        .map_err(|error| JsValue::from_str(&error))
 }
 
-fn handle(request: &str) -> EngineResult<String> {
-    let result = match serde_json::from_str::<Request>(request)? {
+/// Runs one engine operation. The error is the engine's message.
+pub(crate) fn engine_call(request: serde_json::Value) -> Result<serde_json::Value, String> {
+    run(request).map_err(|error| error.to_string())
+}
+
+fn run(request: serde_json::Value) -> EngineResult<serde_json::Value> {
+    Ok(match serde_json::from_value::<Request>(request)? {
         Request::DescribeAccountType { configuration } => accounts::describe(configuration)?,
         Request::OpenAccount {
             configuration,
@@ -70,23 +83,8 @@ fn handle(request: &str) -> EngineResult<String> {
             state,
             action,
         } => accounts::preview(configuration, &product_revision, &state, action)?,
-    };
-    Ok(serde_json::to_string(&result)?)
+    })
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn dispatch_describes_a_new_configuration() {
-        let request = r#"{
-          "operation":"describe_account_type",
-          "configuration":{"name":"reserve","positions":["cash"],"properties":[],"dates":[],
-            "rates":[],"transaction_types":[],"schedule_types":[],"scheduled_transactions":[],
-            "triggered_transactions":[],"instalment":null}
-        }"#;
-        let response: serde_json::Value = serde_json::from_str(&handle(request).unwrap()).unwrap();
-        assert_eq!(response["positions"], serde_json::json!(["cash"]));
-    }
-}
+mod tests;
