@@ -40,6 +40,52 @@ fn seeded() -> Service {
     service
 }
 
+#[test]
+fn a_seeded_workspace_receives_bundles_it_is_missing() {
+    let service = empty();
+    // An older release seeded this workspace before any of today's bundles existed.
+    block_on(service.store_for_tests().mark_seeded()).unwrap();
+    block_on(service.ensure_seeded()).unwrap();
+    for (account, revision) in SEEDS {
+        assert!(
+            block_on(service.store_for_tests().account(account))
+                .unwrap()
+                .is_some(),
+            "{account}"
+        );
+        assert!(
+            block_on(service.store_for_tests().account_type(revision))
+                .unwrap()
+                .is_some(),
+            "{revision}"
+        );
+    }
+    // Running it again adds nothing.
+    block_on(service.ensure_seeded()).unwrap();
+    assert_eq!(
+        block_on(service.store_for_tests().accounts())
+            .unwrap()
+            .len(),
+        SEEDS.len()
+    );
+}
+
+#[test]
+fn the_top_up_leaves_a_bundle_alone_when_its_revision_exists() {
+    let service = seeded();
+    let account_count = block_on(service.store_for_tests().accounts())
+        .unwrap()
+        .len();
+    // Same revisions, no new accounts: nothing is re-seeded.
+    block_on(service.ensure_seeded()).unwrap();
+    assert_eq!(
+        block_on(service.store_for_tests().accounts())
+            .unwrap()
+            .len(),
+        account_count
+    );
+}
+
 fn reserve() -> Value {
     json!({
         "name": "field_and_equipment_reserve",

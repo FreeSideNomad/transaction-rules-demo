@@ -412,6 +412,11 @@ impl Service {
         Self { store }
     }
 
+    #[cfg(test)]
+    pub(crate) fn store_for_tests(&self) -> &dyn Store {
+        &*self.store
+    }
+
     /// Fills an unseeded workspace with the demo catalog. The marker is written
     /// last, so a failed attempt starts over.
     pub async fn ensure_seeded(&self) -> ApiResult<()> {
@@ -420,13 +425,32 @@ impl Service {
             self.store
                 .backfill_calendar_bindings(&|body| normalised(body).ok())
                 .await?;
-            return self.backfill().await;
+            self.backfill().await?;
+            return self.top_up().await;
         }
         self.reset().await?;
         for bundle in &seed::BUNDLES {
             self.seed(bundle).await?;
         }
         Ok(self.store.mark_seeded().await?)
+    }
+
+    /// Seeds the bundles an older release did not have. A bundle counts as
+    /// missing only when neither its revision nor its account exists.
+    async fn top_up(&self) -> ApiResult<()> {
+        for bundle in &seed::BUNDLES {
+            let seed = bundle.seed()?;
+            if self
+                .store
+                .account_type(&seed.product_revision)
+                .await?
+                .is_none()
+                && self.store.account(&seed.id).await?.is_none()
+            {
+                self.seed(bundle).await?;
+            }
+        }
+        Ok(())
     }
 
     /// Gives the bundled types of an older workspace their documents. A stored
