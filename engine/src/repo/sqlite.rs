@@ -153,26 +153,8 @@ impl AccountTypes for SqliteStore {
                     .query_row(&format!("SELECT {NEW_ID}"), [], |r| r.get(0))
                     .map_err(storage)?,
             };
-            let latest: Option<String> = tx
-                .query_row(
-                    "SELECT revision FROM account_types WHERE lineage = ?1 ORDER BY number DESC LIMIT 1",
-                    [&new.lineage],
-                    |r| r.get(0),
-                )
-                .optional()
-                .map_err(storage)?;
-            if let Some(base) = &new.base_revision
-                && latest.as_deref() != Some(base.as_str())
-            {
-                return Err(RepoError::Stale);
-            }
-            let number: i64 = tx
-                .query_row(
-                    "SELECT COALESCE(MAX(number), 0) + 1 FROM account_types WHERE lineage = ?1",
-                    [&new.lineage],
-                    |r| r.get(0),
-                )
-                .map_err(storage)?;
+            let (number, created_seq) =
+                next_revision(&tx, "account_types", &new.lineage, new.base_revision.as_deref())?;
             let calendar_bindings = new
                 .calendars
                 .iter()
@@ -181,7 +163,7 @@ impl AccountTypes for SqliteStore {
             let inserted = tx
                 .execute(
                     "INSERT INTO account_types (revision, configuration, descriptor, presentation, lineage, number, base_revision, note, calendar_bindings, created_seq)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM account_types))
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
                  ON CONFLICT (revision) DO NOTHING",
                     params![
                         revision,
@@ -192,7 +174,8 @@ impl AccountTypes for SqliteStore {
                         number,
                         new.base_revision,
                         new.note,
-                        json_text(&json!(calendar_bindings))
+                        json_text(&json!(calendar_bindings)),
+                        created_seq
                     ],
                 )
                 .map_err(storage)?;
@@ -338,30 +321,23 @@ fn to_calendar(
 /// Numbers and stores a calendar revision inside the caller's transaction.
 fn insert_calendar_in(db: &Connection, new: NewCalendar) -> RepoResult<CalendarRecord> {
     let revision = new_id(db)?;
-    let latest: Option<String> = db
-        .query_row(
-            "SELECT revision FROM calendar_revisions WHERE lineage = ?1 ORDER BY number DESC LIMIT 1",
-            [&new.lineage],
-            |r| r.get(0),
-        )
-        .optional()
-        .map_err(storage)?;
-    if let Some(base) = &new.base_revision
-        && latest.as_deref() != Some(base.as_str())
-    {
-        return Err(RepoError::Stale);
-    }
-    let number: i64 = db
-        .query_row(
-            "SELECT COALESCE(MAX(number), 0) + 1 FROM calendar_revisions WHERE lineage = ?1",
-            [&new.lineage],
-            |r| r.get(0),
-        )
-        .map_err(storage)?;
+    let (number, created_seq) = next_revision(
+        db,
+        "calendar_revisions",
+        &new.lineage,
+        new.base_revision.as_deref(),
+    )?;
     db.execute(
         "INSERT INTO calendar_revisions (revision, lineage, number, base_revision, body, created_seq)
-         VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(created_seq), 0) + 1 FROM calendar_revisions))",
-        params![revision, new.lineage, number, new.base_revision, json_text(&new.body)],
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            revision,
+            new.lineage,
+            number,
+            new.base_revision,
+            json_text(&new.body),
+            created_seq
+        ],
     )
     .map_err(storage)?;
     Ok(CalendarRecord {
@@ -476,6 +452,8 @@ impl Calendars for SqliteStore {
             for (revision, configuration) in pending {
                 let configuration = parse(configuration)?;
                 let mut bindings = Vec::new();
+                // Bodies the normaliser rejects are skipped, so the bindings can be
+                // fewer than `configuration.calendars`.
                 for body in configuration["calendars"].as_array().into_iter().flatten() {
                     if let Some(body) = normalise(body) {
                         bindings.push(resolve_calendar(&tx, &CalendarRef::Body(body))?);
@@ -526,6 +504,46 @@ impl Workspace for SqliteStore {
     }
 }
 
+/// Checks `base` is the latest revision of the lineage in `table` and returns
+/// the number and creation sequence for the next one. `table` is a constant of
+/// this module, never user input.
+fn next_revision(
+    db: &Connection,
+    table: &'static str,
+    lineage: &str,
+    base: Option<&str>,
+) -> RepoResult<(i64, i64)> {
+    let latest: Option<String> = db
+        .query_row(
+            &format!(
+                "SELECT revision FROM {table} WHERE lineage = ?1 ORDER BY number DESC LIMIT 1"
+            ),
+            [lineage],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(storage)?;
+    if let Some(base) = base
+        && latest.as_deref() != Some(base)
+    {
+        return Err(RepoError::Stale);
+    }
+    let number = db
+        .query_row(
+            &format!("SELECT COALESCE(MAX(number), 0) + 1 FROM {table} WHERE lineage = ?1"),
+            [lineage],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    let created_seq = db
+        .query_row(
+            &format!("SELECT COALESCE(MAX(created_seq), 0) + 1 FROM {table}"),
+            [],
+            |r| r.get(0),
+        )
+        .map_err(storage)?;
+    Ok((number, created_seq))
+}
 fn new_id(db: &Connection) -> RepoResult<String> {
     db.query_row(&format!("SELECT {NEW_ID}"), [], |r| r.get(0))
         .map_err(storage)

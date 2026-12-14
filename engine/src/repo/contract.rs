@@ -16,6 +16,7 @@ pub async fn run_all(store: &dyn Store) {
     backfill_numbers_rows_without_a_lineage(store).await;
     calendars_are_numbered_and_refuse_a_stale_base(store).await;
     account_types_bind_calendars_by_revision_or_body(store).await;
+    an_equal_body_binds_the_highest_numbered_revision(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -867,5 +868,30 @@ async fn account_types_bind_calendars_by_revision_or_body(store: &dyn Store) {
         Err(RepoError::NotFound(Missing::Calendar))
     ));
     assert_eq!(store.account_type("g1").await.unwrap(), None);
+    assert_eq!(store.calendars().await.unwrap().len(), 3);
+}
+
+async fn an_equal_body_binds_the_highest_numbered_revision(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let x = calendar("bank", &["2027-01-01"]);
+    let y = calendar("bank", &["2027-12-25"]);
+    let mut base = None;
+    let mut last = String::new();
+    for body in [&x, &y, &x] {
+        let record = store
+            .insert_calendar(NewCalendar {
+                lineage: "bank".into(),
+                base_revision: base.clone(),
+                body: body.clone(),
+            })
+            .await
+            .unwrap();
+        base = Some(record.revision.clone());
+        last = record.revision;
+    }
+    let mut new = sample_in("gamma", Some("g1"), None);
+    new.calendars = vec![CalendarRef::Body(x)];
+    let bound = store.insert_account_type(new).await.unwrap();
+    assert_eq!(bound.calendar_bindings, vec![last]);
     assert_eq!(store.calendars().await.unwrap().len(), 3);
 }
