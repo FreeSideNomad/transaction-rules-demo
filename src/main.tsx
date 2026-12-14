@@ -2,15 +2,19 @@ import { formatAccountAmount } from './lib/account-money';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronRight, Code2, FileSliders, Landmark, List, Search,
+  ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, FileSliders, Landmark, List, Search,
 } from 'lucide-react';
 import { create } from 'zustand';
-import mortgage from '../engine/fixtures/mortgage.json';
-import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath, configuredOpeningPath, displayModelName } from './components/configured-accounts';
+import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath } from './components/configured-accounts';
+import { Badge, Notice, PageTitle } from './components/page-chrome';
+import { AccountTypeEditor } from './components/studio/account-type-editor';
+import { AccountTypeList } from './components/studio/account-type-list';
+import { AccountTypeRevision } from './components/studio/account-type-revision';
+import { studioTypesPath } from './components/studio/studio-paths';
 import { Button } from './components/ui/button';
 import { Calendar } from './components/ui/calendar';
 import { browserAccountApi } from './account-browser-api';
-import type { AccountSummaryResource, AccountTypeDisplay, PublishedAccountType } from './account-api';
+import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
 import { demoAccountIds } from './demo-catalog';
 import { RequestLogPanel } from './components/request-log';
@@ -22,6 +26,8 @@ const pages = {
   'configured-account': { path: 'accounts/detail', label: 'Account detail' },
   'configured-opening': { path: 'accounts/new', label: 'Open account' },
   'account-type': { path: 'studio/account-types', label: 'Account types' },
+  'account-type-revision': { path: 'studio/account-types/revision', label: 'Account type revision' },
+  'account-type-edit': { path: 'studio/account-types/edit', label: 'Edit Account Type' },
   calendar: { path: 'studio/calendars', label: 'Calendars' },
 } as const;
 type Page = keyof typeof pages;
@@ -33,84 +39,18 @@ function currentRoute(): Route {
   if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section: configured[3] ? 'terms' : undefined };
   const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms');
   if (demo) return { page: 'configured-account', id: demo, section: path.endsWith('/terms') ? 'terms' : undefined };
+  const studioType = /^studio\/account-types\/([^/]+?)(\/edit)?$/.exec(path);
+  if (studioType) {
+    const id = decodeURIComponent(studioType[1]);
+    if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
+    return { page: studioType[2] ? 'account-type-edit' : 'account-type-revision', id };
+  }
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
 const useNavigation = create<Route>(() => currentRoute());
 const accountPages = ['configured-account', 'configured-opening'] as const;
-
-function Notice({ text, error = false }: { text: string; error?: boolean }) {
-  return text ? <p role={error ? 'alert' : 'status'} className={error ? 'notice error' : 'notice'}>
-    {!error && <CheckCircle2 size={16} aria-hidden="true" />}{text}
-  </p> : null;
-}
-
-function Badge({ children, tone }: { children: ReactNode; tone?: 'live' | 'forecast' | 'adjustment' }) {
-  return <span className="badge" data-tone={tone}>{children}</span>;
-}
-
-function PageTitle({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {
-  return <div className="page-title"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>
-    {children && <div className="actions">{children}</div>}
-  </div>;
-}
-
-function AccountType() {
-  const [configuration, setConfiguration] = useState(() => JSON.stringify(mortgage, null, 2));
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [published, setPublished] = useState<PublishedAccountType[]>([]);
-  useEffect(() => {
-    let active = true;
-    void browserAccountApi.listTypes().then(revisions => { if (active) setPublished(revisions); })
-      .catch(failure => { if (active) setError(String(failure)); });
-    return () => { active = false; };
-  }, []);
-  async function validate(publish = false) {
-    setBusy(true);
-    setStatus('');
-    setError('');
-    try {
-      const model = JSON.parse(configuration) as Record<string, unknown>;
-      if (publish) {
-        const revision = await browserAccountApi.publishType(model);
-        setPublished(revisions => [...revisions, revision]);
-        setStatus('Published ' + displayModelName(revision.descriptor.name) + '.');
-      } else {
-        const { descriptor } = await browserAccountApi.describeType(model);
-        setStatus('Validated ' + displayModelName(descriptor.name) + '.');
-      }
-    } catch (failure) {
-      setError(String(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return <>
-    <PageTitle title="Account types" description="Inspect and validate the configuration that drives an account.">
-      <Button variant="outline" onClick={() => void validate()} disabled={busy}><CheckCircle2 />Validate configuration</Button>
-      <Button onClick={() => void validate(true)} disabled={busy}>Publish revision</Button>
-    </PageTitle>
-    <Notice text={status} /><Notice text={error} error />
-    <section className="panel">
-      <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
-      <label className="code-field"><span className="sr-only">Account Type JSON</span><textarea value={configuration}
-        onChange={event => { setConfiguration(event.target.value); setStatus(''); setError(''); }}
-        spellCheck={false} rows={22} disabled={busy} /></label>
-    </section>
-    {published.length > 0 && <section className="panel">
-      <div className="panel-head"><h2>Published revisions</h2></div>
-      <div className="table-scroll"><table><thead><tr><th>Account Type</th><th>Revision</th><th>Modes</th><th><span className="sr-only">Action</span></th></tr></thead>
-        <tbody>{published.map(revision => <tr key={revision.product_revision}>
-          <td>{displayModelName(revision.descriptor.name)}</td><td className="date-text">{revision.product_revision.slice(0, 8)}</td>
-          <td>{revision.descriptor.modes.map(displayModelName).join(', ')}</td>
-          <td><a className="row-link" href={configuredOpeningPath(revision.product_revision)}>Open account <ArrowRight size={16} /></a></td>
-        </tr>)}</tbody>
-      </table></div>
-    </section>}
-  </>;
-}
+const studioTypePages = ['account-type', 'account-type-revision', 'account-type-edit'] as const;
 
 const holiday = new Date(2026, 11, 25);
 function CalendarStudio() {
@@ -170,7 +110,7 @@ function Accounts() {
     (record.label + ' ' + record.id).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <PageTitle title="Accounts" description="Open an account to review postings, apply changes, or forecast payments.">
-      <a className="back-link" href="#/studio/account-types">Choose an Account Type <ArrowRight size={16} /></a>
+      <a className="back-link" href={studioTypesPath}>Choose an Account Type <ArrowRight size={16} /></a>
     </PageTitle>
     <Notice text={error} error />
     <section className="panel accounts-panel">
@@ -228,7 +168,7 @@ function App() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [page, id]);
-  const studio = page === 'account-type' || page === 'calendar';
+  const studio = page === 'calendar' || studioTypePages.some(item => item === page);
   const navItems = [
     { label: 'Account workspace', links: [{ page: 'accounts', icon: List, label: 'All accounts' }] },
     { label: 'Product Studio', links: [
@@ -249,7 +189,8 @@ function App() {
           <p>{group.label}</p>
           {group.links.map(item => <a key={item.page} href={'#/' + pages[item.page].path}
             aria-current={page === item.page ? 'page' : undefined}
-            data-section-active={item.page === 'accounts' && accountPages.some(account => account === page) || undefined}>
+            data-section-active={item.page === 'accounts' && accountPages.some(account => account === page)
+              || item.page === 'account-type' && studioTypePages.some(item => item === page) || undefined}>
             <item.icon size={17} aria-hidden="true" />{item.label}</a>)}
         </div>)}
       </nav>
@@ -271,7 +212,9 @@ function App() {
           {page === 'accounts' && <Accounts />}
           {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} api={browserAccountApi} key={id} />}
           {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
-          {page === 'account-type' && <AccountType />}
+          {page === 'account-type' && <AccountTypeList api={browserAccountApi} />}
+          {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}
+          {page === 'account-type-edit' && <AccountTypeEditor base={id} api={browserAccountApi} key={id ?? 'new'} />}
           {page === 'calendar' && <CalendarStudio />}
         </WorkspaceGate>
       </main>

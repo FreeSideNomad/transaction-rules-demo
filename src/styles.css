@@ -221,3 +221,13 @@ tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; backgr
 .request-log-body { max-height: 50vh; overflow: auto; padding: 0 10px 10px; display: grid; gap: 8px; justify-items: start; }
 .request-log-body ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; width: 100%; }
 .request-log-body pre { white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow: auto; background: #f5f6f8; padding: 6px; border-radius: 4px; }
+
+.revision-line { margin-top: .25rem; font-size: 13px; }
+.revision-line a { color: var(--muted); text-decoration: underline; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.notice ul { margin: 0; padding-left: 1.1rem; }
+.notice a { color: inherit; text-decoration: underline; }
+.note-field { display: grid; gap: 6px; font-weight: 600; max-width: 520px; }
+pre.code-field { margin: 0; overflow: auto; max-height: 360px; font: 13px/1.6 ui-monospace, monospace; }
