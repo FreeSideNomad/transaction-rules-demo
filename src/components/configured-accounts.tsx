@@ -381,10 +381,14 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
         {actionsFor(display, snapshot.mode, 'terms').filter(action => action.kind !== 'override' || terms).map(actionButton)}
       </div>
       {terms && <div className="panel-body">
-        {terms.properties.map(property => <details key={property.name}>
-          <summary>{propertyLabel(display, property.name)} · {property.active?.value ?? '—'}</summary>
-          <ul>{property.timeline.map(value => <li key={value.effectiveFrom}>{value.effectiveFrom} · {value.value}</li>)}</ul>
-        </details>)}
+        {terms.properties.map(property => {
+          const unit = display.properties.find(item => item.name === property.name)?.unit;
+          const shown = (value: string) => formatUnitValue(value, unit, snapshot.currency);
+          return <details key={property.name}>
+            <summary>{propertyLabel(display, property.name)} · {property.active ? shown(property.active.value) : '—'}</summary>
+            <ul>{property.timeline.map(value => <li key={value.effectiveFrom}>{value.effectiveFrom} · {shown(value.value)}</li>)}</ul>
+          </details>;
+        })}
         {terms.overrides.length > 0 && <>
           <h3>Account overrides</h3>
           <ul>{terms.overrides.map(rule => <li key={rule.id}>
