@@ -24,6 +24,14 @@ test('forecast mortgages list their first payment, not a paid-off balance', asyn
   await expect(row('Tiered Savings')).toContainText('Balance');
 });
 
+test('a forecast mortgage leads its overview with its first payment', async ({ page }) => {
+  await page.getByRole('link', { name: 'Open Fixed Mortgage', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
+  const first = page.locator('.metrics').first().locator('section').first();
+  await expect(first).toContainText('Monthly payment');
+  await expect(first).toContainText('$2,761.69');
+});
+
 test('a backdated deposit and a day end on savings survive a reload', async ({ page }) => {
   await page.getByRole('link', { name: 'Open Tiered Savings' }).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();

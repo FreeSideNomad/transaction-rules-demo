@@ -33,17 +33,28 @@ export function AccountAlert({ error }: { error: string }) {
 }
 
 /** `featured` keeps the overview to the positions the Account Type features. Previews show them all. */
-function PositionSummary({ positions, currency, display, featured = false }: {
+function PositionSummary({ positions, currency, display, featured = false, instalment }: {
   positions: AccountView['positions']; currency: string; display: Display; featured?: boolean;
+  /** Leads the overview with the Account Type's summary instalment, as the Accounts list does. */
+  instalment?: { label: string; amount: string };
 }) {
   const shown = featured
     ? display.overview.featured_positions.flatMap(name => positions.filter(position => position.name === name))
     : positions;
   const money = (position: AccountView['positions'][number]) =>
     formatPositionAmount(display, position.name, position.amount, currency, position.fullPrecision);
-  return <div className="metrics">{shown.map(position => <section key={position.name}>
+  return <div className="metrics">{instalment && <section>
+    <span>{instalment.label}</span><strong>{formatAccountAmount(instalment.amount, currency)}</strong>
+  </section>}{shown.map(position => <section key={position.name}>
     <span>{positionLabel(display, position.name)}</span><strong>{money(position)}</strong>
   </section>)}</div>;
+}
+
+/** A forecast run is not persisted, so its positions stay at the opening values; the first instalment says more. */
+function summaryInstalment(display: Display, snapshot: AccountView) {
+  const label = display.overview.summary_instalment?.label;
+  const first = snapshot.mode === 'forecast' && 'instalments' in snapshot ? snapshot.instalments[0] : undefined;
+  return label && first ? { label, amount: first.amount } : undefined;
 }
 
 function PagedRows<T>({ rows, columns, children }: {
@@ -425,7 +436,8 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
       {snapshot.mode === 'live' && <a href={configuredAccountPath(id) + '/compare'} aria-current={section === 'compare' ? 'page' : undefined}>Compare</a>}
     </nav>
     <AccountAlert error={error} />
-    <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured />
+    <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
+      instalment={summaryInstalment(display, snapshot)} />
     {section === 'compare' && snapshot.mode === 'live' && <AccountComparisonSection id={id} revision={product.product_revision}
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} />}
     {section === 'terms' && <section className="panel">
