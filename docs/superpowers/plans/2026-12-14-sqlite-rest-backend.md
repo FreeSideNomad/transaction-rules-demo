@@ -501,7 +501,7 @@ impl Workspace for SqliteStore {
 
 **Interfaces:** Consumes Task 3 types. Produces working `Accounts` and `Previews` on `SqliteStore`.
 
-- [ ] **Step 1: Add failing contract tests** to `contract.rs`, and call them from `run_all`:
+- [x] **Step 1: Add failing contract tests** to `contract.rs`, and call them from `run_all`:
 
 ```rust
 fn live_view(balance: &str, postings: usize) -> Value {
@@ -555,8 +555,8 @@ async fn action_commit_checks_revision_and_is_idempotent(store: &dyn Store) {
 
 `run_all` now also calls `action_commit_checks_revision_and_is_idempotent`, which runs the opening test first.
 
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml repository_contract`. Expected: FAIL with the `"not implemented"` storage errors.
-- [ ] **Step 3: Implement** `Accounts` and `Previews` on `SqliteStore`. The rules:
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml repository_contract`. Expected: FAIL with the `"not implemented"` storage errors.
+- [x] **Step 3: Implement** `Accounts` and `Previews` on `SqliteStore`. The rules:
   - `store_preview` inserts with `id = lower(hex(randomblob(16)))`, `kind` stored as `'opening'` or `'action'`, and the view JSON. It returns the id.
   - `commit_preview` runs in one `TransactionBehavior::Immediate` transaction:
     1. Load the preview `(kind, account_id, base_revision, view, applied_account_id, applied_revision)`. If it is missing, return `NotFound(Preview)`.
@@ -574,8 +574,10 @@ async fn action_commit_checks_revision_and_is_idempotent(store: &dyn Store) {
   - `account` and `accounts` (`ORDER BY created_seq`) map rows to `AccountRecord`.
   - `postings(id, page)`: if the account does not exist, return `NotFound(Account)`. Otherwise `total = COUNT(*)`, and `items` are the bodies `ORDER BY ordinal LIMIT ?limit OFFSET ?offset`.
   - `operations(id)` returns the bodies by ordinal.
-- [ ] **Step 4: Run** the contract test. Expected: PASS.
-- [ ] **Step 5: Commit** with the message "Commit account previews atomically in SQLite" and push.
+- [x] **Step 4: Run** the contract test. Expected: PASS.
+- [x] **Step 5: Commit** with the message "Commit account previews atomically in SQLite" and push.
+
+> **Deviations (Task 4):** an applied preview keeps only its receipt (`view` is blanked), as the spec requires, and a replayed commit rebuilds its view from the stored account, so it is never stale.
 
 ### Task 5: Engine call boundary, service, and seeding
 
