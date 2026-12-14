@@ -53,3 +53,13 @@ export function locate(pointer: string, document: Presentation | undefined): str
 export function diagnosticsAt(diagnostics: Diagnostic[], pointer: string, deep = false): Diagnostic[] {
   return diagnostics.filter(d => d.path === pointer || (deep && d.path.startsWith(pointer + '/')));
 }
+
+/** Splits diagnostics into the presentation's (paths relative to the document) and the rest. */
+export function splitDiagnostics(code: string | undefined, diagnostics: Diagnostic[]): { presentation: Diagnostic[]; other: Diagnostic[] } {
+  if (code === 'presentation_invalid') {
+    const presentation = diagnostics.map(d => d.path === '/presentation' ? { ...d, path: '' }
+      : d.path.startsWith('/presentation/') ? { ...d, path: d.path.slice('/presentation'.length) } : d);
+    return { presentation, other: [] };
+  }
+  return { presentation: presentationDiagnostics(diagnostics), other: otherDiagnostics(diagnostics) };
+}

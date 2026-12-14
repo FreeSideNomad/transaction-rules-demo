@@ -68,3 +68,21 @@ test('the mortgage recipe is edited without JSON and opens an account with the n
   await page.getByRole('button', { name: 'Open account' }).click();
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
 });
+
+test('a publish failure lands beside the field it is about', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await page.getByRole('button', { name: 'Add field' }).click();
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('table', { name: 'Fields' })).toContainText('No value of the opening uses the field');
+  await expect(page.getByRole('alert')).toContainText('Opening › field');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit Account Type');
+});
+
+test('a field id must be unique and not empty', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const id = page.getByLabel('Id for field term_years');
+  await id.fill('loan_amount');
+  await id.blur();
+  await expect(page.getByText('Use a unique, non-empty id.')).toBeVisible();
+  await expect(page.getByLabel('Id for field term_years')).toHaveValue('term_years');
+});

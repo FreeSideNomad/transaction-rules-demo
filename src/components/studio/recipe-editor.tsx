@@ -75,7 +75,7 @@ function GeneralSettings({ document, names, onChange, disabled }: Omit<Props, 'd
       {names.calendars.map(name => <label key={name} className="check"><input type="checkbox" checked={calendars.includes(name)} disabled={disabled}
         onChange={event => {
           const next = event.target.checked ? [...calendars, name] : calendars.filter(item => item !== name);
-          edit({ calendars: next.length ? { default: next } : undefined });
+          edit({ calendars: next.length ? { ...opening.calendars, default: next } : undefined });
         }} /> {displayModelName(name)}</label>)}
     </div>}
     <DiagnosticText pointer="/opening/calendars" deep />
@@ -113,8 +113,10 @@ function OpeningTransactionEditor({ document, names, display, onChange, disabled
   const amount = { source: 'fixed', value: '0' } as const;
   const choose = (value: string) => {
     if (value === '') onChange(setOpeningTransaction(document, undefined));
-    else if (value === '@field') onChange(setOpeningTransaction(document, {
-      transaction_type: { source: 'field', field: choices[0]?.id ?? '' }, amount: tx?.amount ?? amount }));
+    else if (value === '@field') {
+      // The option exists only when a choice field does; never write an empty field name.
+      if (choices[0]) onChange(setOpeningTransaction(document, { transaction_type: { source: 'field', field: choices[0].id }, amount: tx?.amount ?? amount }));
+    }
     else onChange(setOpeningTransaction(document, { transaction_type: value, amount: tx?.amount ?? amount }));
   };
   const types = names?.externalTypes ?? [];
@@ -127,14 +129,15 @@ function OpeningTransactionEditor({ document, names, display, onChange, disabled
     </select>
     {byField && tx && typeof tx.transaction_type !== 'string' && <select aria-label="Opening transaction field" disabled={disabled}
       value={tx.transaction_type.source === 'field' ? tx.transaction_type.field : ''}
-      onChange={event => onChange(setOpeningTransaction(document, { ...tx, transaction_type: { source: 'field', field: event.target.value } }))}>
+      onChange={event => event.target.value && onChange(setOpeningTransaction(document, { ...tx, transaction_type: { source: 'field', field: event.target.value } }))}>
       <option value="">Choose a field</option>
-      {choices.map(field => <option key={field.id} value={field.id}>{field.label}</option>)}
+      {choices.map(field => <option key={field.id} value={field.id}>{field.label || field.id}</option>)}
     </select>}
     {tx && <SourcePicker want="decimal" label="Amount of the opening transaction" pointer="/opening/opening_transaction/amount"
       fields={fields} disabled={disabled} value={tx.amount}
       onChange={next => onChange(setOpeningTransaction(document, { ...tx, amount: next ?? amount }))} />}
-    <DiagnosticText pointer="/opening/opening_transaction" deep />
+    <DiagnosticText pointer="/opening/opening_transaction" />
+    <DiagnosticText pointer="/opening/opening_transaction/transaction_type" deep />
   </>;
 }
 

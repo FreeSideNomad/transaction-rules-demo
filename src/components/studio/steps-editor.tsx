@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { setSteps } from '../../lib/presentation-edit';
 import type { Presentation, Step } from '../../lib/presentation-doc';
@@ -8,15 +9,20 @@ import { SourcePicker } from './source-picker';
 export function StepsEditor({ document, onChange, disabled }: { document: Presentation; onChange: (next: Presentation) => void; disabled: boolean }) {
   const steps = document.opening?.steps ?? [];
   const fields = document.opening?.fields ?? [];
+  // Stable keys, kept in step with add and remove, so a picker's local state stays with its step.
+  const keys = useRef<number[]>([]);
+  const counter = useRef(0);
+  while (keys.current.length < steps.length) keys.current.push(++counter.current);
+  keys.current.length = steps.length;
   const replace = (index: number, step: Step) => onChange(setSteps(document, steps.map((item, i) => i === index ? step : item)));
-  const add = (step: Step) => onChange(setSteps(document, [...steps, step]));
+  const add = (step: Step) => { keys.current.push(++counter.current); onChange(setSteps(document, [...steps, step])); };
 
   return <>
     {steps.length === 0 && <p className="hint">No steps run after the account opens.</p>}
     {steps.map((step, index) => {
       const n = index + 1;
       const pointer = '/opening/steps/' + index;
-      return <div key={index} className="layout-group">
+      return <div key={keys.current[index]} className="layout-group">
         <div className="actions">
           <select aria-label={`Kind for step ${n}`} value={step.kind} disabled={disabled}
             onChange={event => replace(index, event.target.value === 'solve'
@@ -25,7 +31,7 @@ export function StepsEditor({ document, onChange, disabled }: { document: Presen
             <option value="advance">Run day ends</option>
           </select>
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove step ${n}`} disabled={disabled}
-            onClick={() => onChange(setSteps(document, steps.filter((_, i) => i !== index)))}><Trash2 /></Button>
+            onClick={() => { keys.current.splice(index, 1); onChange(setSteps(document, steps.filter((_, i) => i !== index))); }}><Trash2 /></Button>
         </div>
         {step.kind === 'solve' ? <>
           <SourcePicker want="date" fields={fields} disabled={disabled} label={`From for step ${n}`} pointer={pointer + '/from'}
@@ -34,7 +40,8 @@ export function StepsEditor({ document, onChange, disabled }: { document: Presen
             onChange={event => replace(index, { ...step, adjust_final: event.target.checked })} /> Adjust final instalment</label>
         </> : <SourcePicker want="date" fields={fields} disabled={disabled} label={`To for step ${n}`} pointer={pointer + '/to'}
           value={step.to} onChange={next => next && replace(index, { ...step, to: next })} />}
-        <DiagnosticText pointer={pointer} deep />
+        <DiagnosticText pointer={pointer} />
+        <DiagnosticText pointer={pointer + '/adjust_final'} />
       </div>;
     })}
     <div className="actions">

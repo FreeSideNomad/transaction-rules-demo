@@ -52,7 +52,7 @@ export function LayoutEditor({ document, onChange, disabled }: { document: Prese
         <select aria-label={`Add field to section ${n}`} value="" disabled={disabled || free.length === 0}
           onChange={event => event.target.value && edit(index, { fields: [...group.fields, event.target.value] })}>
           <option value="">Add field…</option>
-          {free.map(field => <option key={field.id} value={field.id}>{field.label}</option>)}
+          {free.map(field => <option key={field.id} value={field.id}>{field.label || field.id}</option>)}
         </select>
         <DiagnosticText pointer={'/opening/layout/' + index} deep />
       </div>;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { diagnosticsAt, locate, otherDiagnostics, presentationDiagnostics } from './presentation-diagnostics';
+import { diagnosticsAt, locate, otherDiagnostics, presentationDiagnostics, splitDiagnostics } from './presentation-diagnostics';
 
 const doc = { presentation_version: 1 as const,
   opening: { fields: [{ id: 'a', label: 'Amount', type: 'decimal' as const }, { id: 't', label: 'Term', type: 'integer' as const }],
@@ -39,5 +39,19 @@ describe('presentation diagnostics', () => {
     const list = [{ path: '/opening/dates/end_date', code: 'a', message: 'A' }, { path: '/opening/dates/end_date/years/field', code: 'b', message: 'B' }];
     expect(diagnosticsAt(list, '/opening/dates/end_date').map(d => d.code)).toEqual(['a']);
     expect(diagnosticsAt(list, '/opening/dates/end_date', true).map(d => d.code)).toEqual(['a', 'b']);
+  });
+
+  test('a presentation_invalid failure is all presentation, with or without the prefix', () => {
+    const list = [{ path: '/opening/fields/2', code: 'c', message: 'a' }, { path: '/presentation/opening', code: 'c', message: 'b' },
+      { path: '/presentation', code: 'c', message: 'c' }];
+    const split = splitDiagnostics('presentation_invalid', list);
+    expect(split.presentation.map(d => d.path)).toEqual(['/opening/fields/2', '/opening', '']);
+    expect(split.other).toEqual([]);
+  });
+
+  test('other failures use the prefix rule', () => {
+    const split = splitDiagnostics('invalid_configuration', [{ path: '/presentation/opening', code: 'c', message: 'a' }, { path: '/name', code: 'c', message: 'b' }]);
+    expect(split.presentation.map(d => d.path)).toEqual(['/opening']);
+    expect(split.other.map(d => d.path)).toEqual(['/name']);
   });
 });

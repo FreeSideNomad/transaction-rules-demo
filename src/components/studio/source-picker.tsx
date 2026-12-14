@@ -41,21 +41,21 @@ function FieldSelect({ label, fields, types, value, onPick, disabled, empty = 'C
 }) {
   return <select aria-label={label} value={value} disabled={disabled} onChange={event => onPick(event.target.value)}>
     <option value="">{empty}</option>
-    {fieldsFor(fields, types).map(field => <option key={field.id} value={field.id}>{field.label}</option>)}
+    {fieldsFor(fields, types).map(field => <option key={field.id} value={field.id}>{field.label || field.id}</option>)}
   </select>;
 }
 
 function OffsetControl({ label, unit, value, fields, onChange, disabled }: {
   label: string; unit: Unit; value: Source | undefined; fields: Field[]; onChange: (next: Source | undefined) => void; disabled?: boolean;
 }) {
-  const mode = !value ? 'none' : value.source === 'fixed' ? 'constant' : value.source === 'field' ? value.field : 'none';
+  const mode = !value ? 'none' : value.source === 'fixed' ? 'constant' : value.source === 'field' ? 'field:' + value.field : 'none';
   const choose = (picked: string) => onChange(picked === 'none' ? undefined
-    : picked === 'constant' ? { source: 'fixed', value: '0' } : { source: 'field', field: picked });
+    : picked === 'constant' ? { source: 'fixed', value: '0' } : { source: 'field', field: picked.slice('field:'.length) });
   return <span className="source-offset">
     <select aria-label={`${label} ${unit}`} value={mode} disabled={disabled} onChange={event => choose(event.target.value)}>
       <option value="none">{unit[0].toUpperCase() + unit.slice(1)}: none</option>
       <option value="constant">{unit[0].toUpperCase() + unit.slice(1)}: constant</option>
-      {fieldsFor(fields, ['decimal', 'integer']).map(field => <option key={field.id} value={field.id}>{field.label}</option>)}
+      {fieldsFor(fields, ['decimal', 'integer']).map(field => <option key={field.id} value={'field:' + field.id}>{field.label || field.id}</option>)}
     </select>
     {value?.source === 'fixed' && <input aria-label={`${label} ${unit} constant`} value={value.value} disabled={disabled} inputMode="decimal"
       onChange={event => onChange({ source: 'fixed', value: event.target.value })} />}

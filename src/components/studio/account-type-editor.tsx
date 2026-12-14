@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
-import type { AccountApi, CalendarRevision, Diagnostic, PublishedAccountType } from '../../account-api';
+import { AccountHttpError, type AccountApi, type CalendarRevision, type Diagnostic, type PublishedAccountType } from '../../account-api';
 import { calendarNote } from '../../lib/calendar-bindings';
-import { otherDiagnostics, presentationDiagnostics } from '../../lib/presentation-diagnostics';
+import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { joinNotes, presentationNote } from '../../lib/presentation-note';
 import { prune, type Presentation } from '../../lib/presentation-doc';
 import { calendarsKeyProblem, withBoundCalendars, withoutCalendars } from '../../lib/configuration-calendars';
@@ -47,6 +47,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
+  const [failureCode, setFailureCode] = useState<string>();
   const [latest, setLatest] = useState<string>();
   useEffect(() => {
     if (!base) return;
@@ -80,9 +81,10 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     const bodies = bindings.map(binding => options[binding.name]?.find(item => item.revision === chosen[binding.name])?.calendar);
     return bindings.length > 0 && bodies.every(Boolean) ? withBoundCalendars(config, bodies as Record<string, unknown>[]) : config;
   }, [configuration, bindings, options, chosen]);
-  const publishDiagnostics = useMemo(() => presentationDiagnostics(diagnostics), [diagnostics]);
+  const split = useMemo(() => splitDiagnostics(failureCode, diagnostics), [failureCode, diagnostics]);
+  const publishDiagnostics = split.presentation;
   const keyProblem = calendarsKeyProblem(configuration, bindings.length > 0);
-  const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setLatest(undefined); };
+  const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setFailureCode(undefined); setLatest(undefined); };
 
   async function run(event: FormEvent | undefined, publish: boolean) {
     event?.preventDefault();
@@ -114,6 +116,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       const failed = describePublishFailure(failure);
       setError(failed.message);
       setDiagnostics(failed.diagnostics);
+      setFailureCode(failure instanceof AccountHttpError ? failure.code : undefined);
       if (failed.conflict && base) void api.getType(base).then(found => latestRevisionOf(api, found.lineage)).then(setLatest).catch(() => undefined);
     } finally {
       setBusy(false);
@@ -131,7 +134,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     <Notice text={status} />
     <Notice text={keyProblem ?? ''} error />
     <Notice text={jsonError} error />
-    <PublishErrors error={error} latest={latest} diagnostics={otherDiagnostics(diagnostics)} />
+    <PublishErrors error={error} latest={latest} diagnostics={split.other} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}

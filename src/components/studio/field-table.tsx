@@ -29,8 +29,15 @@ function FieldRow({ field, index, count, document, onChange, disabled }: {
   const text = (key: 'label' | 'default' | 'fixed' | 'min' | 'max' | 'help', name: string, props: object) => (
     <input aria-label={`${name} for field ${id}`} value={field[key] ?? ''} disabled={disabled} {...props}
       onChange={event => patch({ [key]: event.target.value })} />);
+  const [idProblem, setIdProblem] = useState(false);
   const commitId = () => {
-    if (draft !== undefined && draft !== id) patch({ id: draft });
+    const next = draft?.trim();
+    if (draft !== undefined && next !== id) {
+      const taken = (document.opening?.fields ?? []).some((other, at) => at !== index && other.id === next);
+      if (!next || taken) { setIdProblem(true); setDraft(undefined); return; }
+      patch({ id: next });
+    }
+    setIdProblem(false);
     setDraft(undefined);
   };
   const options = field.options ?? [];
@@ -39,8 +46,9 @@ function FieldRow({ field, index, count, document, onChange, disabled }: {
   return <tbody>
     <tr>
       <td><input aria-label={`Id for field ${id}`} value={draft ?? id} disabled={disabled} {...dId.props}
-        onChange={event => setDraft(event.target.value)} onBlur={commitId}
-        onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commitId(); } }} /></td>
+        onChange={event => { setDraft(event.target.value); setIdProblem(false); }} onBlur={commitId}
+        onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commitId(); } }} />
+        {idProblem && <small className="field-error" role="alert">Use a unique, non-empty id.</small>}</td>
       <td>{text('label', 'Label', dLabel.props)}</td>
       <td><select aria-label={`Type for field ${id}`} value={field.type} disabled={disabled} {...dType.props}
         onChange={event => {
@@ -88,10 +96,14 @@ function FieldRow({ field, index, count, document, onChange, disabled }: {
 
 export function FieldTable({ document, onChange, disabled }: { document: Presentation; onChange: (next: Presentation) => void; disabled: boolean }) {
   const fields = document.opening?.fields ?? [];
+  // Keyed by id (and repeat number) so row state follows a field when others move.
+  const seen = new Map<string, number>();
+  const rowKeys = fields.map(field => { const n = (seen.get(field.id) ?? 0) + 1; seen.set(field.id, n); return `${field.id}#${n}`; });
   return <>
     <div className="table-scroll"><table aria-label="Fields" className="compact-table">
-      <thead><tr>{['Id', 'Label', 'Type', 'Unit', 'Required', 'Default', 'Fixed', 'Min', 'Max', 'Help', ''].map((title, at) => <th key={at}>{title}</th>)}</tr></thead>
-      {fields.map((field, index) => <FieldRow key={index} field={field} index={index} count={fields.length} document={document}
+      <thead><tr>{['Id', 'Label', 'Type', 'Unit', 'Required', 'Default', 'Fixed', 'Min', 'Max', 'Help', 'Actions'].map((title, at) =>
+        <th key={at}>{title === 'Actions' ? <span className="sr-only">Actions</span> : title}</th>)}</tr></thead>
+      {fields.map((field, index) => <FieldRow key={rowKeys[index]} field={field} index={index} count={fields.length} document={document}
         onChange={onChange} disabled={disabled} />)}
     </table></div>
     <div className="actions">
