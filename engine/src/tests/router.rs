@@ -249,7 +249,8 @@ fn a_valid_type_is_described() {
     let media = ("content-type", " Application/JSON ; charset=utf-8");
     let reply = send(&app, "POST", VALIDATIONS, &[media], &body);
     assert_eq!(reply.status, 200, "{}", reply.body);
-    assert_eq!(reply.body["name"], "new_type");
+    assert_eq!(reply.body["descriptor"]["name"], "new_type");
+    assert_eq!(reply.body["display"]["account_type"]["label"], "New type");
     let marked = format!("\u{feff}{body}");
     assert_eq!(
         send(&app, "POST", VALIDATIONS, &[JSON], &marked).status,
@@ -484,4 +485,116 @@ fn reset_restores_the_demo_accounts() {
     assert_eq!(reply.body, Value::Null);
     assert_eq!(get(&app, "/api/v1/accounts").body, before);
     assert_eq!(get(&app, REVISIONS).body.as_array().unwrap().len(), 3);
+}
+
+const OPENINGS: &str = "/api/v1/account-opening-previews";
+
+fn labelled() -> Value {
+    json!({ "presentation_version": 1, "account_type": { "label": "Reserve account" } })
+}
+
+#[test]
+fn a_document_with_problems_is_refused_with_diagnostics() {
+    let app = app();
+    let body = json!({
+        "configuration": reserve(),
+        "presentation": { "presentation_version": 1, "positions": { "nope": {} } }
+    });
+    for uri in [VALIDATIONS, REVISIONS] {
+        let reply = post(&app, uri, body.clone());
+        assert_eq!(reply.body["diagnostics"][0]["path"], "/positions/nope");
+        failed(reply, 422, "presentation_invalid");
+    }
+}
+
+#[test]
+fn a_document_labels_the_validated_and_the_published_type() {
+    let app = app();
+    let body = json!({ "configuration": reserve(), "presentation": labelled() });
+    let checked = post(&app, VALIDATIONS, body.clone());
+    assert_eq!(checked.status, 200, "{}", checked.body);
+    assert_eq!(
+        checked.body["display"]["account_type"]["label"],
+        "Reserve account"
+    );
+
+    let reply = post(&app, REVISIONS, body);
+    assert_eq!(reply.status, 201, "{}", reply.body);
+    assert_eq!(
+        reply.body["display"]["account_type"]["label"],
+        "Reserve account"
+    );
+    assert_eq!(reply.body["presentation"], labelled());
+}
+
+#[test]
+fn a_document_must_be_an_object_when_present() {
+    let app = app();
+    for presentation in [Value::Null, json!([]), json!("document")] {
+        for uri in [VALIDATIONS, REVISIONS] {
+            let body = json!({ "configuration": reserve(), "presentation": presentation });
+            let detail = failed(post(&app, uri, body), 400, "invalid_field");
+            assert_eq!(detail, "Provide a valid presentation.");
+        }
+    }
+}
+
+#[test]
+fn an_opening_takes_exactly_one_of_inputs_and_form() {
+    let app = app();
+    let form = json!({ "opened_on": "2025-01-15", "values": {} });
+    for body in [
+        json!({ "productRevision": "fixed-mortgage-v1", "inputs": {}, "form": form }),
+        json!({ "productRevision": "fixed-mortgage-v1" }),
+    ] {
+        let detail = failed(post(&app, OPENINGS, body), 400, "invalid_body");
+        assert_eq!(detail, "Provide either inputs or form.");
+    }
+}
+
+#[test]
+fn a_form_that_cannot_be_read_is_an_invalid_field() {
+    let app = app();
+    for form in [
+        json!("no"),
+        json!(["live", "2025-01-15"]),
+        json!({}),
+        json!({ "opened_on": "2025-01-15", "extra": 1 }),
+        json!({ "opened_on": "2025-01-15", "values": { "loan_amount": 1 } }),
+    ] {
+        let body = json!({ "productRevision": "fixed-mortgage-v1", "form": form });
+        let detail = failed(post(&app, OPENINGS, body), 400, "invalid_field");
+        assert_eq!(detail, "Provide a valid form.");
+    }
+}
+
+#[test]
+fn a_form_is_checked_and_expanded() {
+    let app = app();
+    let open = |form: Value| {
+        let body = json!({ "productRevision": "fixed-mortgage-v1", "form": form });
+        post(&app, OPENINGS, body)
+    };
+    let reply = open(json!({ "opened_on": "2025-01-15", "values": {} }));
+    assert_eq!(
+        reply.body["diagnostics"][0]["path"],
+        "/form/values/loan_amount"
+    );
+    failed(reply, 422, "opening_invalid");
+
+    let reply = open(json!({ "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }));
+    assert_eq!(reply.status, 201, "{}", reply.body);
+    assert_eq!(reply.body["opening"]["inputs"]["mode"], "forecast");
+    assert_eq!(reply.body["opening"]["steps"][0]["kind"], "solve");
+}
+
+#[test]
+fn a_bundled_type_carries_its_document() {
+    let reply = get(&app(), &format!("{REVISIONS}/fixed-mortgage-v1"));
+    assert_eq!(reply.status, 200);
+    assert_eq!(reply.body["presentation"]["presentation_version"], 1);
+    assert_eq!(
+        reply.body["display"]["account_type"]["label"],
+        "Fixed-rate mortgage"
+    );
 }

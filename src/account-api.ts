@@ -5,6 +5,11 @@ type Schemas = components['schemas'];
 export type AccountMode = Schemas['AccountMode'];
 export type AccountTypeDescriptor = Schemas['AccountTypeDescriptor'];
 export type AccountOpening = Schemas['AccountOpening'];
+export type AccountTypeValidation = Schemas['AccountTypeValidation'];
+export type AccountTypePresentation = Schemas['AccountTypePresentation'];
+export type AccountTypeDisplay = Schemas['AccountTypeDisplay'];
+export type OpeningForm = Schemas['OpeningForm'];
+export type Diagnostic = Schemas['Diagnostic'];
 export type AccountPosting = Schemas['AccountPosting'];
 export type AdjustmentAmounts = Schemas['AdjustmentAmounts'];
 export type AccountOperation = Schemas['AccountOperation'];
@@ -31,17 +36,20 @@ export class AccountRevisionConflict extends Error {
 }
 
 export class AccountHttpError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
+  constructor(
+    readonly status: number, readonly code: string, message: string, readonly diagnostics: Diagnostic[] = [],
+  ) {
     super(message);
   }
 }
 
 export interface AccountApi {
-  describeType(configuration: Record<string, unknown>): Promise<AccountTypeDescriptor>;
+  describeType(configuration: Record<string, unknown>): Promise<AccountTypeValidation>;
   publishType(configuration: Record<string, unknown>): Promise<PublishedAccountType>;
   listTypes(): Promise<PublishedAccountType[]>;
   getType(revision: string): Promise<PublishedAccountType>;
   previewOpening(revision: string, inputs: AccountOpening): Promise<PreviewResource>;
+  previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>;
   openAccount(label: string, previewId: string): Promise<AccountResource>;
   listAccounts(): Promise<AccountSummaryResource[]>;
   getAccount(id: string): Promise<AccountDetailResource>;

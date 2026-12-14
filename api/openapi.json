@@ -21,11 +21,11 @@
         },
         "responses": {
           "200": {
-            "description": "The configuration is valid.",
+            "description": "The configuration and the document are valid.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccountTypeDescriptor"
+                  "$ref": "#/components/schemas/AccountTypeValidation"
                 }
               }
             }
@@ -40,7 +40,7 @@
             "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "422": {
-            "$ref": "#/components/responses/Unprocessable"
+            "$ref": "#/components/responses/UnprocessableType"
           }
         }
       }
@@ -97,7 +97,7 @@
             "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "422": {
-            "$ref": "#/components/responses/Unprocessable"
+            "$ref": "#/components/responses/UnprocessableType"
           }
         }
       }
@@ -145,20 +145,43 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": [
-                  "productRevision",
-                  "inputs"
-                ],
-                "properties": {
-                  "productRevision": {
-                    "type": "string",
-                    "pattern": "\\S"
+                "description": "Either the engine's opening inputs, or the form of the Account Type's opening recipe (`display.opening`). Exactly one of the two.",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "productRevision",
+                      "inputs"
+                    ],
+                    "properties": {
+                      "productRevision": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "inputs": {
+                        "$ref": "#/components/schemas/AccountOpening"
+                      }
+                    }
                   },
-                  "inputs": {
-                    "$ref": "#/components/schemas/AccountOpening"
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "productRevision",
+                      "form"
+                    ],
+                    "properties": {
+                      "productRevision": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "form": {
+                        "$ref": "#/components/schemas/OpeningForm"
+                      }
+                    }
                   }
-                }
+                ]
               }
             }
           }
@@ -187,7 +210,7 @@
             "$ref": "#/components/responses/UnsupportedMediaType"
           },
           "422": {
-            "$ref": "#/components/responses/Unprocessable"
+            "$ref": "#/components/responses/UnprocessableOpening"
           }
         }
       }
@@ -603,6 +626,11 @@
                 "configuration": {
                   "type": "object",
                   "additionalProperties": true
+                },
+                "presentation": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "An AccountTypePresentation document. It is typed loosely here so that a document with errors is answered with 422 presentation_invalid and its diagnostics."
                 }
               }
             }
@@ -676,6 +704,26 @@
           }
         }
       },
+      "UnprocessableType": {
+        "description": "The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UnprocessableOpening": {
+        "description": "The engine rejected the opening (engine_rejected, invalid_currency), or the form has problems (opening_invalid, listed in diagnostics).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "PreconditionRequired": {
         "description": "If-Match is missing.",
         "content": {
@@ -700,6 +748,35 @@
             "type": "string"
           },
           "detail": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "type": "array",
+            "description": "What is wrong with a submitted document or form.",
+            "items": {
+              "$ref": "#/components/schemas/Diagnostic"
+            }
+          }
+        }
+      },
+      "Diagnostic": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A JSON Pointer to the problem."
+          },
+          "code": {
+            "type": "string",
+            "description": "For example unknown_position, required or unknown_calendar."
+          },
+          "message": {
             "type": "string"
           }
         }
@@ -790,7 +867,9 @@
         "required": [
           "product_revision",
           "configuration",
-          "descriptor"
+          "descriptor",
+          "presentation",
+          "display"
         ],
         "properties": {
           "product_revision": {
@@ -804,17 +883,69 @@
             "$ref": "#/components/schemas/AccountTypeDescriptor"
           },
           "presentation": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "additionalProperties": true,
-            "description": "The presentation document as published."
+            "description": "The presentation document as published, if there is one.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AccountTypePresentation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "display": {
+            "$ref": "#/components/schemas/AccountTypeDisplay"
+          }
+        }
+      },
+      "AccountTypeValidation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "descriptor",
+          "display"
+        ],
+        "properties": {
+          "descriptor": {
+            "$ref": "#/components/schemas/AccountTypeDescriptor"
+          },
+          "display": {
+            "$ref": "#/components/schemas/AccountTypeDisplay"
+          }
+        }
+      },
+      "OpeningForm": {
+        "type": "object",
+        "description": "What the user entered into the opening form of an Account Type.",
+        "additionalProperties": false,
+        "required": [
+          "opened_on"
+        ],
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/AccountMode"
+          },
+          "opened_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 code. Omit to take the document's."
+          },
+          "calendars": {
+            "type": "array",
+            "description": "Account calendar names. Omit to take the document's default. An empty list takes none.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "values": {
             "type": "object",
-            "additionalProperties": true,
-            "description": "The document with every gap filled from the descriptor."
+            "description": "Field id to the entered text.",
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -2256,6 +2387,27 @@
           },
           "snapshot": {
             "$ref": "#/components/schemas/AccountPreviewView"
+          },
+          "opening": {
+            "type": "object",
+            "description": "What the recipe made of an opening form. Only in previews of a form.",
+            "additionalProperties": false,
+            "required": [
+              "inputs",
+              "steps"
+            ],
+            "properties": {
+              "inputs": {
+                "$ref": "#/components/schemas/AccountOpening"
+              },
+              "steps": {
+                "type": "array",
+                "description": "Actions run on the opened account, in order.",
+                "items": {
+                  "$ref": "#/components/schemas/AccountAction"
+                }
+              }
+            }
           }
         }
       },
@@ -2281,6 +2433,994 @@
           "total": {
             "type": "integer",
             "minimum": 0
+          }
+        }
+      },
+      "Unit": {
+        "type": "string",
+        "enum": [
+          "currency",
+          "rate",
+          "percent",
+          "number",
+          "years",
+          "months",
+          "days"
+        ]
+      },
+      "FieldType": {
+        "type": "string",
+        "enum": [
+          "decimal",
+          "integer",
+          "date",
+          "choice"
+        ]
+      },
+      "ActionKind": {
+        "type": "string",
+        "enum": [
+          "post",
+          "advance",
+          "forecast",
+          "solve",
+          "property",
+          "override"
+        ]
+      },
+      "Placement": {
+        "type": "string",
+        "enum": [
+          "header",
+          "terms"
+        ]
+      },
+      "Origin": {
+        "type": "string",
+        "enum": [
+          "external",
+          "engine",
+          "adjustment"
+        ]
+      },
+      "AccountTypePresentation": {
+        "type": "object",
+        "description": "How to open an account of a type and how to label and lay out its screens. Every member but the version may be left out. No member takes null.",
+        "additionalProperties": false,
+        "required": [
+          "presentation_version"
+        ],
+        "properties": {
+          "presentation_version": {
+            "type": "integer",
+            "const": 1
+          },
+          "account_type": {
+            "$ref": "#/components/schemas/Label"
+          },
+          "positions": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Label"
+            }
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Label"
+            }
+          },
+          "dates": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Label"
+            }
+          },
+          "transaction_types": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TransactionLabel"
+            }
+          },
+          "opening": {
+            "$ref": "#/components/schemas/PresentationOpening"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/PresentationOverview"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PresentationAction"
+            }
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/LedgerPresentation"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/SchedulePresentation"
+          }
+        }
+      },
+      "Label": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          }
+        }
+      },
+      "TransactionLabel": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "accrual": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PresentationOpening": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountMode"
+            }
+          },
+          "currency": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "default": {
+                "type": "string"
+              },
+              "fixed": {
+                "type": "string"
+              }
+            }
+          },
+          "opened_on_default": {
+            "type": "string",
+            "description": "today or YYYY-MM-DD."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PresentationField"
+            }
+          },
+          "layout": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldGroup"
+            }
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresentationSource"
+            }
+          },
+          "dates": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresentationSource"
+            }
+          },
+          "opening_transaction": {
+            "$ref": "#/components/schemas/OpeningTransaction"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningStep"
+            }
+          },
+          "calendars": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "default": {
+                "type": "array",
+                "description": "The calendars an account gets when the opening form does not choose.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "PresentationField": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FieldType"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": "string"
+          },
+          "fixed": {
+            "type": "string"
+          },
+          "min": {
+            "type": "string"
+          },
+          "max": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOption"
+            }
+          }
+        }
+      },
+      "DisplayField": {
+        "type": "object",
+        "description": "A PresentationField with the modes it shows in. Repeats its fields because a closed schema cannot be extended with allOf.",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "type",
+          "modes"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/FieldType"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Left out when false."
+          },
+          "default": {
+            "type": "string"
+          },
+          "fixed": {
+            "type": "string"
+          },
+          "min": {
+            "type": "string"
+          },
+          "max": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOption"
+            }
+          },
+          "modes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/AccountMode"
+            }
+          }
+        }
+      },
+      "ChoiceOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "label"
+        ],
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "FieldGroup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fields"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PresentationSource": {
+        "description": "Where a bound value comes from.",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "field"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "const": "field"
+              },
+              "field": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "value"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "const": "fixed"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "const": "opened_on"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "from"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "const": "date_offset"
+              },
+              "from": {
+                "$ref": "#/components/schemas/PresentationSource"
+              },
+              "years": {
+                "$ref": "#/components/schemas/PresentationSource"
+              },
+              "months": {
+                "$ref": "#/components/schemas/PresentationSource"
+              },
+              "days": {
+                "$ref": "#/components/schemas/PresentationSource"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "of"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "const": "percent"
+              },
+              "of": {
+                "$ref": "#/components/schemas/PresentationSource"
+              }
+            }
+          }
+        ]
+      },
+      "OpeningTransaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "transaction_type",
+          "amount"
+        ],
+        "properties": {
+          "transaction_type": {
+            "description": "A transaction type named directly, or chosen through a source.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/PresentationSource"
+              }
+            ]
+          },
+          "amount": {
+            "$ref": "#/components/schemas/PresentationSource"
+          }
+        }
+      },
+      "OpeningStep": {
+        "description": "An action run on the candidate account after it opens.",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "from",
+              "adjust_final"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "solve"
+              },
+              "from": {
+                "$ref": "#/components/schemas/PresentationSource"
+              },
+              "adjust_final": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "to"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "advance"
+              },
+              "to": {
+                "$ref": "#/components/schemas/PresentationSource"
+              }
+            }
+          }
+        ]
+      },
+      "PresentationOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "featured_positions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary_position": {
+            "type": "string"
+          },
+          "chart": {
+            "$ref": "#/components/schemas/Chart"
+          }
+        }
+      },
+      "Chart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "series"
+        ],
+        "properties": {
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChartSeries"
+            }
+          }
+        }
+      },
+      "ChartSeries": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position"
+        ],
+        "properties": {
+          "position": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "PresentationAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActionKind"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/Placement"
+          },
+          "transaction_type": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Keys are amount, value_date, to, from and value.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActionInput"
+            }
+          }
+        }
+      },
+      "ActionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string",
+            "description": "A literal, business_date, opened_on or as_of."
+          },
+          "type": {
+            "$ref": "#/components/schemas/FieldType"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "convert": {
+            "type": "string",
+            "enum": [
+              "percent"
+            ]
+          }
+        }
+      },
+      "LedgerPresentation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_filters": {
+            "$ref": "#/components/schemas/LedgerFilters"
+          }
+        }
+      },
+      "LedgerFilters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "origins",
+          "show_accruals"
+        ],
+        "properties": {
+          "origins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Origin"
+            }
+          },
+          "show_accruals": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SchedulePresentation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fixable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AccountTypeDisplay": {
+        "type": "object",
+        "description": "The presentation document with every gap filled from the descriptor.",
+        "additionalProperties": false,
+        "required": [
+          "account_type",
+          "positions",
+          "properties",
+          "dates",
+          "transaction_types",
+          "opening",
+          "overview",
+          "actions",
+          "ledger",
+          "schedule"
+        ],
+        "properties": {
+          "account_type": {
+            "$ref": "#/components/schemas/NamedLabel"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedLabel"
+            }
+          },
+          "properties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedLabel"
+            }
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedLabel"
+            }
+          },
+          "transaction_types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedTransaction"
+            }
+          },
+          "opening": {
+            "$ref": "#/components/schemas/DisplayOpening"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/DisplayOverview"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayAction"
+            }
+          },
+          "ledger": {
+            "$ref": "#/components/schemas/DisplayLedger"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/DisplaySchedule"
+          }
+        }
+      },
+      "NamedLabel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "label"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          }
+        }
+      },
+      "NamedTransaction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "label",
+          "accrual",
+          "external"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "accrual": {
+            "type": "boolean"
+          },
+          "external": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DisplayOpening": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "modes",
+          "currency_default",
+          "fields",
+          "layout",
+          "properties",
+          "dates",
+          "steps",
+          "calendars"
+        ],
+        "properties": {
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountMode"
+            }
+          },
+          "currency_default": {
+            "type": "string"
+          },
+          "currency_fixed": {
+            "type": "string"
+          },
+          "opened_on_default": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DisplayField"
+            }
+          },
+          "layout": {
+            "type": "array",
+            "description": "Covers every field exactly once.",
+            "items": {
+              "$ref": "#/components/schemas/FieldGroup"
+            }
+          },
+          "properties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresentationSource"
+            }
+          },
+          "dates": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresentationSource"
+            }
+          },
+          "opening_transaction": {
+            "$ref": "#/components/schemas/OpeningTransaction"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningStep"
+            }
+          },
+          "calendars": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "available",
+              "default"
+            ],
+            "properties": {
+              "available": {
+                "type": "array",
+                "description": "Empty when the account type registers no calendars.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "label"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "default": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "DisplayOverview": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "featured_positions",
+          "summary_position"
+        ],
+        "properties": {
+          "featured_positions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary_position": {
+            "type": "string"
+          },
+          "chart": {
+            "$ref": "#/components/schemas/Chart"
+          }
+        }
+      },
+      "DisplayAction": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "placement",
+          "modes",
+          "inputs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ActionKind"
+          },
+          "label": {
+            "type": "string"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/Placement"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountMode"
+            }
+          },
+          "transaction_type": {
+            "type": "string"
+          },
+          "property": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ActionInput"
+            }
+          }
+        }
+      },
+      "DisplayLedger": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "columns",
+          "default_filters"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_filters": {
+            "$ref": "#/components/schemas/LedgerFilters"
+          }
+        }
+      },
+      "DisplaySchedule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "columns",
+          "fixable"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fixable": {
+            "type": "boolean"
           }
         }
       }

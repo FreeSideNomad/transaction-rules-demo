@@ -418,6 +418,28 @@ fn every_documented_response_conforms() {
     let unknown_type = json!({ "productRevision": "missing", "inputs": {} }).to_string();
     let bad_opening =
         json!({ "productRevision": "tiered-savings-v2", "inputs": { "mode": "live" } }).to_string();
+    let not_a_document =
+        json!({ "configuration": reserve(), "presentation": "document" }).to_string();
+    let bad_document = json!({
+        "configuration": reserve(),
+        "presentation": { "presentation_version": 1, "positions": { "nope": {} } }
+    })
+    .to_string();
+    let both = json!({
+        "productRevision": "fixed-mortgage-v1", "inputs": {},
+        "form": { "opened_on": "2025-01-15" }
+    })
+    .to_string();
+    let empty_form = json!({
+        "productRevision": "fixed-mortgage-v1",
+        "form": { "opened_on": "2025-01-15", "values": {} }
+    })
+    .to_string();
+    let good_form = json!({
+        "productRevision": "fixed-mortgage-v1",
+        "form": { "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }
+    })
+    .to_string();
     let stale = [JSON, ("if-match", "\"9\"")];
     let current = [JSON, ("if-match", "\"1\"")];
     let post_deposit = json!({ "action": {
@@ -432,12 +454,16 @@ fn every_documented_response_conforms() {
         (VALIDATE, "/account-type-validations", &[], "", 405),
         (VALIDATE, "/account-type-validations", &text, "{}", 415),
         (VALIDATE, "/account-type-validations", &[JSON], rejected, 422),
+        (VALIDATE, "/account-type-validations", &[JSON], &not_a_document, 400),
+        (VALIDATE, "/account-type-validations", &[JSON], &bad_document, 422),
         (TYPES, "/account-type-revisions", &[], "", 200),
         (PUBLISH, "/account-type-revisions", &[JSON], &configuration, 201),
         (PUBLISH, "/account-type-revisions", &[JSON], "nonsense", 400),
         (PUBLISH, "/account-type-revisions", &[], "", 405),
         (PUBLISH, "/account-type-revisions", &text, "{}", 415),
         (PUBLISH, "/account-type-revisions", &[JSON], rejected, 422),
+        (PUBLISH, "/account-type-revisions", &[JSON], &not_a_document, 400),
+        (PUBLISH, "/account-type-revisions", &[JSON], &bad_document, 422),
         (TYPE, "/account-type-revisions/tiered-savings-v2", &[], "", 200),
         (TYPE, "/account-type-revisions/missing", &[], "", 404),
         (TYPE, "/account-type-revisions/missing", &[], "", 405),
@@ -446,6 +472,9 @@ fn every_documented_response_conforms() {
         (OPENING, "/account-opening-previews", &[], "", 405),
         (OPENING, "/account-opening-previews", &text, "{}", 415),
         (OPENING, "/account-opening-previews", &[JSON], &bad_opening, 422),
+        (OPENING, "/account-opening-previews", &[JSON], &both, 400),
+        (OPENING, "/account-opening-previews", &[JSON], &good_form, 201),
+        (OPENING, "/account-opening-previews", &[JSON], &empty_form, 422),
         (ACCOUNTS, "/accounts", &[], "", 200),
         (OPEN, "/accounts", &[JSON], "{}", 400),
         (OPEN, "/accounts", &[JSON], r#"{"label":"a","previewId":"missing"}"#, 404),
@@ -735,4 +764,177 @@ fn a_published_type_conforms() {
             "amount": "1", "value_date": "2027-01-03"
         }),
     );
+}
+
+/// A document using every member a document has.
+fn every_member() -> Value {
+    let text =
+        |label: &str| json!({ "label": label, "description": "About it.", "unit": "currency" });
+    let field = |id: &str| json!({ "source": "field", "field": id });
+    let fixed = |value: &str| json!({ "source": "fixed", "value": value });
+    json!({
+        "presentation_version": 1,
+        "account_type": text("Savings"),
+        "positions": { "balance": text("Balance") },
+        "properties": { "margin": text("Margin") },
+        "dates": { "review_date": text("Review") },
+        "transaction_types": {
+            "daily_interest": { "label": "Accrued", "description": "Daily.", "accrual": true }
+        },
+        "opening": {
+            "modes": ["live", "forecast"],
+            "currency": { "default": "USD", "fixed": "USD" },
+            "opened_on_default": "today",
+            "fields": [
+                { "id": "amount", "label": "Amount", "type": "decimal", "unit": "currency",
+                  "required": true, "default": "1000", "min": "1", "max": "100000",
+                  "help": "Paid in." },
+                { "id": "term", "label": "Term", "type": "integer", "unit": "years",
+                  "default": "30" },
+                { "id": "share", "label": "Payment", "type": "decimal", "unit": "percent",
+                  "fixed": "0" },
+                { "id": "kind", "label": "Kind", "type": "choice", "default": "deposit",
+                  "options": [{ "value": "deposit", "label": "Deposit" }] },
+                { "id": "through", "label": "Run through", "type": "date" }
+            ],
+            "layout": [{ "title": "Loan", "fields": ["amount", "term"] }, { "fields": ["share"] }],
+            "properties": {
+                "margin": { "source": "percent", "of": field("share") }
+            },
+            "dates": { "review_date": {
+                "source": "date_offset", "from": { "source": "opened_on" },
+                "years": field("term"), "months": fixed("0"), "days": fixed("0")
+            } },
+            "opening_transaction": { "transaction_type": field("kind"), "amount": field("amount") },
+            "steps": [
+                { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true },
+                { "kind": "advance", "to": field("through") }
+            ],
+            "calendars": { "default": ["branch_fixture"] }
+        },
+        "overview": {
+            "featured_positions": ["balance"],
+            "summary_position": "balance",
+            "chart": { "series": [{ "position": "balance", "label": "Balance" }] }
+        },
+        "actions": [
+            { "id": "repay", "kind": "post", "label": "Repay", "placement": "header",
+              "transaction_type": "deposit",
+              "inputs": { "amount": {
+                  "label": "Amount", "help": "Paid in.", "default": "1", "type": "decimal",
+                  "unit": "percent", "convert": "percent"
+              } } },
+            { "id": "day_end", "kind": "advance" },
+            { "id": "forecast", "kind": "forecast" },
+            { "id": "solve", "kind": "solve" },
+            { "id": "loan", "kind": "property", "property": "margin", "placement": "terms" },
+            { "id": "override", "kind": "override" }
+        ],
+        "ledger": {
+            "columns": ["value_date", "amount", "running:balance"],
+            "default_filters": {
+                "origins": ["external", "engine", "adjustment"], "show_accruals": false
+            }
+        },
+        "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+    })
+}
+
+#[test]
+fn documents_and_opening_forms_conform() {
+    let api = Api::new();
+    // Savings with a date and a calendar, to have something to bind to each.
+    let mut configuration: Value =
+        serde_json::from_str(include_str!("../../fixtures/tiered-savings-v2.json")).unwrap();
+    configuration["dates"] = json!(["review_date"]);
+    configuration["calendars"] =
+        json!([{ "name": "branch_fixture", "is_default": false, "holidays": [] }]);
+    let mut document = every_member();
+    let schema = json!({ "$ref": "#/components/schemas/AccountTypePresentation" });
+    api.validate(&schema, &document, "a document with every member");
+    // Savings has no instalments; the bundled mortgages publish the solve members.
+    let without_solve = |list: &mut Value| {
+        list.as_array_mut()
+            .unwrap()
+            .retain(|item| item["kind"] != "solve");
+    };
+    without_solve(&mut document["opening"]["steps"]);
+    without_solve(&mut document["actions"]);
+
+    let submitted = json!({ "configuration": configuration, "presentation": document });
+    let body = submitted.to_string();
+    let uri = "/account-type-validations";
+    let checked = api.call(VALIDATE, uri, &[JSON], &body, 200).body;
+    assert_eq!(checked["display"]["account_type"]["label"], "Savings");
+    let published = api.post(PUBLISH, "/account-type-revisions", submitted.clone());
+    assert_eq!(published["presentation"], document);
+    let revision = published["product_revision"].as_str().unwrap();
+    api.get(TYPE, &format!("/account-type-revisions/{revision}"));
+
+    // Without a document everything comes from the descriptor.
+    let bare = api.post(
+        PUBLISH,
+        "/account-type-revisions",
+        json!({ "configuration": configuration }),
+    );
+    assert!(bare["presentation"].is_null());
+    api.get(TYPES, "/account-type-revisions");
+
+    let open = |form: Value| {
+        let body = json!({ "productRevision": revision, "form": form });
+        api.post(OPENING, "/account-opening-previews", body)
+    };
+    let live = open(json!({
+        "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
+        "values": { "through": "2027-01-05" }
+    }));
+    assert_eq!(live["opening"]["steps"][0]["kind"], "advance");
+    let calendars = &live["opening"]["inputs"]["calendars"];
+    assert_eq!(*calendars, json!(["branch_fixture"]));
+    let body = json!({ "label": "From a form", "previewId": live["id"] });
+    api.post(OPEN, "/accounts", body);
+    let forecast = open(json!({ "mode": "forecast", "opened_on": "2027-01-01", "calendars": [] }));
+    assert!(forecast["opening"]["inputs"].get("calendars").is_none());
+    // A mortgage forecast solves its instalment, and takes a calendar by choice.
+    let mortgage = api.post(
+        OPENING,
+        "/account-opening-previews",
+        json!({ "productRevision": "calendar-mortgage-v1", "form": {
+            "opened_on": "2025-01-15", "calendars": ["branch_fixture"],
+            "values": { "loan_amount": "1000" }
+        } }),
+    );
+    assert_eq!(mortgage["opening"]["steps"][0]["kind"], "solve");
+    // A preview of the engine's own inputs has no expansion to echo.
+    let raw = api.post(
+        OPENING,
+        "/account-opening-previews",
+        json!({ "productRevision": revision, "inputs": forecast["opening"]["inputs"] }),
+    );
+    assert!(raw.get("opening").is_none());
+
+    let refused = |operation, uri, body: Value| {
+        api.call(operation, uri, &[JSON], &body.to_string(), 422)
+            .body
+    };
+    let problem = refused(
+        PUBLISH,
+        "/account-type-revisions",
+        json!({
+            "configuration": configuration,
+            "presentation": { "presentation_version": 1, "positions": { "nope": {} } }
+        }),
+    );
+    assert_eq!(problem["code"], "presentation_invalid");
+    assert_eq!(problem["diagnostics"][0]["code"], "unknown_position");
+    let problem = refused(
+        OPENING,
+        "/account-opening-previews",
+        json!({
+            "productRevision": revision,
+            "form": { "opened_on": "2025-01-15", "calendars": ["nope"] }
+        }),
+    );
+    assert_eq!(problem["code"], "opening_invalid");
+    assert_eq!(problem["diagnostics"][0]["code"], "unknown_calendar");
 }

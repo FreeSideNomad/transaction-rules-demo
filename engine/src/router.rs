@@ -298,12 +298,41 @@ fn created(body: Value) -> Response {
     (StatusCode::CREATED, Json(body)).into_response()
 }
 
-async fn validate_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
-    let mut data = json_object(&headers, &body)?;
+/// The body of the two Account Type routes: a configuration and, optionally, its
+/// presentation document.
+fn submitted_type(headers: &HeaderMap, body: &[u8]) -> ApiResult<(Value, Option<Value>)> {
+    let mut data = json_object(headers, body)?;
     let configuration = field_object(&mut data, "configuration")?;
-    // The contract still answers with the descriptor alone.
-    let mut checked = service.validate_type(configuration, None).await?;
-    Ok(ok(checked["descriptor"].take()))
+    let presentation = data
+        .contains_key("presentation")
+        .then(|| field_object(&mut data, "presentation"))
+        .transpose()?;
+    Ok((configuration, presentation))
+}
+
+/// `inputs` or `form`, whichever one was sent.
+fn opening_request(data: &mut Map<String, Value>) -> ApiResult<OpeningRequest> {
+    match (data.contains_key("inputs"), data.contains_key("form")) {
+        (true, false) => Ok(OpeningRequest::Inputs(field_object(data, "inputs")?)),
+        (false, true) => {
+            // serde would also read a struct from an array.
+            let form = field_object(data, "form")?;
+            let form = serde_json::from_value(form).map_err(|_| invalid_field("form"))?;
+            Ok(OpeningRequest::Form(form))
+        }
+        _ => Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "invalid_body",
+            "Provide either inputs or form.",
+        )),
+    }
+}
+
+async fn validate_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let (configuration, presentation) = submitted_type(&headers, &body)?;
+    Ok(ok(service
+        .validate_type(configuration, presentation)
+        .await?))
 }
 
 async fn list_types(State(service): Shared) -> Reply {
@@ -311,9 +340,8 @@ async fn list_types(State(service): Shared) -> Reply {
 }
 
 async fn publish_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
-    let mut data = json_object(&headers, &body)?;
-    let configuration = field_object(&mut data, "configuration")?;
-    let published = service.publish_type(configuration, None).await?;
+    let (configuration, presentation) = submitted_type(&headers, &body)?;
+    let published = service.publish_type(configuration, presentation).await?;
     let revision = encoded(text(&published["product_revision"]));
     let location = format!("{BASE}/account-type-revisions/{revision}");
     Ok(([(header::LOCATION, location)], created(published)).into_response())
@@ -326,8 +354,7 @@ async fn get_type(State(service): Shared, Path(revision): Path<String>) -> Reply
 async fn preview_opening(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
     let mut data = json_object(&headers, &body)?;
     let revision = field_string(&data, "productRevision")?.to_owned();
-    let inputs = field_object(&mut data, "inputs")?;
-    let request = OpeningRequest::Inputs(inputs);
+    let request = opening_request(&mut data)?;
     Ok(created(service.preview_opening(&revision, request).await?))
 }
 

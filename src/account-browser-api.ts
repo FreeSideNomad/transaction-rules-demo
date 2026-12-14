@@ -1,20 +1,22 @@
 import createClient from 'openapi-fetch';
-import { AccountHttpError, AccountRevisionConflict, type AccountApi } from './account-api';
+import { AccountHttpError, AccountRevisionConflict, type AccountApi, type Diagnostic } from './account-api';
 import type { paths } from './api/schema';
 import { workerFetch } from './worker-fetch';
 
 type Outcome<T> = { data?: T; error?: unknown; response: Response };
 
-function problem(error: unknown): { code?: string; detail?: string } {
+function problem(error: unknown): { code?: string; detail?: string; diagnostics?: Diagnostic[] } {
   return error && typeof error === 'object' ? error : {};
 }
 
 async function result<T>(call: Promise<Outcome<T>>): Promise<T> {
   const { data, error, response } = await call;
   if (!response.ok) {
-    const { code, detail } = problem(error);
+    const { code, detail, diagnostics } = problem(error);
     if (response.status === 412 && code === 'revision_conflict') throw new AccountRevisionConflict();
-    throw new AccountHttpError(response.status, code ?? 'http_error', detail ?? 'Account API request failed.');
+    throw new AccountHttpError(
+      response.status, code ?? 'http_error', detail ?? 'Account API request failed.', diagnostics,
+    );
   }
   return data as T;
 }
@@ -29,6 +31,7 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     listTypes: () => result(client.GET('/account-type-revisions')),
     getType: revision => result(client.GET('/account-type-revisions/{revision}', { params: { path: { revision } } })),
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
+    previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),
     openAccount: (label, previewId) => result(client.POST('/accounts', { body: { label, previewId } })),
     listAccounts: () => result(client.GET('/accounts')),
     getAccount: id => result(client.GET('/accounts/{id}', { params: { path: { id } } })),

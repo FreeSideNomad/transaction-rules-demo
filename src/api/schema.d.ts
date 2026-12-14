@@ -209,6 +209,15 @@ export interface components {
         Error: {
             code: string;
             detail: string;
+            /** @description What is wrong with a submitted document or form. */
+            diagnostics?: components["schemas"]["Diagnostic"][];
+        };
+        Diagnostic: {
+            /** @description A JSON Pointer to the problem. */
+            path: string;
+            /** @description For example unknown_position, required or unknown_calendar. */
+            code: string;
+            message: string;
         };
         /** @enum {string} */
         AccountMode: "live" | "forecast";
@@ -232,13 +241,26 @@ export interface components {
                 [key: string]: unknown;
             };
             descriptor: components["schemas"]["AccountTypeDescriptor"];
-            /** @description The presentation document as published. */
-            presentation?: {
-                [key: string]: unknown;
-            } | null;
-            /** @description The document with every gap filled from the descriptor. */
-            display?: {
-                [key: string]: unknown;
+            /** @description The presentation document as published, if there is one. */
+            presentation: components["schemas"]["AccountTypePresentation"] | null;
+            display: components["schemas"]["AccountTypeDisplay"];
+        };
+        AccountTypeValidation: {
+            descriptor: components["schemas"]["AccountTypeDescriptor"];
+            display: components["schemas"]["AccountTypeDisplay"];
+        };
+        /** @description What the user entered into the opening form of an Account Type. */
+        OpeningForm: {
+            mode?: components["schemas"]["AccountMode"];
+            /** Format: date */
+            opened_on: string;
+            /** @description ISO 4217 code. Omit to take the document's. */
+            currency?: string;
+            /** @description Account calendar names. Omit to take the document's default. An empty list takes none. */
+            calendars?: string[];
+            /** @description Field id to the entered text. */
+            values?: {
+                [key: string]: string;
             };
         };
         AccountOpening: {
@@ -636,11 +658,282 @@ export interface components {
         PreviewResource: {
             id: string;
             snapshot: components["schemas"]["AccountPreviewView"];
+            /** @description What the recipe made of an opening form. Only in previews of a form. */
+            opening?: {
+                inputs: components["schemas"]["AccountOpening"];
+                /** @description Actions run on the opened account, in order. */
+                steps: components["schemas"]["AccountAction"][];
+            };
         };
         PostingPage: {
             items: components["schemas"]["AccountPosting"][];
             offset: number;
             total: number;
+        };
+        /** @enum {string} */
+        Unit: "currency" | "rate" | "percent" | "number" | "years" | "months" | "days";
+        /** @enum {string} */
+        FieldType: "decimal" | "integer" | "date" | "choice";
+        /** @enum {string} */
+        ActionKind: "post" | "advance" | "forecast" | "solve" | "property" | "override";
+        /** @enum {string} */
+        Placement: "header" | "terms";
+        /** @enum {string} */
+        Origin: "external" | "engine" | "adjustment";
+        /** @description How to open an account of a type and how to label and lay out its screens. Every member but the version may be left out. No member takes null. */
+        AccountTypePresentation: {
+            /** @constant */
+            presentation_version: 1;
+            account_type?: components["schemas"]["Label"];
+            positions?: {
+                [key: string]: components["schemas"]["Label"];
+            };
+            properties?: {
+                [key: string]: components["schemas"]["Label"];
+            };
+            dates?: {
+                [key: string]: components["schemas"]["Label"];
+            };
+            transaction_types?: {
+                [key: string]: components["schemas"]["TransactionLabel"];
+            };
+            opening?: components["schemas"]["PresentationOpening"];
+            overview?: components["schemas"]["PresentationOverview"];
+            actions?: components["schemas"]["PresentationAction"][];
+            ledger?: components["schemas"]["LedgerPresentation"];
+            schedule?: components["schemas"]["SchedulePresentation"];
+        };
+        Label: {
+            label?: string;
+            description?: string;
+            unit?: components["schemas"]["Unit"];
+        };
+        TransactionLabel: {
+            label?: string;
+            description?: string;
+            accrual?: boolean;
+        };
+        PresentationOpening: {
+            modes?: components["schemas"]["AccountMode"][];
+            currency?: {
+                default?: string;
+                fixed?: string;
+            };
+            /** @description today or YYYY-MM-DD. */
+            opened_on_default?: string;
+            fields?: components["schemas"]["PresentationField"][];
+            layout?: components["schemas"]["FieldGroup"][];
+            properties?: {
+                [key: string]: components["schemas"]["PresentationSource"];
+            };
+            dates?: {
+                [key: string]: components["schemas"]["PresentationSource"];
+            };
+            opening_transaction?: components["schemas"]["OpeningTransaction"];
+            steps?: components["schemas"]["OpeningStep"][];
+            calendars?: {
+                /** @description The calendars an account gets when the opening form does not choose. */
+                default?: string[];
+            };
+        };
+        PresentationField: {
+            id: string;
+            label: string;
+            type: components["schemas"]["FieldType"];
+            unit?: components["schemas"]["Unit"];
+            required?: boolean;
+            default?: string;
+            fixed?: string;
+            min?: string;
+            max?: string;
+            help?: string;
+            options?: components["schemas"]["ChoiceOption"][];
+        };
+        /** @description A PresentationField with the modes it shows in. Repeats its fields because a closed schema cannot be extended with allOf. */
+        DisplayField: {
+            id: string;
+            label: string;
+            type: components["schemas"]["FieldType"];
+            unit?: components["schemas"]["Unit"];
+            /** @description Left out when false. */
+            required?: boolean;
+            default?: string;
+            fixed?: string;
+            min?: string;
+            max?: string;
+            help?: string;
+            options?: components["schemas"]["ChoiceOption"][];
+            modes: components["schemas"]["AccountMode"][];
+        };
+        ChoiceOption: {
+            value: string;
+            label: string;
+        };
+        FieldGroup: {
+            title?: string;
+            fields: string[];
+        };
+        /** @description Where a bound value comes from. */
+        PresentationSource: {
+            /** @constant */
+            source: "field";
+            field: string;
+        } | {
+            /** @constant */
+            source: "fixed";
+            value: string;
+        } | {
+            /** @constant */
+            source: "opened_on";
+        } | {
+            /** @constant */
+            source: "date_offset";
+            from: components["schemas"]["PresentationSource"];
+            years?: components["schemas"]["PresentationSource"];
+            months?: components["schemas"]["PresentationSource"];
+            days?: components["schemas"]["PresentationSource"];
+        } | {
+            /** @constant */
+            source: "percent";
+            of: components["schemas"]["PresentationSource"];
+        };
+        OpeningTransaction: {
+            /** @description A transaction type named directly, or chosen through a source. */
+            transaction_type: string | components["schemas"]["PresentationSource"];
+            amount: components["schemas"]["PresentationSource"];
+        };
+        /** @description An action run on the candidate account after it opens. */
+        OpeningStep: {
+            /** @constant */
+            kind: "solve";
+            from: components["schemas"]["PresentationSource"];
+            adjust_final: boolean;
+        } | {
+            /** @constant */
+            kind: "advance";
+            to: components["schemas"]["PresentationSource"];
+        };
+        PresentationOverview: {
+            featured_positions?: string[];
+            summary_position?: string;
+            chart?: components["schemas"]["Chart"];
+        };
+        Chart: {
+            series: components["schemas"]["ChartSeries"][];
+        };
+        ChartSeries: {
+            position: string;
+            label?: string;
+        };
+        PresentationAction: {
+            id: string;
+            kind: components["schemas"]["ActionKind"];
+            label?: string;
+            placement?: components["schemas"]["Placement"];
+            transaction_type?: string;
+            property?: string;
+            /** @description Keys are amount, value_date, to, from and value. */
+            inputs?: {
+                [key: string]: components["schemas"]["ActionInput"];
+            };
+        };
+        ActionInput: {
+            label?: string;
+            help?: string;
+            /** @description A literal, business_date, opened_on or as_of. */
+            default?: string;
+            type?: components["schemas"]["FieldType"];
+            unit?: components["schemas"]["Unit"];
+            /** @enum {string} */
+            convert?: "percent";
+        };
+        LedgerPresentation: {
+            columns?: string[];
+            default_filters?: components["schemas"]["LedgerFilters"];
+        };
+        LedgerFilters: {
+            origins: components["schemas"]["Origin"][];
+            show_accruals: boolean;
+        };
+        SchedulePresentation: {
+            columns?: string[];
+            fixable?: boolean;
+        };
+        /** @description The presentation document with every gap filled from the descriptor. */
+        AccountTypeDisplay: {
+            account_type: components["schemas"]["NamedLabel"];
+            positions: components["schemas"]["NamedLabel"][];
+            properties: components["schemas"]["NamedLabel"][];
+            dates: components["schemas"]["NamedLabel"][];
+            transaction_types: components["schemas"]["NamedTransaction"][];
+            opening: components["schemas"]["DisplayOpening"];
+            overview: components["schemas"]["DisplayOverview"];
+            actions: components["schemas"]["DisplayAction"][];
+            ledger: components["schemas"]["DisplayLedger"];
+            schedule: components["schemas"]["DisplaySchedule"];
+        };
+        NamedLabel: {
+            name: string;
+            label: string;
+            description?: string;
+            unit?: components["schemas"]["Unit"];
+        };
+        NamedTransaction: {
+            name: string;
+            label: string;
+            description?: string;
+            accrual: boolean;
+            external: boolean;
+        };
+        DisplayOpening: {
+            modes: components["schemas"]["AccountMode"][];
+            currency_default: string;
+            currency_fixed?: string;
+            opened_on_default?: string;
+            fields: components["schemas"]["DisplayField"][];
+            /** @description Covers every field exactly once. */
+            layout: components["schemas"]["FieldGroup"][];
+            properties: {
+                [key: string]: components["schemas"]["PresentationSource"];
+            };
+            dates: {
+                [key: string]: components["schemas"]["PresentationSource"];
+            };
+            opening_transaction?: components["schemas"]["OpeningTransaction"];
+            steps: components["schemas"]["OpeningStep"][];
+            calendars: {
+                /** @description Empty when the account type registers no calendars. */
+                available: {
+                    name: string;
+                    label: string;
+                }[];
+                default: string[];
+            };
+        };
+        DisplayOverview: {
+            featured_positions: string[];
+            summary_position: string;
+            chart?: components["schemas"]["Chart"];
+        };
+        DisplayAction: {
+            id: string;
+            kind: components["schemas"]["ActionKind"];
+            label: string;
+            placement: components["schemas"]["Placement"];
+            modes: components["schemas"]["AccountMode"][];
+            transaction_type?: string;
+            property?: string;
+            inputs: {
+                [key: string]: components["schemas"]["ActionInput"];
+            };
+        };
+        DisplayLedger: {
+            columns: string[];
+            default_filters: components["schemas"]["LedgerFilters"];
+        };
+        DisplaySchedule: {
+            columns: string[];
+            fixable: boolean;
         };
     };
     responses: {
@@ -699,6 +992,24 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description The engine rejected the configuration (engine_rejected), or the presentation document has problems (presentation_invalid, listed in diagnostics). */
+        UnprocessableType: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The engine rejected the opening (engine_rejected, invalid_currency), or the form has problems (opening_invalid, listed in diagnostics). */
+        UnprocessableOpening: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description If-Match is missing. */
         PreconditionRequired: {
             headers: {
@@ -719,6 +1030,10 @@ export interface components {
             content: {
                 "application/json": {
                     configuration: {
+                        [key: string]: unknown;
+                    };
+                    /** @description An AccountTypePresentation document. It is typed loosely here so that a document with errors is answered with 422 presentation_invalid and its diagnostics. */
+                    presentation?: {
                         [key: string]: unknown;
                     };
                 };
@@ -746,19 +1061,19 @@ export interface operations {
         };
         requestBody: components["requestBodies"]["AccountTypeConfiguration"];
         responses: {
-            /** @description The configuration is valid. */
+            /** @description The configuration and the document are valid. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AccountTypeDescriptor"];
+                    "application/json": components["schemas"]["AccountTypeValidation"];
                 };
             };
             400: components["responses"]["BadRequest"];
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
-            422: components["responses"]["Unprocessable"];
+            422: components["responses"]["UnprocessableType"];
         };
     };
     listAccountTypes: {
@@ -803,7 +1118,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
-            422: components["responses"]["Unprocessable"];
+            422: components["responses"]["UnprocessableType"];
         };
     };
     getAccountType: {
@@ -842,6 +1157,9 @@ export interface operations {
                 "application/json": {
                     productRevision: string;
                     inputs: components["schemas"]["AccountOpening"];
+                } | {
+                    productRevision: string;
+                    form: components["schemas"]["OpeningForm"];
                 };
             };
         };
@@ -859,7 +1177,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
-            422: components["responses"]["Unprocessable"];
+            422: components["responses"]["UnprocessableOpening"];
         };
     };
     listAccounts: {

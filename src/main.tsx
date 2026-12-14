@@ -77,7 +77,7 @@ function AccountType() {
         setPublished(revisions => [...revisions, revision]);
         setStatus('Published ' + displayModelName(revision.descriptor.name) + '.');
       } else {
-        const descriptor = await browserAccountApi.describeType(model);
+        const { descriptor } = await browserAccountApi.describeType(model);
         setStatus('Validated ' + displayModelName(descriptor.name) + '.');
       }
     } catch (failure) {

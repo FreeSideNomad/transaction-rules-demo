@@ -874,3 +874,6 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
 - **Currency codes** in a document are checked against the supported currency list, not only for their shape.
 - **Task 7 must include calendars** in the OpenAPI schemas: `OpeningForm.calendars`, `AccountTypePresentation.opening.calendars` and `AccountTypeDisplay.opening.calendars`, with conformance cases.
 - **Task 8 must include calendars** in the opening form: a checkbox per `display.opening.calendars.available`, ticked from `default`, and the ticked names sent as `form.calendars` (an empty list when none are ticked). The calendar names also belong in "Derived terms".
+- **Task 7 schemas follow serde where the brief differs.** `OpeningForm` requires only `opened_on` (`values` may be left out). In `display.opening.fields`, `required` (left out when false) and `options` (left out when empty) are optional.
+- **Account Type 422 responses** have their own OpenAPI components, `UnprocessableType` and `UnprocessableOpening`, so that the descriptions name `presentation_invalid` and `opening_invalid` without changing the other routes.
+- **`describeType` returns `AccountTypeValidation`** (`{descriptor, display}`); the Account types screen reads `descriptor.name` from it.
