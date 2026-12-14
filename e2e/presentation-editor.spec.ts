@@ -114,7 +114,7 @@ test('the mortgage configuration reads without JSON', async ({ page }) => {
   const scheduled = engine.getByRole('table', { name: 'Scheduled transactions' });
   await expect(scheduled.getByRole('row', { name: /interestAccrued/ })).toContainText(
     'account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
-  await expect(engine.getByRole('table', { name: 'Transaction types' }).getByRole('row', { name: /interestCapitalized/ }))
+  await expect(page.getByRole('table', { name: 'Transaction type rules' }).getByRole('row', { name: /interestCapitalized/ }))
     .toContainText('Debit Accrued interest (accrued)');
   await expect(engine).toContainText('reaches zero on');
 });

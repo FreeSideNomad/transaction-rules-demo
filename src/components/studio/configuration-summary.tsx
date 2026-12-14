@@ -5,7 +5,6 @@ import {
   describeInstalment, describeRules, describeSchedule, describeSettings, type NameLabel,
 } from '../../lib/configuration-summary';
 import { toRateTables } from '../../lib/rate-tables';
-import { studioRatesPath } from './studio-paths';
 
 /** Renders text between backticks as <code>. */
 function Coded({ text }: { text: string }) {
@@ -51,12 +50,11 @@ export function ConfigurationSummary({ revision }: { revision: PublishedAccountT
       {rateTables.length > 0 && <div>
         <h3>Rates</h3>
         <ul className="summary-list">{rateTables.map(table => <li key={table.name}>{table.name}</li>)}</ul>
-        <a href={studioRatesPath(revision.product_revision)}>Edit rates</a>
       </div>}
       <h3>Schedules</h3>
       <ul className="summary-list">{configuration.schedule_types.map(schedule =>
         <li key={schedule.name}><Coded text={describeSchedule(schedule)} /></li>)}</ul>
-      <Table caption="Transaction types" head={['Name', 'Rules', 'Precision', 'Kind', 'Validations']}
+      <Table caption="Transaction type rules" head={['Name', 'Rules', 'Precision', 'Kind', 'Validations']}
         rows={configuration.transaction_types.map(type => [
           <>{display.transaction_types.find(item => item.name === type.name)?.label ?? type.name} <code>{type.name}</code></>,
           describeRules(type.rules, label),
