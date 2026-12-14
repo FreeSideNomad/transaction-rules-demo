@@ -231,3 +231,8 @@ tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; backgr
 .notice a { color: inherit; text-decoration: underline; }
 .note-field { display: grid; gap: 6px; font-weight: 600; max-width: 520px; }
 pre.code-field { margin: 0; overflow: auto; max-height: 360px; font: 13px/1.6 ui-monospace, monospace; }
+.rate-version { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 10px; }
+.rate-version table { min-width: 0; }
+.rate-version td input { width: 100%; min-width: 84px; }
+.rate-summary { margin: 4px 0 12px; padding-left: 18px; font-variant-numeric: tabular-nums; }
+.rate-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }

@@ -9,6 +9,7 @@ import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath }
 import { Badge, Notice, PageTitle } from './components/page-chrome';
 import { AccountTypeEditor } from './components/studio/account-type-editor';
 import { AccountTypeList } from './components/studio/account-type-list';
+import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
 import { Button } from './components/ui/button';
@@ -28,6 +29,7 @@ const pages = {
   'account-type': { path: 'studio/account-types', label: 'Account types' },
   'account-type-revision': { path: 'studio/account-types/revision', label: 'Account type revision' },
   'account-type-edit': { path: 'studio/account-types/edit', label: 'Edit Account Type' },
+  'account-type-rates': { path: 'studio/account-types/rates', label: 'Edit rates' },
   calendar: { path: 'studio/calendars', label: 'Calendars' },
 } as const;
 type Page = keyof typeof pages;
@@ -39,7 +41,7 @@ function currentRoute(): Route {
   if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section: configured[3] ? 'terms' : undefined };
   const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms');
   if (demo) return { page: 'configured-account', id: demo, section: path.endsWith('/terms') ? 'terms' : undefined };
-  const studioType = /^studio\/account-types\/([^/]+?)(\/edit)?$/.exec(path);
+  const studioType = /^studio\/account-types\/([^/]+?)(\/edit|\/rates)?$/.exec(path);
   if (studioType) {
     let id: string;
     try {
@@ -48,6 +50,7 @@ function currentRoute(): Route {
       return { page: 'account-type' };
     }
     if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
+    if (studioType[2] === '/rates') return { page: 'account-type-rates', id };
     return { page: studioType[2] ? 'account-type-edit' : 'account-type-revision', id };
   }
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
@@ -55,7 +58,7 @@ function currentRoute(): Route {
 
 const useNavigation = create<Route>(() => currentRoute());
 const accountPages = ['configured-account', 'configured-opening'] as const;
-const studioTypePages = ['account-type', 'account-type-revision', 'account-type-edit'] as const;
+const studioTypePages = ['account-type', 'account-type-revision', 'account-type-edit', 'account-type-rates'] as const;
 
 const holiday = new Date(2026, 11, 25);
 function CalendarStudio() {
@@ -220,6 +223,7 @@ function App() {
           {page === 'account-type' && <AccountTypeList api={browserAccountApi} />}
           {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}
           {page === 'account-type-edit' && <AccountTypeEditor base={id} api={browserAccountApi} key={id ?? 'new'} />}
+          {page === 'account-type-rates' && id && <RateEditor revision={id} api={browserAccountApi} key={id} />}
           {page === 'calendar' && <CalendarStudio />}
         </WorkspaceGate>
       </main>

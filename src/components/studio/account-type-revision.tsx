@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { AccountApi, PublishedAccountType } from '../../account-api';
-import { configuredOpeningPath } from '../configured-accounts';
+import { configuredOpeningPath, displayModelName } from '../configured-accounts';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
-import { studioEditPath, studioRevisionPath } from './studio-paths';
+import { toRateTables } from '../../lib/rate-tables';
+import { studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }) {
   const [revision, setRevision] = useState<PublishedAccountType>();
@@ -28,9 +29,11 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
   const number = (target: string | null) => history.find(item => item.product_revision === target)?.number;
   const base = revision.base_revision;
   const label = revision.display.account_type.label;
+  const rateTables = toRateTables(revision.configuration.rates);
   return <>
     <PageTitle title={label + ' · revision ' + revision.number}>
       <Button asChild variant="outline"><a href={studioEditPath(id)}>Edit as new revision</a></Button>
+      {rateTables.length > 0 && <Button asChild variant="outline"><a href={studioRatesPath(id)}>Edit rates</a></Button>}
       <Button asChild variant="outline"><a href={configuredOpeningPath(id)}>Open account</a></Button>
     </PageTitle>
     {latest.product_revision !== id && <p className="notice">
@@ -47,6 +50,14 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
         <dt>Note</dt><dd>{revision.note || '—'}</dd>
       </dl>
     </section>
+    {rateTables.length > 0 && <section className="panel">
+      <div className="panel-head"><h2>Rates</h2></div>
+      <div className="panel-body">{rateTables.map(table => <div key={table.name}>
+        <h3>{displayModelName(table.name)}</h3>
+        <ul className="rate-summary">{table.versions.flatMap(version => version.tiers.map((tier, index) =>
+          <li key={version.date + index}>{version.date + ': ' + tier.from + '–' + tier.to + ' at ' + tier.percent + '%'}</li>))}</ul>
+      </div>)}</div>
+    </section>}
     <section className="panel">
       <div className="panel-head"><h2>Configuration</h2></div>
       <pre className="code-field panel-body">{JSON.stringify(revision.configuration, null, 2)}</pre>
