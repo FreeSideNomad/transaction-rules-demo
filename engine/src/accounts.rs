@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
     AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Calendar, Date,
-    ExternalTransaction, ForecastAccount, LiveAccount, Op, OpenParams, PostOutcome, Transaction,
+    ExternalTransaction, ForecastAccount, LiveAccount, Op, OpenParams, PostOutcome, RuntimeBuilder,
+    Transaction,
     Value as RuleValue, per_account,
 };
 
@@ -86,12 +87,17 @@ pub(crate) fn build_runtime(product: AccountType, calendars: &[Calendar]) -> Eng
     if !defaults.is_empty() {
         builder = builder.default_calendars(defaults);
     }
-    builder = builder.namespace(
+    Ok(with_extensions(builder).build()?)
+}
+
+/// Registers the per-account extension namespaces every runtime offers, so
+/// expressions compile the same when published and when checked one by one.
+pub(crate) fn with_extensions(builder: RuntimeBuilder) -> RuntimeBuilder {
+    builder.namespace(
         per_account::<CustomerTier>("customer").field("loyalty_boost", |tier: &CustomerTier| {
             Ok(RuleValue::Num(tier.loyalty_boost))
         }),
-    );
-    Ok(builder.build()?)
+    )
 }
 
 /// The engine model and calendars of a stored configuration, read the way

@@ -80,7 +80,7 @@ impl Scope {
         };
         let captured: Rc<RefCell<Option<Environment<AccountCore>>>> = Rc::default();
         let slot = captured.clone();
-        let runtime = AccountTypeRuntime::builder(skeleton)
+        let runtime = crate::accounts::with_extensions(AccountTypeRuntime::builder(skeleton))
             .environment(move |env| *slot.borrow_mut() = Some(env.clone()))
             .build()
             .map_err(|e| e.message().into_owned())?;

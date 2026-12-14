@@ -1984,3 +1984,8 @@ fn validating_a_bad_configuration_lists_its_problems() {
     );
     assert_eq!(problems[0].code, "unknown_position");
 }
+
+#[test]
+fn an_extension_namespace_is_in_scope_when_checking() {
+    assert_eq!(found(&boosted()), Vec::<Diagnostic>::new());
+}
