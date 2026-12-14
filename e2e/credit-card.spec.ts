@@ -97,6 +97,8 @@ test('a late-fee waiver on one card shows up when it is compared with its twin',
   await page.getByRole('button', { name: 'Preview override' }).click();
   await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
   await expect(panel(page, 'Override applied')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account overrides' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Late fee · 2027-02-10 to 2027-03-01 (exclusive) · In effect' })).toHaveCount(1);
 
   // 2 and 3. Both cards run to 2027-02-17 and take the same 100 payment.
   for (const id of ['credit-card', 'credit-card-twin']) {

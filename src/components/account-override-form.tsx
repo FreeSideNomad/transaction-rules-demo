@@ -6,7 +6,7 @@ import { Button } from './ui/button';
 type Options = AccountTerms['overrideOptions'];
 type OverrideAction = Extract<AccountAction, { kind: 'override' }>;
 const ruleKey = (rule: Options['rules'][number]) => rule.kind + ':' + rule.name;
-const ruleKindLabel = { Schedule: 'Schedule', ScheduledTransaction: 'Scheduled posting', Trigger: 'Trigger' };
+export const ruleKindLabel = { Schedule: 'Schedule', ScheduledTransaction: 'Scheduled posting', Trigger: 'Trigger', Rate: 'Rate table' };
 
 export function AccountOverrideForm({ options, openedOn, effectiveDate, busy, onEdit, onCancel, onPreview }: {
   options: Options;

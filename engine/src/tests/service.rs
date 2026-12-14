@@ -1616,6 +1616,45 @@ fn a_suppressed_late_fee_shows_as_an_override_and_a_posting() {
 }
 
 #[test]
+fn the_same_override_on_both_cards_matches_whatever_its_id() {
+    let service = seeded();
+    let suppress = json!({
+        "kind": "override", "from": "2027-02-11", "to": "2027-03-01",
+        "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
+    });
+    // The twin takes an earlier action, so the two overrides get different ids.
+    act_on(&service, "credit-card-twin", json!({ "kind": "advance", "to": "2027-02-11" }));
+    act_on(&service, "credit-card", suppress.clone());
+    act_on(&service, "credit-card-twin", suppress);
+    let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
+    let overrides = report["overrides"].as_array().unwrap();
+    assert_eq!(overrides.len(), 1, "{overrides:?}");
+    assert_eq!(overrides[0]["side"], "both");
+    assert_eq!(overrides[0]["name"], "late_fee");
+}
+
+#[test]
+fn different_overrides_with_the_same_id_stay_one_per_side() {
+    let service = seeded();
+    for (id, to) in [("credit-card", "2027-03-01"), ("credit-card-twin", "2027-03-15")] {
+        act_on(
+            &service,
+            id,
+            json!({
+                "kind": "override", "from": "2027-02-10", "to": to,
+                "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
+            }),
+        );
+    }
+    let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
+    let overrides = report["overrides"].as_array().unwrap();
+    assert_eq!(overrides.len(), 2, "{overrides:?}");
+    assert_eq!(overrides[0]["id"], overrides[1]["id"]);
+    assert_eq!(overrides[0]["side"], "left");
+    assert_eq!(overrides[1]["side"], "right");
+}
+
+#[test]
 fn accounts_on_different_revisions_or_the_same_id_do_not_compare() {
     let service = seeded();
     failure(

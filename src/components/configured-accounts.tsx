@@ -28,7 +28,7 @@ export const configuredOpeningPath = (revision: string) => '#/accounts/new/' + r
 
 export { displayModelName };
 
-function AccountAlert({ error }: { error: string }) {
+export function AccountAlert({ error }: { error: string }) {
   return error ? <p className="notice error" role="alert">{error}</p> : null;
 }
 

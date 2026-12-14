@@ -664,7 +664,7 @@ export interface components {
             /** @description Right minus left. */
             difference: string | null;
         };
-        /** @description One account rule version. A version both accounts carry is listed once as both. */
+        /** @description One account rule version. Override ids are per account, so rules match by name, kind, from and to, ignoring id; each rule matches at most one on the other side. A rule both accounts carry is listed once as both. */
         AccountComparisonOverride: {
             id: string;
             name: string;

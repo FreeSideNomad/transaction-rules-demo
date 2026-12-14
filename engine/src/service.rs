@@ -881,17 +881,23 @@ impl Service {
             .map_err(|_| ApiError::internal())?;
             rules.push(terms["overrides"].as_array().cloned().unwrap_or_default());
         }
+        // Override ids are per account, so a rule matches by what it does, not by id,
+        // and each rule on one side matches at most one on the other.
         let same = |a: &Value, b: &Value| {
-            ["id", "name", "kind", "from", "to"]
+            ["name", "kind", "from", "to"]
                 .iter()
                 .all(|key| a[*key] == b[*key])
         };
+        let mut matched = vec![false; rules[1].len()];
         for rule in &rules[0] {
-            let shared = rules[1].iter().any(|other| same(rule, other));
-            overrides.push(override_row(rule, if shared { "both" } else { "left" }));
+            let found = (0..rules[1].len()).find(|&i| !matched[i] && same(rule, &rules[1][i]));
+            if let Some(i) = found {
+                matched[i] = true;
+            }
+            overrides.push(override_row(rule, if found.is_some() { "both" } else { "left" }));
         }
-        for rule in &rules[1] {
-            if !rules[0].iter().any(|other| same(rule, other)) {
+        for (i, rule) in rules[1].iter().enumerate() {
+            if !matched[i] {
                 overrides.push(override_row(rule, "right"));
             }
         }

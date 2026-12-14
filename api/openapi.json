@@ -2371,7 +2371,7 @@
       },
       "AccountComparisonOverride": {
         "type": "object",
-        "description": "One account rule version. A version both accounts carry is listed once as both.",
+        "description": "One account rule version. Override ids are per account, so rules match by name, kind, from and to, ignoring id; each rule matches at most one on the other side. A rule both accounts carry is listed once as both.",
         "additionalProperties": false,
         "required": [
           "id",

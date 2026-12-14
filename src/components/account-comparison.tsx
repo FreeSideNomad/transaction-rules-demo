@@ -3,9 +3,10 @@ import type { AccountApi, AccountComparison, AccountSummaryResource, AccountView
 import { differenceNote, signedDifference } from '../lib/comparison';
 import { formatAccountAmount } from '../lib/account-money';
 import { formatPositionAmount } from '../lib/position-amount';
+import { AccountAlert } from './configured-accounts';
+import { ruleKindLabel } from './account-override-form';
 import { positionLabel, transactionLabel, type Display } from '../lib/presentation';
 
-const ruleKinds = { Schedule: 'Schedule', ScheduledTransaction: 'Scheduled posting', Trigger: 'Trigger', Rate: 'Rate table' };
 const comparePath = (id: string, other?: string) => '#/accounts/detail/' + id + '/compare' + (other ? '?with=' + encodeURIComponent(other) : '');
 
 /** Two live accounts on one Account Type revision, side by side. The engine does the arithmetic; this only lays it out. */
@@ -47,13 +48,14 @@ export function AccountComparisonSection({ id, revision, display, currency, posi
           {candidates.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}
         </select></label>}
     </div>
-    {listError && <p className="notice error" role="alert">{listError}</p>}
+    <AccountAlert error={listError} />
     {!candidates && !listError && <p role="status" className="panel-body">Loading accounts…</p>}
     {candidates?.length === 0 && <p className="empty">No other live account uses this revision.</p>}
     {candidates && candidates.length > 0 && !other && <p className="empty">Choose an account to compare with.</p>}
-    {rejected && <p className="notice error" role="alert">{rejected}</p>}
+    <AccountAlert error={rejected} />
     {other && !result && !rejected && <p role="status" className="panel-body">Comparing…</p>}
     {result && <div className="panel-body">
+      <p>Business dates: {result.left.label} {result.left.businessDate} · {result.right.label} {result.right.businessDate}</p>
       {result.left.businessDate !== result.right.businessDate && <p className="notice" role="status">
         The accounts are at different business dates: {result.left.label} is at {result.left.businessDate} and {result.right.label} is at {result.right.businessDate}.
       </p>}
@@ -74,8 +76,8 @@ export function AccountComparisonSection({ id, revision, display, currency, posi
       {result.overrides.length ? <div className="table-scroll"><table>
         <caption className="sr-only">Account overrides by account</caption>
         <thead><tr><th scope="col">Rule</th><th scope="col">Period</th><th scope="col">Account</th></tr></thead>
-        <tbody>{result.overrides.map(row => <tr key={row.id}>
-          <th scope="row">{row.name} · {ruleKinds[row.kind]}</th>
+        <tbody>{result.overrides.map((row, index) => <tr key={row.side + ':' + row.id + ':' + index}>
+          <th scope="row">{row.name} · {ruleKindLabel[row.kind]}</th>
           <td>{row.from} to {row.to ?? 'no end date'}</td>
           <td>{sideName(row.side)}</td>
         </tr>)}</tbody>
