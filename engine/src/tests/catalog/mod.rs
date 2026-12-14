@@ -119,12 +119,29 @@ fn every_bundle_seeds_its_expected_outcome() {
     }
 }
 
-/// (seed account id, date, solved instalment) per forecast bundle, from the forecast view's
-/// `instalments`. Each amount is one the catalog fixes for the seeded scenario.
+/// (seed account id, date, instalment) per forecast bundle, from the forecast view's
+/// `instalments`. Every bundle has its first instalment, which is what the Accounts list shows.
+/// Rows marked "catalog" are figures PRODUCTS.md fixes as inputs (the catalog asserts them).
+/// Rows marked "regression" are the engine's own solve for the seeded scenario, pinned here
+/// because the catalog asserts only inequalities for them.
 const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
+    // regression: first solved payment of the tracker mortgage
+    ("tracker-mortgage", "2025-02-28", "2209.05"),
+    // regression: first repayment after the interest-only phase is suppressed
+    ("interest-only-mortgage", "2026-02-17", "3454.91"),
+    // regression: first balloon mortgage payment
+    ("balloon-mortgage", "2025-02-28", "6944.66"),
+    // regression: first personal loan payment
+    ("personal-loan", "2027-02-15", "900.91"),
+    // regression: first lease payment
+    ("equipment-lease", "2027-02-01", "1027.13"),
+    // catalog: the lease's fixed instalment
     ("equipment-lease", "2030-01-02", "15000"),
+    // catalog: deferred-interest financing fixes 200 per instalment
     ("deferred-interest-financing", "2027-02-01", "200"),
     ("deferred-interest-financing", "2027-05-03", "200"),
+    // regression: first student loan payment
+    ("student-loan", "2026-07-01", "583.98"),
 ];
 
 #[test]
