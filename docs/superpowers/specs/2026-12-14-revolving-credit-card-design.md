@@ -105,3 +105,10 @@ Each slice is rebased on `origin/main`, pushed to `main`, and checked on the Pag
 ## Out of scope
 
 Statements as documents, minimum-payment schedules, Reg Z excess allocation, card-specific screens, and comparing forecast accounts.
+
+## As built
+
+- The waiver starts on 2027-02-10. The engine refuses an account rule that starts before the account's business date.
+- `accrued_purchase_interest` has no running total in the ledger, so the Trace menu does not offer it. Its grace-period waiver (`waive_purch_int`) is an internal posting, and the journal only reconstructs positions whose movements are all visible. The overview still shows the bucket. Cash and balance transfer interest can be traced, and billed purchase interest shows on `billed_interest`.
+- The comparison matches overrides on name, kind and period, not on id, because ids are per account.
+- A filtered ledger keeps a posting visible when any of its triggered children is shown.
