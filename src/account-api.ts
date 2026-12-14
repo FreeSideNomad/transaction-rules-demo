@@ -28,6 +28,7 @@ export type AccountDetailResource = Schemas['AccountDetailResource'];
 export type PreviewResource = Schemas['PreviewResource'];
 export type PostingPage = Schemas['PostingPage'];
 export type Comparison = Schemas['Comparison'];
+export type AccountComparison = Schemas['AccountComparison'];
 
 export type AccountView = AccountResource['snapshot'];
 export type AccountPreview = PreviewResource['snapshot'];
@@ -76,6 +77,7 @@ export interface AccountApi {
   listAccounts(): Promise<AccountSummaryResource[]>;
   getAccount(id: string): Promise<AccountDetailResource>;
   getTerms(id: string, date: string): Promise<AccountTerms>;
+  compareAccounts(id: string, other: string): Promise<AccountComparison>;
   getPostings(id: string, offset: number, limit: number): Promise<PostingPage>;
   previewAction(id: string, revision: number, action: AccountAction): Promise<PreviewResource>;
   applyAction(id: string, revision: number, previewId: string): Promise<AccountResource>;

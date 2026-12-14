@@ -50,6 +50,9 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     listAccounts: () => result(client.GET('/accounts')),
     getAccount: id => result(client.GET('/accounts/{id}', { params: { path: { id } } })),
     getTerms: (id, asOf) => result(client.GET('/accounts/{id}/terms', { params: { path: { id }, query: { asOf } } })),
+    compareAccounts: (id, other) => result(client.GET('/accounts/{id}/comparison', {
+      params: { path: { id }, query: { with: other } },
+    })),
     getPostings: (id, offset, limit) => result(client.GET('/accounts/{id}/postings', {
       params: { path: { id }, query: { offset, limit } },
     })),

@@ -21,6 +21,7 @@ import { OpeningForm } from './opening-form';
 import { studioRevisionPath } from './studio/studio-paths';
 import { ActionFields, actionsFor, buildAction } from './account-actions';
 import { Button } from './ui/button';
+import { AccountComparisonSection } from './account-comparison';
 
 export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
 export const configuredOpeningPath = (revision: string) => '#/accounts/new/' + revision;
@@ -260,7 +261,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
-export function ConfiguredAccountDetail({ id, api, section }: { id: string; api: AccountApi; section?: 'terms' }) {
+export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare'; other?: string }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editorId, setEditorId] = useState<string>();
   const [previewResource, setPreview] = useState<PreviewResource>();
@@ -282,7 +283,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
   const termsDate = asOf || (record?.snapshot.mode === 'live' ? record.snapshot.businessDate : record?.snapshot.openedOn);
 
   useEffect(() => {
-    if ((!section && !overriding) || !termsDate) return;
+    if ((section !== 'terms' && !overriding) || !termsDate) return;
     let active = true;
     void api.getTerms(id, termsDate).then(value => { if (active) setTerms(value); })
       .catch(failure => { if (active) setError(String(failure)); });
@@ -420,11 +421,14 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
     </header>
     <nav className="account-sections" aria-label="Account sections">
       <a href={configuredAccountPath(id)} aria-current={!section ? 'page' : undefined}>{snapshot.mode === 'live' ? 'History' : 'Forecast'}</a>
-      <a href={configuredAccountPath(id) + '/terms'} aria-current={section ? 'page' : undefined}>Terms</a>
+      <a href={configuredAccountPath(id) + '/terms'} aria-current={section === 'terms' ? 'page' : undefined}>Terms</a>
+      {snapshot.mode === 'live' && <a href={configuredAccountPath(id) + '/compare'} aria-current={section === 'compare' ? 'page' : undefined}>Compare</a>}
     </nav>
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured />
-    {section && <section className="panel">
+    {section === 'compare' && snapshot.mode === 'live' && <AccountComparisonSection id={id} revision={product.product_revision}
+      display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} />}
+    {section === 'terms' && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
         {/* The editors take their dates from this one, so a preview made before a change is dropped. */}
         <label>As-of date<input type="date" min={snapshot.openedOn} value={termsDate ?? ''} disabled={busy}

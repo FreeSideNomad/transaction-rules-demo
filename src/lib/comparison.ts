@@ -27,3 +27,10 @@ export function collidingLineages(rows: { lineage: string; label: string }[]) {
   for (const { lineage, label } of rows) byLabel.set(label, new Set([...byLabel.get(label) ?? [], lineage]));
   return new Set([...byLabel.values()].filter(set => set.size > 1).flatMap(set => [...set]));
 }
+
+/** Words for the sign of the server's right-minus-left difference, so a delta never relies on colour. */
+export function differenceNote(difference: string | null, rightLabel: string) {
+  if (difference === null) return 'not on both accounts';
+  if (isPositiveAmount(difference)) return 'more on ' + rightLabel;
+  return difference.startsWith('-') && /[1-9]/.test(difference) ? 'less on ' + rightLabel : 'no difference';
+}

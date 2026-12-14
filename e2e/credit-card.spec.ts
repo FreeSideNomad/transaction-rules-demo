@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, panel, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -62,3 +62,110 @@ test('a payment lists the postings it triggered, and each of them names the paym
   ]);
   await expect(history.locator('tbody tr').filter({ hasText: 'Triggered by Payment' }).first()).toContainText('Payment to fees');
 });
+
+async function applyAction(page: Page, button: string, fill: (editor: Locator) => Promise<void>, heading = button) {
+  await page.getByRole('button', { name: button, exact: true }).click();
+  const editor = panel(page, heading);
+  await fill(editor);
+  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+  const preview = panel(page, 'Preview');
+  await preview.getByRole('button', { name: 'Apply preview' }).click();
+  await expect(preview).toHaveCount(0);
+}
+
+const runDayEnds = (page: Page, through: string) => applyAction(page, 'Run day ends', async editor => {
+  await editor.getByLabel('Run through').fill(through);
+});
+
+const pay = (page: Page, amount: string, date: string) => applyAction(page, 'Payment', async editor => {
+  await editor.getByLabel('Amount', { exact: true }).fill(amount);
+  await editor.getByLabel('Value date').fill(date);
+});
+
+const ledgerRow = (page: Page, text: string | RegExp) => panel(page, 'Posting history').locator('tbody tr').filter({ hasText: text });
+
+test('a late-fee waiver on one card shows up when it is compared with its twin', async ({ page }) => {
+  // 1. Waive the late fee on the card only. The engine refuses account rules that start before the
+  // business date, so the waiver starts on the card's business date, 2027-02-10.
+  await page.goto('#/accounts/credit-card/terms');
+  await page.getByRole('button', { name: 'Account override', exact: true }).click();
+  await page.getByLabel('Override type').selectOption({ label: 'Change posting rule' });
+  await page.locator('select').filter({ has: page.getByRole('option', { name: 'late_fee · Scheduled posting' }) }).selectOption({ label: 'late_fee · Scheduled posting' });
+  await page.getByLabel('Rule change').selectOption({ label: 'Suppress rule' });
+  await page.getByLabel('Effective from').fill('2027-02-10');
+  await page.getByLabel('Ends before (optional)').fill('2027-03-01');
+  await page.getByRole('button', { name: 'Preview override' }).click();
+  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await expect(panel(page, 'Override applied')).toBeVisible();
+
+  // 2 and 3. Both cards run to 2027-02-17 and take the same 100 payment.
+  for (const id of ['credit-card', 'credit-card-twin']) {
+    await page.goto('#/accounts/' + id);
+    await runDayEnds(page, '2027-02-17');
+    await pay(page, '100', '2027-02-17');
+  }
+
+  // The waived card has no late fee, so the payment clears the $10.00 of fees and puts $90.00 on cash advances.
+  await page.goto('#/accounts/credit-card');
+  await ledgerRow(page, 'Triggered postings (5)').getByText('Triggered postings (5)').click();
+  const cardPayment = ledgerRow(page, 'Triggered postings (5)');
+  await expect(cardPayment.locator('li').filter({ hasText: 'Payment to fees' })).toContainText('$10.00');
+  await expect(cardPayment.locator('li').filter({ hasText: 'Payment to cash advances' })).toContainText('$90.00');
+
+  // The twin charged a $35.00 late fee on 2027-02-16, so its payment clears $45.00 of fees and $55.00 of cash advances.
+  await page.goto('#/accounts/credit-card-twin');
+  await expect(ledgerRow(page, 'Late fee').filter({ hasText: '2027-02-16' }).first()).toContainText('$35.00');
+  await ledgerRow(page, 'Triggered postings (5)').getByText('Triggered postings (5)').click();
+  const twinPayment = ledgerRow(page, 'Triggered postings (5)');
+  await expect(twinPayment.locator('li').filter({ hasText: 'Payment to fees' })).toContainText('$45.00');
+  await expect(twinPayment.locator('li').filter({ hasText: 'Payment to cash advances' })).toContainText('$55.00');
+
+  // 4. Run the card on to 2027-03-01 and read the interest it billed.
+  await page.goto('#/accounts/credit-card');
+  await runDayEnds(page, '2027-03-01');
+  await panel(page, 'Posting history').getByRole('button', { name: /Trace positions/ }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Billed interest', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await expect(ledgerRow(page, 'Purchase interest billed').filter({ hasText: '2027-02-28' }).first()).toBeVisible();
+
+  // 5. Compare. The card is now at 2027-03-01 and the twin still at 2027-02-17, so the page warns
+  // about the different business dates (the twin is not advanced).
+  await page.getByRole('link', { name: 'Compare', exact: true }).click();
+  await page.getByLabel('Compare with').selectOption({ label: 'Revolving card · twin' });
+  await expect(page).toHaveURL(/#\/accounts\/detail\/credit-card\/compare\?with=credit-card-twin$/);
+  await expectComparison(page);
+
+  // 6. A reload keeps the choice and the numbers.
+  await page.reload();
+  await expectComparison(page);
+});
+
+// The figures here are the ones the app showed. The card ran on to 2027-03-01 and took its billing
+// run, so its interest and statement positions differ from the twin's; the rows asserted are the ones
+// the late-fee waiver explains. After both payments the fees are cleared on both cards (0 and 0). The
+// twin's payment spent $35.00 more on its late fee, so $35.00 less went to cash advances: 110 against 145.
+async function expectComparison(page: Page) {
+  const compare = panel(page, 'Compare');
+  await expect(compare.getByLabel('Compare with')).toHaveValue('credit-card-twin');
+  await expect(compare.getByText('The accounts are at different business dates')).toBeVisible();
+
+  const positions = compare.getByRole('table', { name: /^Positions on/ });
+  await expect(positions.getByRole('columnheader')).toHaveText(['Position', 'Revolving card', 'Revolving card · twin', 'Difference']);
+  await expect(positions.getByRole('row').filter({ hasText: 'Cash advances' }).getByRole('cell'))
+    .toHaveText(['$110.00', '$145.00', '+$35.00 more on Revolving card · twin']);
+  await expect(positions.getByRole('row').filter({ hasText: 'Fees' }).getByRole('cell'))
+    .toHaveText(['$0.00', '$0.00', '$0.00 no difference']);
+
+  // The waiver is the card's only override.
+  const overrides = compare.getByRole('table', { name: 'Account overrides by account' });
+  await expect(overrides.getByRole('row')).toHaveCount(2);
+  const waiver = overrides.getByRole('row').filter({ hasText: 'late_fee' });
+  await expect(waiver.getByRole('rowheader')).toHaveText('late_fee · Scheduled posting');
+  await expect(waiver.getByRole('cell')).toHaveText(['2027-02-10 to 2027-03-01', 'Revolving card']);
+
+  // Only the twin charged a late fee, on 2027-02-16.
+  const postings = compare.getByRole('table', { name: 'Postings that only one account has' });
+  await expect(postings.getByRole('row').filter({ hasText: 'Late fee' }).getByRole('cell'))
+    .toHaveText(['2027-02-16', 'Late fee', '$35.00', 'Revolving card · twin']);
+  await expect(postings.getByRole('row').filter({ hasText: 'Late fee' })).toHaveCount(1);
+}

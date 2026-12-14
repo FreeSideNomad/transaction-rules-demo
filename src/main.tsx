@@ -40,15 +40,22 @@ const pages = {
   'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string; section?: 'terms'; bind?: string; right?: string };
+type Route = { page: Page; id?: string; section?: 'terms' | 'compare'; bind?: string; right?: string; other?: string };
 
 function currentRoute(): Route {
   const hash = window.location.hash;
   const path = hash.split('?')[0].replace(/^#\/?/, '').replace(/\/$/, '');
-  const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms)?$/i.exec(path);
-  if (configured) return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section: configured[3] ? 'terms' : undefined };
-  const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms');
-  if (demo) return { page: 'configured-account', id: demo, section: path.endsWith('/terms') ? 'terms' : undefined };
+  const other = new URLSearchParams(hash.split('?')[1] ?? '').get('with') ?? undefined;
+  const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms|\/compare)?$/i.exec(path);
+  if (configured) {
+    const section = configured[3] ? configured[3].slice(1) as 'terms' | 'compare' : undefined;
+    return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section, other: section === 'compare' ? other : undefined };
+  }
+  const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms' || path === 'accounts/' + id + '/compare');
+  if (demo) {
+    const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : undefined;
+    return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
+  }
   const studioType = /^studio\/account-types\/([^/]+?)(\/edit|\/rates)?$/.exec(path);
   if (studioType) {
     let id: string;
@@ -168,7 +175,7 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 }
 
 function App() {
-  const { page, id, section, bind, right } = useNavigation();
+  const { page, id, section, bind, right, other } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
     const sync = () => useNavigation.setState(currentRoute(), true);
@@ -222,7 +229,7 @@ function App() {
         <WorkspaceGate status={workspace}>
           {accountPages.some(account => account === page) && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
           {page === 'accounts' && <Accounts />}
-          {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} api={browserAccountApi} key={id} />}
+          {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} other={other} api={browserAccountApi} key={id} />}
           {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
           {page === 'account-type' && <AccountTypeList api={browserAccountApi} />}
           {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}

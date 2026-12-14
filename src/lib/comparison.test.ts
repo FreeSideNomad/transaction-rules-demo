@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { compactJson, collidingLineages, isPositiveAmount, measureLabel, signedDifference } from './comparison';
+import { compactJson, collidingLineages, differenceNote, isPositiveAmount, measureLabel, signedDifference } from './comparison';
 
 describe('measureLabel', () => {
   const position = (name: string) => 'Label of ' + name;
@@ -43,4 +43,16 @@ describe('collidingLineages', () => {
     expect([...collidingLineages(rows)].sort()).toEqual(['a', 'b']);
   });
   test('finds none when labels differ', () => expect(collidingLineages([{ lineage: 'a', label: 'x' }]).size).toBe(0));
+});
+
+describe('differenceNote', () => {
+  test('says which side holds more', () => {
+    expect(differenceNote('35', 'Card twin')).toBe('more on Card twin');
+    expect(differenceNote('-0.5', 'Card twin')).toBe('less on Card twin');
+  });
+  test('says nothing for no difference or a missing one', () => {
+    expect(differenceNote('0', 'Card twin')).toBe('no difference');
+    expect(differenceNote('0.00', 'Card twin')).toBe('no difference');
+    expect(differenceNote(null, 'Card twin')).toBe('not on both accounts');
+  });
 });
