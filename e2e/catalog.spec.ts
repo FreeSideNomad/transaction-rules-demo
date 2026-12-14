@@ -13,6 +13,13 @@ export const catalogAccounts: { label: string; product: string; figure: string }
   { label: 'Equipment Lease', product: 'Equipment Lease', figure: '0.00' },
   { label: 'Deferred-Interest Financing', product: 'Deferred-Interest Financing', figure: '0.00' },
   { label: 'Student Loan', product: 'Student Loan', figure: '0.00' },
+  { label: 'Overdraft', product: 'Overdraft facility', figure: '-$1,016.66' },
+  { label: 'Revolving Credit Facility', product: 'Revolving Credit Facility', figure: '2,500.00' },
+  { label: 'Invoice Factoring', product: 'Invoice Factoring', figure: '18,500.00' },
+  { label: 'Escrow Account', product: 'Escrow Account', figure: '100,285.00' },
+  { label: 'Treasury Bond', product: 'Treasury Bond', figure: '100,000.00' },
+  { label: 'Brokerage Margin', product: 'Brokerage Margin', figure: '370.00' },
+  { label: 'Treasury Sweep', product: 'Treasury Sweep', figure: '42,000.00' },
 ];
 
 test('each catalog account opens on its catalog outcome', async ({ page }) => {
