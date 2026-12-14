@@ -71,14 +71,16 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
 
   const insert = (text: string) => {
     const end = value.length;
-    // A blurred input keeps its selection, so ask it first; the remembered one covers the rest.
+    // The remembered selection is kept up to date by the input's own events and by every insert, so it
+    // does not depend on how a browser reports the selection of an input that is not focused.
     const element = input.current;
-    const [from, to] = element && element.selectionStart !== null && element.selectionEnd !== null
-      ? [element.selectionStart, element.selectionEnd] : selection.current ?? [end, end];
+    const [from, to] = selection.current
+      ?? (element && element.selectionStart !== null && element.selectionEnd !== null
+        ? [element.selectionStart, element.selectionEnd] : [end, end]);
     const result = insertAt(value, [Math.min(from, end), Math.min(to, end)], text);
     selection.current = result.selection;
     onChange(result.value);
-    // the buttons took the focus, and the new value is only in the input after React commits
+    // the new value is only in the input after React commits, so the selection is set then
     setRestore({ selection: result.selection });
   };
 
@@ -103,7 +105,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
     {open && <div className="expression-palette">{groups.map(group => group.items.length > 0 &&
       <div key={group.name} role="group" aria-label={group.name} className="palette-group">
         {group.items.map((item, index) => <button type="button" key={item.label + ':' + index} className="palette-chip" title={item.detail}
-          disabled={disabled} onClick={() => insert(item.insert)}>{item.label}</button>)}
+          disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => insert(item.insert)}>{item.label}</button>)}
       </div>)}</div>}
     <div role="status" aria-live="polite" className="expression-result">
       {outcome?.kind === 'valid' && <span className="expression-valid">{`Valid · ${outcome.type}`}</span>}
