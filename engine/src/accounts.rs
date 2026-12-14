@@ -411,8 +411,14 @@ pub(crate) fn preview(
                     to,
                     change,
                 } => {
-                    let (name, changes) =
-                        change.change(runtime.product(), id, from, to, action_date)?;
+                    let (name, changes) = change.change(
+                        runtime.product(),
+                        runtime.rules(&account),
+                        id,
+                        from,
+                        to,
+                        action_date,
+                    )?;
                     let history = journal
                         .entries
                         .iter()
@@ -477,8 +483,14 @@ pub(crate) fn preview(
                     to,
                     change,
                 } => {
-                    let (_, changes) =
-                        change.change(runtime.product(), id, from, to, account.start_date())?;
+                    let (_, changes) = change.change(
+                        runtime.product(),
+                        runtime.rules(&account),
+                        id,
+                        from,
+                        to,
+                        account.start_date(),
+                    )?;
                     let result = runtime.apply_changes(&mut account, &changes, &[])?;
                     runtime.check_rules_with_calendars(
                         runtime.rules(&account),

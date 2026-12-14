@@ -60,6 +60,26 @@ fn check_added_name<'a>(
     Ok(())
 }
 
+fn check_schedule_covers(
+    rules: &[AccountRule],
+    name: &str,
+    from: Date,
+    to: Option<Date>,
+) -> EngineResult<()> {
+    let covered = rules.iter().any(|rule| {
+        matches!(&rule.action, RuleAction::Add(RuleBody::Schedule { definition, .. }) if definition.name == name)
+            && rule.effective_from <= from
+            && rule
+                .effective_to
+                .is_none_or(|end| to.is_some_and(|to| to <= end))
+    });
+    if covered {
+        Ok(())
+    } else {
+        Err(format!("The schedule {name} does not cover this effective period.").into())
+    }
+}
+
 fn add_schedule(product: &AccountType, definition: ScheduleType) -> EngineResult<RuleAction> {
     check_added_name(
         &definition.name,
@@ -76,6 +96,7 @@ impl Override {
     pub(crate) fn change(
         self,
         product: &AccountType,
+        rules: &[AccountRule],
         id: String,
         from: Date,
         to: Option<Date>,
@@ -150,6 +171,12 @@ impl Override {
                     "rate table",
                     product.rates.iter().map(|rule| &rule.name),
                 )?;
+                // Formulas read the table as accountRate.<name>.
+                if name.starts_with(|first: char| first.is_ascii_digit())
+                    || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                {
+                    return Err("Rate table names may use only letters, digits and underscores, and cannot start with a digit.".into());
+                }
                 let action = RuleAction::Add(RuleBody::Rate {
                     name: name.clone(),
                     tiers,
@@ -173,7 +200,12 @@ impl Override {
                     product.scheduled_transactions.iter().map(|rule| &rule.name),
                 )?;
                 let schedule = match (schedule, new_schedule) {
-                    (Some(schedule), None) => schedule,
+                    (Some(schedule), None) => {
+                        if let Some(name) = schedule.strip_prefix("account:") {
+                            check_schedule_covers(rules, name, from, to)?;
+                        }
+                        schedule
+                    }
                     (None, Some(definition)) => {
                         let schedule = format!("account:{}", definition.name);
                         changes.push(attach(

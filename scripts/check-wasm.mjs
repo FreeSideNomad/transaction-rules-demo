@@ -227,7 +227,7 @@ const posting = extra => ({
 assert.throws(() => addRule(genericAdvanced, 'x', posting({ name: 'interest', schedule: 'daily' })), /already/);
 assert.throws(() => addRule(genericAdvanced, 'x', posting({})), /exactly one/);
 assert.throws(() => addRule(genericAdvanced, 'x', posting({ schedule: 'daily', new_schedule: dailySchedule('two') })), /exactly one/);
-assert.throws(() => addRule(genericAdvanced, 'x', posting({ new_schedule: dailySchedule('bad'), amount_expression: 'account.nope' })));
+assert.throws(() => addRule(genericAdvanced, 'x', posting({ new_schedule: dailySchedule('bad'), amount_expression: 'account.nope' })), /nope/);
 assert.throws(() => addRule(genericAdvanced, 'x', {
   type: 'add_schedule',
   definition: dailySchedule('cal', { business_day_adjustment: 'NextWorkingDay', calendar_names: ['missing'] }),
@@ -248,4 +248,23 @@ for (const name of [' ', 'account:extra']) {
   assert.throws(() => addRule(genericAdvanced, 'x', posting({ name, schedule: 'daily' })), /without a colon/);
 }
 assert.throws(() => addRule(genericAdvanced, 'x', posting({ new_schedule: dailySchedule('daily') })), /already has a schedule named daily/);
+const onSpare = (from, to, base = scheduleOnly) => addRule(base, 'on-spare', posting({ schedule: 'account:spare' }), from, to);
+assert.equal(amountOf(onSpare('2027-01-02', '2027-01-04'), 'balance'), 9998);
+assert.equal(amountOf(onSpare('2027-01-03', '2027-01-04'), 'balance'), 9999);
+const uncovered = /The schedule spare does not cover this effective period\./;
+assert.throws(() => onSpare('2027-01-01', '2027-01-04'), uncovered);
+assert.throws(() => onSpare('2027-01-02', '2027-01-05'), uncovered);
+assert.throws(() => onSpare('2027-01-02', null), uncovered);
+assert.throws(() => onSpare('2027-01-02', '2027-01-04', genericAdvanced), uncovered);
+const openSpare = addRule(genericAdvanced, 'spare', { type: 'add_schedule', definition: dailySchedule('spare') }, '2027-01-02', null);
+assert.equal(amountOf(onSpare('2027-01-02', null, openSpare), 'balance'), 9998);
+assert.equal(amountOf(onSpare('2027-01-02', '2027-01-03', openSpare), 'balance'), 9999);
+for (const name of ['bonus rate', 'bonus-rate', '1bonus']) {
+  assert.throws(() => addRule(genericAdvanced, 'x', {
+    type: 'add_rate', name, tiers: [{ from: '0', to: '1000000', rate: '0.01' }],
+  }), /letters, digits and underscores/);
+}
+assert.ok(addRule(genericAdvanced, 'x', {
+  type: 'add_rate', name: '_bonus_2', tiers: [{ from: '0', to: '1000000', rate: '0.01' }],
+}));
 console.log('WASM checks passed for configurable accounts, replay, terms, dated rate and rule overrides, and account-level added rules.');
