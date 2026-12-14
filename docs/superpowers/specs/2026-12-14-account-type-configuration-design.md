@@ -180,7 +180,7 @@ A decimal source bound to a date (or the reverse) is a validation error. A sourc
 
 ### Fallback (`display`)
 
-The service resolves the stored document (or `{}`) against the descriptor into a `display` document with the same shape and every gap filled:
+The service resolves the stored document (or `{}`) against the descriptor into a `display` document with every gap filled. It mirrors the authored shape, except that the label maps become lists in engine order (`[{name, label, description?, unit?}]`, plus `accrual` for transaction types) so React can render them in order:
 
 - Every position, property, date and external transaction type gets a label, from the document or from `display_name(engine_name)` (the Rust port of `displayModelName`).
 - Each unbound property becomes a required `decimal` field `property:<name>` bound with a `field` source. Each unbound date becomes an optional `date` field `date:<name>`.
@@ -199,7 +199,7 @@ An Account Type without a document therefore renders exactly as it does today.
 | `presentation_version` missing or not `1` | `unsupported_version` |
 | Unknown key, wrong JSON type | `invalid_shape` |
 | Label or binding for an unknown position, property, date or transaction type | `unknown_position`, `unknown_property`, `unknown_date`, `unknown_transaction_type` |
-| Duplicate or reserved field id, layout referencing an unknown field, a field in two groups | `invalid_field` |
+| Duplicate or reserved field id, layout referencing an unknown field, a field in two groups, a field no binding uses | `invalid_field` |
 | Source references an unknown field, wrong value kind for the target, `field` source on a `choice` field outside `opening_transaction.transaction_type` | `invalid_source` |
 | Opening mode not in the descriptor's modes | `mode_unavailable` |
 | `opening_transaction` or a post action naming a type that is not external; a `choice` option that is not external | `transaction_not_external` |
