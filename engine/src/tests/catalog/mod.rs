@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 mod p01_everyday_checking;
 mod p03_certificate_of_deposit;
+mod p08_balloon_mortgage;
 
 use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
 
@@ -70,6 +71,7 @@ pub(super) fn runtime(file: &str) -> AccountTypeRuntime {
 const SEEDED: &[(&str, &str, &str)] = &[
     ("everyday-checking", "balance", "1.28"),
     ("certificate-of-deposit", "payouts", "8996.67"),
+    ("balloon-mortgage", "principal", "0"),
 ];
 
 #[test]
