@@ -117,7 +117,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
 
   // The server checks the form, so that every problem is reported in one place.
   // onChange, not onInput: re-rendering between the two would put a select back to its old value.
-  return <form ref={formElement} className="panel panel-body account-operation-form" noValidate onSubmit={submit} onChange={onEdit}>
+  const content = <>
     {unplaced.length > 0 && <div className="notice error" role="alert">{unplaced.map(([path, text]) => <p key={path}>{text}</p>)}</div>}
     <div className="field-grid">
       {!nameless && <div className="field">
@@ -174,6 +174,10 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
       </div>
     </fieldset>)}
     {children}
-    <div className="actions"><Button type="submit" variant="outline" disabled={busy || preview}>{preview ? 'Preview only' : submitLabel}</Button></div>
-  </form>;
+    <div className="actions"><Button type={preview ? 'button' : 'submit'} variant="outline" disabled={busy || preview}>{preview ? 'Preview only' : submitLabel}</Button></div>
+  </>;
+  // A preview sits inside the editor's own form, so it must not be a form itself.
+  return preview
+    ? <div role="form" aria-label="Opening form preview form" className="panel panel-body account-operation-form">{content}</div>
+    : <form ref={formElement} className="panel panel-body account-operation-form" noValidate onSubmit={submit} onChange={onEdit}>{content}</form>;
 }

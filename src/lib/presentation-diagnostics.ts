@@ -1,9 +1,14 @@
 import type { Diagnostic } from '../account-api';
 import type { Presentation } from './presentation-doc';
 
+const isPresentation = (d: Diagnostic) => d.path === '/presentation' || d.path.startsWith('/presentation/');
+
+/** The diagnostics that are not about the presentation document. */
+export const otherDiagnostics = (diagnostics: Diagnostic[]) => diagnostics.filter(d => !isPresentation(d));
+
 export function presentationDiagnostics(diagnostics: Diagnostic[]): Diagnostic[] {
   return diagnostics
-    .filter(d => d.path === '/presentation' || d.path.startsWith('/presentation/'))
+    .filter(isPresentation)
     .map(d => ({ ...d, path: d.path.slice('/presentation'.length) }));
 }
 

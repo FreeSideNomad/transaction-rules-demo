@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
 import type { AccountApi, CalendarRevision, Diagnostic, PublishedAccountType } from '../../account-api';
 import { calendarNote } from '../../lib/calendar-bindings';
+import { otherDiagnostics, presentationDiagnostics } from '../../lib/presentation-diagnostics';
 import { joinNotes, presentationNote } from '../../lib/presentation-note';
 import { prune, type Presentation } from '../../lib/presentation-doc';
 import { calendarsKeyProblem, withBoundCalendars, withoutCalendars } from '../../lib/configuration-calendars';
@@ -79,8 +80,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     const bodies = bindings.map(binding => options[binding.name]?.find(item => item.revision === chosen[binding.name])?.calendar);
     return bindings.length > 0 && bodies.every(Boolean) ? withBoundCalendars(config, bodies as Record<string, unknown>[]) : config;
   }, [configuration, bindings, options, chosen]);
-  const publishDiagnostics = diagnostics.filter(item => item.path === '/presentation' || item.path.startsWith('/presentation/'));
-  const otherDiagnostics = diagnostics.filter(item => !publishDiagnostics.includes(item));
+  const publishDiagnostics = useMemo(() => presentationDiagnostics(diagnostics), [diagnostics]);
   const keyProblem = calendarsKeyProblem(configuration, bindings.length > 0);
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setLatest(undefined); };
 
@@ -130,7 +130,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     <Notice text={status} />
     <Notice text={keyProblem ?? ''} error />
     <Notice text={jsonError} error />
-    <PublishErrors error={error} latest={latest} diagnostics={otherDiagnostics} />
+    <PublishErrors error={error} latest={latest} diagnostics={otherDiagnostics(diagnostics)} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}

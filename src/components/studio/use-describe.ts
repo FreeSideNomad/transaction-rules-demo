@@ -13,17 +13,18 @@ export function useDescribe(
   api: AccountApi, configuration: Record<string, unknown> | undefined, presentation: Presentation | undefined, delay = 400,
 ): State {
   const [state, setState] = useState<State>({ diagnostics: [], pending: false, current: true });
-  const inputs = useRef<{ configuration?: Record<string, unknown>; presentation?: Presentation }>({});
+  const [stable, setStable] = useState({ configuration, presentation });
   const request = useRef(0);
-  if (!same(inputs.current.configuration, configuration) || !same(inputs.current.presentation, presentation)) {
-    inputs.current = { configuration, presentation };
-  }
-  const stable = inputs.current;
+  // Inputs are rebuilt on every render, so only a real change starts a new request.
+  useEffect(() => {
+    setStable(previous => same(previous.configuration, configuration) && same(previous.presentation, presentation)
+      ? previous : { configuration, presentation });
+  }, [configuration, presentation]);
 
   useEffect(() => {
     const { configuration: config, presentation: doc } = stable;
-    if (!config) return;
     const id = ++request.current;
+    if (!config) { setState(previous => ({ ...previous, pending: false, current: false })); return; }
     const live = () => id === request.current;
     setState(previous => ({ ...previous, pending: true }));
     const timer = setTimeout(() => {
@@ -36,7 +37,8 @@ export function useDescribe(
         const diagnostics = presentationDiagnostics(failed.diagnostics);
         setState(previous => ({
           ...previous, diagnostics, pending: false, current: false,
-          failure: failed.diagnostics.length ? undefined : failed.message,
+          failure: diagnostics.length ? undefined
+            : failed.message || 'The configuration has problems; validate it to see them.',
         }));
         if (!sent) return;
         try {

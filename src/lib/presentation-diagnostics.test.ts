@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { diagnosticsAt, locate, presentationDiagnostics } from './presentation-diagnostics';
+import { diagnosticsAt, locate, otherDiagnostics, presentationDiagnostics } from './presentation-diagnostics';
 
 const doc = { presentation_version: 1 as const,
   opening: { fields: [{ id: 'a', label: 'Amount', type: 'decimal' as const }, { id: 't', label: 'Term', type: 'integer' as const }],
@@ -7,6 +7,13 @@ const doc = { presentation_version: 1 as const,
   actions: [{ id: 'solve', kind: 'solve' as const, label: 'Re-solve instalments' }, { id: 'x', kind: 'forecast' as const }] };
 
 describe('presentation diagnostics', () => {
+  test('splits presentation diagnostics from the others', () => {
+    const list = [{ path: '/presentation/opening', code: 'c', message: 'a' }, { path: '/presentation', code: 'c', message: 'b' },
+      { path: '/presentationx', code: 'c', message: 'c' }, { path: '/name', code: 'c', message: 'd' }];
+    expect(presentationDiagnostics(list).map(d => d.path)).toEqual(['/opening', '']);
+    expect(otherDiagnostics(list).map(d => d.path)).toEqual(['/presentationx', '/name']);
+  });
+
   test('keeps presentation paths and strips the prefix', () => {
     expect(presentationDiagnostics([
       { path: '/presentation/opening/fields/1/max', code: 'invalid_value', message: 'm' },
