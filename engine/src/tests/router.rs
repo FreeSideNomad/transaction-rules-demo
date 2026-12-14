@@ -1,0 +1,487 @@
+//! The HTTP surface of `src/account-rest.ts`, ported from `scripts/check-rest.ts`.
+
+use crate::repo::sqlite::SqliteStore;
+use crate::router::{ROUTES, router};
+use crate::service::Service;
+use axum::Router;
+use axum::body::{Body, to_bytes};
+use futures::executor::block_on;
+use http::{HeaderMap, Request};
+use serde_json::{Value, json};
+use std::sync::Arc;
+use tower::ServiceExt;
+
+const REVISIONS: &str = "/api/v1/account-type-revisions";
+const VALIDATIONS: &str = "/api/v1/account-type-validations";
+const APPLY: &str = "/api/v1/accounts/tiered-savings/previews/missing/apply";
+const JSON: (&str, &str) = ("content-type", "application/json");
+
+struct Reply {
+    status: u16,
+    headers: HeaderMap,
+    body: Value,
+}
+
+impl Reply {
+    fn header(&self, name: &str) -> &str {
+        self.headers
+            .get(name)
+            .map_or("", |value| value.to_str().unwrap())
+    }
+}
+
+fn app() -> Router {
+    let service = Arc::new(Service::new(Arc::new(SqliteStore::in_memory().unwrap())));
+    block_on(service.ensure_seeded()).unwrap();
+    router(service)
+}
+
+fn send(app: &Router, method: &str, uri: &str, headers: &[(&str, &str)], body: &str) -> Reply {
+    let mut request = Request::builder().method(method).uri(uri);
+    for (name, value) in headers {
+        request = request.header(*name, *value);
+    }
+    let request = request.body(Body::from(body.to_owned())).unwrap();
+    let response = block_on(app.clone().oneshot(request)).unwrap();
+    let status = response.status().as_u16();
+    let headers = response.headers().clone();
+    let bytes = block_on(to_bytes(response.into_body(), usize::MAX)).unwrap();
+    assert_eq!(headers["cache-control"], "no-store", "{method} {uri}");
+    assert_eq!(headers.get_all("cache-control").iter().count(), 1);
+    let body = if bytes.is_empty() {
+        Value::Null
+    } else {
+        serde_json::from_slice(&bytes).unwrap()
+    };
+    Reply {
+        status,
+        headers,
+        body,
+    }
+}
+
+fn get(app: &Router, uri: &str) -> Reply {
+    send(app, "GET", uri, &[], "")
+}
+
+fn post(app: &Router, uri: &str, body: Value) -> Reply {
+    send(app, "POST", uri, &[JSON], &body.to_string())
+}
+
+#[track_caller]
+fn failed(reply: Reply, status: u16, code: &str) -> String {
+    assert_eq!(
+        (reply.status, reply.body["code"].as_str().unwrap_or("")),
+        (status, code),
+        "{}",
+        reply.body
+    );
+    reply.body["detail"].as_str().unwrap().to_owned()
+}
+
+fn reserve() -> Value {
+    json!({
+        "name": "new_type",
+        "positions": ["cash"],
+        "properties": [],
+        "dates": [],
+        "rates": [],
+        "transaction_types": [{
+            "name": "receive", "rules": [["Credit", "cash"]], "maximum_precision": false
+        }],
+        "schedule_types": [],
+        "scheduled_transactions": [],
+        "triggered_transactions": [],
+        "instalment": null
+    })
+}
+
+#[test]
+fn lists_the_seeded_account_types() {
+    let reply = get(&app(), REVISIONS);
+    assert_eq!(reply.status, 200);
+    let revisions: Vec<_> = reply
+        .body
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|kind| kind["product_revision"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        revisions,
+        [
+            "tiered-savings-v2",
+            "fixed-mortgage-v1",
+            "calendar-mortgage-v1"
+        ]
+    );
+}
+
+#[test]
+fn unknown_resources_are_not_found() {
+    let app = app();
+    for uri in [
+        "/api/v1/unknown",
+        "/api/v1/accounts/a/postings/unknown",
+        "/api/v1",
+        "/api/v1/",
+        "/api/v1/accounts/",
+        "/api/v1/accounts//terms",
+        "/api/v1/accounts/a/previews/",
+        "/api/v1/accounts/a/previews//apply",
+        "/account-type-revisions",
+        "/other/%zz",
+    ] {
+        let detail = failed(get(&app, uri), 404, "not_found");
+        assert_eq!(detail, "No such account API resource.", "{uri}");
+    }
+}
+
+#[test]
+fn malformed_percent_encoding_is_an_invalid_path() {
+    let app = app();
+    for uri in [
+        "/api/v1/accounts/%zz",
+        "/api/v1/accounts/%2",
+        "/api/v1/accounts/%",
+        "/api/v1/accounts/%ff",
+        "/api/v1/unknown/%c3",
+        "/api/v1/account-type-revisions/%ed%a0%80",
+    ] {
+        let detail = failed(get(&app, uri), 400, "invalid_path");
+        assert_eq!(detail, "The request path is malformed.", "{uri}");
+    }
+}
+
+#[test]
+fn path_segments_are_percent_decoded() {
+    let app = app();
+    assert_eq!(get(&app, "/api/v1/accounts/tiered%2Dsavings").status, 200);
+    failed(
+        get(&app, "/api/v1/accounts/a%2Fb"),
+        404,
+        "account_not_found",
+    );
+}
+
+#[test]
+fn every_route_is_served_and_names_its_methods() {
+    let app = app();
+    for (method, path) in ROUTES {
+        let uri = format!("/api/v1{path}")
+            .replace("{revision}", "tiered-savings-v2")
+            .replace("{id}", "tiered-savings")
+            .replace("{previewId}", "missing");
+        let reply = send(&app, method, &uri, &[], "");
+        assert_ne!(reply.status, 405, "{method} {path}");
+        assert_ne!(reply.body["code"], "not_found", "{method} {path}");
+
+        let allow: Vec<_> = ROUTES
+            .iter()
+            .filter(|(_, other)| other == path)
+            .map(|(method, _)| *method)
+            .collect();
+        for unsupported in ["PATCH", "PUT", "DELETE", "OPTIONS", "HEAD", "GET", "POST"] {
+            if allow.contains(&unsupported) {
+                continue;
+            }
+            let reply = send(&app, unsupported, &uri, &[], "");
+            assert_eq!(reply.status, 405, "{unsupported} {path}");
+            assert_eq!(
+                reply.header("allow"),
+                allow.join(", "),
+                "{unsupported} {path}"
+            );
+        }
+    }
+}
+
+#[test]
+fn an_unsupported_method_is_refused_with_the_allowed_ones() {
+    let reply = send(&app(), "PATCH", REVISIONS, &[], "");
+    assert_eq!(reply.header("allow"), "GET, POST");
+    let detail = failed(reply, 405, "method_not_allowed");
+    assert_eq!(detail, "This method is unavailable for the resource.");
+}
+
+#[test]
+fn request_bodies_must_be_json_objects() {
+    let app = app();
+    let detail = failed(
+        send(&app, "POST", VALIDATIONS, &[], "{}"),
+        415,
+        "unsupported_media_type",
+    );
+    assert_eq!(detail, "Send a JSON request body.");
+    failed(
+        send(
+            &app,
+            "POST",
+            VALIDATIONS,
+            &[("content-type", "text/plain")],
+            "{}",
+        ),
+        415,
+        "unsupported_media_type",
+    );
+    for body in ["nonsense", ""] {
+        let detail = failed(
+            send(&app, "POST", VALIDATIONS, &[JSON], body),
+            400,
+            "invalid_json",
+        );
+        assert_eq!(detail, "The request body is not valid JSON.");
+    }
+    for body in ["[]", "null", "1", "\"text\""] {
+        let detail = failed(
+            send(&app, "POST", VALIDATIONS, &[JSON], body),
+            400,
+            "invalid_body",
+        );
+        assert_eq!(detail, "Send a JSON object.");
+    }
+}
+
+#[test]
+fn a_valid_type_is_described() {
+    let app = app();
+    let body = json!({ "configuration": reserve() }).to_string();
+    let media = ("content-type", " Application/JSON ; charset=utf-8");
+    let reply = send(&app, "POST", VALIDATIONS, &[media], &body);
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(reply.body["name"], "new_type");
+    let marked = format!("\u{feff}{body}");
+    assert_eq!(
+        send(&app, "POST", VALIDATIONS, &[JSON], &marked).status,
+        200
+    );
+}
+
+#[test]
+fn request_bodies_have_no_size_limit() {
+    let body = json!({ "configuration": reserve(), "padding": "x".repeat(3 << 20) });
+    assert_eq!(post(&app(), VALIDATIONS, body).status, 200);
+}
+
+#[test]
+fn required_fields_are_named() {
+    let app = app();
+    let cases = [
+        (VALIDATIONS, json!({}), "configuration"),
+        (VALIDATIONS, json!({ "configuration": [] }), "configuration"),
+        (REVISIONS, json!({ "configuration": 1 }), "configuration"),
+        (
+            "/api/v1/account-opening-previews",
+            json!({ "productRevision": "  ", "inputs": {} }),
+            "productRevision",
+        ),
+        (
+            "/api/v1/account-opening-previews",
+            json!({ "productRevision": "tiered-savings-v2", "inputs": "no" }),
+            "inputs",
+        ),
+        (
+            "/api/v1/accounts",
+            json!({ "label": "", "previewId": "a" }),
+            "label",
+        ),
+        ("/api/v1/accounts", json!({ "label": "a" }), "previewId"),
+    ];
+    for (uri, body, name) in cases {
+        let detail = failed(post(&app, uri, body), 400, "invalid_field");
+        assert_eq!(detail, format!("Provide a valid {name}."));
+    }
+    let reply = send(
+        &app,
+        "POST",
+        "/api/v1/accounts/tiered-savings/previews",
+        &[JSON, ("if-match", "\"1\"")],
+        "{}",
+    );
+    assert_eq!(
+        failed(reply, 400, "invalid_field"),
+        "Provide a valid action."
+    );
+}
+
+#[test]
+fn publishing_a_type_names_its_location() {
+    let app = app();
+    let reply = post(&app, REVISIONS, json!({ "configuration": reserve() }));
+    assert_eq!(reply.status, 201, "{}", reply.body);
+    let revision = reply.body["product_revision"].as_str().unwrap();
+    assert_eq!(reply.header("location"), format!("{REVISIONS}/{revision}"));
+    let read = get(&app, reply.header("location"));
+    assert_eq!(read.status, 200);
+    assert_eq!(read.body, reply.body);
+}
+
+#[test]
+fn postings_pages_are_bounded() {
+    let app = app();
+    let postings = "/api/v1/accounts/tiered-savings/postings";
+    for query in [
+        "limit=999",
+        "limit=0",
+        "limit=201",
+        "limit=",
+        "limit=+2",
+        "limit=1.0",
+        "offset=-1",
+        "offset=a",
+        "offset=9223372036854775808",
+    ] {
+        failed(
+            get(&app, &format!("{postings}?{query}")),
+            400,
+            "invalid_pagination",
+        );
+    }
+    let detail = failed(
+        get(&app, &format!("{postings}?offset=x&limit=0")),
+        400,
+        "invalid_pagination",
+    );
+    assert_eq!(detail, "Invalid offset for the postings page.");
+
+    let reply = get(&app, &format!("{postings}?offset=1&limit=2"));
+    assert_eq!(reply.status, 200);
+    assert_eq!(reply.body["offset"], 1);
+    assert!(reply.body["items"].as_array().unwrap().len() <= 2);
+    let all = get(&app, postings);
+    assert_eq!(all.status, 200);
+    assert_eq!(all.body["offset"], 0);
+    let last = get(
+        &app,
+        &format!("{postings}?offset=9223372036854775807&limit=200"),
+    );
+    assert_eq!(last.body["items"], json!([]));
+}
+
+#[test]
+fn applying_requires_the_current_revision() {
+    let app = app();
+    let apply = |headers: &[(&str, &str)]| send(&app, "POST", APPLY, headers, "");
+    let detail = failed(apply(&[]), 428, "revision_required");
+    assert_eq!(detail, "Supply the account revision in If-Match.");
+    for value in [
+        "garbage",
+        "1",
+        "\"0\"",
+        "\"01\"",
+        "\"+1\"",
+        "W/\"1\"",
+        "\"\"",
+        "\"",
+        "\"9223372036854775808\"",
+    ] {
+        let detail = failed(apply(&[("if-match", value)]), 400, "invalid_revision");
+        assert_eq!(detail, "If-Match must contain a quoted account revision.");
+    }
+    failed(
+        apply(&[("if-match", "\"1\""), ("if-match", "\"1\"")]),
+        400,
+        "invalid_revision",
+    );
+    // The revision is checked before the body is.
+    failed(
+        send(
+            &app,
+            "POST",
+            "/api/v1/accounts/tiered-savings/previews",
+            &[],
+            "",
+        ),
+        428,
+        "revision_required",
+    );
+}
+
+#[test]
+fn a_stale_apply_is_a_revision_conflict() {
+    let app = app();
+    let preview = send(
+        &app,
+        "POST",
+        "/api/v1/accounts/fixed-mortgage/previews",
+        &[JSON, ("if-match", "\"1\"")],
+        &json!({ "action": {
+            "kind": "solve", "from": "2025-01-15",
+            "fixed": { "2025-02-15": "3000" }, "adjust_final": true
+        }})
+        .to_string(),
+    );
+    assert_eq!(preview.status, 201, "{}", preview.body);
+    let uri = format!(
+        "/api/v1/accounts/fixed-mortgage/previews/{}/apply",
+        preview.body["id"].as_str().unwrap()
+    );
+    failed(
+        send(&app, "POST", &uri, &[("if-match", "\"3\"")], ""),
+        412,
+        "revision_conflict",
+    );
+    let applied = send(&app, "POST", &uri, &[("if-match", "\"1\"")], "");
+    assert_eq!(applied.status, 200, "{}", applied.body);
+    assert_eq!(applied.header("etag"), "\"2\"");
+    assert_eq!(applied.body["revision"], 2);
+}
+
+#[test]
+fn terms_need_a_date() {
+    let app = app();
+    let terms = "/api/v1/accounts/tiered-savings/terms";
+    for query in ["", "?asOf=", "?asOf=2027-1-04", "?asOf=2027-01-04x"] {
+        let detail = failed(get(&app, &format!("{terms}{query}")), 400, "invalid_date");
+        assert_eq!(detail, "Supply an asOf date in YYYY-MM-DD format.");
+    }
+    let reply = get(&app, &format!("{terms}?asOf=2027%2D01%2D04"));
+    assert_eq!(reply.status, 200, "{}", reply.body);
+}
+
+#[test]
+fn an_opened_account_has_a_location_and_revision() {
+    let app = app();
+    let published = post(&app, REVISIONS, json!({ "configuration": reserve() }));
+    let preview = post(
+        &app,
+        "/api/v1/account-opening-previews",
+        json!({
+            "productRevision": published.body["product_revision"],
+            "inputs": {
+                "mode": "live", "opened_on": "2027-01-03", "properties": {}, "dates": {}
+            }
+        }),
+    );
+    assert_eq!(preview.status, 201, "{}", preview.body);
+    let opened = post(
+        &app,
+        "/api/v1/accounts",
+        json!({ "label": "  Reserve  ", "previewId": preview.body["id"] }),
+    );
+    assert_eq!(opened.status, 201, "{}", opened.body);
+    assert_eq!(opened.body["label"], "Reserve");
+    let id = opened.body["id"].as_str().unwrap();
+    assert_eq!(opened.header("location"), format!("/api/v1/accounts/{id}"));
+    assert_eq!(opened.header("etag"), "\"1\"");
+
+    let read = get(&app, opened.header("location"));
+    assert_eq!(read.status, 200);
+    assert_eq!(read.header("etag"), "\"1\"");
+    assert_eq!(read.body["record"]["id"], id);
+}
+
+#[test]
+fn reset_restores_the_demo_accounts() {
+    let app = app();
+    let before = get(&app, "/api/v1/accounts").body;
+    assert_eq!(before.as_array().unwrap().len(), 3);
+    let published = post(&app, REVISIONS, json!({ "configuration": reserve() }));
+    assert_eq!(published.status, 201);
+
+    let reply = send(&app, "POST", "/api/v1/workspace/reset", &[], "");
+    assert_eq!(reply.status, 204);
+    assert_eq!(reply.body, Value::Null);
+    assert_eq!(get(&app, "/api/v1/accounts").body, before);
+    assert_eq!(get(&app, REVISIONS).body.as_array().unwrap().len(), 3);
+}

@@ -1,0 +1,401 @@
+//! The REST surface of `src/account-rest.ts`, described by `api/openapi.yaml`.
+
+use crate::api_error::{ApiError, ApiResult};
+use crate::service::Service;
+use axum::body::Bytes;
+use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{MethodRouter, get, post};
+use axum::{Json, Router};
+use http::{HeaderMap, HeaderValue, StatusCode, header};
+use serde_json::{Map, Value};
+use std::sync::Arc;
+
+const BASE: &str = "/api/v1";
+
+/// Every method and path the API serves. Paths are relative to `/api/v1`, and
+/// their order here is the order `Allow` lists their methods in.
+pub const ROUTES: &[(&str, &str)] = &[
+    ("POST", "/account-type-validations"),
+    ("GET", "/account-type-revisions"),
+    ("POST", "/account-type-revisions"),
+    ("GET", "/account-type-revisions/{revision}"),
+    ("POST", "/account-opening-previews"),
+    ("GET", "/accounts"),
+    ("POST", "/accounts"),
+    ("GET", "/accounts/{id}"),
+    ("GET", "/accounts/{id}/terms"),
+    ("GET", "/accounts/{id}/postings"),
+    ("POST", "/accounts/{id}/previews"),
+    ("POST", "/accounts/{id}/previews/{previewId}/apply"),
+    ("POST", "/workspace/reset"),
+];
+
+type Shared = State<Arc<Service>>;
+type Reply = ApiResult<Response>;
+type Parameters = Query<Vec<(String, String)>>;
+
+/// The whole API under `/api/v1`. It does not seed the workspace; the host does
+/// that with `Service::ensure_seeded` before serving requests.
+pub fn router(service: Arc<Service>) -> Router {
+    let resources = [
+        ("/account-type-validations", post(validate_type)),
+        (
+            "/account-type-revisions",
+            get(list_types).post(publish_type),
+        ),
+        ("/account-type-revisions/{revision}", get(get_type)),
+        ("/account-opening-previews", post(preview_opening)),
+        ("/accounts", get(list_accounts).post(open_account)),
+        ("/accounts/{id}", get(get_account)),
+        ("/accounts/{id}/terms", get(terms)),
+        ("/accounts/{id}/postings", get(postings)),
+        ("/accounts/{id}/previews", post(preview_action)),
+        (
+            "/accounts/{id}/previews/{previewId}/apply",
+            post(apply_action),
+        ),
+        ("/workspace/reset", post(reset)),
+    ];
+    let api = resources
+        .into_iter()
+        .fold(Router::new(), |api, (path, methods)| {
+            api.route(path, refusing_others(path, methods))
+        });
+    Router::new()
+        .nest(BASE, api)
+        .fallback(|| async { not_found() })
+        .layer(DefaultBodyLimit::disable())
+        .layer(middleware::from_fn(envelope))
+        .with_state(service)
+}
+
+/// Answers every other method, HEAD included, with 405 and the path's methods.
+fn refusing_others(path: &str, methods: MethodRouter<Arc<Service>>) -> MethodRouter<Arc<Service>> {
+    let allow = ROUTES
+        .iter()
+        .filter(|(_, served)| *served == path)
+        .map(|(method, _)| *method)
+        .collect::<Vec<_>>()
+        .join(", ");
+    let refuse = move || async move { method_not_allowed(allow) };
+    // Without its own handler, HEAD would be answered by the GET one.
+    methods.head(refuse.clone()).fallback(refuse)
+}
+
+/// What applies to every request: the path must decode, no id may be empty, and
+/// nothing is cached.
+async fn envelope(request: Request, next: Next) -> Response {
+    let mut response = match refused_path(request.uri().path()) {
+        Some(error) => error.into_response(),
+        None => next.run(request).await,
+    };
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+fn refused_path(path: &str) -> Option<ApiError> {
+    let relative = path.strip_prefix(BASE)?.strip_prefix('/')?;
+    if !relative.split('/').all(decodes) {
+        return Some(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "invalid_path",
+            "The request path is malformed.",
+        ));
+    }
+    // The route matcher would accept an empty `{id}` between two slashes.
+    relative.split('/').any(str::is_empty).then(not_found)
+}
+
+/// Whether `decodeURIComponent` accepts the segment. The `Path` extractor alone
+/// would let an incomplete escape through as literal text.
+fn decodes(segment: &str) -> bool {
+    let mut bytes = segment.bytes();
+    let mut decoded = Vec::with_capacity(segment.len());
+    while let Some(byte) = bytes.next() {
+        if byte != b'%' {
+            decoded.push(byte);
+            continue;
+        }
+        let mut digit = || bytes.next().and_then(|next| char::from(next).to_digit(16));
+        let (Some(high), Some(low)) = (digit(), digit()) else {
+            return false;
+        };
+        decoded.push((high * 16 + low) as u8);
+    }
+    std::str::from_utf8(&decoded).is_ok()
+}
+
+fn not_found() -> ApiError {
+    ApiError::new(
+        StatusCode::NOT_FOUND,
+        "not_found",
+        "No such account API resource.",
+    )
+}
+
+fn method_not_allowed(allow: String) -> Response {
+    let error = ApiError::new(
+        StatusCode::METHOD_NOT_ALLOWED,
+        "method_not_allowed",
+        "This method is unavailable for the resource.",
+    );
+    ([(header::ALLOW, allow)], error).into_response()
+}
+
+fn json_object(headers: &HeaderMap, body: &[u8]) -> ApiResult<Map<String, Value>> {
+    let is_json = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.split(';').next())
+        .is_some_and(|media| media.trim().eq_ignore_ascii_case("application/json"));
+    if !is_json {
+        return Err(ApiError::new(
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "unsupported_media_type",
+            "Send a JSON request body.",
+        ));
+    }
+    // A byte order mark is accepted, as `Request.json()` does.
+    let body = body.strip_prefix(b"\xef\xbb\xbf").unwrap_or(body);
+    let data = serde_json::from_slice(body).map_err(|_| {
+        ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "invalid_json",
+            "The request body is not valid JSON.",
+        )
+    })?;
+    match data {
+        Value::Object(fields) => Ok(fields),
+        _ => Err(ApiError::new(
+            StatusCode::BAD_REQUEST,
+            "invalid_body",
+            "Send a JSON object.",
+        )),
+    }
+}
+
+fn invalid_field(name: &str) -> ApiError {
+    ApiError::new(
+        StatusCode::BAD_REQUEST,
+        "invalid_field",
+        format!("Provide a valid {name}."),
+    )
+}
+
+/// The string as sent; only the check for blankness trims it.
+fn field_string<'a>(data: &'a Map<String, Value>, name: &str) -> ApiResult<&'a str> {
+    data.get(name)
+        .and_then(Value::as_str)
+        .filter(|text| !text.trim().is_empty())
+        .ok_or_else(|| invalid_field(name))
+}
+
+fn field_object(data: &mut Map<String, Value>, name: &str) -> ApiResult<Value> {
+    data.remove(name)
+        .filter(Value::is_object)
+        .ok_or_else(|| invalid_field(name))
+}
+
+fn expected_revision(headers: &HeaderMap) -> ApiResult<i64> {
+    let mut values = headers.get_all(header::IF_MATCH).iter();
+    let value = values.next().ok_or_else(|| {
+        ApiError::new(
+            StatusCode::PRECONDITION_REQUIRED,
+            "revision_required",
+            "Supply the account revision in If-Match.",
+        )
+    })?;
+    value
+        .to_str()
+        .ok()
+        .filter(|_| values.next().is_none())
+        .and_then(|text| text.strip_prefix('"')?.strip_suffix('"'))
+        .filter(|digits| !digits.starts_with('0') && is_digits(digits))
+        .and_then(|digits| digits.parse().ok())
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "invalid_revision",
+                "If-Match must contain a quoted account revision.",
+            )
+        })
+}
+
+fn is_digits(text: &str) -> bool {
+    text.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+fn parameter<'a>(query: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    query
+        .iter()
+        .find(|(name, _)| name == key)
+        .map(|(_, value)| value.as_str())
+}
+
+/// A postings window bound. The store counts rows in `i64`.
+fn window_value(
+    query: &[(String, String)],
+    key: &str,
+    fallback: u64,
+    range: std::ops::RangeInclusive<u64>,
+) -> ApiResult<u64> {
+    let Some(text) = parameter(query, key) else {
+        return Ok(fallback);
+    };
+    Some(text)
+        .filter(|text| is_digits(text))
+        .and_then(|text| text.parse().ok())
+        .filter(|value| range.contains(value))
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "invalid_pagination",
+                format!("Invalid {key} for the postings page."),
+            )
+        })
+}
+
+fn is_date(text: &str) -> bool {
+    text.len() == 10
+        && text.bytes().enumerate().all(|(index, byte)| match index {
+            4 | 7 => byte == b'-',
+            _ => byte.is_ascii_digit(),
+        })
+}
+
+/// `encodeURIComponent`, for the ids placed in `Location`.
+fn encoded(segment: &str) -> String {
+    segment
+        .bytes()
+        .map(|byte| {
+            if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+                char::from(byte).to_string()
+            } else {
+                format!("%{byte:02X}")
+            }
+        })
+        .collect()
+}
+
+fn text(value: &Value) -> &str {
+    value.as_str().unwrap_or_default()
+}
+
+/// The `ETag` of an account resource.
+fn etag(account: &Value) -> String {
+    format!("\"{}\"", account["revision"])
+}
+
+fn ok(body: impl serde::Serialize) -> Response {
+    Json(body).into_response()
+}
+
+fn created(body: Value) -> Response {
+    (StatusCode::CREATED, Json(body)).into_response()
+}
+
+async fn validate_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let configuration = field_object(&mut data, "configuration")?;
+    Ok(ok(service.validate_type(configuration).await?))
+}
+
+async fn list_types(State(service): Shared) -> Reply {
+    Ok(ok(service.list_types().await?))
+}
+
+async fn publish_type(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let configuration = field_object(&mut data, "configuration")?;
+    let published = service.publish_type(configuration).await?;
+    let revision = encoded(text(&published["product_revision"]));
+    let location = format!("{BASE}/account-type-revisions/{revision}");
+    Ok(([(header::LOCATION, location)], created(published)).into_response())
+}
+
+async fn get_type(State(service): Shared, Path(revision): Path<String>) -> Reply {
+    Ok(ok(service.get_type(&revision).await?))
+}
+
+async fn preview_opening(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let mut data = json_object(&headers, &body)?;
+    let revision = field_string(&data, "productRevision")?.to_owned();
+    let inputs = field_object(&mut data, "inputs")?;
+    Ok(created(service.preview_opening(&revision, inputs).await?))
+}
+
+async fn list_accounts(State(service): Shared) -> Reply {
+    Ok(ok(service.list_accounts().await?))
+}
+
+async fn open_account(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let data = json_object(&headers, &body)?;
+    let label = field_string(&data, "label")?.trim();
+    let preview = field_string(&data, "previewId")?;
+    let account = service.open_account(label, preview, None).await?;
+    let location = format!("{BASE}/accounts/{}", encoded(text(&account["id"])));
+    let headers = [(header::LOCATION, location), (header::ETAG, etag(&account))];
+    Ok((headers, created(account)).into_response())
+}
+
+async fn get_account(State(service): Shared, Path(id): Path<String>) -> Reply {
+    let detail = service.get_account(&id).await?;
+    Ok(([(header::ETAG, etag(&detail["record"]))], ok(detail)).into_response())
+}
+
+async fn terms(State(service): Shared, Path(id): Path<String>, Query(query): Parameters) -> Reply {
+    let date = parameter(&query, "asOf")
+        .filter(|date| is_date(date))
+        .ok_or_else(|| {
+            ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "invalid_date",
+                "Supply an asOf date in YYYY-MM-DD format.",
+            )
+        })?;
+    Ok(ok(service.terms(&id, date).await?))
+}
+
+async fn postings(
+    State(service): Shared,
+    Path(id): Path<String>,
+    Query(query): Parameters,
+) -> Reply {
+    let offset = window_value(&query, "offset", 0, 0..=i64::MAX as u64)?;
+    let limit = window_value(&query, "limit", 50, 1..=200)?;
+    Ok(ok(service.postings(&id, offset, limit).await?))
+}
+
+async fn preview_action(
+    State(service): Shared,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Reply {
+    let revision = expected_revision(&headers)?;
+    let mut data = json_object(&headers, &body)?;
+    let action = field_object(&mut data, "action")?;
+    Ok(created(
+        service.preview_action(&id, revision, action).await?,
+    ))
+}
+
+async fn apply_action(
+    State(service): Shared,
+    Path((id, preview)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Reply {
+    let revision = expected_revision(&headers)?;
+    let account = service.apply_action(&id, revision, &preview).await?;
+    Ok(([(header::ETAG, etag(&account))], ok(account)).into_response())
+}
+
+async fn reset(State(service): Shared) -> Reply {
+    service.reset().await?;
+    service.ensure_seeded().await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}

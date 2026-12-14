@@ -4,6 +4,7 @@ mod currencies;
 mod journal;
 mod overrides;
 pub mod repo;
+pub mod router;
 mod seed;
 pub mod service;
 mod terms;
