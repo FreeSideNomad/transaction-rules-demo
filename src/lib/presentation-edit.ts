@@ -1,5 +1,5 @@
 import type { components } from '../api/schema';
-import { prune, type Field, type Group, type Opening, type Presentation, type Source, type Step } from './presentation-doc';
+import { prune, type Action, type Field, type Group, type Label, type Opening, type Presentation, type Source, type Step, type TransactionLabel } from './presentation-doc';
 
 type S = components['schemas'];
 
@@ -142,4 +142,65 @@ export function setOpeningTransaction(doc: Presentation, transaction: S['Opening
 
 export function setSteps(doc: Presentation, steps: Step[]): Presentation {
   return withOpening(doc, opening => ({ ...opening, steps }));
+}
+
+export type LabelKind = 'positions' | 'properties' | 'dates';
+
+export function moveItem<T>(list: T[], index: number, delta: -1 | 1): T[] {
+  return swap(list, index, delta);
+}
+
+export function setAccountType(doc: Presentation, patch: Partial<Label>): Presentation {
+  return prune({ ...doc, account_type: { ...(doc.account_type ?? {}), ...patch } });
+}
+
+export function setLabel(doc: Presentation, kind: LabelKind, name: string, patch: Partial<Label>): Presentation {
+  const map = { ...(doc[kind] ?? {}) };
+  map[name] = { ...(map[name] ?? {}), ...patch };
+  return prune({ ...doc, [kind]: map });
+}
+
+export function setTransactionLabel(doc: Presentation, name: string, patch: Partial<TransactionLabel>): Presentation {
+  const map = { ...(doc.transaction_types ?? {}) };
+  map[name] = { ...(map[name] ?? {}), ...patch };
+  return prune({ ...doc, transaction_types: map });
+}
+
+export function setOverview(doc: Presentation, patch: Partial<NonNullable<Presentation['overview']>>): Presentation {
+  return prune({ ...doc, overview: { ...(doc.overview ?? {}), ...patch } });
+}
+
+export function setActions(doc: Presentation, actions: Action[] | undefined): Presentation {
+  const next = { ...doc };
+  if (actions) next.actions = actions; else delete next.actions;
+  return prune(next);
+}
+
+export const actionInputs: Record<Action['kind'], string[]> = {
+  post: ['amount', 'value_date'],
+  advance: ['to'],
+  forecast: ['to'],
+  solve: ['from'],
+  property: ['from', 'value'],
+  override: [],
+};
+
+export function setActionKind(action: Action, kind: Action['kind']): Action {
+  const { transaction_type, property, inputs, ...rest } = action;
+  const next: Action = { ...rest, kind };
+  if (kind === 'post' && transaction_type !== undefined) next.transaction_type = transaction_type;
+  if (kind === 'property' && property !== undefined) next.property = property;
+  if (inputs) {
+    const kept = Object.fromEntries(Object.entries(inputs).filter(([k]) => actionInputs[kind].includes(k)));
+    if (Object.keys(kept).length) next.inputs = kept;
+  }
+  return next;
+}
+
+export function setLedger(doc: Presentation, patch: Partial<NonNullable<Presentation['ledger']>>): Presentation {
+  return prune({ ...doc, ledger: { ...(doc.ledger ?? {}), ...patch } });
+}
+
+export function setSchedule(doc: Presentation, patch: Partial<NonNullable<Presentation['schedule']>>): Presentation {
+  return prune({ ...doc, schedule: { ...(doc.schedule ?? {}), ...patch } });
 }

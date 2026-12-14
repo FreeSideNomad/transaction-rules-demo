@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Presentation } from './presentation-doc';
-import { addField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, addField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
 
 const mortgage = (): Presentation => ({
   presentation_version: 1,
@@ -73,5 +73,40 @@ describe('opening edits', () => {
     expect(next.opening!.currency).toEqual({ default: 'EUR', fixed: 'EUR' });
     expect(next.opening!.opened_on_default).toBe('today');
     expect('modes' in next.opening!).toBe(false);
+  });
+});
+
+describe('label and screen edits', () => {
+  const doc = (): Presentation => ({ presentation_version: 1, positions: { balance: { label: 'Balance', unit: 'currency' } },
+    actions: [{ id: 'deposit', kind: 'post', label: 'Deposit', transaction_type: 'deposit', inputs: { amount: { label: 'Amount' } } }] });
+  test('labels', () => {
+    let next = setLabel(doc(), 'positions', 'balance', { label: 'Savings balance' });
+    expect(next.positions!.balance).toEqual({ label: 'Savings balance', unit: 'currency' });
+    next = setLabel(next, 'positions', 'balance', { label: undefined, unit: undefined });
+    expect(next.positions).toBeUndefined();
+    next = setLabel(next, 'dates', 'end_date', { label: 'Maturity' });
+    expect(next.dates).toEqual({ end_date: { label: 'Maturity' } });
+    next = setTransactionLabel(next, 'deposit', { accrual: false });
+    expect(next.transaction_types).toEqual({ deposit: { accrual: false } });
+    next = setAccountType(next, { label: 'Savings' });
+    expect(next.account_type).toEqual({ label: 'Savings' });
+  });
+  test('actions', () => {
+    expect(setActionKind(doc().actions![0], 'advance')).toEqual({ id: 'deposit', kind: 'advance', label: 'Deposit' });
+    expect(actionInputs.property).toEqual(['from', 'value']);
+    expect(setActions(doc(), []).actions).toEqual([]);
+    expect('actions' in setActions(doc(), undefined)).toBe(false);
+  });
+  test('overview, ledger, schedule and moveItem', () => {
+    let next = setOverview(doc(), { featured_positions: ['balance'], summary_position: 'balance' });
+    expect(next.overview).toEqual({ featured_positions: ['balance'], summary_position: 'balance' });
+    next = setOverview(next, { featured_positions: undefined, summary_position: undefined });
+    expect(next.overview).toBeUndefined();
+    next = setLedger(next, { columns: ['value_date', 'amount'], default_filters: { origins: ['external'], show_accruals: true } });
+    expect(next.ledger!.columns).toEqual(['value_date', 'amount']);
+    next = setSchedule(next, { fixable: false });
+    expect(next.schedule).toEqual({ fixable: false });
+    expect(moveItem(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
+    expect(moveItem(['a'], 0, 1)).toEqual(['a']);
   });
 });
