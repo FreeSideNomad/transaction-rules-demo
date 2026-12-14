@@ -426,6 +426,12 @@ export interface components {
             dates?: {
                 [key: string]: string;
             };
+            /** @description Per-account extension inputs. Decimals are strings. */
+            extensions?: {
+                customer?: {
+                    loyalty_boost: string;
+                };
+            };
             /** @description Account calendar selection. Omit to use the runtime default. */
             calendars?: string[];
             /** @description Live accounts only. */
@@ -944,6 +950,10 @@ export interface components {
             dates?: {
                 [key: string]: components["schemas"]["PresentationSource"];
             };
+            /** @description Sources for per-account extension inputs. Only customer.loyalty_boost is known. */
+            extensions?: {
+                [key: string]: components["schemas"]["PresentationSource"];
+            };
             opening_transaction?: components["schemas"]["OpeningTransaction"];
             steps?: components["schemas"]["OpeningStep"][];
             calendars?: {
@@ -1116,6 +1126,10 @@ export interface components {
                 [key: string]: components["schemas"]["PresentationSource"];
             };
             dates: {
+                [key: string]: components["schemas"]["PresentationSource"];
+            };
+            /** @description Sources for per-account extension inputs. Only customer.loyalty_boost is known. */
+            extensions?: {
                 [key: string]: components["schemas"]["PresentationSource"];
             };
             opening_transaction?: components["schemas"]["OpeningTransaction"];

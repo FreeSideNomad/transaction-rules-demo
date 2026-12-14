@@ -145,6 +145,9 @@ pub struct Opening {
     pub properties: BTreeMap<String, Source>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub dates: BTreeMap<String, Source>,
+    /// Per-account extension inputs, keyed `customer.loyalty_boost`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub extensions: BTreeMap<String, Source>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opening_transaction: Option<OpeningTransaction>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -426,6 +429,8 @@ pub struct DisplayOpening {
     pub layout: Vec<Group>,
     pub properties: BTreeMap<String, Source>,
     pub dates: BTreeMap<String, Source>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub extensions: BTreeMap<String, Source>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opening_transaction: Option<OpeningTransaction>,
     pub steps: Vec<Step>,

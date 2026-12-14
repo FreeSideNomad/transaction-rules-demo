@@ -1501,6 +1501,25 @@
               "format": "date"
             }
           },
+          "extensions": {
+            "type": "object",
+            "description": "Per-account extension inputs. Decimals are strings.",
+            "additionalProperties": false,
+            "properties": {
+              "customer": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "loyalty_boost"
+                ],
+                "properties": {
+                  "loyalty_boost": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
           "calendars": {
             "type": "array",
             "description": "Account calendar selection. Omit to use the runtime default.",
@@ -3361,6 +3380,13 @@
               "$ref": "#/components/schemas/PresentationSource"
             }
           },
+          "extensions": {
+            "type": "object",
+            "description": "Sources for per-account extension inputs. Only customer.loyalty_boost is known.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresentationSource"
+            }
+          },
           "opening_transaction": {
             "$ref": "#/components/schemas/OpeningTransaction"
           },
@@ -4012,6 +4038,13 @@
           },
           "dates": {
             "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresentationSource"
+            }
+          },
+          "extensions": {
+            "type": "object",
+            "description": "Sources for per-account extension inputs. Only customer.loyalty_boost is known.",
             "additionalProperties": {
               "$ref": "#/components/schemas/PresentationSource"
             }

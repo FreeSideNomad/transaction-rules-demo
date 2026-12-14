@@ -191,6 +191,7 @@ fn opening(
         layout,
         properties: opening.properties,
         dates: opening.dates,
+        extensions: opening.extensions,
         opening_transaction: opening.opening_transaction,
         steps: opening.steps,
         calendars: calendars(opening.calendars, &names.calendars),
@@ -220,7 +221,12 @@ fn set_field_modes(fields: &mut [Field], opening: &Opening, offered: &[Mode]) {
     let mut always = BTreeSet::new();
     let mut live = BTreeSet::new();
     let mut forecast = BTreeSet::new();
-    for source in opening.properties.values().chain(opening.dates.values()) {
+    for source in opening
+        .properties
+        .values()
+        .chain(opening.dates.values())
+        .chain(opening.extensions.values())
+    {
         source.collect_fields(&mut always);
     }
     if let Some(transaction) = &opening.opening_transaction {

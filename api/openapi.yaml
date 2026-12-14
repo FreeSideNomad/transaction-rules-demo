@@ -726,6 +726,17 @@ components:
         dates:
           type: object
           additionalProperties: { type: string, format: date }
+        extensions:
+          type: object
+          description: Per-account extension inputs. Decimals are strings.
+          additionalProperties: false
+          properties:
+            customer:
+              type: object
+              additionalProperties: false
+              required: [loyalty_boost]
+              properties:
+                loyalty_boost: { type: string }
         calendars:
           type: array
           description: Account calendar selection. Omit to use the runtime default.
@@ -1458,6 +1469,10 @@ components:
         dates:
           type: object
           additionalProperties: { $ref: '#/components/schemas/PresentationSource' }
+        extensions:
+          type: object
+          description: Sources for per-account extension inputs. Only customer.loyalty_boost is known.
+          additionalProperties: { $ref: '#/components/schemas/PresentationSource' }
         opening_transaction: { $ref: '#/components/schemas/OpeningTransaction' }
         steps:
           type: array
@@ -1741,6 +1756,10 @@ components:
           additionalProperties: { $ref: '#/components/schemas/PresentationSource' }
         dates:
           type: object
+          additionalProperties: { $ref: '#/components/schemas/PresentationSource' }
+        extensions:
+          type: object
+          description: Sources for per-account extension inputs. Only customer.loyalty_boost is known.
           additionalProperties: { $ref: '#/components/schemas/PresentationSource' }
         opening_transaction: { $ref: '#/components/schemas/OpeningTransaction' }
         steps: { type: array, items: { $ref: '#/components/schemas/OpeningStep' } }

@@ -1746,3 +1746,34 @@ fn a_date_action_is_offered_only_for_types_with_dates() {
     assert_eq!(authored.actions[0].date.as_deref(), Some("end_date"));
     assert_eq!(authored.actions[0].modes, [Mode::Forecast]);
 }
+
+#[test]
+fn opening_extensions_are_limited_to_the_customer_loyalty_boost() {
+    let source = json!({ "source": "fixed", "value": "0.00365" });
+    let found = codes(
+        document(json!({ "opening": { "extensions": { "customer.unknown": source } } })),
+        &savings_names(),
+    );
+    assert_eq!(found, [pair("/opening/extensions/customer.unknown", "unknown_extension")]);
+    assert!(
+        validate(
+            &document(json!({ "opening": { "extensions": { "customer.loyalty_boost": source } } })),
+            &savings_names()
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn an_extension_source_reaches_the_opening_inputs() {
+    let mut document: Value = serde_json::from_str(SAVINGS).unwrap();
+    document["opening"]["fields"].as_array_mut().unwrap().push(json!(
+        { "id": "boost_percent", "label": "Loyalty boost", "type": "decimal", "unit": "percent", "default": "3.65" }
+    ));
+    document["opening"]["extensions"] = json!({
+        "customer.loyalty_boost": { "source": "percent", "of": { "source": "field", "field": "boost_percent" } }
+    });
+    let display = resolve(Some(&serde_json::from_value(document).unwrap()), &savings_names());
+    let e = expand(&display, &form(None, "2027-01-01", &[("initial_deposit", "1")])).unwrap();
+    assert_eq!(e.inputs["extensions"], json!({ "customer": { "loyalty_boost": "0.0365" } }));
+}

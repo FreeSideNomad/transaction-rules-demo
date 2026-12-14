@@ -384,6 +384,22 @@ impl<'a> Checker<'a> {
                 source.collect_fields(&mut self.used);
             }
         }
+        for (key, source) in &opening.extensions {
+            let path = pointer("/opening/extensions", key);
+            if key == "customer.loyalty_boost" {
+                self.source(source, Kind::Decimal, &path);
+                if self.takes_percent_field(source) {
+                    let message = format!(
+                        "A field in percent would reach {key} a hundredfold. Bind it through a percent source."
+                    );
+                    self.push(path, "percent_unconverted", message);
+                }
+            } else {
+                let message = format!("{key} is not an extension of {}.", names.name);
+                self.push(path, "unknown_extension", message);
+                source.collect_fields(&mut self.used);
+            }
+        }
         for (key, source) in &opening.dates {
             let path = pointer("/opening/dates", key);
             if self.known(&names.dates, key, "date", "unknown_date", path.clone()) {

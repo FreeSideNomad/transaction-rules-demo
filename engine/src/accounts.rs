@@ -5,8 +5,60 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
     AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Calendar, Date,
-    ExternalTransaction, ForecastAccount, Op, OpenParams, PostOutcome, Transaction,
+    ExternalTransaction, ForecastAccount, LiveAccount, Op, OpenParams, PostOutcome, Transaction,
+    Value as RuleValue, per_account,
 };
+
+/// Goal Saver's per-account loyalty input (PRODUCTS.md #4). The engine does not
+/// serialize extensions, so the adapter stores them with the account and
+/// re-inserts them on every restore.
+#[derive(Debug, Clone)]
+struct CustomerTier {
+    loyalty_boost: Decimal,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
+pub(crate) struct Extensions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    customer: Option<CustomerExtension>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+struct CustomerExtension {
+    loyalty_boost: Decimal,
+}
+
+impl Extensions {
+    fn is_empty(&self) -> bool {
+        self.customer.is_none()
+    }
+
+    fn attach_live(&self, account: &mut LiveAccount) {
+        if let Some(customer) = &self.customer {
+            account.insert_extension(CustomerTier {
+                loyalty_boost: customer.loyalty_boost,
+            });
+        }
+    }
+
+    fn attach_forecast(&self, account: &mut ForecastAccount) {
+        if let Some(customer) = &self.customer {
+            account.insert_extension(CustomerTier {
+                loyalty_boost: customer.loyalty_boost,
+            });
+        }
+    }
+}
+
+#[allow(dead_code)] // used by the Goal Saver tests
+/// Test helper: give a live account the customer tier the way a restore does.
+#[cfg(test)]
+pub(crate) fn attach_customer_tier(account: &mut LiveAccount, loyalty_boost: Decimal) {
+    Extensions {
+        customer: Some(CustomerExtension { loyalty_boost }),
+    }
+    .attach_live(account);
+}
 
 #[derive(Deserialize)]
 pub(crate) struct ProductConfiguration {
@@ -23,6 +75,11 @@ pub(crate) fn build_runtime(product: AccountType, calendars: &[Calendar]) -> Eng
     for calendar in calendars {
         builder = builder.calendar(calendar.clone());
     }
+    builder = builder.namespace(
+        per_account::<CustomerTier>("customer").field("loyalty_boost", |tier: &CustomerTier| {
+            Ok(RuleValue::Num(tier.loyalty_boost))
+        }),
+    );
     Ok(builder.build()?)
 }
 
@@ -119,6 +176,8 @@ pub(crate) struct OpenInputs {
     properties: BTreeMap<String, Decimal>,
     #[serde(default)]
     dates: BTreeMap<String, Date>,
+    #[serde(default)]
+    extensions: Extensions,
     opening_posting: Option<OpeningPosting>,
     #[serde(default)]
     calendars: Vec<String>,
@@ -186,6 +245,8 @@ struct StoredAccount {
     product_revision: String,
     #[serde(default = "default_currency")]
     currency: String,
+    #[serde(default, skip_serializing_if = "Extensions::is_empty")]
+    extensions: Extensions,
     #[serde(flatten)]
     account: StoredMode,
 }
@@ -282,6 +343,7 @@ pub(crate) fn open(
     let account = match inputs.mode {
         Mode::Live => {
             let mut account = runtime.open_live(params)?;
+            inputs.extensions.attach_live(&mut account);
             if let Some(transaction) = inputs.opening_transaction() {
                 require_external(runtime.product(), &transaction.transaction_type)?;
                 match runtime.post(&mut account, &transaction)? {
@@ -301,8 +363,10 @@ pub(crate) fn open(
             if inputs.opening_posting.is_some() {
                 return Err("Use planned transactions when running a forecast.".into());
             }
+            let mut account = runtime.open(params)?;
+            inputs.extensions.attach_forecast(&mut account);
             StoredMode::Forecast {
-                snapshot: Box::new(runtime.open(params)?),
+                snapshot: Box::new(account),
                 fixed_dates: BTreeSet::new(),
                 adjusted_on: None,
             }
@@ -313,6 +377,7 @@ pub(crate) fn open(
         StoredAccount {
             product_revision,
             currency: inputs.currency,
+            extensions: inputs.extensions,
             account,
         },
     )
@@ -337,12 +402,17 @@ pub(crate) fn inspect_terms(
 ) -> EngineResult<Value> {
     let runtime = build_runtime(configuration.product, &configuration.calendars)?;
     let calendars = &configuration.calendars;
-    match restore(revision, state)?.account {
+    let stored = restore(revision, state)?;
+    match stored.account {
         StoredMode::Live { snapshot, .. } => {
-            crate::terms::inspect(&runtime, calendars, &*runtime.load_state(*snapshot)?, date)
+            let mut account = runtime.load_state(*snapshot)?;
+            stored.extensions.attach_live(&mut account);
+            crate::terms::inspect(&runtime, calendars, &*account, date)
         }
         StoredMode::Forecast { snapshot, .. } => {
-            crate::terms::inspect(&runtime, calendars, &*runtime.reopen(*snapshot)?, date)
+            let mut account = runtime.reopen(*snapshot)?;
+            stored.extensions.attach_forecast(&mut account);
+            crate::terms::inspect(&runtime, calendars, &*account, date)
         }
     }
 }
@@ -367,6 +437,7 @@ pub(crate) fn preview(
     match (&mut stored.account, action) {
         (StoredMode::Live { snapshot, journal }, action) => {
             let mut account = runtime.load_state((**snapshot).clone())?;
+            stored.extensions.attach_live(&mut account);
             let action_date = account.open_day();
             match action {
                 AccountAction::Post(transaction) => {
@@ -528,6 +599,7 @@ pub(crate) fn preview(
             action,
         ) => {
             let mut account = runtime.reopen((**snapshot).clone())?;
+            stored.extensions.attach_forecast(&mut account);
             match action {
                 AccountAction::Override {
                     id,
@@ -656,9 +728,11 @@ pub(crate) fn preview(
 fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Value> {
     let state = serde_json::to_string(&stored)?;
     let product_revision = stored.product_revision;
+    let extensions = stored.extensions;
     let mut result = match stored.account {
         StoredMode::Live { snapshot, journal } => {
-            let account = runtime.load_state(*snapshot)?;
+            let mut account = runtime.load_state(*snapshot)?;
+            extensions.attach_live(&mut account);
             json!({
                 "mode": "live",
                 "openedOn": account.start_date(),
@@ -673,7 +747,8 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
             fixed_dates,
             adjusted_on,
         } => {
-            let account = runtime.reopen(*snapshot)?;
+            let mut account = runtime.reopen(*snapshot)?;
+            extensions.attach_forecast(&mut account);
             let instalments = runtime
                 .instalments(&account)
                 .into_iter()

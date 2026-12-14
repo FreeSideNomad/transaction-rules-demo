@@ -109,6 +109,17 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
             dates.insert(name.clone(), date.to_string().into());
         }
     }
+    let mut extensions = Map::new();
+    for (name, source) in &opening.extensions {
+        if let Some(Value::Decimal(_, text)) = context.value(source, &mut out)
+            && let Some((namespace, field)) = name.split_once('.')
+        {
+            let entry = extensions
+                .entry(namespace.to_owned())
+                .or_insert_with(|| json!({}));
+            entry[field] = text.into();
+        }
+    }
     let mut inputs = json!({
         "mode": mode,
         "opened_on": opened_on.to_string(),
@@ -116,6 +127,9 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
         "properties": properties,
         "dates": dates,
     });
+    if !extensions.is_empty() {
+        inputs["extensions"] = extensions.into();
+    }
     if !calendars.is_empty() {
         inputs["calendars"] = json!(calendars);
     }

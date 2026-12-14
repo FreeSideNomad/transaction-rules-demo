@@ -1726,3 +1726,74 @@ fn a_date_action_moves_a_forecasts_end_date() {
         last_due(&applied["snapshot"])
     );
 }
+
+/// A live account that accrues daily on a per-account loyalty input.
+fn boosted() -> Value {
+    let mut configuration: Value =
+        serde_json::from_str(include_str!("../../fixtures/tiered-savings-v2.json")).unwrap();
+    configuration["name"] = json!("boosted_saver");
+    configuration["properties"] = json!([]);
+    configuration["scheduled_transactions"][0]["amount_expression"] =
+        json!("round(account.balance * customer.loyalty_boost / 365, 10)");
+    configuration
+}
+
+fn boosted_inputs(extensions: Option<&str>) -> Value {
+    let mut inputs = json!({
+        "mode": "live", "opened_on": "2027-01-01",
+        "opening_posting": { "transaction_type": "deposit", "amount": "10000" }
+    });
+    if let Some(boost) = extensions {
+        inputs["extensions"] = json!({ "customer": { "loyalty_boost": boost } });
+    }
+    inputs
+}
+
+fn accrued(snapshot: &Value) -> Decimal {
+    Decimal::from_str(text(&snapshot["positions"][1]["amount"])).unwrap()
+}
+
+fn advance_to(service: &Service, id: &str, revision: i64, to: &str) -> Value {
+    let preview =
+        block_on(service.preview_action(id, revision, json!({ "kind": "advance", "to": to })))
+            .unwrap();
+    block_on(service.apply_action(id, revision, text(&preview["id"]))).unwrap()
+}
+
+#[test]
+fn a_per_account_extension_feeds_the_accrual_and_survives_a_restore() {
+    let service = seeded();
+    let published = block_on(service.publish_type(publication(boosted(), None))).unwrap();
+    let revision = published["product_revision"].as_str().unwrap();
+    let preview = block_on(service.preview_opening(
+        revision,
+        raw(boosted_inputs(Some("0.0365"))),
+    ))
+    .unwrap();
+    let account = block_on(service.open_account("Boosted", text(&preview["id"]), None)).unwrap();
+    let id = text(&account["id"]);
+    // Two days: the second round trip restores the account from storage.
+    let first = advance_to(&service, id, 1, "2027-01-02");
+    assert_eq!(accrued(&first["snapshot"]), Decimal::from(1));
+    let second = advance_to(&service, id, 2, "2027-01-03");
+    assert_eq!(accrued(&second["snapshot"]), Decimal::from(2));
+    let stored = block_on(service.store_for_tests().account(id)).unwrap().unwrap();
+    assert!(stored.state.contains("loyalty_boost"), "{}", stored.state);
+}
+
+#[test]
+fn an_account_missing_its_extension_is_rejected_not_a_panic() {
+    let service = seeded();
+    let published = block_on(service.publish_type(publication(boosted(), None))).unwrap();
+    let revision = published["product_revision"].as_str().unwrap();
+    let preview =
+        block_on(service.preview_opening(revision, raw(boosted_inputs(None)))).unwrap();
+    let account = block_on(service.open_account("Bare", text(&preview["id"]), None)).unwrap();
+    // The first accrual reads the missing input; it is an engine error.
+    let result = block_on(service.preview_action(
+        text(&account["id"]),
+        1,
+        json!({ "kind": "advance", "to": "2027-01-02" }),
+    ));
+    assert_eq!(result.unwrap_err().status.as_u16(), 422);
+}
