@@ -66,7 +66,9 @@ pub(super) fn runtime(file: &str) -> AccountTypeRuntime {
 }
 
 /// (seed account id, position, amount after the seed scenario). One row per catalog bundle.
-const SEEDED: &[(&str, &str, &str)] = &[("everyday-checking", "balance", "1.28")];
+const SEEDED: &[(&str, &str, &str)] = &[
+    ("everyday-checking", "balance", "1.28"),
+];
 
 #[test]
 fn every_bundle_seeds_its_expected_outcome() {

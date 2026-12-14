@@ -436,7 +436,7 @@ impl Service {
             return self.top_up().await;
         }
         self.reset().await?;
-        for bundle in &seed::BUNDLES {
+        for bundle in seed::BUNDLES {
             self.seed(bundle).await?;
         }
         Ok(self.store.mark_seeded().await?)
@@ -445,7 +445,7 @@ impl Service {
     /// Seeds the bundles an older release did not have. A bundle counts as
     /// missing only when neither its revision nor any of its accounts exists.
     async fn top_up(&self) -> ApiResult<()> {
-        for bundle in &seed::BUNDLES {
+        for bundle in seed::BUNDLES {
             let seeds = bundle.seeds()?;
             if self
                 .store
@@ -469,7 +469,7 @@ impl Service {
     /// Gives the bundled types of an older workspace their documents. A stored
     /// document is never replaced.
     async fn backfill(&self) -> ApiResult<()> {
-        for bundle in &seed::BUNDLES {
+        for bundle in seed::BUNDLES {
             let revision = revision_of(&bundle.seeds()?)?;
             self.store
                 .backfill_presentation(&revision, bundle.presentation()?)

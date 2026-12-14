@@ -51,7 +51,7 @@ macro_rules! bundle {
     };
 }
 
-pub(crate) const BUNDLES: [Bundle; 5] = [
+pub(crate) const BUNDLES: &[Bundle] = &[
     bundle!(
         "tiered-savings-v2.json",
         ["tiered-savings.seed.json"],
