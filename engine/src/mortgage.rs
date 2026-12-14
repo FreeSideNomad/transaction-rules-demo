@@ -1,9 +1,9 @@
-use crate::EngineResult;
+use crate::{EngineResult, accounts::DemoSeed};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
-use transaction_rules::{AccountTypeRuntime, Date, ForecastAccount, OpenParams};
+use transaction_rules::{AccountTypeRuntime, Date, ForecastAccount};
 
 const REVISION: &str = "fixed-mortgage-v1";
 
@@ -30,13 +30,9 @@ pub(crate) fn solve(
     adjust_final: bool,
 ) -> EngineResult<Value> {
     let runtime = runtime()?;
-    let opened_on = "2025-01-15".parse()?;
-    let mut account = runtime.open(
-        OpenParams::new(opened_on)
-            .with_property("advance", Decimal::from(500_000))
-            .with_property("payment", Decimal::ZERO)
-            .with_date("end_date", "2055-01-15".parse::<Date>()?),
-    )?;
+    let seed: DemoSeed = serde_json::from_str(include_str!("../fixtures/mortgage.seed.json"))?;
+    let mut account = runtime.open(seed.inputs.params())?;
+    let opened_on = account.start_date();
     if from < opened_on {
         return Err("Solve from the opening date or later.".into());
     }

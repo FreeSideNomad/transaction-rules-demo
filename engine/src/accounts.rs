@@ -32,6 +32,35 @@ pub(crate) struct OpenInputs {
     opening_posting: Option<OpeningPosting>,
 }
 
+impl OpenInputs {
+    pub(crate) fn params(&self) -> OpenParams {
+        let mut params = OpenParams::new(self.opened_on);
+        for (name, value) in &self.properties {
+            params = params.with_property(name, *value);
+        }
+        for (name, value) in &self.dates {
+            params = params.with_date(name, *value);
+        }
+        params
+    }
+
+    pub(crate) fn opening_transaction(&self) -> Option<ExternalTransaction> {
+        self.opening_posting
+            .as_ref()
+            .map(|posting| ExternalTransaction {
+                transaction_type: posting.transaction_type.clone(),
+                amount: posting.amount,
+                value_date: self.opened_on,
+            })
+    }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct DemoSeed {
+    pub(crate) inputs: OpenInputs,
+    pub(crate) actions: Vec<AccountAction>,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum AccountAction {
@@ -98,22 +127,11 @@ pub(crate) fn open(
     inputs: OpenInputs,
 ) -> EngineResult<Value> {
     let runtime = AccountTypeRuntime::new(configuration)?;
-    let mut params = OpenParams::new(inputs.opened_on);
-    for (name, value) in inputs.properties {
-        params = params.with_property(name, value);
-    }
-    for (name, value) in inputs.dates {
-        params = params.with_date(name, value);
-    }
+    let params = inputs.params();
     let account = match inputs.mode {
         Mode::Live => {
             let mut account = runtime.open_live(params)?;
-            if let Some(posting) = inputs.opening_posting {
-                let transaction = ExternalTransaction {
-                    transaction_type: posting.transaction_type,
-                    amount: posting.amount,
-                    value_date: inputs.opened_on,
-                };
+            if let Some(transaction) = inputs.opening_transaction() {
                 match runtime.post(&mut account, &transaction)? {
                     PostOutcome::Posted => {}
                     PostOutcome::Rejected { reason, .. } => return Err(reason.into()),

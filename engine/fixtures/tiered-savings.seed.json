@@ -1,0 +1,13 @@
+{
+  "id": "tiered-savings",
+  "label": "Tiered Savings",
+  "product_revision": "tiered-savings-v2",
+  "inputs": {
+    "mode": "live",
+    "opened_on": "2027-01-01",
+    "properties": { "margin": "0" },
+    "dates": {},
+    "opening_posting": { "transaction_type": "deposit", "amount": "10000" }
+  },
+  "actions": [{ "kind": "advance", "to": "2027-01-04" }]
+}

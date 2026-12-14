@@ -1,12 +1,14 @@
-use crate::EngineResult;
+use crate::{
+    EngineResult,
+    accounts::{AccountAction, DemoSeed},
+};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
-    AccountChange, AccountState, AccountType, AccountTypeRuntime, Date, EndType,
-    ExternalTransaction, Frequency, LiveAccount, Op, OpenParams, Pending, PostOutcome,
-    ScheduleType, Source, Timing, Transaction,
+    AccountChange, AccountState, AccountType, AccountTypeRuntime, Date, ExternalTransaction,
+    LiveAccount, Op, OpenParams, Pending, PostOutcome, Source, Transaction,
 };
 
 const LEGACY_REVISION: &str = "tiered-savings-v1";
@@ -168,78 +170,52 @@ impl SavingsChange {
 }
 
 fn legacy_product() -> EngineResult<AccountType> {
-    let mut product = AccountType::new("tiered_savings");
-    product.max_back_value_days = 15;
-    for position in ["balance", "accrued"] {
-        product.add_position_type(position);
-    }
-    product.add_property_type("margin");
-    let rates = product.add_rate_type("interest");
-    let effective = "2027-01-01".parse()?;
-    rates.add_tier(effective, Decimal::from(10_000), Decimal::new(1825, 5));
-    rates.add_tier(effective, Decimal::from(1_000_000), Decimal::new(365, 4));
-    product
-        .add_transaction_type("deposit", false)
-        .credit("balance")
-        .validate("transaction.amount > 0", "Deposit amount must be positive.");
-    product
-        .add_transaction_type("daily_interest", true)
-        .credit("accrued");
-    product.add_schedule_type(ScheduleType::new(
-        "daily",
-        Frequency::Daily,
-        EndType::NoEnd,
-        "1",
-        "account.start_date",
-    ));
-    product.add_scheduled_transaction(
-        "interest", "daily", Timing::EndOfDay, "daily_interest",
-        "round((accountType.interest.get_fee(value_date, 0, account.balance) + account.balance * account.margin) / 365, 10)",
-    );
-    Ok(product)
+    Ok(serde_json::from_str(include_str!(
+        "../fixtures/tiered-savings-v1.json"
+    ))?)
 }
 
 fn current_runtime() -> EngineResult<AccountTypeRuntime> {
-    let mut product = legacy_product()?;
-    product.version = 1;
-    product.compatible_versions.push(0);
-    // Append so persisted transactions retain their original type indices.
-    product
-        .add_transaction_type("withdrawal", false)
-        .debit("balance")
-        .validate(
-            "transaction.amount > 0",
-            "Withdrawal amount must be positive.",
-        )
-        .validate(
-            "transaction.amount <= account.balance",
-            "Insufficient funds on the value date.",
-        );
-    product.add_constraint(
-        "savings_balance",
-        "account.balance >= 0",
-        "Insufficient funds.",
-    );
-    Ok(AccountTypeRuntime::new(product)?)
+    Ok(AccountTypeRuntime::new(serde_json::from_str(
+        include_str!("../fixtures/tiered-savings-v2.json"),
+    )?)?)
 }
 
 pub(crate) fn open_seed() -> EngineResult<Value> {
     let runtime = current_runtime()?;
-    let start = "2027-01-01".parse()?;
-    let mut account =
-        runtime.open_live(OpenParams::new(start).with_property("margin", Decimal::ZERO))?;
-    let amount = Decimal::from(10_000);
-    post(&runtime, &mut account, "deposit", start, amount, &[])?;
+    let seed: DemoSeed =
+        serde_json::from_str(include_str!("../fixtures/tiered-savings.seed.json"))?;
+    let mut account = runtime.open_live(seed.inputs.params())?;
     let mut history = SavingsHistory::default();
-    history.record(
-        &runtime,
-        &mut account,
-        start,
-        Some((OperationKind::Deposit, start, Some(amount.to_string()))),
-    )?;
-    for _ in 0..3 {
-        let pending = runtime.pending(&account)?;
-        close_day(&runtime, &mut account, &mut history, &pending)?;
+    if let Some(tx) = seed.inputs.opening_transaction() {
+        post(
+            &runtime,
+            &mut account,
+            &tx.transaction_type,
+            tx.value_date,
+            tx.amount,
+            &[],
+        )?;
+        history.record(
+            &runtime,
+            &mut account,
+            tx.value_date,
+            Some((
+                OperationKind::Deposit,
+                tx.value_date,
+                Some(tx.amount.to_string()),
+            )),
+        )?;
+    }
+    for action in seed.actions {
+        if let AccountAction::Advance { to } = action {
+            while account.open_day() < to {
+                let pending = runtime.pending(&account)?;
+                close_day(&runtime, &mut account, &mut history, &pending)?;
+            }
+        } else {
+            return Err("The legacy live fixture only supports advance actions.".into());
+        }
     }
     live_result(&runtime, &account, history)
 }
@@ -255,7 +231,13 @@ pub(crate) fn open_account(
         CURRENT_REVISION => current_runtime()?,
         _ => return Err("Select a supported published account type revision.".into()),
     };
-    if opened_on < "2027-01-01".parse()? {
+    let rate_start = runtime
+        .product()
+        .rates
+        .iter()
+        .filter_map(|rate| rate.tiers.keys().next())
+        .max();
+    if rate_start.is_some_and(|first| opened_on < *first) {
         return Err("The opening date precedes the first published savings rate.".into());
     }
     let mut account =

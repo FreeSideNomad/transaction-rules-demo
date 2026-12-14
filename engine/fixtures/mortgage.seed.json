@@ -1,0 +1,12 @@
+{
+  "id": "fixed-mortgage",
+  "label": "Fixed Mortgage",
+  "product_revision": "fixed-mortgage-v1",
+  "inputs": {
+    "mode": "forecast",
+    "opened_on": "2025-01-15",
+    "properties": { "advance": "500000", "payment": "0" },
+    "dates": { "end_date": "2055-01-15" }
+  },
+  "actions": [{ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }]
+}
