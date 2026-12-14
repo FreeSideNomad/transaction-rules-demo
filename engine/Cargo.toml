@@ -13,3 +13,25 @@ rust_decimal = { version = "1.43", default-features = false, features = ["std", 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wasm-bindgen = "=0.2.130"
+async-trait = "0.1"
+axum = { version = "0.8", default-features = false, features = ["json", "query"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+http = "1"
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+rusqlite = { version = "0.44", features = ["wasm-bindgen"] }
+sqlite-wasm-rs = { version = "0.7", features = ["wasm-bindgen"] }
+sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }
+wasm-bindgen-futures = "0.4"
+
+[dev-dependencies]
+futures = { version = "0.3", default-features = false, features = ["executor", "std"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+jsonschema = "0.66"
+
+[target.'cfg(target_family = "wasm")'.dev-dependencies]
+wasm-bindgen-test = "0.3"

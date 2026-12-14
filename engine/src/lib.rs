@@ -89,3 +89,12 @@ mod tests {
         assert_eq!(response["positions"], serde_json::json!(["cash"]));
     }
 }
+
+// Temporary link check for the SQLite dependency; Task 3 replaces it.
+#[cfg(test)]
+#[test]
+fn sqlite_links() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    let one: i64 = db.query_row("SELECT 1", [], |row| row.get(0)).unwrap();
+    assert_eq!(one, 1);
+}

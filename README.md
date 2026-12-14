@@ -4,6 +4,19 @@ Browser-only application built with React, TypeScript, shadcn/ui, Tailwind, Zust
 
 [Open the GitHub Pages app](https://freesidenomad.github.io/transaction-rules-demo/).
 
+## Local toolchain
+
+The engine compiles SQLite from C source, and Apple clang cannot target wasm32. On macOS, install LLVM and the Rust target once.
+
+```sh
+brew install llvm
+rustup target add wasm32-unknown-unknown
+```
+
+You also need `wasm-bindgen-cli` 0.2.130 (`cargo install wasm-bindgen-cli --version 0.2.130 --locked`), which provides the `wasm-bindgen` build tool and the wasm test runner. The WebAssembly storage contract tests will also need chromedriver (`brew install chromedriver`).
+
+`.cargo/config.toml` points the wasm32 C compiler and archiver at Homebrew's LLVM in `/opt/homebrew`. Environment variables override it. CI sets `CC_wasm32_unknown_unknown=clang` and `AR_wasm32_unknown_unknown=llvm-ar`. Set the same two variables if your LLVM is installed elsewhere. Run Cargo from the repository root or below so that it finds this file.
+
 ## Run locally
 
 Install Bun, Rust with the `wasm32-unknown-unknown` target, and `wasm-bindgen-cli` 0.2.130. Then run these commands from the project directory.
