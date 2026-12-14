@@ -147,6 +147,16 @@ pub struct Opening {
     pub opening_transaction: Option<OpeningTransaction>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<Step>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendars: Option<CalendarSpec>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CalendarSpec {
+    /// The calendars an account gets when the opening form does not choose.
+    #[serde(default)]
+    pub default: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -415,6 +425,20 @@ pub struct DisplayOpening {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opening_transaction: Option<OpeningTransaction>,
     pub steps: Vec<Step>,
+    pub calendars: DisplayCalendars,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DisplayCalendars {
+    /// Empty when the account type registers no calendars.
+    pub available: Vec<CalendarOption>,
+    pub default: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct CalendarOption {
+    pub name: String,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

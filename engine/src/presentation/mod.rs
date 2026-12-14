@@ -39,6 +39,8 @@ pub struct EngineNames {
     pub positions: Vec<String>,
     pub properties: Vec<String>,
     pub dates: Vec<String>,
+    /// The calendars the configuration registers.
+    pub calendars: Vec<String>,
     /// Every type in the configuration, in engine order.
     pub transaction_types: Vec<String>,
     /// The descriptor's `transactionTypes`.
@@ -63,6 +65,7 @@ impl EngineNames {
             positions: strings(&descriptor["positions"]),
             properties: strings(&descriptor["properties"]),
             dates: strings(&descriptor["dates"]),
+            calendars: strings(&descriptor["calendars"]),
             transaction_types: items(&configuration["transaction_types"])
                 .filter_map(|kind| kind["name"].as_str())
                 .map(String::from)

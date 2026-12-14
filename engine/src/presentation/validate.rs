@@ -1,6 +1,7 @@
 //! Checks an authored document against the names the engine reports.
 
 use super::*;
+use crate::currencies;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -340,12 +341,12 @@ impl<'a> Checker<'a> {
         if let Some(currency) = &opening.currency {
             for (key, code) in [("default", &currency.default), ("fixed", &currency.fixed)] {
                 if let Some(code) = code
-                    && !(code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()))
+                    && !currencies::is_supported(code)
                 {
                     self.push(
                         format!("/opening/currency/{key}"),
                         "invalid_value",
-                        "A currency code is three capital letters.",
+                        "Use a supported ISO currency code.",
                     );
                 }
             }
@@ -422,6 +423,23 @@ impl<'a> Checker<'a> {
             }
         }
         self.layout(&opening.layout);
+
+        let chosen = opening.calendars.iter().flat_map(|c| &c.default);
+        let mut listed = BTreeSet::new();
+        for (i, name) in chosen.enumerate() {
+            let path = format!("/opening/calendars/default/{i}");
+            if self.known(
+                &names.calendars,
+                name,
+                "calendar",
+                "unknown_calendar",
+                path.clone(),
+            ) && !listed.insert(name)
+            {
+                let message = format!("The calendar {name} is listed twice.");
+                self.push(path, "invalid_value", message);
+            }
+        }
     }
 
     fn field(&mut self, i: usize, field: &'a Field) {

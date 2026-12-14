@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 const MORTGAGE: &str = include_str!("../../fixtures/mortgage.presentation.json");
 const SAVINGS: &str = include_str!("../../fixtures/tiered-savings.presentation.json");
+const CALENDAR: &str = include_str!("../../fixtures/calendar-mortgage.presentation.json");
 
 #[test]
 fn bundled_documents_parse() {
@@ -17,7 +18,7 @@ fn bundled_documents_parse() {
 
 #[test]
 fn bundled_documents_serialize_as_authored() {
-    for text in [MORTGAGE, SAVINGS] {
+    for text in [MORTGAGE, SAVINGS, CALENDAR] {
         let authored: Value = serde_json::from_str(text).unwrap();
         let document: Presentation = serde_json::from_value(authored.clone()).unwrap();
         assert_eq!(serde_json::to_value(&document).unwrap(), authored);
@@ -136,6 +137,15 @@ fn assert_found(found: &[(String, String)], code: &str, paths: &[&str]) {
 fn bundled_documents_validate() {
     validate(&serde_json::from_str(MORTGAGE).unwrap(), &mortgage_names()).unwrap();
     validate(&serde_json::from_str(SAVINGS).unwrap(), &savings_names()).unwrap();
+    validate(&serde_json::from_str(CALENDAR).unwrap(), &calendar_names()).unwrap();
+}
+
+#[test]
+fn the_calendar_mortgage_document_is_the_mortgage_one_with_a_calendar() {
+    let mut expected: Value = serde_json::from_str(MORTGAGE).unwrap();
+    expected["account_type"]["label"] = json!("Calendar mortgage");
+    expected["opening"]["calendars"] = json!({ "default": ["branch_fixture"] });
+    assert_eq!(serde_json::from_str::<Value>(CALENDAR).unwrap(), expected);
 }
 
 #[test]
@@ -943,6 +953,7 @@ fn form(mode: Option<Mode>, opened_on: &str, values: &[(&str, &str)]) -> Opening
         mode,
         opened_on: opened_on.into(),
         currency: None,
+        calendars: None,
         values: values
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))
@@ -1441,4 +1452,152 @@ fn an_amount_with_a_problem_is_not_also_required() {
         assert_eq!(errs.len(), 1, "{errs:?}");
         assert_eq!(errs[0].path, "/form/values/initial_deposit");
     }
+}
+
+// ---- account calendars ----
+
+fn calendar_names() -> EngineNames {
+    names(include_str!("../../fixtures/calendar-mortgage.json"))
+}
+
+#[test]
+fn engine_names_carry_the_registered_calendars() {
+    assert_eq!(
+        calendar_names().calendars,
+        ["bank_fixture", "branch_fixture", "settlement_fixture"]
+    );
+    assert!(mortgage_names().calendars.is_empty());
+}
+
+fn calendars(default: &[&str]) -> Value {
+    json!({ "opening": { "calendars": { "default": default } } })
+}
+
+#[test]
+fn default_calendars_must_be_registered_and_listed_once() {
+    let names = calendar_names();
+    validate(&document(calendars(&["branch_fixture"])), &names).unwrap();
+    validate(&document(calendars(&[])), &names).unwrap();
+    assert_eq!(
+        codes(
+            document(calendars(&["branch_fixture", "nowhere", "branch_fixture"])),
+            &names
+        ),
+        [
+            pair("/opening/calendars/default/1", "unknown_calendar"),
+            pair("/opening/calendars/default/2", "invalid_value"),
+        ]
+    );
+    assert_eq!(
+        codes(document(calendars(&["branch_fixture"])), &mortgage_names()),
+        [pair("/opening/calendars/default/0", "unknown_calendar")]
+    );
+    assert_eq!(
+        codes(
+            document(json!({ "opening": { "calendars": [["branch_fixture"]] } })),
+            &names
+        ),
+        [pair("/opening/calendars", "invalid_shape")]
+    );
+}
+
+#[test]
+fn display_offers_every_calendar_and_preselects_the_documents() {
+    let d = resolve(None, &calendar_names());
+    assert_eq!(
+        serde_json::to_value(&d.opening.calendars).unwrap(),
+        json!({
+            "available": [
+                { "name": "bank_fixture", "label": "Bank fixture" },
+                { "name": "branch_fixture", "label": "Branch fixture" },
+                { "name": "settlement_fixture", "label": "Settlement fixture" }
+            ],
+            "default": []
+        })
+    );
+    let d = resolved(calendars(&["branch_fixture"]), &calendar_names());
+    assert_eq!(d.opening.calendars.default, ["branch_fixture"]);
+    assert_eq!(d.opening.calendars.available.len(), 3);
+    let d = resolve(None, &savings_names());
+    assert!(d.opening.calendars.available.is_empty());
+
+    // An unvalidated document: unknown and repeated names are dropped.
+    let p: Presentation = serde_json::from_value(document(calendars(&[
+        "branch_fixture",
+        "nowhere",
+        "branch_fixture",
+    ])))
+    .unwrap();
+    let d = resolve(Some(&p), &calendar_names());
+    assert_eq!(d.opening.calendars.default, ["branch_fixture"]);
+}
+
+/// The mortgage fallback over the calendar mortgage, preselecting `default`.
+fn calendar_display(default: &[&str]) -> Display {
+    resolved(calendars(default), &calendar_names())
+}
+
+fn expand_calendars(
+    display: &Display,
+    chosen: Option<&[&str]>,
+) -> Result<super::recipe::Expansion, Vec<Diagnostic>> {
+    let mut f = form(
+        None,
+        "2025-01-15",
+        &[("property:advance", "1"), ("property:payment", "0")],
+    );
+    f.calendars = chosen.map(|names| names.iter().map(|n| n.to_string()).collect());
+    expand(display, &f)
+}
+
+#[test]
+fn omitted_calendars_take_the_default_and_an_empty_list_none() {
+    let d = calendar_display(&["branch_fixture"]);
+    let inputs = |chosen| expand_calendars(&d, chosen).unwrap().inputs;
+    assert_eq!(inputs(None)["calendars"], json!(["branch_fixture"]));
+    assert!(inputs(Some(&[])).get("calendars").is_none());
+    assert_eq!(
+        inputs(Some(&["settlement_fixture", "bank_fixture"]))["calendars"],
+        json!(["settlement_fixture", "bank_fixture"])
+    );
+    let none = expand_calendars(&calendar_display(&[]), None).unwrap();
+    assert!(none.inputs.get("calendars").is_none());
+}
+
+#[test]
+fn chosen_calendars_must_be_offered_and_listed_once() {
+    let d = calendar_display(&[]);
+    let errs =
+        expand_calendars(&d, Some(&["nowhere", "bank_fixture", "bank_fixture"])).unwrap_err();
+    assert_eq!(
+        found_in(&errs),
+        [
+            ("/form/calendars", "unknown_calendar"),
+            ("/form/calendars", "invalid_value"),
+        ]
+    );
+    let errs = expand(
+        &mortgage_display(),
+        &OpeningForm {
+            calendars: Some(vec!["bank_fixture".into()]),
+            ..form(None, "2025-01-15", &[("loan_amount", "1")])
+        },
+    )
+    .unwrap_err();
+    assert_eq!(found_in(&errs), [("/form/calendars", "unknown_calendar")]);
+}
+
+#[test]
+fn document_currencies_must_be_supported() {
+    let found = codes(
+        document(json!({ "opening": { "currency": { "default": "ZZZ", "fixed": "QQQ" } } })),
+        &savings_names(),
+    );
+    assert_eq!(
+        found,
+        [
+            pair("/opening/currency/default", "invalid_value"),
+            pair("/opening/currency/fixed", "invalid_value"),
+        ]
+    );
 }

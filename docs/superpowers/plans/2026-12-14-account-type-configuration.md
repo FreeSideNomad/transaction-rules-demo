@@ -864,3 +864,13 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
 
 - Spec coverage: model (T1), validation table (T2), fallback (T3), recipe and form diagnostics (T4), migration and backfill (T5), service flow, seeds, `opening` echo (T6), API changes (T7), React opening (T8), React detail and list (T9), tests per spec *Testing* (T2–T9). `overview.chart` is validated (T2) and returned (T3, T7), not rendered, as the spec scopes.
 - Names used across tasks: `Presentation`, `Display`, `EngineNames`, `Diagnostic`, `validate`, `resolve`, `expand`, `OpeningForm`, `Expansion`, `OpeningRequest`, `backfill_presentation`, `ApiError::invalid`, `previewOpeningForm`, `actionsFor`, `ActionFields`, `buildAction`, `positionLabel`, `transactionLabel`, `propertyLabel`, `isAccrual`, `formatUnitValue`.
+
+## Deviations
+
+- **Seed actions run inside the opening candidate.** `Service::seed` builds the candidate (form, recipe steps, then the seed's `actions`) and stores and commits one opening preview, so a demo account starts at revision 1. It does not call `preview_opening` followed by `open_account`.
+- **Validation response.** `POST account-type-validations` switches to `{descriptor, display}` in Task 7. The service already returns that shape.
+- **Default actions.** In Terms, the fallback orders `override` then `property`, and labels `override` "Add account override", matching the screens before documents existed.
+- **Account calendars added.** This plan predates them. `EngineNames.calendars` comes from the descriptor. The document takes `opening.calendars.default`; `display.opening.calendars` is `{available: [{name, label}], default: [name]}`; `OpeningForm.calendars` is optional (omitted takes the default, an empty list takes none). `calendar-mortgage.presentation.json` is new, its seed opens through the form, and the backfill covers `calendar-mortgage-v1`. Every seed now uses `form`, so the seed format no longer accepts raw `inputs`.
+- **Currency codes** in a document are checked against the supported currency list, not only for their shape.
+- **Task 7 must include calendars** in the OpenAPI schemas: `OpeningForm.calendars`, `AccountTypePresentation.opening.calendars` and `AccountTypeDisplay.opening.calendars`, with conformance cases.
+- **Task 8 must include calendars** in the opening form: a checkbox per `display.opening.calendars.available`, ticked from `default`, and the ticked names sent as `form.calendars` (an empty list when none are ticked). The calendar names also belong in "Derived terms".

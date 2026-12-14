@@ -18,6 +18,7 @@ Each Account Type revision carries a demo-owned **presentation document**. It sa
 - `engine/fixtures/mortgage.json` models the loan advance as the property `advance`. A scheduled transaction `advance` (schedule `advance`, start and end `account.start_date`, timing `StartOfDay`) posts `account.advance` to `principal` on the opening date. So the mortgage needs no external opening posting: binding Loan Amount to the `advance` property is the opening transaction. `payment` is `0` and the instalment rule solves `redemption` so that `principal` reaches zero on `end_date`.
 - `engine/fixtures/mortgage.seed.json` opens with `advance 500000`, `payment 0`, `end_date 2055-01-15` (30 years after `2025-01-15`) and then runs a hand-written `solve` action. `tiered-savings.seed.json` opens live with `margin 0` and an opening `deposit` of `10000`, then runs `advance` to `2027-01-04` as a demo scenario step.
 - The descriptor (`describe` in `engine/src/accounts.rs`) reports `name`, `positions`, `properties`, `dates`, `modes` (`forecast` only when the type has an instalment rule, otherwise `live` and `forecast`), external `transactionTypes`, and `capabilities {backValuationDays, instalments}`.
+- A configuration may register calendars, which the descriptor lists as `calendars`. The opening form offers them as optional checkboxes and sends the ticked ones as `AccountOpening.calendars`. `calendar-mortgage.seed.json` opens with `branch_fixture`.
 - Labels everywhere come from `displayModelName`, which splits camelCase and underscores.
 
 ## Decisions
@@ -152,6 +153,7 @@ Units: `currency` (formatted with the account currency), `rate` (a fraction show
 - `layout`: `[{title?, fields: [id]}]`, in order. Visible fields missing from the layout follow in a final untitled group.
 - `properties`, `dates`: engine name → value source. Unbound engine properties and dates get fallback fields (below).
 - `opening_transaction`: `{transaction_type, amount}`. `transaction_type` is an engine name or a `field` source pointing at a `choice` field. `amount` is a value source. Active in live mode only. An empty choice skips it, and so does an empty amount when no type is chosen; a chosen type with an empty amount is `required`.
+- `calendars`: `{default: [name]}`, the account calendars an opening gets when its form does not choose. Every name is one of the descriptor's `calendars`, listed once. Default: none. The document cannot narrow what is offered: `display.opening.calendars` is `{available: [{name, label}], default: [name]}`, where `available` lists every registered calendar (empty for a type without calendars) with `display_name` as the label.
 - `steps`: an ordered list of `{kind: "solve", from, adjust_final}` (forecast mode, needs `capabilities.instalments`) and `{kind: "advance", to}` (live mode). `from` and `to` are date sources. `fixed` instalments are not part of an opening step.
 
 Value sources (tagged by `source`):
@@ -186,6 +188,7 @@ The service resolves the stored document (or `{}`) against the descriptor into a
 - Each unbound property becomes a required `decimal` field `property:<name>` bound with a `field` source. Each unbound date becomes an optional `date` field `date:<name>`.
 - Without an `opening_transaction`, live mode offers today's picker: an optional `choice` field `opening:transaction_type` listing the external types, and a `decimal` field `opening:amount`, bound through `opening_transaction`.
 - `actions`, `overview`, `ledger` and `schedule` take the defaults above.
+- `display.opening.calendars` offers every registered calendar and preselects none without a document.
 - `display.opening.fields` carries a computed `modes` list per field, so React needs no binding logic.
 
 An Account Type without a document therefore renders exactly as it does today.
@@ -207,6 +210,9 @@ An Account Type without a document therefore renders exactly as it does today.
 | Duplicate action id; `placement` not `header` or `terms`; an unknown action input | `invalid_action` |
 | Ledger column or running position unknown; schedule column unknown | `invalid_column` |
 | `fixed`, `default`, `min`, `max` not valid for the field type, or `min > max` | `invalid_value` |
+| `currency.default` or `currency.fixed` not in the supported currency list (`engine/src/currencies.rs`) | `invalid_value` |
+| A default calendar the configuration does not register, at `/opening/calendars/default/<i>` | `unknown_calendar` |
+| A default calendar listed twice, at `/opening/calendars/default/<i>` | `invalid_value` |
 
 All diagnostics are collected, not just the first. The response is:
 
@@ -227,8 +233,8 @@ All under `api/v1/`; the OpenAPI spec and conformance tests are updated together
 - `PublishedAccountType` gains `presentation: AccountTypePresentation | null` and `display: AccountTypeDisplay`. `GET account-type-revisions[/{rev}]` and `AccountDetailResource.product` therefore carry both.
 - `POST account-opening-previews` takes exactly one of:
   - `{productRevision, inputs: AccountOpening}` (unchanged; no recipe, no steps), or
-  - `{productRevision, form: OpeningForm}`, where `OpeningForm {mode?, opened_on, currency?, values: map<string>}`.
-- A form that fails the recipe (missing required value, value outside `min`/`max`, not a number or date, mode or currency not offered, unknown field id) returns `422 opening_invalid` with diagnostics whose `path` is `/form/values/<id>` (or `/form/mode`, `/form/currency`, `/form/opened_on`).
+  - `{productRevision, form: OpeningForm}`, where `OpeningForm {mode?, opened_on, currency?, calendars?: [string], values: map<string>}`. An omitted `calendars` takes the document's default; an empty list takes none.
+- A form that fails the recipe (missing required value, value outside `min`/`max`, not a number or date, mode or currency not offered, unknown field id) returns `422 opening_invalid` with diagnostics whose `path` is `/form/values/<id>` (or `/form/mode`, `/form/currency`, `/form/opened_on`, `/form/calendars`). An unknown calendar is `unknown_calendar` and a repeated one is `invalid_value`, both at `/form/calendars`.
 - `PreviewResource` gains optional `opening: {inputs: AccountOpening, steps: AccountAction[]}`, the expansion the service ran. The review screen shows derived values from it (for example the maturity date).
 - The seed format (internal, not part of the API) becomes `{id, label, product_revision, form: OpeningForm, actions}`.
 
@@ -236,7 +242,7 @@ All under `api/v1/`; the OpenAPI spec and conformance tests are updated together
 
 1. Load the revision. 404 if absent.
 2. Resolve `display` and check the form against `display.opening`; collect diagnostics and return `422 opening_invalid` if any.
-3. Expand: evaluate each property and date source, the opening transaction (live only), and the steps for the chosen mode. The result is `AccountOpening` plus `AccountAction[]`.
+3. Expand: evaluate each property and date source, the opening transaction (live only), and the steps for the chosen mode. The chosen calendars become `calendars`, which is left out when there are none. The result is `AccountOpening` plus `AccountAction[]`.
 4. Call the engine `open_account` with the inputs. Then, for each step, call `preview_account` on the candidate state from the previous call. An engine error at any point returns `422 engine_rejected` and stores nothing.
 5. Store one opening preview with the final view, and return it with `opening`.
 6. `POST accounts` commits it unchanged (`Commit::Opening`). The account's first revision already includes the solved schedule.
@@ -253,12 +259,12 @@ ALTER TABLE account_types ADD COLUMN presentation TEXT;
 
 Portable to PostgreSQL. `AccountTypeRecord` and `NewAccountType` gain `presentation: Option<Value>`. The repository contract suite checks the round-trip with and without a document. Existing rows read `NULL` and fall back.
 
-Seeding writes `engine/fixtures/tiered-savings.presentation.json` and `engine/fixtures/mortgage.presentation.json` with their revisions. The seed format change replaces the mortgage's hand-written `solve` with the recipe step. Savings keeps its `advance` to `2027-01-04` as a scenario action after opening. Existing OPFS workspaces were seeded before the column existed. On start, after migrations, the service backfills the document for the two bundled revisions (`tiered-savings-v2`, `fixed-mortgage-v1`) when their column is `NULL`, through `AccountTypes::backfill_presentation`, which writes only a `NULL` column. User-published revisions are never touched, and user accounts survive the upgrade. The existing demo accounts need no change: the recipe produces the same state as the old seed. The demo account and revision ids stay stable.
+Seeding writes `engine/fixtures/tiered-savings.presentation.json`, `mortgage.presentation.json` and `calendar-mortgage.presentation.json` (the mortgage document labelled "Calendar mortgage", with `branch_fixture` as the default calendar) with their revisions. Every seed opens through its form. The seed format change replaces each mortgage's hand-written `solve` with the recipe step. Savings keeps its `advance` to `2027-01-04` as a scenario action after opening. Existing OPFS workspaces were seeded before the column existed. On start, after migrations, the service backfills the document for the three bundled revisions (`tiered-savings-v2`, `fixed-mortgage-v1`, `calendar-mortgage-v1`) when their column is `NULL`, through `AccountTypes::backfill_presentation`, which writes only a `NULL` column. User-published revisions are never touched, and user accounts survive the upgrade. The existing demo accounts need no change: the recipe produces the same state as the old seed. The demo account and revision ids stay stable.
 
 ## React
 
 - `PublishedAccountType.display` drives every label. `displayModelName` is deleted once nothing calls it.
-- `OpenConfiguredAccount` renders `display.opening`: mode picker (if more than one mode), currency (unless fixed), opening date, then the layout groups, with fields filtered by the chosen mode. It submits `form` and shows `preview.opening` derived values next to the opening preview.
+- `OpenConfiguredAccount` renders `display.opening`: mode picker (if more than one mode), currency (unless fixed), opening date, the calendar checkboxes (when `calendars.available` is not empty, with `calendars.default` ticked), then the layout groups, with fields filtered by the chosen mode. It submits `form` and shows `preview.opening` derived values next to the opening preview.
 - `ConfiguredAccountDetail` renders header actions and Terms actions from `display.actions`, the overview from `display.overview.featured_positions`, the ledger from `display.ledger`, and the instalment table from `display.schedule`. The action editor takes its labels, defaults, fixed type or property, and percent conversion from the action's `inputs`.
 - The account list shows `display.overview.summary_position`.
 - New focused modules: `src/components/opening-form.tsx`, `src/components/account-actions.tsx`, `src/lib/presentation.ts` (label and unit formatting). `configured-accounts.tsx` shrinks accordingly.

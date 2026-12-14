@@ -193,7 +193,26 @@ fn opening(
         dates: opening.dates,
         opening_transaction: opening.opening_transaction,
         steps: opening.steps,
+        calendars: calendars(opening.calendars, &names.calendars),
     }
+}
+
+/// Every registered calendar is offered. The document only preselects.
+fn calendars(authored: Option<CalendarSpec>, registered: &[String]) -> DisplayCalendars {
+    let mut default = Vec::new();
+    for name in authored.map(|c| c.default).unwrap_or_default() {
+        if registered.contains(&name) && !default.contains(&name) {
+            default.push(name);
+        }
+    }
+    let available = registered
+        .iter()
+        .map(|name| CalendarOption {
+            name: name.clone(),
+            label: display_name(name),
+        })
+        .collect();
+    DisplayCalendars { available, default }
 }
 
 /// A field shows in a mode when a binding active in that mode refers to it.

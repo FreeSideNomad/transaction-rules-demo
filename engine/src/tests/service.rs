@@ -62,6 +62,7 @@ fn form(mode: Option<Mode>, opened_on: &str, values: &[(&str, &str)]) -> Opening
         mode,
         opened_on: opened_on.into(),
         currency: None,
+        calendars: None,
         values: values
             .iter()
             .map(|(id, value)| (id.to_string(), value.to_string()))
@@ -468,9 +469,10 @@ fn descriptors_come_from_the_running_engine() {
     );
 }
 
-const BUNDLED_DOCUMENTS: [&str; 2] = [
+const BUNDLED_DOCUMENTS: [&str; 3] = [
     include_str!("../../fixtures/tiered-savings.presentation.json"),
     include_str!("../../fixtures/mortgage.presentation.json"),
+    include_str!("../../fixtures/calendar-mortgage.presentation.json"),
 ];
 
 fn stored() -> (Arc<SqliteStore>, Service) {
@@ -740,8 +742,64 @@ fn upgrade_backfills_bundled_documents() {
         presentation("fixed-mortgage-v1"),
         fixture(BUNDLED_DOCUMENTS[1])
     );
-    assert_eq!(presentation("calendar-mortgage-v1"), Value::Null);
+    assert_eq!(
+        presentation("calendar-mortgage-v1"),
+        fixture(BUNDLED_DOCUMENTS[2])
+    );
     assert_eq!(presentation(revision), Value::Null);
     assert_eq!(block_on(service.list_types()).unwrap().len(), 4);
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
+}
+
+/// The calendar demo account is the one the engine inputs used to seed.
+#[test]
+fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
+    use crate::repo::Accounts;
+
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let opened = open_raw(
+        &service,
+        "calendar-mortgage-v1",
+        json!({
+            "mode": "forecast", "opened_on": "2025-01-15", "currency": "USD",
+            "properties": { "advance": "500000", "payment": "0" },
+            "dates": { "end_date": "2055-01-15" },
+            "calendars": ["branch_fixture"]
+        }),
+        json!({ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }),
+    );
+    let accounts = block_on(store.accounts()).unwrap();
+    let state = |label: &str| {
+        let account = accounts.iter().find(|a| a.label == label).unwrap();
+        fixture(&account.state)
+    };
+    assert_eq!(state("Calendar Mortgage"), state("Raw"));
+    assert_eq!(opened["instalments"][0]["date"], "2025-02-18");
+}
+
+#[test]
+fn calendar_form_openings_follow_the_chosen_calendars() {
+    let service = seeded();
+    let preview = |calendars: Option<&[&str]>| {
+        let mut request = form(None, "2025-01-15", &[("loan_amount", "500000")]);
+        if let OpeningRequest::Form(form) = &mut request {
+            form.calendars = calendars.map(|names| names.iter().map(|n| n.to_string()).collect());
+        }
+        block_on(service.preview_opening("calendar-mortgage-v1", request))
+    };
+
+    let chosen = preview(None).unwrap();
+    assert_eq!(
+        chosen["opening"]["inputs"]["calendars"],
+        json!(["branch_fixture"])
+    );
+    assert_eq!(chosen["snapshot"]["instalments"][0]["date"], "2025-02-18");
+
+    let none = preview(Some(&[])).unwrap();
+    assert!(none["opening"]["inputs"].get("calendars").is_none());
+    assert_eq!(none["snapshot"]["instalments"][0]["date"], "2025-02-17");
+
+    let found = diagnostics(preview(Some(&["nowhere"])), "opening_invalid");
+    assert_eq!(found[0].path, "/form/calendars");
 }

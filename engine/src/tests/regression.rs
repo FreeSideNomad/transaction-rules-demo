@@ -662,10 +662,16 @@ fn engine_regression() {
             json!({ "operation": "preview_account", "state": state, "action": action }),
         ))
     };
-    let calendar_account = open_calendar(calendar_seed["inputs"].clone()).unwrap();
+    let calendar_inputs = json!({
+        "mode": "forecast", "opened_on": "2025-01-15", "currency": "USD",
+        "properties": { "advance": "500000", "payment": "0" },
+        "dates": { "end_date": "2055-01-15" },
+        "calendars": ["branch_fixture"]
+    });
+    let calendar_account = open_calendar(calendar_inputs.clone()).unwrap();
     let calendar_solved = preview_calendar(
         &calendar_account["state"],
-        calendar_seed["actions"][0].clone(),
+        json!({ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }),
     );
     assert_eq!(calendar_solved["instalments"][0]["date"], "2025-02-18");
     assert_eq!(
@@ -716,7 +722,7 @@ fn engine_regression() {
         json!(["bank_fixture", "branch_fixture", "settlement_fixture"])
     );
 
-    let mut default_inputs = calendar_seed["inputs"].clone();
+    let mut default_inputs = calendar_inputs.clone();
     default_inputs.as_object_mut().unwrap().remove("calendars");
     let default_account = open_calendar(default_inputs).unwrap();
     assert_eq!(
@@ -725,10 +731,7 @@ fn engine_regression() {
     );
     assert_eq!(default_account["instalments"][0]["date"], "2025-02-17");
     fails(
-        open_calendar(with(
-            &calendar_seed["inputs"],
-            json!({ "calendars": ["nowhere"] }),
-        )),
+        open_calendar(with(&calendar_inputs, json!({ "calendars": ["nowhere"] }))),
         "nowhere",
     );
 

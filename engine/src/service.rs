@@ -20,8 +20,7 @@ pub struct Service {
 }
 
 /// How an opening is asked for.
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone)]
 pub enum OpeningRequest {
     /// The engine's opening inputs, used as they are.
     Inputs(Value),
@@ -207,12 +206,10 @@ impl Service {
     /// document is never replaced.
     async fn backfill(&self) -> ApiResult<()> {
         for bundle in &seed::BUNDLES {
-            if let Some(presentation) = bundle.presentation()? {
-                let revision = bundle.seed()?.product_revision;
-                self.store
-                    .backfill_presentation(&revision, presentation)
-                    .await?;
-            }
+            let revision = bundle.seed()?.product_revision;
+            self.store
+                .backfill_presentation(&revision, bundle.presentation()?)
+                .await?;
         }
         Ok(())
     }
@@ -228,11 +225,12 @@ impl Service {
                 revision: Some(seed.product_revision),
                 configuration,
                 descriptor,
-                presentation: bundle.presentation()?,
+                presentation: Some(bundle.presentation()?),
             })
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
-        let (mut view, _) = candidate(&kind, seed.opening).map_err(|_| ApiError::internal())?;
+        let (mut view, _) =
+            candidate(&kind, OpeningRequest::Form(seed.form)).map_err(|_| ApiError::internal())?;
         for action in &seed.actions {
             view = act(&kind, &view["state"], action).map_err(|_| ApiError::internal())?;
         }

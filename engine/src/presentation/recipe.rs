@@ -17,6 +17,9 @@ pub struct OpeningForm {
     pub opened_on: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
+    /// Omitted takes the document's default, an empty list takes none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendars: Option<Vec<String>>,
     /// Field id to the entered text.
     #[serde(default)]
     pub values: BTreeMap<String, String>,
@@ -82,6 +85,11 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
         ));
     }
     let values = read_values(&opening.fields, mode, &form.values, &mut out);
+    let calendars = form
+        .calendars
+        .as_ref()
+        .unwrap_or(&opening.calendars.default);
+    check_calendars(&opening.calendars, calendars, &mut out);
     // Sources are evaluated even when fields are wrong, to report everything at
     // once. They all may rest on the opening date, so that one is needed.
     let Some(opened_on) = opened_on else {
@@ -108,6 +116,9 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
         "properties": properties,
         "dates": dates,
     });
+    if !calendars.is_empty() {
+        inputs["calendars"] = json!(calendars);
+    }
     if mode == Mode::Live
         && let Some(transaction) = &opening.opening_transaction
         && let Some(posting) = context.posting(transaction, &mut out)
@@ -142,6 +153,23 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
         Ok(Expansion { inputs, steps })
     } else {
         Err(out)
+    }
+}
+
+fn check_calendars(offered: &DisplayCalendars, chosen: &[String], out: &mut Vec<Diagnostic>) {
+    let mut listed = BTreeSet::new();
+    for name in chosen {
+        let (code, message) = if !offered.available.iter().any(|c| c.name == *name) {
+            ("unknown_calendar", format!("There is no calendar {name}."))
+        } else if !listed.insert(name) {
+            (
+                "invalid_value",
+                format!("The calendar {name} is chosen twice."),
+            )
+        } else {
+            continue;
+        };
+        out.push(Diagnostic::new("/form/calendars", code, message));
     }
 }
 
