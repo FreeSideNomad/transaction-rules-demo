@@ -51,44 +51,16 @@ macro_rules! bundle {
     };
 }
 
+// One bundle per line, so that branches appending bundles merge cleanly.
+#[rustfmt::skip]
 pub(crate) const BUNDLES: &[Bundle] = &[
-    bundle!(
-        "tiered-savings-v2.json",
-        ["tiered-savings.seed.json"],
-        "tiered-savings.presentation.json"
-    ),
-    bundle!(
-        "mortgage.json",
-        ["mortgage.seed.json"],
-        "mortgage.presentation.json"
-    ),
-    bundle!(
-        "calendar-mortgage.json",
-        ["calendar-mortgage.seed.json"],
-        "calendar-mortgage.presentation.json"
-    ),
-    bundle!(
-        "credit-card.json",
-        ["credit-card.seed.json", "credit-card-twin.seed.json"],
-        "credit-card.presentation.json"
-    ),
-    bundle!(
-        "catalog/01-everyday-checking.json",
-        ["catalog/01-everyday-checking.seed.json"],
-        "catalog/01-everyday-checking.presentation.json"
-    ),
-    bundle!(
-        "catalog/03-certificate-of-deposit.json",
-        ["catalog/03-certificate-of-deposit.seed.json"],
-        "catalog/03-certificate-of-deposit.presentation.json"
-        "catalog/08-balloon-mortgage.json",
-        ["catalog/08-balloon-mortgage.seed.json"],
-        "catalog/08-balloon-mortgage.presentation.json"
-        "catalog/04-goal-saver.json",
-        ["catalog/04-goal-saver.seed.json"],
-        "catalog/04-goal-saver.presentation.json"
-        "catalog/07-interest-only-mortgage.json",
-        ["catalog/07-interest-only-mortgage.seed.json"],
-        "catalog/07-interest-only-mortgage.presentation.json"
-    ),
+    bundle!("tiered-savings-v2.json", ["tiered-savings.seed.json"], "tiered-savings.presentation.json"),
+    bundle!("mortgage.json", ["mortgage.seed.json"], "mortgage.presentation.json"),
+    bundle!("calendar-mortgage.json", ["calendar-mortgage.seed.json"], "calendar-mortgage.presentation.json"),
+    bundle!("credit-card.json", ["credit-card.seed.json", "credit-card-twin.seed.json"], "credit-card.presentation.json"),
+    bundle!("catalog/01-everyday-checking.json", ["catalog/01-everyday-checking.seed.json"], "catalog/01-everyday-checking.presentation.json"),
+    bundle!("catalog/03-certificate-of-deposit.json", ["catalog/03-certificate-of-deposit.seed.json"], "catalog/03-certificate-of-deposit.presentation.json"),
+    bundle!("catalog/08-balloon-mortgage.json", ["catalog/08-balloon-mortgage.seed.json"], "catalog/08-balloon-mortgage.presentation.json"),
+    bundle!("catalog/04-goal-saver.json", ["catalog/04-goal-saver.seed.json"], "catalog/04-goal-saver.presentation.json"),
+    bundle!("catalog/07-interest-only-mortgage.json", ["catalog/07-interest-only-mortgage.seed.json"], "catalog/07-interest-only-mortgage.presentation.json"),
 ];

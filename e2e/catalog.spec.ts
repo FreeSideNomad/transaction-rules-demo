@@ -4,6 +4,10 @@ import { expect, resetWorkspace, test } from './fixtures';
 // Append a row per product, keeping one row per line.
 export const catalogAccounts: { label: string; product: string; figure: string }[] = [
   { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: '1.28' },
+  { label: 'Certificate of Deposit', product: 'Certificate of Deposit', figure: '8,996.67' },
+  { label: 'Goal Saver', product: 'Goal Saver', figure: '10,047.11' },
+  { label: 'Interest-Only Mortgage', product: 'Interest-Only Mortgage', figure: '0.00' },
+  { label: 'Balloon Mortgage', product: 'Balloon Mortgage', figure: '0.00' },
 ];
 
 test('each catalog account opens on its catalog outcome', async ({ page }) => {
