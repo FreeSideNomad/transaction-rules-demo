@@ -1,3 +1,4 @@
+use super::resolve::resolve;
 use super::validate::validate;
 use super::*;
 use serde_json::{Value, json};
@@ -631,4 +632,261 @@ fn valid_field_values_are_accepted() {
         )
         .unwrap();
     }
+}
+
+#[test]
+fn fallback_reproduces_todays_opening_form() {
+    let d = resolve(None, &savings_names());
+    assert_eq!(d.account_type.label, "Tiered savings");
+    assert_eq!(d.opening.modes, [Mode::Live, Mode::Forecast]);
+    assert_eq!(d.opening.currency_default, "USD");
+    let ids: Vec<_> = d.opening.fields.iter().map(|f| f.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "property:margin",
+            "opening:transaction_type",
+            "opening:amount"
+        ]
+    );
+    assert!(d.opening.fields[0].required);
+    assert_eq!(d.opening.fields[0].modes, [Mode::Live, Mode::Forecast]);
+    assert_eq!(d.opening.fields[1].modes, [Mode::Live]);
+    assert_eq!(
+        d.opening.fields[1]
+            .options
+            .iter()
+            .map(|o| o.value.as_str())
+            .collect::<Vec<_>>(),
+        ["deposit", "withdrawal"]
+    );
+    assert_eq!(d.opening.layout.len(), 1);
+    assert_eq!(d.overview.summary_position, "balance");
+    assert_eq!(d.overview.featured_positions, ["balance", "accrued"]);
+    let actions: Vec<_> = d
+        .actions
+        .iter()
+        .map(|a| (a.id.as_str(), a.placement))
+        .collect();
+    assert_eq!(
+        actions,
+        [
+            ("post", Placement::Header),
+            ("advance", Placement::Header),
+            ("forecast", Placement::Header),
+            ("property", Placement::Terms),
+            ("override", Placement::Terms)
+        ]
+    );
+    assert_eq!(
+        d.ledger.columns,
+        [
+            "value_date",
+            "action_date",
+            "transaction_type",
+            "origin",
+            "amount"
+        ]
+    );
+    assert!(d.ledger.default_filters.show_accruals);
+    assert!(!d.schedule.fixable);
+}
+
+#[test]
+fn fallback_dates_are_optional_fields() {
+    let d = resolve(None, &mortgage_names());
+    let end = d
+        .opening
+        .fields
+        .iter()
+        .find(|f| f.id == "date:end_date")
+        .unwrap();
+    assert_eq!(end.kind, FieldType::Date);
+    assert!(!end.required);
+    assert!(
+        d.opening
+            .fields
+            .iter()
+            .all(|f| !f.id.starts_with("opening:")),
+        "mortgage has no live mode"
+    );
+    assert!(d.actions.iter().any(|a| a.kind == ActionKind::Solve));
+    assert!(d.schedule.fixable);
+}
+
+#[test]
+fn document_labels_and_recipe_win() {
+    let p: Presentation = serde_json::from_str(MORTGAGE).unwrap();
+    let d = resolve(Some(&p), &mortgage_names());
+    assert_eq!(d.account_type.label, "Fixed-rate mortgage");
+    assert_eq!(d.positions[0].label, "Outstanding principal");
+    let accrued = d
+        .transaction_types
+        .iter()
+        .find(|t| t.name == "interestAccrued")
+        .unwrap();
+    assert!(accrued.accrual && !accrued.external);
+    let ids: Vec<_> = d.opening.fields.iter().map(|f| f.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        ["loan_amount", "term_years"],
+        "all properties and dates are bound"
+    );
+    assert_eq!(d.opening.fields[0].modes, [Mode::Forecast]);
+    assert_eq!(d.actions[0].label, "Run forecast");
+}
+
+#[test]
+fn opening_transaction_fields_are_live_only() {
+    let p: Presentation = serde_json::from_str(SAVINGS).unwrap();
+    let d = resolve(Some(&p), &savings_names());
+    let modes = |id: &str| {
+        d.opening
+            .fields
+            .iter()
+            .find(|f| f.id == id)
+            .unwrap()
+            .modes
+            .clone()
+    };
+    assert_eq!(modes("initial_deposit"), [Mode::Live]);
+    assert_eq!(modes("margin_percent"), [Mode::Live, Mode::Forecast]);
+}
+
+fn resolved(sections: Value, names: &EngineNames) -> Display {
+    let presentation = validate(&document(sections), names).unwrap();
+    resolve(Some(&presentation), names)
+}
+
+#[test]
+fn offered_modes_are_the_documents_within_the_engines() {
+    let names = savings_names();
+    let d = resolved(json!({ "opening": { "modes": ["forecast"] } }), &names);
+    assert_eq!(d.opening.modes, [Mode::Forecast]);
+    assert!(d.opening.opening_transaction.is_none());
+    let ids: Vec<_> = d.opening.fields.iter().map(|f| f.id.as_str()).collect();
+    assert_eq!(ids, ["property:margin"]);
+    let actions: Vec<_> = d.actions.iter().map(|a| a.id.as_str()).collect();
+    assert_eq!(actions, ["forecast", "override"]);
+    assert_eq!(d.actions[1].modes, [Mode::Forecast]);
+
+    // An unvalidated document: unsupported and repeated modes are dropped.
+    let p: Presentation = serde_json::from_value(document(
+        json!({ "opening": { "modes": ["live", "forecast", "forecast"] } }),
+    ))
+    .unwrap();
+    let d = resolve(Some(&p), &mortgage_names());
+    assert_eq!(d.opening.modes, [Mode::Forecast]);
+
+    let d = resolved(
+        json!({ "opening": { "modes": ["forecast", "live"] } }),
+        &names,
+    );
+    assert_eq!(d.opening.modes, [Mode::Forecast, Mode::Live]);
+    assert_eq!(d.opening.fields[0].modes, [Mode::Forecast, Mode::Live]);
+}
+
+#[test]
+fn field_modes_follow_nested_sources_and_steps() {
+    let field = |source| json!({ "source": "field", "field": source });
+    let d = resolved(
+        json!({ "opening": {
+            "fields": [
+                { "id": "solve_from", "label": "S", "type": "date" },
+                { "id": "years", "label": "Y", "type": "integer" }
+            ],
+            "dates": { "end_date": { "source": "date_offset", "from": { "source": "opened_on" },
+                "years": field("years") } },
+            "steps": [{ "kind": "solve", "from": field("solve_from"), "adjust_final": true }]
+        } }),
+        &mortgage_names(),
+    );
+    let modes = |d: &Display, id: &str| {
+        let found = d.opening.fields.iter().find(|f| f.id == id);
+        found.map(|f| f.modes.clone())
+    };
+    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Forecast]));
+    assert_eq!(modes(&d, "years"), Some(vec![Mode::Forecast]));
+
+    // No bundled type has both live and instalments, so widen the mortgage.
+    let mut names = mortgage_names();
+    names.modes = vec![Mode::Live, Mode::Forecast];
+    let p: Presentation = serde_json::from_value(document(json!({ "opening": {
+        "fields": [
+            { "id": "solve_from", "label": "S", "type": "date" },
+            { "id": "run_to", "label": "R", "type": "date" },
+            { "id": "both", "label": "B", "type": "date" }
+        ],
+        "steps": [
+            { "kind": "solve", "from": field("solve_from"), "adjust_final": true },
+            { "kind": "solve", "from": field("both"), "adjust_final": true },
+            { "kind": "advance", "to": field("run_to") },
+            { "kind": "advance", "to": field("both") }
+        ]
+    } })))
+    .unwrap();
+    let d = resolve(Some(&p), &names);
+    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Forecast]));
+    assert_eq!(modes(&d, "run_to"), Some(vec![Mode::Live]));
+    assert_eq!(modes(&d, "both"), Some(vec![Mode::Live, Mode::Forecast]));
+}
+
+#[test]
+fn unplaced_fields_follow_the_authored_layout() {
+    let d = resolved(
+        json!({ "opening": {
+            "fields": [{ "id": "amt", "label": "A", "type": "decimal" }],
+            "layout": [{ "title": "Money", "fields": ["amt"] }],
+            "opening_transaction": { "transaction_type": "deposit",
+                "amount": { "source": "field", "field": "amt" } }
+        } }),
+        &savings_names(),
+    );
+    assert_eq!(
+        d.opening.layout,
+        [
+            Group {
+                title: Some("Money".into()),
+                fields: vec!["amt".into()]
+            },
+            Group {
+                title: None,
+                fields: vec!["property:margin".into()]
+            }
+        ]
+    );
+    let p: Presentation = serde_json::from_str(MORTGAGE).unwrap();
+    let d = resolve(Some(&p), &mortgage_names());
+    assert_eq!(d.opening.layout.len(), 1, "no empty trailing group");
+}
+
+#[test]
+fn defaults_fill_partial_sections() {
+    let d = resolved(
+        json!({
+            "actions": [{ "id": "p", "kind": "property" }, { "id": "a", "kind": "advance" }],
+            "overview": { "featured_positions": [] },
+            "schedule": { "fixable": true }
+        }),
+        &savings_names(),
+    );
+    let actions: Vec<_> = d
+        .actions
+        .iter()
+        .map(|a| (a.label.as_str(), a.placement))
+        .collect();
+    assert_eq!(
+        actions,
+        [
+            ("Set dated property", Placement::Terms),
+            ("Run day ends", Placement::Header)
+        ]
+    );
+    assert_eq!(d.overview.summary_position, "balance");
+    assert!(!d.schedule.fixable, "the type has no instalments");
+    assert_eq!(d.schedule.columns, ["due_date", "status", "amount"]);
+    assert_eq!(
+        d.ledger.default_filters.origins,
+        [Origin::External, Origin::Engine, Origin::Adjustment]
+    );
 }

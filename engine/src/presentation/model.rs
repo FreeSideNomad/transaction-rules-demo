@@ -2,7 +2,7 @@
 //! `Display` document returned to clients.
 
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -43,6 +43,19 @@ pub enum ActionKind {
     Override,
 }
 
+impl ActionKind {
+    /// The account modes in which the action can run.
+    pub(super) fn modes(self, instalments: bool) -> &'static [Mode] {
+        match self {
+            ActionKind::Post | ActionKind::Advance | ActionKind::Property => &[Mode::Live],
+            ActionKind::Forecast => &[Mode::Forecast],
+            ActionKind::Solve if instalments => &[Mode::Forecast],
+            ActionKind::Solve => &[],
+            ActionKind::Override => &[Mode::Live, Mode::Forecast],
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Placement {
@@ -64,7 +77,7 @@ pub enum Convert {
     Percent,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Presentation {
     pub presentation_version: u32,
@@ -112,7 +125,7 @@ pub struct TransactionLabel {
     pub accrual: Option<bool>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Opening {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -212,6 +225,30 @@ pub enum Source {
     Percent {
         of: Box<Source>,
     },
+}
+
+impl Source {
+    /// Adds the id of every field the source refers to, at any depth.
+    pub(super) fn collect_fields<'a>(&'a self, ids: &mut BTreeSet<&'a str>) {
+        match self {
+            Source::Field { field } => {
+                ids.insert(field);
+            }
+            Source::Fixed { .. } | Source::OpenedOn {} => {}
+            Source::DateOffset {
+                from,
+                years,
+                months,
+                days,
+            } => {
+                from.collect_fields(ids);
+                for offset in [years, months, days].into_iter().flatten() {
+                    offset.collect_fields(ids);
+                }
+            }
+            Source::Percent { of } => of.collect_fields(ids),
+        }
+    }
 }
 
 /// A transaction type named directly, or chosen through a source.

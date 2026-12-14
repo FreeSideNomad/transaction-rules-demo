@@ -545,8 +545,7 @@ async fn superseded_previews_are_pruned_but_receipts_are_kept(store: &dyn Store)
         account_id: id.into(),
         revision,
     };
-    let opening_receipt =
-        new_preview(store, PreviewKind::Opening, None, live_view("10", 1)).await;
+    let opening_receipt = new_preview(store, PreviewKind::Opening, None, live_view("10", 1)).await;
     store
         .commit_preview(&opening_receipt, open("acct-1"))
         .await

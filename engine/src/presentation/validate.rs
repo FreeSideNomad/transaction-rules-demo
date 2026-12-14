@@ -378,7 +378,7 @@ impl<'a> Checker<'a> {
             ) {
                 self.source(source, Kind::Decimal, &path);
             } else {
-                self.mark_used(source);
+                source.collect_fields(&mut self.used);
             }
         }
         for (key, source) in &opening.dates {
@@ -386,7 +386,7 @@ impl<'a> Checker<'a> {
             if self.known(&names.dates, key, "date", "unknown_date", path.clone()) {
                 self.source(source, Kind::Date, &path);
             } else {
-                self.mark_used(source);
+                source.collect_fields(&mut self.used);
             }
         }
 
@@ -503,28 +503,6 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// Records the fields a source refers to without checking it.
-    fn mark_used(&mut self, source: &'a Source) {
-        match source {
-            Source::Field { field } => {
-                self.used.insert(field);
-            }
-            Source::Fixed { .. } | Source::OpenedOn {} => {}
-            Source::DateOffset {
-                from,
-                years,
-                months,
-                days,
-            } => {
-                self.mark_used(from);
-                for offset in [years, months, days].into_iter().flatten() {
-                    self.mark_used(offset);
-                }
-            }
-            Source::Percent { of } => self.mark_used(of),
-        }
-    }
-
     /// The field a `field` source names, reporting an unknown id.
     fn referenced(&mut self, id: &'a str, path: &str) -> Option<(usize, &'a Field)> {
         self.used.insert(id);
@@ -591,7 +569,7 @@ impl<'a> Checker<'a> {
                 }
             }
             TypeRef::Source(source) => {
-                self.mark_used(source);
+                source.collect_fields(&mut self.used);
                 self.push(
                     TRANSACTION_TYPE,
                     "invalid_source",
@@ -644,15 +622,14 @@ impl<'a> Checker<'a> {
                 let message = format!("The action id {} is used twice.", action.id);
                 self.push(format!("{path}/id"), "invalid_action", message);
             }
-            let (modes, inputs): (&[Mode], &[&str]) = match action.kind {
-                ActionKind::Post => (&[Mode::Live], &["amount", "value_date"]),
-                ActionKind::Advance => (&[Mode::Live], &["to"]),
-                ActionKind::Forecast => (&[Mode::Forecast], &["to"]),
-                ActionKind::Solve if names.instalments => (&[Mode::Forecast], &["from"]),
-                ActionKind::Solve => (&[], &["from"]),
-                ActionKind::Property => (&[Mode::Live], &["from", "value"]),
-                ActionKind::Override => (&[Mode::Live, Mode::Forecast], &[]),
+            let inputs: &[&str] = match action.kind {
+                ActionKind::Post => &["amount", "value_date"],
+                ActionKind::Advance | ActionKind::Forecast => &["to"],
+                ActionKind::Solve => &["from"],
+                ActionKind::Property => &["from", "value"],
+                ActionKind::Override => &[],
             };
+            let modes = action.kind.modes(names.instalments);
             if !modes.iter().any(|mode| offered.contains(mode)) {
                 let message = format!("{} cannot offer the action {}.", names.name, action.id);
                 self.push(path.clone(), "action_unavailable", message);
