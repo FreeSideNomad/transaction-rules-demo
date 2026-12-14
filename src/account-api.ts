@@ -7,6 +7,7 @@ export interface AccountTypeDescriptor {
   dates: string[];
   modes: AccountMode[];
   transactionTypes: string[];
+  calendars: string[];
   capabilities: { backValuationDays: number; instalments: boolean };
 }
 
@@ -21,6 +22,7 @@ export interface AccountOpening {
   currency?: string;
   properties: Record<string, string>;
   dates: Record<string, string>;
+  calendars?: string[];
   opening_posting?: { transaction_type: string; amount: string };
 }
 
@@ -77,6 +79,14 @@ export interface AccountTerms {
     rules: { kind: OverrideRuleKind; name: string; amountExpression?: string }[];
     transactionTypes: string[];
     schedules: string[];
+    calendars: string[];
+  };
+  effectiveRates: { name: string; source: string; ruleId: string | null; tiers: RateTier[] }[];
+  calendars: {
+    accountSelection: string[];
+    runtimeDefault: string[];
+    registered: { name: string; holidays: number; from: string | null; to: string | null }[];
+    schedules: { name: string; source: string; adjustment: string; scheduleSelection: string[]; effective: string[] | null }[];
   };
   overrides: { id: string; name: string; from: string; to: string | null; active: boolean }[];
   properties: {

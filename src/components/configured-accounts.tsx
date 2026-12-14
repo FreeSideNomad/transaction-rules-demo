@@ -1,4 +1,5 @@
 import { AccountOverrideForm } from './account-override-form';
+import { EffectiveTerms } from './effective-terms';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { accountCurrencies, formatAccountAmount, normalizeDecimal } from '../lib/account-money';
@@ -114,6 +115,8 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
         properties: Object.fromEntries(product.descriptor.properties.map(name => [name, message(form, 'property:' + name)])),
         dates: Object.fromEntries(product.descriptor.dates.map(name => [name, message(form, 'date:' + name)]).filter(entry => entry[1])),
       };
+      const calendars = form.getAll('calendar').map(String);
+      if (calendars.length) opening.calendars = calendars;
       if (mode === 'live' && openingType) {
         opening.opening_posting = { transaction_type: openingType, amount: message(form, 'opening-amount') };
       }
@@ -169,6 +172,12 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
           <input name="opening-amount" inputMode="decimal" required disabled={busy} />
         </label>}
       </div>
+      {product.descriptor.calendars.length > 0 && <fieldset className="actions" disabled={busy}>
+        <legend>Account calendars (optional)</legend>
+        {product.descriptor.calendars.map(name => <label key={name} className="inline-checkbox">
+          <input type="checkbox" name="calendar" value={name} /> {displayModelName(name)}
+        </label>)}
+      </fieldset>}
       <div className="actions"><Button type="submit" variant="outline" disabled={busy}>Review opening</Button></div>
     </form>}
     {candidate && <section className="panel">
@@ -361,6 +370,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
         </>}
         <h3>Resolved rules</h3>
         <ul>{terms.rules.map(rule => <li key={rule.kind + ':' + rule.name}>{displayModelName(rule.name)} · {displayModelName(rule.kind)} · {displayModelName(rule.source)}</li>)}</ul>
+        <EffectiveTerms terms={terms} />
       </div>}
     </section>}
     {editor === 'override' && terms && <section className="panel">

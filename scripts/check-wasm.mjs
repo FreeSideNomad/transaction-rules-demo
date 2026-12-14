@@ -267,4 +267,60 @@ for (const name of ['bonus rate', 'bonus-rate', '1bonus']) {
 assert.ok(addRule(genericAdvanced, 'x', {
   type: 'add_rate', name: '_bonus_2', tiers: [{ from: '0', to: '1000000', rate: '0.01' }],
 }));
-console.log('WASM checks passed for configurable accounts, replay, terms, dated rate and rule overrides, and account-level added rules.');
+const calendarModel = JSON.parse(await readFile(new URL('../engine/fixtures/calendar-mortgage.json', import.meta.url), 'utf8'));
+const calendarSeed = JSON.parse(await readFile(new URL('../engine/fixtures/calendar-mortgage.seed.json', import.meta.url), 'utf8'));
+const calendarRevision = { configuration: calendarModel, product_revision: calendarSeed.product_revision };
+assert.deepEqual(call({ operation: 'describe_account_type', configuration: calendarModel }).calendars,
+  ['bank_fixture', 'branch_fixture', 'settlement_fixture']);
+const calendarAccount = call({ operation: 'open_account', ...calendarRevision, inputs: calendarSeed.inputs });
+const calendarSolved = call({
+  operation: 'preview_account', ...calendarRevision, state: calendarAccount.state, action: calendarSeed.actions[0],
+});
+assert.equal(calendarSolved.instalments[0].date, '2025-02-18');
+assert.equal(Number(calendarSolved.projection.endingPosition), 0);
+const calendarTerms = snapshot => call({
+  operation: 'inspect_account_terms', ...calendarRevision, state: snapshot.state, date: '2025-02-01',
+});
+const bindings = calendarTerms(calendarSolved).calendars;
+assert.deepEqual(bindings.accountSelection, ['branch_fixture']);
+assert.deepEqual(bindings.runtimeDefault, ['bank_fixture']);
+const binding = (terms, name) => terms.schedules.find(row => row.name === name);
+assert.deepEqual(binding(bindings, 'interest').scheduleSelection, ['settlement_fixture']);
+assert.deepEqual(binding(bindings, 'interest').effective, ['settlement_fixture']);
+assert.deepEqual(binding(bindings, 'redemption').scheduleSelection, []);
+assert.deepEqual(binding(bindings, 'redemption').effective, ['branch_fixture']);
+assert.equal(binding(bindings, 'accrual').adjustment, 'NoAdjustment');
+assert.equal(binding(bindings, 'accrual').effective, null);
+assert.deepEqual(bindings.registered.find(row => row.name === 'branch_fixture'),
+  { name: 'branch_fixture', holidays: 3, from: '2025-02-17', to: '2026-12-28' });
+assert.deepEqual(calendarTerms(calendarSolved).overrideOptions.calendars,
+  ['bank_fixture', 'branch_fixture', 'settlement_fixture']);
+
+const { calendars: _selection, ...defaultInputs } = calendarSeed.inputs;
+const defaultAccount = call({ operation: 'open_account', ...calendarRevision, inputs: defaultInputs });
+assert.deepEqual(binding(calendarTerms(defaultAccount).calendars, 'redemption').effective, ['bank_fixture']);
+assert.equal(defaultAccount.instalments[0].date, '2025-02-17');
+assert.throws(() => call({
+  operation: 'open_account', ...calendarRevision, inputs: { ...calendarSeed.inputs, calendars: ['nowhere'] },
+}), /nowhere/);
+
+const ownSchedule = call({
+  operation: 'preview_account', ...calendarRevision, state: calendarSolved.state, action: {
+    kind: 'override', id: 'review', from: '2025-02-01', change: { type: 'add_schedule', definition: {
+      name: 'review', frequency: 'Monthly', end_type: 'NoEnd', business_day_adjustment: 'NextWorkingDay',
+      interval_expression: '1', start_date_expression: 'account.start_date', end_date_expression: null,
+      number_of_repeats_expression: null, calendar_names: ['bank_fixture'],
+    } },
+  },
+});
+const added = calendarTerms(ownSchedule).calendars.schedules.find(row => row.source === 'account');
+assert.deepEqual(added.effective, ['bank_fixture']);
+assert.deepEqual(added.scheduleSelection, ['bank_fixture']);
+
+assert.deepEqual(promoTerms('2027-01-02').effectiveRates.map(rate => [rate.name, rate.source, rate.tiers[0].rate]),
+  [['interest', 'replacement', '0.0365']]);
+assert.equal(promoTerms('2027-01-02').effectiveRates[0].ruleId, 'promo-1');
+assert.equal(promoTerms('2027-01-04').effectiveRates[0].tiers[0].rate, '0.01825');
+assert.equal(promoTerms('2027-01-04').effectiveRates[0].ruleId, null);
+assert.equal(termsOf(withBonus, '2027-01-02').effectiveRates.find(rate => rate.name === 'bonus').source, 'account');
+console.log('WASM checks passed for configurable accounts, replay, terms, dated rate and rule overrides, account-level added rules, effective rates and calendar bindings.');

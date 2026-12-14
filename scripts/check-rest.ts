@@ -8,7 +8,7 @@ const service: Partial<AccountRestService> = {
   async listTypes() { return []; },
   async describeType(configuration) {
     seen.push(configuration);
-    return { name: 'new_type', properties: ['limit'], positions: ['balance'], dates: [], modes: ['live'], transactionTypes: [], capabilities: { backValuationDays: 0, instalments: false } };
+    return { name: 'new_type', properties: ['limit'], positions: ['balance'], dates: [], modes: ['live'], transactionTypes: [], calendars: [], capabilities: { backValuationDays: 0, instalments: false } };
   },
   async getPostings(id, offset, limit) {
     seen.push([id, offset, limit]);

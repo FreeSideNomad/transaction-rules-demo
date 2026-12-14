@@ -721,6 +721,7 @@
           "dates",
           "modes",
           "transactionTypes",
+          "calendars",
           "capabilities"
         ],
         "properties": {
@@ -756,6 +757,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "calendars": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Registered calendar names."
           },
           "capabilities": {
             "type": "object",
@@ -826,6 +834,13 @@
             "additionalProperties": {
               "type": "string",
               "format": "date"
+            }
+          },
+          "calendars": {
+            "type": "array",
+            "description": "Account calendar selection. Omit to use the runtime default.",
+            "items": {
+              "type": "string"
             }
           },
           "opening_posting": {
@@ -1626,7 +1641,9 @@
           "overrideOptions",
           "overrides",
           "properties",
-          "rules"
+          "rules",
+          "effectiveRates",
+          "calendars"
         ],
         "properties": {
           "openedOn": {
@@ -1640,9 +1657,16 @@
               "rates",
               "rules",
               "transactionTypes",
-              "schedules"
+              "schedules",
+              "calendars"
             ],
             "properties": {
+              "calendars": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "rates": {
                 "type": "array",
                 "description": "Product rate tables only.",
@@ -1819,6 +1843,154 @@
                     "null"
                   ],
                   "description": "Null for product rules."
+                }
+              }
+            }
+          },
+          "effectiveRates": {
+            "type": "array",
+            "description": "Rate tables in force on the as-of date.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "source",
+                "ruleId",
+                "tiers"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "ruleId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tiers": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RateTier"
+                  }
+                }
+              }
+            }
+          },
+          "calendars": {
+            "$ref": "#/components/schemas/CalendarBindings"
+          }
+        }
+      },
+      "CalendarBindings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accountSelection",
+          "runtimeDefault",
+          "registered",
+          "schedules"
+        ],
+        "properties": {
+          "accountSelection": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runtimeDefault": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "registered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "holidays",
+                "from",
+                "to"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "holidays": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date",
+                  "description": "First holiday date."
+                },
+                "to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date",
+                  "description": "Last holiday date."
+                }
+              }
+            }
+          },
+          "schedules": {
+            "type": "array",
+            "description": "Schedules in force on the as-of date.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "source",
+                "adjustment",
+                "scheduleSelection",
+                "effective"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "adjustment": {
+                  "type": "string",
+                  "enum": [
+                    "NoAdjustment",
+                    "NextWorkingDay",
+                    "PreviousWorkingDay",
+                    "ClosestWorkingDay",
+                    "NextWorkingDayThisMonthOrPrevious"
+                  ]
+                },
+                "scheduleSelection": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "effective": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "description": "Calendars the engine uses. Null when the schedule is not adjusted.",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }

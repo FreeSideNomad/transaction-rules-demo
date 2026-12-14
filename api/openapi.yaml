@@ -368,7 +368,7 @@ components:
     AccountTypeDescriptor:
       type: object
       additionalProperties: false
-      required: [name, positions, properties, dates, modes, transactionTypes, capabilities]
+      required: [name, positions, properties, dates, modes, transactionTypes, calendars, capabilities]
       properties:
         name: { type: string }
         positions: { type: array, items: { type: string } }
@@ -376,6 +376,7 @@ components:
         dates: { type: array, items: { type: string } }
         modes: { type: array, items: { $ref: '#/components/schemas/AccountMode' } }
         transactionTypes: { type: array, items: { type: string } }
+        calendars: { type: array, items: { type: string }, description: Registered calendar names. }
         capabilities:
           type: object
           additionalProperties: false
@@ -406,6 +407,10 @@ components:
         dates:
           type: object
           additionalProperties: { type: string, format: date }
+        calendars:
+          type: array
+          description: Account calendar selection. Omit to use the runtime default.
+          items: { type: string }
         opening_posting:
           type: object
           description: Live accounts only.
@@ -704,14 +709,15 @@ components:
     AccountTerms:
       type: object
       additionalProperties: false
-      required: [openedOn, overrideOptions, overrides, properties, rules]
+      required: [openedOn, overrideOptions, overrides, properties, rules, effectiveRates, calendars]
       properties:
         openedOn: { type: string, format: date }
         overrideOptions:
           type: object
           additionalProperties: false
-          required: [rates, rules, transactionTypes, schedules]
+          required: [rates, rules, transactionTypes, schedules, calendars]
           properties:
+            calendars: { type: array, items: { type: string } }
             rates:
               type: array
               description: Product rate tables only.
@@ -786,6 +792,54 @@ components:
                 description: product, replaced for this account, or added to this account.
                 enum: [product, replacement, account, unknown]
               ruleId: { type: [string, 'null'], description: Null for product rules. }
+        effectiveRates:
+          type: array
+          description: Rate tables in force on the as-of date.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, source, ruleId, tiers]
+            properties:
+              name: { type: string }
+              source: { type: string }
+              ruleId: { type: [string, 'null'] }
+              tiers: { type: array, items: { $ref: '#/components/schemas/RateTier' } }
+        calendars: { $ref: '#/components/schemas/CalendarBindings' }
+
+    CalendarBindings:
+      type: object
+      additionalProperties: false
+      required: [accountSelection, runtimeDefault, registered, schedules]
+      properties:
+        accountSelection: { type: array, items: { type: string } }
+        runtimeDefault: { type: array, items: { type: string } }
+        registered:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, holidays, from, to]
+            properties:
+              name: { type: string }
+              holidays: { type: integer, minimum: 0 }
+              from: { type: [string, 'null'], format: date, description: First holiday date. }
+              to: { type: [string, 'null'], format: date, description: Last holiday date. }
+        schedules:
+          type: array
+          description: Schedules in force on the as-of date.
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, source, adjustment, scheduleSelection, effective]
+            properties:
+              name: { type: string }
+              source: { type: string }
+              adjustment: { type: string, enum: [NoAdjustment, NextWorkingDay, PreviousWorkingDay, ClosestWorkingDay, NextWorkingDayThisMonthOrPrevious] }
+              scheduleSelection: { type: array, items: { type: string } }
+              effective:
+                type: [array, 'null']
+                description: Calendars the engine uses. Null when the schedule is not adjusted.
+                items: { type: string }
 
     OverrideAction:
       type: object

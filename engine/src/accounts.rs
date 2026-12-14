@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
     AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Date,
-    ExternalTransaction, ForecastAccount, Op, OpenParams, PostOutcome, Transaction,
+    Calendar, ExternalTransaction, ForecastAccount, Op, OpenParams, PostOutcome, Transaction,
 };
 
 #[derive(Deserialize)]
@@ -14,6 +14,16 @@ pub(crate) struct ProductConfiguration {
     product: AccountType,
     #[serde(default)]
     replay_minimums: BTreeMap<String, Decimal>,
+    #[serde(default)]
+    calendars: Vec<Calendar>,
+}
+
+fn build_runtime(product: AccountType, calendars: &[Calendar]) -> EngineResult<AccountTypeRuntime> {
+    let mut builder = AccountTypeRuntime::builder(product);
+    for calendar in calendars {
+        builder = builder.calendar(calendar.clone());
+    }
+    Ok(builder.build()?)
 }
 
 fn check_replay_positions(
@@ -101,6 +111,8 @@ pub(crate) struct OpenInputs {
     #[serde(default)]
     dates: BTreeMap<String, Date>,
     opening_posting: Option<OpeningPosting>,
+    #[serde(default)]
+    calendars: Vec<String>,
 }
 
 impl OpenInputs {
@@ -112,6 +124,7 @@ impl OpenInputs {
         for (name, value) in &self.dates {
             params = params.with_date(name, *value);
         }
+        params.calendar_names = self.calendars.clone();
         params
     }
 
@@ -213,7 +226,7 @@ fn require_external(product: &AccountType, name: &str) -> EngineResult<()> {
 
 pub(crate) fn describe(configuration: ProductConfiguration) -> EngineResult<Value> {
     check_replay_positions(&configuration.product, &configuration.replay_minimums)?;
-    let runtime = AccountTypeRuntime::new(configuration.product)?;
+    let runtime = build_runtime(configuration.product, &configuration.calendars)?;
     let product = runtime.product();
     let calculates_instalments = product.instalment.is_some();
     let transaction_types = product
@@ -229,6 +242,7 @@ pub(crate) fn describe(configuration: ProductConfiguration) -> EngineResult<Valu
         "dates": product.dates,
         "modes": if calculates_instalments { vec!["forecast"] } else { vec!["live", "forecast"] },
         "transactionTypes": transaction_types,
+        "calendars": configuration.calendars.iter().map(|calendar| &calendar.name).collect::<BTreeSet<_>>(),
         "capabilities": {
             "backValuationDays": product.max_back_value_days,
             "instalments": calculates_instalments,
@@ -241,7 +255,7 @@ pub(crate) fn open(
     product_revision: String,
     inputs: OpenInputs,
 ) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration.product)?;
+    let runtime = build_runtime(configuration.product, &configuration.calendars)?;
     if inputs.currency.len() != 3
         || !inputs
             .currency
@@ -296,7 +310,7 @@ pub(crate) fn inspect(
     serialized: &str,
 ) -> EngineResult<Value> {
     view(
-        &AccountTypeRuntime::new(configuration.product)?,
+        &build_runtime(configuration.product, &configuration.calendars)?,
         restore(product_revision, serialized)?,
     )
 }
@@ -307,13 +321,14 @@ pub(crate) fn inspect_terms(
     state: &str,
     date: Date,
 ) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration.product)?;
+    let runtime = build_runtime(configuration.product, &configuration.calendars)?;
+    let calendars = &configuration.calendars;
     match restore(revision, state)?.account {
         StoredMode::Live { snapshot, .. } => {
-            crate::terms::inspect(&runtime, &*runtime.load_state(*snapshot)?, date)
+            crate::terms::inspect(&runtime, calendars, &*runtime.load_state(*snapshot)?, date)
         }
         StoredMode::Forecast { snapshot, .. } => {
-            crate::terms::inspect(&runtime, &*runtime.reopen(*snapshot)?, date)
+            crate::terms::inspect(&runtime, calendars, &*runtime.reopen(*snapshot)?, date)
         }
     }
 }
@@ -332,7 +347,7 @@ pub(crate) fn preview(
     serialized: &str,
     action: AccountAction,
 ) -> EngineResult<Value> {
-    let runtime = AccountTypeRuntime::new(configuration.product)?;
+    let runtime = build_runtime(configuration.product, &configuration.calendars)?;
     let mut stored = restore(product_revision, serialized)?;
     let mut projection = None;
     match (&mut stored.account, action) {

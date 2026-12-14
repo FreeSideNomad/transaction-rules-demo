@@ -219,6 +219,8 @@ export interface components {
             dates: string[];
             modes: components["schemas"]["AccountMode"][];
             transactionTypes: string[];
+            /** @description Registered calendar names. */
+            calendars: string[];
             capabilities: {
                 backValuationDays: number;
                 instalments: boolean;
@@ -243,6 +245,8 @@ export interface components {
             dates?: {
                 [key: string]: string;
             };
+            /** @description Account calendar selection. Omit to use the runtime default. */
+            calendars?: string[];
             /** @description Live accounts only. */
             opening_posting?: {
                 transaction_type: string;
@@ -462,6 +466,7 @@ export interface components {
             /** Format: date */
             openedOn: string;
             overrideOptions: {
+                calendars: string[];
                 /** @description Product rate tables only. */
                 rates: {
                     name: string;
@@ -505,6 +510,42 @@ export interface components {
                 source: "product" | "replacement" | "account" | "unknown";
                 /** @description Null for product rules. */
                 ruleId: string | null;
+            }[];
+            /** @description Rate tables in force on the as-of date. */
+            effectiveRates: {
+                name: string;
+                source: string;
+                ruleId: string | null;
+                tiers: components["schemas"]["RateTier"][];
+            }[];
+            calendars: components["schemas"]["CalendarBindings"];
+        };
+        CalendarBindings: {
+            accountSelection: string[];
+            runtimeDefault: string[];
+            registered: {
+                name: string;
+                holidays: number;
+                /**
+                 * Format: date
+                 * @description First holiday date.
+                 */
+                from: string | null;
+                /**
+                 * Format: date
+                 * @description Last holiday date.
+                 */
+                to: string | null;
+            }[];
+            /** @description Schedules in force on the as-of date. */
+            schedules: {
+                name: string;
+                source: string;
+                /** @enum {string} */
+                adjustment: "NoAdjustment" | "NextWorkingDay" | "PreviousWorkingDay" | "ClosestWorkingDay" | "NextWorkingDayThisMonthOrPrevious";
+                scheduleSelection: string[];
+                /** @description Calendars the engine uses. Null when the schedule is not adjusted. */
+                effective: string[] | null;
             }[];
         };
         OverrideAction: {

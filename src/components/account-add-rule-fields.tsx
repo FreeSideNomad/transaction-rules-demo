@@ -7,6 +7,9 @@ type Kind = 'scheduled_transaction' | 'trigger' | 'schedule' | 'rate';
 type Timing = 'StartOfDay' | 'EndOfDay';
 // Empty, so it cannot collide with a schedule name.
 const newSchedule = '';
+const adjustments: ScheduleDefinition['business_day_adjustment'][] = [
+  'NoAdjustment', 'NextWorkingDay', 'PreviousWorkingDay', 'ClosestWorkingDay', 'NextWorkingDayThisMonthOrPrevious',
+];
 
 function scheduleLabel(name: string) {
   return name.startsWith('account:') ? displayModelName(name.slice('account:'.length)) + ' (account)' : displayModelName(name);
@@ -20,7 +23,9 @@ export function readAddRule(fields: FormData): AccountOverride {
     name: scheduleName,
     frequency: value('frequency') as ScheduleDefinition['frequency'],
     end_type: 'NoEnd',
-    business_day_adjustment: 'NoAdjustment',
+    // Offered only when the Account Type registers calendars.
+    business_day_adjustment: (value('adjustment') || 'NoAdjustment') as ScheduleDefinition['business_day_adjustment'],
+    ...(all('calendar').length > 0 && { calendar_names: all('calendar') }),
     interval_expression: value('every'),
     start_date_expression: value('starts-on'),
     end_date_expression: null,
@@ -95,8 +100,17 @@ export function AccountAddRuleFields({ options, busy, onEdit }: {
         </select></label>
         <label>Every<input name="every" type="number" min="1" step="1" defaultValue="1" required disabled={busy} /></label>
         <label>Starts on<input name="starts-on" defaultValue="account.start_date" required disabled={busy} /></label>
+        {options.calendars.length > 0 && <label>Business-day adjustment<select name="adjustment" disabled={busy} defaultValue="NoAdjustment">
+          {adjustments.map(name => <option key={name} value={name}>{name === 'NoAdjustment' ? 'None' : displayModelName(name)}</option>)}
+        </select></label>}
       </>}
     </div>
+    {definesSchedule && options.calendars.length > 0 && <fieldset className="actions" disabled={busy}>
+      <legend>Schedule calendars (optional)</legend>
+      {options.calendars.map(name => <label key={name} className="inline-checkbox">
+        <input type="checkbox" name="calendar" value={name} /> {displayModelName(name)}
+      </label>)}
+    </fieldset>}
     {kind === 'rate' && <>
       <div className="table-scroll"><table>
         <thead><tr><th>Tier from</th><th>Tier to</th><th>Rate (decimal)</th><th></th></tr></thead>
