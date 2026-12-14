@@ -84,6 +84,10 @@ export function createBrowserRestBackend(engine: AccountEngineApi): AccountRestS
       const snapshot = await engine.inspect(product, record.snapshot.state);
       return { record: resource({ ...record, snapshot }), product };
     },
+    async getTerms(id, date) {
+      const { snapshot } = await getOrSeedAccount(id);
+      return validate(engine.terms(await getType(snapshot.productRevision), snapshot.state, date));
+    },
     async getPostings(id, offset, limit) {
       const { snapshot } = await getOrSeedAccount(id);
       const postings = snapshot.mode === 'live' ? snapshot.postings : [];

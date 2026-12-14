@@ -194,7 +194,7 @@ function Accounts() {
 }
 
 function App() {
-  const { page, id } = useNavigation();
+  const { page, id, section } = useNavigation();
   useEffect(() => {
     const sync = () => useNavigation.setState(currentRoute(), true);
     window.addEventListener('hashchange', sync);
@@ -241,7 +241,7 @@ function App() {
       <main id="workspace-content" tabIndex={-1}>
         {accountPages.some(account => account === page) && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
         {page === 'accounts' && <Accounts />}
-        {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} api={browserAccountApi} key={id} />}
+        {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} api={browserAccountApi} key={id} />}
         {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
         {page === 'account-type' && <AccountType />}
         {page === 'calendar' && <CalendarStudio />}

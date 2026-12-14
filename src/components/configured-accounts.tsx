@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AccountRevisionConflict, type AccountAction, type AccountApi, type AccountMode, type AccountOpening,
-  type AccountPosting, type AccountView, type PublishedAccountType,
+  type AccountOperation, type AccountPosting, type AccountTerms, type AccountView, type PublishedAccountType,
 } from '../account-api';
 import type { AccountDetailResource, PreviewResource } from '../account-rest';
 import { Button } from './ui/button';
@@ -53,14 +53,21 @@ function PagedRows<T>({ rows, columns, children }: {
   </>;
 }
 
-function PostingTable({ rows }: { rows: AccountPosting[] }) {
+function PostingTable({ rows, operations = [], position }: { rows: AccountPosting[]; operations?: AccountOperation[]; position?: string }) {
   if (!rows.length) return <p className="empty">No postings.</p>;
-  return <PagedRows rows={rows} columns={<tr><th>Value date</th><th>Posting</th><th>Origin</th><th className="numeric">Amount</th></tr>}>
+  const adjustments = Object.assign({}, ...operations.map(operation => operation.adjustments)) as AccountOperation['adjustments'];
+  const sorted = rows.toSorted((a, b) => (a.actionDate ?? '').localeCompare(b.actionDate ?? '') || a.valueDate.localeCompare(b.valueDate));
+  return <PagedRows rows={sorted} columns={<tr><th>Value date</th><th>Action date</th><th>Posting</th><th>Origin</th><th className="numeric">Amount</th>{position && <th className="numeric">Running {displayModelName(position)}</th>}</tr>}>
     {(row, index) => <tr key={index}>
       <td className="date-text">{row.valueDate}</td>
-      <td>{displayModelName(row.type)}</td>
+      <td className="date-text">{row.actionDate ?? '—'}</td>
+      <td>{displayModelName(row.type)}{row.adjustment && (adjustments[row.sequence] ?? row.legacyAdjustment) && <details>
+        <summary>Adjustment details</summary>
+        Previously {(adjustments[row.sequence] ?? row.legacyAdjustment)?.previousAmount} · Recalculated {(adjustments[row.sequence] ?? row.legacyAdjustment)?.recalculatedAmount}
+      </details>}</td>
       <td>{row.adjustment ? 'Adjustment' : row.systemGenerated ? 'Engine' : 'External'}</td>
       <td className="numeric">{row.amount}</td>
+      {position && <td className="numeric">{row.positions?.[position] ?? '—'}</td>}
     </tr>}
   </PagedRows>;
 }
@@ -162,21 +169,37 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
-type Editor = 'post' | 'advance' | 'forecast' | 'solve';
+type Editor = 'post' | 'advance' | 'forecast' | 'solve' | 'property';
 const actionLabels: Record<Editor, string> = {
   post: 'Post transaction',
   advance: 'Run day ends',
   forecast: 'Run forecast',
   solve: 'Solve instalments',
+  property: 'Set dated property',
 };
 
-export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountApi }) {
+export function ConfiguredAccountDetail({ id, api, section }: { id: string; api: AccountApi; section?: 'terms' }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editor, setEditor] = useState<Editor>();
   const [previewResource, setPreview] = useState<PreviewResource>();
   const preview = previewResource?.snapshot;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const [fixed, setFixed] = useState<[string, string][]>([]);
+  const [asOf, setAsOf] = useState('');
+  const [terms, setTerms] = useState<AccountTerms>();
+  const [trace, setTrace] = useState<string>();
+  const record = loaded?.record;
+  const termsDate = asOf || (record?.snapshot.mode === 'live' ? record.snapshot.businessDate : record?.snapshot.openedOn);
+
+  useEffect(() => {
+    if (!section || !termsDate) return;
+    let active = true;
+    void api.getTerms(id, termsDate).then(value => { if (active) setTerms(value); })
+      .catch(failure => { if (active) setError(String(failure)); });
+    return () => { active = false; };
+  }, [section, termsDate, record?.revision, api, id]);
 
   useEffect(() => {
     let active = true;
@@ -186,6 +209,9 @@ export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountA
   }, [api, id]);
 
   function select(action: Editor) {
+    if (action === 'solve' && loaded?.record.snapshot.mode === 'forecast') {
+      setFixed(loaded.record.snapshot.instalments.filter(row => row.fixed).map(row => [row.date, row.amount]));
+    }
     setEditor(action);
     setPreview(undefined);
     setError('');
@@ -200,8 +226,15 @@ export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountA
       case 'post':
         action = { kind: 'post', transaction_type: message(form, 'type'), amount: message(form, 'amount'), value_date: message(form, 'date') };
         break;
+      case 'property':
+        action = { kind: 'property', name: message(form, 'property'), from: message(form, 'date'), value: message(form, 'amount') };
+        break;
       case 'solve':
-        action = { kind: 'solve', from: message(form, 'date'), fixed: {}, adjust_final: form.has('adjust-final') };
+        if (new Set(fixed.map(([date]) => date)).size !== fixed.length) {
+          setError('Fix each instalment date only once.');
+          return;
+        }
+        action = { kind: 'solve', from: message(form, 'date'), fixed: Object.fromEntries(fixed), adjust_final: form.has('adjust-final') };
         break;
       default:
         action = { kind: editor, to: message(form, 'date') };
@@ -244,6 +277,10 @@ export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountA
 
   if (!loaded) return error ? <AccountAlert error={error} /> : <p role="status">Loading account…</p>;
   const { product, record: { snapshot, label } } = loaded;
+  const position = trace ?? snapshot.positions.find(item => snapshot.mode === 'live' && snapshot.postings.some(row => row.positions?.[item.name] !== undefined))?.name ?? '';
+  const visiblePostings = snapshot.mode === 'live' && position ? snapshot.postings.filter((row, index) =>
+    row.positions?.[position] !== (snapshot.postings[index - 1]?.positions?.[position] ?? '0')) :
+    snapshot.mode === 'live' ? snapshot.postings : [];
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const forecast = preview?.projection;
   const projectedRows = forecast && 'postings' in forecast ? forecast.postings :
@@ -261,25 +298,63 @@ export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountA
         </>}
       </div>
     </header>
+    <nav className="account-sections" aria-label="Account sections">
+      <a href={configuredAccountPath(id)} aria-current={!section ? 'page' : undefined}>{snapshot.mode === 'live' ? 'History' : 'Forecast'}</a>
+      <a href={configuredAccountPath(id) + '/terms'} aria-current={section ? 'page' : undefined}>Terms</a>
+    </nav>
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} />
+    {section && <section className="panel">
+      <div className="panel-head"><h2>Account terms</h2>
+        <label>As-of date<input type="date" min={snapshot.openedOn} value={termsDate ?? ''} onChange={event => { setTerms(undefined); setError(''); setAsOf(event.target.value); }} /></label>
+        {snapshot.mode === 'live' && product.descriptor.properties.length > 0 && <Button variant="outline" disabled={busy} onClick={() => select('property')}>Set dated property</Button>}
+      </div>
+      {terms && <div className="panel-body">
+        {terms.properties.map(property => <details key={property.name}>
+          <summary>{displayModelName(property.name)} · {property.active?.value ?? '—'}</summary>
+          <ul>{property.timeline.map(value => <li key={value.effectiveFrom}>{value.effectiveFrom} · {value.value}</li>)}</ul>
+        </details>)}
+        <h3>Resolved rules</h3>
+        <ul>{terms.rules.map(rule => <li key={rule.kind + ':' + rule.name}>{displayModelName(rule.name)} · {displayModelName(rule.kind)} · {displayModelName(rule.source)}</li>)}</ul>
+      </div>}
+    </section>}
     {editor && <section className="panel">
       <div className="panel-head"><h2>{actionLabels[editor]}</h2></div>
       <form className="panel-body account-operation-form" key={editor} onSubmit={propose} onInput={() => setPreview(undefined)}>
         <div className="field-grid">
+          {editor === 'property' && <>
+            <label>Property<select name="property" disabled={busy}>{product.descriptor.properties.map(name =>
+              <option key={name} value={name}>{displayModelName(name)}</option>)}</select></label>
+            <label>Value<input name="amount" inputMode="decimal" required disabled={busy} /></label>
+          </>}
           {editor === 'post' && <>
             <label>Transaction type<select name="type" disabled={busy}>
               {product.descriptor.transactionTypes.map(type => <option key={type} value={type}>{displayModelName(type)}</option>)}
             </select></label>
             <label>Amount<input name="amount" inputMode="decimal" disabled={busy} required /></label>
           </>}
-          <label>{editor === 'post' ? 'Value date' : editor === 'advance' ? 'Target business date' : editor === 'solve' ? 'Solve from' : 'Forecast through'}
+          <label>{editor === 'post' ? 'Value date' : editor === 'property' ? 'Effective from' : editor === 'advance' ? 'Target business date' : editor === 'solve' ? 'Solve from' : 'Forecast through'}
             <input type="date" name="date" disabled={busy} required
-              defaultValue={editor === 'post' ? businessDate : editor === 'solve' ? snapshot.openedOn : undefined}
+              defaultValue={editor === 'post' ? businessDate : editor === 'property' ? termsDate : editor === 'solve' ? snapshot.openedOn : undefined}
               max={editor === 'post' ? businessDate : undefined} />
           </label>
           {editor === 'solve' && <label className="inline-checkbox"><input type="checkbox" name="adjust-final" defaultChecked disabled={busy} /> Adjust final instalment</label>}
         </div>
+        {editor === 'solve' && <>
+          {fixed.map(([date, amount], index) => <div className="inline-form" key={index}>
+            <label>Instalment {index + 1}<select value={date} disabled={busy} onChange={event => {
+              setFixed(items => items.map((item, i) => i === index ? [event.target.value, amount] : item));
+              setPreview(undefined);
+            }}>{snapshot.mode === 'forecast' && snapshot.instalments.map(row => <option key={row.date}>{row.date}</option>)}</select></label>
+            <label>Fixed amount {index + 1}<input value={amount} inputMode="decimal" required disabled={busy}
+              onChange={event => { setFixed(items => items.map((item, i) => i === index ? [date, event.target.value] : item)); setPreview(undefined); }} /></label>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => { setFixed(items => items.filter((_, i) => i !== index)); setPreview(undefined); }}>Unfix</Button>
+          </div>)}
+          <Button type="button" variant="outline" disabled={busy || snapshot.mode !== 'forecast' || fixed.length >= snapshot.instalments.length} onClick={() => {
+            const row = snapshot.mode === 'forecast' && snapshot.instalments.find(candidate => !fixed.some(([date]) => date === candidate.date));
+            if (row) { setFixed([...fixed, [row.date, row.amount]]); setPreview(undefined); }
+          }}>Fix an instalment</Button>
+        </>}
         <div className="actions"><Button type="submit" disabled={busy}>Preview</Button>
           <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditor(undefined); setPreview(undefined); }}>Cancel</Button></div>
       </form>
@@ -291,17 +366,27 @@ export function ConfiguredAccountDetail({ id, api }: { id: string; api: AccountA
         <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : preview.positions} />
         {forecast && 'payment' in forecast && <p>Regular payment {forecast.payment} · Final payment {forecast.finalPayment} · Ending position {forecast.endingPosition}</p>}
       </div>
-      {projectedRows.length > 0 && <PostingTable rows={projectedRows} />}
+      {projectedRows.length > 0 && <PostingTable rows={projectedRows} operations={preview.mode === 'live' ? preview.operations : []} />}
       {editor !== 'forecast' && <div className="panel-footer"><Button onClick={() => void apply()} disabled={busy}>Apply preview</Button></div>}
     </section>}
-    {snapshot.mode === 'live' ? <section className="panel">
-      <div className="panel-head"><h2>Posting history</h2></div>
-      <PostingTable rows={snapshot.postings} />
+    {!section && (snapshot.mode === 'live' ? <section className="panel">
+      <div className="panel-head"><h2>Posting history</h2>
+        <label>Trace position<select value={position} onChange={event => setTrace(event.target.value)}>
+          <option value="">All postings</option>
+          {snapshot.positions.filter(item => snapshot.postings.some(row => row.positions?.[item.name] !== undefined))
+            .map(item => <option key={item.name} value={item.name}>{displayModelName(item.name)}</option>)}
+        </select></label>
+      </div>
+      <PostingTable rows={visiblePostings} operations={snapshot.operations} position={position} />
     </section> : snapshot.instalments.length > 0 && <section className="panel">
       <div className="panel-head"><h2>Instalment schedule</h2></div>
-      <PagedRows rows={snapshot.instalments} columns={<tr><th>Due date</th><th className="numeric">Amount</th></tr>}>
-        {row => <tr key={row.date}><td className="date-text">{row.date}</td><td className="numeric">{row.amount}</td></tr>}
+      <PagedRows rows={snapshot.instalments} columns={<tr><th>Due date</th><th>Status</th><th className="numeric">Current</th>{preview?.mode === 'forecast' && <th className="numeric">Preview</th>}</tr>}>
+        {(row, index) => {
+          const proposed = preview?.mode === 'forecast' ? preview.instalments[index] : undefined;
+          const slot = proposed ?? row;
+          return <tr key={row.date}><td className="date-text">{row.date}</td><td>{slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td><td className="numeric">{row.amount}</td>{proposed && <td className="numeric">{proposed.amount}</td>}</tr>;
+        }}
       </PagedRows>
-    </section>}
+    </section>)}
   </>;
 }

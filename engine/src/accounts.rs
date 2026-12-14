@@ -2,10 +2,10 @@ use crate::{EngineResult, journal::Journal};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
-    AccountCore, AccountState, AccountType, AccountTypeRuntime, Date, ExternalTransaction,
-    ForecastAccount, OpenParams, PostOutcome, Transaction,
+    AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Date,
+    ExternalTransaction, ForecastAccount, OpenParams, PostOutcome, Transaction,
 };
 
 #[derive(Deserialize)]
@@ -56,15 +56,14 @@ impl OpenInputs {
 }
 
 #[derive(Deserialize)]
-pub(crate) struct DemoSeed {
-    pub(crate) inputs: OpenInputs,
-    pub(crate) actions: Vec<AccountAction>,
-}
-
-#[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum AccountAction {
     Post(ExternalTransaction),
+    Property {
+        name: String,
+        from: Date,
+        value: Decimal,
+    },
     Advance {
         to: Date,
     },
@@ -95,6 +94,10 @@ enum StoredMode {
     },
     Forecast {
         snapshot: Box<ForecastAccount>,
+        #[serde(default)]
+        fixed_dates: BTreeSet<Date>,
+        #[serde(default)]
+        adjusted_on: Option<Date>,
     },
 }
 
@@ -152,6 +155,8 @@ pub(crate) fn open(
             }
             StoredMode::Forecast {
                 snapshot: Box::new(runtime.open(params)?),
+                fixed_dates: BTreeSet::new(),
+                adjusted_on: None,
             }
         }
     };
@@ -186,7 +191,7 @@ pub(crate) fn inspect_terms(
         StoredMode::Live { snapshot, .. } => {
             crate::terms::inspect(&runtime, &*runtime.load_state(*snapshot)?, date)
         }
-        StoredMode::Forecast { snapshot } => {
+        StoredMode::Forecast { snapshot, .. } => {
             crate::terms::inspect(&runtime, &*runtime.reopen(*snapshot)?, date)
         }
     }
@@ -247,6 +252,29 @@ pub(crate) fn preview(
                         )),
                     )?;
                 }
+                AccountAction::Property { name, from, value } => {
+                    let history = journal
+                        .entries
+                        .iter()
+                        .filter(|posting| (from..=action_date).contains(&posting.value_date))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    runtime.apply_changes(
+                        &mut account,
+                        &[AccountChange::Property {
+                            name: name.clone(),
+                            from,
+                            value,
+                        }],
+                        &history,
+                    )?;
+                    journal.record(
+                        &runtime,
+                        &mut account,
+                        action_date,
+                        Some((&name, from, Some(value.to_string()))),
+                    )?;
+                }
                 AccountAction::Advance { to } => {
                     if to <= action_date {
                         return Err(
@@ -269,7 +297,14 @@ pub(crate) fn preview(
             }
             **snapshot = runtime.save_state(&account)?;
         }
-        (StoredMode::Forecast { snapshot }, action) => {
+        (
+            StoredMode::Forecast {
+                snapshot,
+                fixed_dates,
+                adjusted_on,
+            },
+            action,
+        ) => {
             let mut account = runtime.reopen((**snapshot).clone())?;
             match action {
                 AccountAction::Forecast { to } => {
@@ -285,11 +320,28 @@ pub(crate) fn preview(
                     fixed,
                     adjust_final,
                 } => {
-                    for (date, amount) in fixed {
+                    for &date in fixed_dates.iter().filter(|date| !fixed.contains_key(date)) {
+                        runtime.unfix_instalment(&mut account, date)?;
+                    }
+                    for (&date, &amount) in &fixed {
+                        if amount < Decimal::ZERO || amount.round_dp(2) != amount {
+                            return Err(format!(
+                                "Enter a non-negative amount in cents for {date}."
+                            )
+                            .into());
+                        }
                         runtime.fix_instalment(&mut account, date, amount)?;
                     }
+                    *fixed_dates = fixed.into_keys().collect();
                     let solved =
                         runtime.calculate_payment_from(&mut account, from, adjust_final)?;
+                    *adjusted_on = runtime
+                        .instalments(&account)
+                        .into_iter()
+                        .rev()
+                        .find(|(date, _)| *date >= from && !fixed_dates.contains(date))
+                        .filter(|(_, amount)| *amount != solved.payment)
+                        .map(|(date, _)| date);
                     projection = Some(json!({
                         "payment": solved.payment.to_string(),
                         "finalPayment": solved.last_payment.to_string(),
@@ -323,12 +375,16 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
                 "operations": journal.operations,
             })
         }
-        StoredMode::Forecast { snapshot } => {
+        StoredMode::Forecast {
+            snapshot,
+            fixed_dates,
+            adjusted_on,
+        } => {
             let account = runtime.reopen(*snapshot)?;
             let instalments = runtime
                 .instalments(&account)
                 .into_iter()
-                .map(|(date, amount)| json!({ "date": date, "amount": amount.to_string() }))
+                .map(|(date, amount)| json!({ "date": date, "amount": amount.to_string(), "fixed": fixed_dates.contains(&date), "adjusted": adjusted_on == Some(date) }))
                 .collect::<Vec<_>>();
             json!({
                 "mode": "forecast",

@@ -28,12 +28,36 @@ export interface AccountPosting {
   parent: string | null;
   type: string;
   valueDate: string;
+  actionDate?: string | null;
+  positions?: Record<string, string>;
+  legacyAdjustment?: AdjustmentAmounts | null;
   amount: string;
   adjustment: boolean;
   systemGenerated: boolean;
 }
 
+export interface AdjustmentAmounts { previousAmount: string; recalculatedAmount: string }
+export interface AccountOperation {
+  kind: string;
+  valueDate: string;
+  actionDate: string;
+  input: string | null;
+  adjustments: Record<string, AdjustmentAmounts>;
+  frozenPostings: string[];
+}
+
+export interface AccountTerms {
+  openedOn: string;
+  properties: {
+    name: string;
+    timeline: { effectiveFrom: string; value: string }[];
+    active: { effectiveFrom: string; value: string } | null;
+  }[];
+  rules: { kind: string; name: string; source: string; ruleId: string | null }[];
+}
+
 export type AccountAction =
+  | { kind: 'property'; name: string; from: string; value: string }
   | { kind: 'post'; transaction_type: string; amount: string; value_date: string }
   | { kind: 'advance' | 'forecast'; to: string }
   | { kind: 'solve'; from: string; fixed: Record<string, string>; adjust_final: boolean };
@@ -52,14 +76,15 @@ export type AccountView = {
   openedOn: string;
   positions: { name: string; amount: string }[];
 } & (
-  | { mode: 'live'; businessDate: string; postings: AccountPosting[] }
-  | { mode: 'forecast'; instalments: { date: string; amount: string }[] }
+  | { mode: 'live'; businessDate: string; postings: AccountPosting[]; operations: AccountOperation[] }
+  | { mode: 'forecast'; instalments: { date: string; amount: string; fixed: boolean; adjusted: boolean }[] }
 );
 
 export interface AccountEngineApi {
   describeType(configuration: unknown): Promise<AccountTypeDescriptor>;
   open(revision: AccountTypeRevision, inputs: AccountOpening): Promise<AccountView>;
   inspect(revision: AccountTypeRevision, state: string): Promise<AccountView>;
+  terms(revision: AccountTypeRevision, state: string, date: string): Promise<AccountTerms>;
   preview(revision: AccountTypeRevision, state: string, action: AccountAction): Promise<AccountPreview>;
 }
 

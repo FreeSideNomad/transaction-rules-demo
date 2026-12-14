@@ -1,6 +1,6 @@
 import {
   AccountRevisionConflict, type AccountAction, type AccountOpening, type AccountPosting,
-  type AccountPreview, type AccountTypeDescriptor, type AccountView, type PublishedAccountType,
+  type AccountPreview, type AccountTerms, type AccountTypeDescriptor, type AccountView, type PublishedAccountType,
 } from './account-api';
 
 export const accountApiPath = 'api/v1/';
@@ -39,6 +39,7 @@ export interface AccountRestService {
   openAccount(label: string, previewId: string): Promise<AccountResource>;
   listAccounts(): Promise<AccountResource[]>;
   getAccount(id: string): Promise<AccountDetailResource>;
+  getTerms(id: string, date: string): Promise<AccountTerms>;
   getPostings(id: string, offset: number, limit: number): Promise<PostingPage>;
   previewAction(id: string, revision: number, action: AccountAction): Promise<PreviewResource>;
   applyAction(id: string, revision: number, previewId: string): Promise<AccountResource>;
@@ -153,7 +154,16 @@ export function createAccountRestHandler(service: AccountRestService, base: URL)
       const detail = await service.getAccount(id);
       return reply(detail, 200, revisionHeaders(detail.record));
     }
-    if (collection === 'accounts' && id && resource === 'postings' && parts.length === 3) {
+    if (collection === 'accounts' && id && resource === 'terms' && parts.length === 3) {
+      const invalid = method(request, 'GET');
+      if (invalid) return invalid;
+      const date = url.searchParams.get('asOf');
+      if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        throw new AccountHttpError(400, 'invalid_date', 'Supply an asOf date in YYYY-MM-DD format.');
+      }
+      return reply(await service.getTerms(id, date));
+    }
+    if (collection === 'accounts' && id && resource === 'postings'  && parts.length === 3) {
       return method(request, 'GET') ?? reply(await service.getPostings(id,
         windowValue(url.searchParams, 'offset', 0, 0, Number.MAX_SAFE_INTEGER),
         windowValue(url.searchParams, 'limit', 50, 1, 200)));

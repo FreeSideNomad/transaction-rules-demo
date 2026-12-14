@@ -34,6 +34,7 @@ export function createRestAccountApi(base: URL, transport: typeof fetch = fetch)
     openAccount: (label, previewId) => post('accounts', { label, previewId }),
     listAccounts: () => request('accounts'),
     getAccount: id => request(account(id)),
+    getTerms: (id, asOf) => request(account(id) + '/terms?' + new URLSearchParams({ asOf })),
     getPostings: (id, offset, limit) => request(account(id) + '/postings?' + new URLSearchParams({
       offset: String(offset), limit: String(limit),
     })),
