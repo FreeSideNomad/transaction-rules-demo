@@ -41,7 +41,7 @@ The bundle gains a list of seed files, so one Account Type revision (`credit-car
 
 The walkthrough from that state:
 
-1. On `credit-card`, attach a hardship waiver: suppress the scheduled posting `late_fee` from 2027-02-01 to 2027-03-01.
+1. On `credit-card`, attach a hardship waiver: suppress the scheduled posting `late_fee` from 2027-02-10 to 2027-03-01. The engine refuses an account rule that starts before the business date, so the waiver starts on the seeded business date.
 2. On both accounts, run day ends to 2027-02-17. The due date moves from the Presidents' Day holiday to Tuesday 16 February. The twin is charged the $35 late fee, and the waived account is not.
 3. On both, post a $100 payment on 2027-02-17. The waterfall pays fees first, so the waived account allocates $10 to fees and $90 to cash advances, and the twin allocates $45 to fees and $55 to cash advances.
 4. Run day ends to 2027-03-01. Cash and BT interest are capitalised, and purchase interest is capitalised because the payment was below the statement balance.
