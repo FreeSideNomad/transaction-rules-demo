@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AccountApi, AccountTypeDisplay, Diagnostic } from '../../account-api';
+import { AccountHttpError, type AccountApi, type AccountTypeDisplay, type Diagnostic } from '../../account-api';
 import { engineNamesOf, prune, same, type EngineNames, type Presentation } from '../../lib/presentation-doc';
 import { presentationDiagnostics } from '../../lib/presentation-diagnostics';
 import { describePublishFailure } from './publish-failure';
@@ -34,7 +34,10 @@ export function useDescribe(
       }, async failure => {
         if (!live()) return;
         const failed = describePublishFailure(failure);
-        const diagnostics = presentationDiagnostics(failed.diagnostics);
+        // Describing validates the document itself, so its paths have no /presentation prefix.
+        const diagnostics = failure instanceof AccountHttpError && failure.code === 'presentation_invalid'
+          ? failed.diagnostics.map(d => d.path.startsWith('/presentation/') ? { ...d, path: d.path.slice('/presentation'.length) } : d)
+          : presentationDiagnostics(failed.diagnostics);
         setState(previous => ({
           ...previous, diagnostics, pending: false, current: false,
           failure: diagnostics.length ? undefined

@@ -250,3 +250,21 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .recipe-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 1100px) { .recipe-layout { grid-template-columns: minmax(0, 1fr); } }
 .stale { opacity: .55; }
+
+.recipe-editor fieldset { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.recipe-editor legend { padding: 0 6px; font-size: 12px; font-weight: 730; }
+.recipe-editor input:not([type="checkbox"]), .recipe-editor select { min-width: 0; max-width: 100%; }
+.compact-table { min-width: 900px; }
+.compact-table input:not([type="checkbox"]), .compact-table select { width: 100%; min-width: 70px; padding: 3px 5px; font-size: 12px; }
+.compact-table td { padding: 3px 4px; vertical-align: top; }
+.compact-table .row-actions { white-space: nowrap; }
+.option-rows { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.option-row { display: flex; gap: 4px; }
+.check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 6px; }
+.check { display: inline-flex; align-items: center; gap: 4px; }
+.layout-group { margin-bottom: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.layout-fields { margin: 6px 0; padding-left: 20px; }
+.layout-fields li { display: flex; align-items: center; gap: 4px; }
+.layout-fields li span { min-width: 140px; }
+.source-picker { margin: 2px 0; }
+.source-controls, .source-offset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

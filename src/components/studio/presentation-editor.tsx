@@ -61,7 +61,10 @@ export function PresentationEditor({ document, onChange, jsonError, onJsonError,
         <Tabs.Trigger value="advanced">Advanced (JSON)</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="opening">
-        {jsonError ? fix : <div className="recipe-layout">
+        {jsonError ? fix : <div className="recipe-layout" onKeyDown={event => {
+          // Enter in a text box must not submit (publish) the surrounding form.
+          if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
+        }}>
           <div>
             <RecipeEditor document={document} names={described.names} display={described.display} onChange={onChange} disabled={busy} />
           </div>

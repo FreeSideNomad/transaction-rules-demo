@@ -35,3 +35,36 @@ test('the presentation editor keeps JSON and the preview in step', async ({ page
   await expect(page.getByText('Presentation document is not valid JSON')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
 });
+
+test('the mortgage recipe is edited without JSON and opens an account with the new form', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await page.getByLabel('Label for field loan_amount').fill('Mortgage amount');
+  await page.getByRole('button', { name: 'Add field' }).click();
+  await page.getByLabel('Id for field field_1').fill('extra_months');
+  await page.getByLabel('Id for field field_1').blur();
+  await page.getByLabel('Label for field extra_months').fill('Extra months');
+  await page.getByLabel('Type for field extra_months').selectOption('integer');
+  await page.getByLabel('Unit for field extra_months').selectOption('months');
+  await page.getByLabel('Default for field extra_months').fill('0');
+  // Nothing uses the new field yet: the engine says so beside it.
+  await expect(page.getByRole('table', { name: 'Fields' })).toContainText('No value of the opening uses the field extra_months.');
+  await page.getByLabel('Source for date end_date months', { exact: true }).selectOption({ label: 'Extra months' });
+  await expect(page.getByRole('table', { name: 'Fields' })).not.toContainText('No value of the opening uses the field');
+  const preview = page.getByRole('region', { name: 'Opening form preview' });
+  await expect(preview.getByLabel('Mortgage amount')).toBeVisible();
+  await expect(preview.getByLabel('Extra months')).toBeVisible();
+  await expect(page.getByLabel('Note')).toHaveValue(
+    'Opening: renamed field Loan amount to Mortgage amount, added field Extra months, changed form sections, changed end_date');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fixed-rate mortgage · revision 2');
+  await expect(page.getByText('Asks for: Mortgage amount (USD, required, at least 1), Term (years, 1–40, default 30), Extra months (months, default 0).')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.getByLabel('Account name').fill('Extended mortgage');
+  await page.getByLabel('Opening date').fill('2027-01-01');
+  await page.getByLabel('Mortgage amount').fill('200000');
+  await page.getByLabel('Extra months').fill('6');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+  await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
+});

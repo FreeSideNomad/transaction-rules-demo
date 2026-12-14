@@ -120,7 +120,8 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     }
   }
 
-  return <form onSubmit={event => void run(event, true)}>
+  // noValidate: the opening form preview inside has required inputs that must not block publishing.
+  return <form noValidate onSubmit={event => void run(event, true)}>
     <PageTitle title={base ? 'Edit Account Type' : 'New Account Type'}
       description="Publishing creates a new immutable revision. Existing accounts stay on the revision they opened with.">
       <Button type="button" variant="outline" disabled={busy || loading || loadFailed || Boolean(jsonError)} onClick={() => void run(undefined, false)}>
