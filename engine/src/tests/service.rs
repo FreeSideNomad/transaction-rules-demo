@@ -1797,7 +1797,15 @@ fn a_date_action_moves_a_live_accounts_dated_date() {
     let stored = block_on(service.store_for_tests().account(&id))
         .unwrap()
         .unwrap();
-    assert!(stored.state.contains("2027-09-01"), "{}", stored.state);
+    // The restored state holds the new date itself, not only the journal's record of it.
+    let state: Value = serde_json::from_str(&stored.state).unwrap();
+    assert_eq!(state["snapshot"]["dates"], json!(["2027-09-01"]), "{}", stored.state);
+    assert_eq!(
+        state["snapshot"]["dated_dates"],
+        json!([{ "2027-01-03": "2027-09-01" }]),
+        "{}",
+        stored.state
+    );
 }
 
 #[test]
