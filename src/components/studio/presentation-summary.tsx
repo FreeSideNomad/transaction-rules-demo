@@ -43,7 +43,7 @@ function Labels({ revision }: { revision: PublishedAccountType }) {
       {named('Properties', descriptor.properties, presentation?.properties)}
       {named('Dates', descriptor.dates, presentation?.dates)}
       <Table caption="Transaction types" head={['Engine name', 'Label', 'Description', 'Accrual']}
-        rows={descriptor.transactionTypes.map(name => {
+        rows={display.transaction_types.map(({ name }) => {
           const authored = presentation?.transaction_types?.[name];
           return [<code>{name}</code>, authored?.label ?? dash, authored?.description ?? dash,
             authored?.accrual === undefined ? dash : authored.accrual ? 'Yes' : 'No'];

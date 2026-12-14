@@ -105,8 +105,12 @@ Accessible names follow "<Column> <row identity>", for example `Label for field 
 
 Each slice: tests pass, rebase on `origin/main`, push to `main`, confirm the Pages run, verify on the live site.
 
+## Phase 2
+
+The engine configuration editor and the expression editor follow as slices 5–8 in [Account Type configuration editor](2026-12-14-account-type-configuration-editor-design.md).
+
 ## Out of scope
 
-- A structured configuration (engine) editor.
+- A structured configuration (engine) editor in this phase (see Phase 2).
 - Structured editing of the revision comparison page.
 - New engine or REST behaviour: the editor uses `describeType` and `publishType` as they are.

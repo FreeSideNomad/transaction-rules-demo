@@ -20,7 +20,7 @@ describe('presentation document helpers', () => {
   });
   test('engineNamesOf lists external types from the display', () => {
     const names = engineNamesOf(
-      { name: 'm', positions: ['p'], properties: ['x'], dates: ['d'], modes: ['live'], transactionTypes: ['deposit', 'interest'],
+      { name: 'm', positions: ['p'], properties: ['x'], dates: ['d'], modes: ['live'], transactionTypes: ['deposit'],
         calendars: ['uk'], capabilities: { backValuationDays: 0, instalments: false } },
       { transaction_types: [{ name: 'deposit', label: 'Deposit', accrual: false, external: true },
         { name: 'interest', label: 'Interest', accrual: true, external: false }] } as never);

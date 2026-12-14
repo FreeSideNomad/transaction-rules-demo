@@ -31,7 +31,8 @@ export function engineNamesOf(descriptor: S['AccountTypeDescriptor'], display: S
     positions: descriptor.positions,
     properties: descriptor.properties,
     dates: descriptor.dates,
-    transactionTypes: descriptor.transactionTypes,
+    // The descriptor lists only types posted from outside; labels cover every type.
+    transactionTypes: display.transaction_types.map(t => t.name),
     externalTypes: display.transaction_types.filter(t => t.external).map(t => t.name),
     calendars: descriptor.calendars,
     modes: descriptor.modes,
