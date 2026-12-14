@@ -632,7 +632,7 @@ impl Service {
 | `Storage(_)` | 500 | `internal_error` | "The account service could not complete the request." |
 | Engine error string | 422 | `engine_rejected` | the engine message |
 
-- [ ] **Step 1: Write failing service tests** in `engine/src/tests/service.rs`, using `Service::new(Arc::new(SqliteStore::in_memory()?))` and `futures::executor::block_on`:
+- [x] **Step 1: Write failing service tests** in `engine/src/tests/service.rs`, using `Service::new(Arc::new(SqliteStore::in_memory()?))` and `futures::executor::block_on`:
   - `ensure_seeded` twice leaves two types (`tiered-savings-v2`, `fixed-mortgage-v1`) and two accounts (`tiered-savings`, `fixed-mortgage`). The savings account has `businessDate` `2027-01-04`. The mortgage summary has `instalments` with a positive first amount.
   - Opening a reserve account: `preview_opening` on a published reserve type (use the `configurable` JSON from `scripts/check-wasm.mjs`) followed by `open_account` returns `revision` 1 and `snapshot.positions[0].amount == "125"`, and the snapshot has no `state` key.
   - Posting through `preview_action` with revision 1 and then `apply_action` gives revision 2. Applying the same preview again returns the same body. `apply_action` with revision 1 on a new preview made at revision 1 after the commit returns `412`.
@@ -640,8 +640,8 @@ impl Service {
   - `preview_action` with `daily_interest` returns 422 `engine_rejected`, with the detail containing "unavailable for external posting".
   - `postings("tiered-savings", 0, 2)` returns `items.len() == 2`, with `total` equal to the live snapshot's postings count.
   - `reset` followed by `ensure_seeded` restores the seed state.
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml tests::service`. Expected: compile failure.
-- [ ] **Step 3: Implement.** These rules port `src/account-rest-backend.ts`:
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml tests::service`. Expected: compile failure.
+- [x] **Step 3: Implement.** These rules port `src/account-rest-backend.ts`:
   - The engine request builder is `json!({"operation": op, "configuration": type.configuration, "product_revision": type.revision, ...})`.
     - `validate_type` calls `describe_account_type` with `{configuration}`.
     - `publish_type` validates the type, then calls `insert_account_type` with `revision: None` and the descriptor. It returns `{product_revision, configuration, descriptor}`.
@@ -662,8 +662,10 @@ impl Service {
     2. Run `preview_opening` and then `open_account` with `account_id: Some(seed.id)` and `seed.label`.
     3. For each action, run `preview_action` and then `apply_action` with the current revision.
   - `ensure_seeded`: if `is_seeded()` returns false, call `reset()`, seed, then call `mark_seeded()`.
-- [ ] **Step 4: Run** the service tests. Expected: PASS. Then run `cargo test --manifest-path engine/Cargo.toml`. Expected: all tests pass.
-- [ ] **Step 5: Commit** with the message "Port the account service to Rust over repository traits" and push.
+- [x] **Step 4: Run** the service tests. Expected: PASS. Then run `cargo test --manifest-path engine/Cargo.toml`. Expected: all tests pass.
+- [x] **Step 5: Commit** with the message "Port the account service to Rust over repository traits" and push.
+
+> **Deviations (Task 5):** following the code, three demo accounts are seeded (including `calendar-mortgage`), seed actions fold into the opening so demo accounts start at revision 1, descriptors are re-derived on read, and opening checks `invalid_currency`. Override ids stay `override-r<revision>` as planned.
 
 ### Task 6: REST router
 

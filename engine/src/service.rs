@@ -89,7 +89,7 @@ impl Service {
             serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
         let seed: seed::Seed =
             serde_json::from_str(bundle.seed).map_err(|_| ApiError::internal())?;
-        let descriptor = describe(&configuration).map_err(rejected)?;
+        let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
         let kind = self
             .store
             .insert_account_type(NewAccountType {
@@ -100,10 +100,10 @@ impl Service {
             .await?;
         // The seed actions are part of the opening: a demo account starts at revision 1.
         let mut view =
-            on_type("open_account", &kind, json!({ "inputs": seed.inputs })).map_err(rejected)?;
+            on_type("open_account", &kind, json!({ "inputs": seed.inputs })).map_err(|_| ApiError::internal())?;
         for action in seed.actions {
             let arguments = json!({ "state": view["state"], "action": action });
-            view = on_type("preview_account", &kind, arguments).map_err(rejected)?;
+            view = on_type("preview_account", &kind, arguments).map_err(|_| ApiError::internal())?;
         }
         let preview = self.store_opening(&kind, view).await?;
         self.store
