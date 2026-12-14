@@ -2130,3 +2130,39 @@ fn a_workspace_that_cannot_be_loaded_is_refused_and_changes_nothing() {
     }
     assert_eq!(block_on(service.export_workspace()).unwrap(), good);
 }
+
+#[test]
+fn an_unreadable_configuration_is_refused_before_the_store_is_touched() {
+    let service = seeded();
+    let good = block_on(service.export_workspace()).unwrap();
+    // The orphan row would make the store itself fail, with a different error. The
+    // configuration check runs first, so the refusal is the document's own 422.
+    let mut document = good.clone();
+    document["tables"]["account_types"][0]["configuration"] = json!("{}");
+    document["tables"]["accounts"][0]["product_revision"] = json!("missing");
+    failure(
+        block_on(service.import_workspace(document)),
+        422,
+        "invalid_workspace",
+    );
+    assert_eq!(block_on(service.export_workspace()).unwrap(), good);
+}
+
+#[test]
+fn importing_clears_the_stored_previews() {
+    let service = seeded();
+    let preview = block_on(service.preview_action(
+        "tiered-savings",
+        1,
+        json!({
+            "kind": "override", "id": "x", "from": "2027-01-02",
+            "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "interest" }
+        }),
+    ))
+    .unwrap();
+    let document = block_on(service.export_workspace()).unwrap();
+    block_on(service.import_workspace(document)).unwrap();
+    let error = block_on(service.apply_action("tiered-savings", 1, text(&preview["id"])))
+        .unwrap_err();
+    assert_eq!(error.status.as_u16(), 404, "{}", error.detail);
+}

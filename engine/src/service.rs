@@ -621,19 +621,24 @@ impl Service {
             .as_object()
             .cloned()
             .ok_or_else(|| invalid("The export has no tables."))?;
-        let before = self.store.export_workspace().await?;
+        // Every stored configuration must describe before the store is touched, so a bad
+        // document is refused whole and the store's own transaction does the rest.
+        if let Some(rows) = tables.get("account_types").and_then(Value::as_array) {
+            for row in rows {
+                let readable = row["configuration"]
+                    .as_str()
+                    .and_then(|text| serde_json::from_str::<Value>(text).ok())
+                    .is_some_and(|configuration| describe(&configuration).is_ok());
+                if !readable {
+                    return Err(invalid(
+                        "A configuration in the file cannot be read by the engine.",
+                    ));
+                }
+            }
+        }
         self.store
             .import_workspace(WorkspaceDump { schema, tables })
             .await?;
-        // Every stored configuration must still describe; otherwise put the old workspace back.
-        for kind in self.store.account_types().await? {
-            if describe(&kind.configuration).is_err() {
-                self.store.import_workspace(before).await?;
-                return Err(invalid(
-                    "A configuration in the file cannot be read by the engine.",
-                ));
-            }
-        }
         Ok(())
     }
 
