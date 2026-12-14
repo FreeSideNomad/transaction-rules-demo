@@ -163,6 +163,11 @@ pub(crate) enum AccountAction {
         from: Date,
         value: Decimal,
     },
+    Date {
+        name: String,
+        from: Date,
+        value: Date,
+    },
     Advance {
         to: Date,
     },
@@ -429,6 +434,29 @@ pub(crate) fn preview(
                         Some((&name, from, Some(value.to_string()))),
                     )?;
                 }
+                AccountAction::Date { name, from, value } => {
+                    let history = journal
+                        .entries
+                        .iter()
+                        .filter(|posting| (from..=action_date).contains(&posting.value_date))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    runtime.apply_changes(
+                        &mut account,
+                        &[AccountChange::Date {
+                            name: name.clone(),
+                            from,
+                            value,
+                        }],
+                        &history,
+                    )?;
+                    journal.record(
+                        &runtime,
+                        &mut account,
+                        action_date,
+                        Some((&name, from, Some(value.to_string()))),
+                    )?;
+                }
                 AccountAction::Override {
                     id,
                     from,
@@ -516,6 +544,37 @@ pub(crate) fn preview(
                         account.start_date(),
                     )?;
                     let result = runtime.apply_changes(&mut account, &changes, &[])?;
+                    runtime.check_rules_with_calendars(
+                        runtime.rules(&account),
+                        account.calendar_names(),
+                    )?;
+                    let solved = result
+                        .solved
+                        .map(|_| runtime.calculate_payment_from(&mut account, from, true))
+                        .transpose()?;
+                    let slots = runtime.instalments(&account);
+                    fixed_dates.retain(|date| slots.iter().any(|(slot, _)| slot == date));
+                    if let Some(solved) = solved {
+                        *adjusted_on = slots
+                            .iter()
+                            .rev()
+                            .find(|(date, _)| *date >= from && !fixed_dates.contains(date))
+                            .filter(|(_, amount)| *amount != solved.payment)
+                            .map(|(date, _)| *date);
+                        projection = Some(json!({
+                            "payment": solved.payment.to_string(),
+                            "finalPayment": solved.last_payment.to_string(),
+                            "endingPosition": solved.balance.to_string(),
+                        }));
+                    }
+                    **snapshot = account;
+                }
+                AccountAction::Date { name, from, value } => {
+                    let result = runtime.apply_changes(
+                        &mut account,
+                        &[AccountChange::Date { name, from, value }],
+                        &[],
+                    )?;
                     runtime.check_rules_with_calendars(
                         runtime.rules(&account),
                         account.calendar_names(),

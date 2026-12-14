@@ -40,6 +40,7 @@ pub enum ActionKind {
     Forecast,
     Solve,
     Property,
+    Date,
     Override,
 }
 
@@ -48,6 +49,7 @@ impl ActionKind {
     pub(super) fn modes(self, instalments: bool) -> &'static [Mode] {
         match self {
             ActionKind::Post | ActionKind::Advance | ActionKind::Property => &[Mode::Live],
+            ActionKind::Date => &[Mode::Live, Mode::Forecast],
             ActionKind::Forecast => &[Mode::Forecast],
             ActionKind::Solve if instalments => &[Mode::Forecast],
             ActionKind::Solve => &[],
@@ -322,6 +324,8 @@ pub struct ActionSpec {
     pub transaction_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub property: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
     /// Keys: amount, value_date, to, from, value.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub inputs: BTreeMap<String, ActionInput>,
@@ -460,6 +464,8 @@ pub struct DisplayAction {
     pub transaction_type: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub property: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
     pub inputs: BTreeMap<String, ActionInput>,
 }
 

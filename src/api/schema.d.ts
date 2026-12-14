@@ -805,6 +805,19 @@ export interface components {
             from: string;
             value: string;
         };
+        /** @description Moves a named date of the account from an effective date. */
+        DateAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "date";
+            name: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            value: string;
+        };
         PostAction: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -840,7 +853,7 @@ export interface components {
             };
             adjust_final: boolean;
         };
-        AccountAction: components["schemas"]["OverrideAction"] | components["schemas"]["PropertyAction"] | components["schemas"]["PostAction"] | components["schemas"]["AdvanceAction"] | components["schemas"]["SolveAction"];
+        AccountAction: components["schemas"]["OverrideAction"] | components["schemas"]["PropertyAction"] | components["schemas"]["DateAction"] | components["schemas"]["PostAction"] | components["schemas"]["AdvanceAction"] | components["schemas"]["SolveAction"];
         AccountResource: {
             id: string;
             label: string;
@@ -877,7 +890,7 @@ export interface components {
         /** @enum {string} */
         FieldType: "decimal" | "integer" | "date" | "choice";
         /** @enum {string} */
-        ActionKind: "post" | "advance" | "forecast" | "solve" | "property" | "override";
+        ActionKind: "post" | "advance" | "forecast" | "solve" | "property" | "date" | "override";
         /** @enum {string} */
         Placement: "header" | "terms";
         /** @enum {string} */
@@ -1034,6 +1047,7 @@ export interface components {
             placement?: components["schemas"]["Placement"];
             transaction_type?: string;
             property?: string;
+            date?: string;
             /** @description Keys are amount, value_date, to, from and value. */
             inputs?: {
                 [key: string]: components["schemas"]["ActionInput"];
@@ -1128,6 +1142,7 @@ export interface components {
             modes: components["schemas"]["AccountMode"][];
             transaction_type?: string;
             property?: string;
+            date?: string;
             inputs: {
                 [key: string]: components["schemas"]["ActionInput"];
             };

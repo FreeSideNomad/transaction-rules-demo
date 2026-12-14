@@ -292,6 +292,7 @@ fn default_label(kind: ActionKind) -> &'static str {
         ActionKind::Forecast => "Run forecast",
         ActionKind::Solve => "Solve instalments",
         ActionKind::Property => "Set dated property",
+        ActionKind::Date => "Set dated date",
         ActionKind::Override => "Add account override",
     }
 }
@@ -304,7 +305,7 @@ fn action(spec: ActionSpec, offered: &[Mode], instalments: bool) -> DisplayActio
             .label
             .unwrap_or_else(|| default_label(spec.kind).into()),
         placement: spec.placement.unwrap_or(match spec.kind {
-            ActionKind::Property | ActionKind::Override => Placement::Terms,
+            ActionKind::Property | ActionKind::Date | ActionKind::Override => Placement::Terms,
             _ => Placement::Header,
         }),
         modes: offered
@@ -315,6 +316,7 @@ fn action(spec: ActionSpec, offered: &[Mode], instalments: bool) -> DisplayActio
         kind: spec.kind,
         transaction_type: spec.transaction_type,
         property: spec.property,
+        date: spec.date,
         inputs: spec.inputs,
     }
 }
@@ -337,11 +339,13 @@ fn actions(
         ("solve", ActionKind::Solve),
         ("override", ActionKind::Override),
         ("property", ActionKind::Property),
+        ("date", ActionKind::Date),
     ]
     .into_iter()
     .filter(|(_, kind)| match kind {
         ActionKind::Post => !names.external_transaction_types.is_empty(),
         ActionKind::Property => !names.properties.is_empty(),
+        ActionKind::Date => !names.dates.is_empty(),
         _ => true,
     })
     .map(|(id, kind)| {
@@ -352,6 +356,7 @@ fn actions(
             placement: None,
             transaction_type: None,
             property: None,
+            date: None,
             inputs: BTreeMap::new(),
         };
         action(spec, offered, names.instalments)

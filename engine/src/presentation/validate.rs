@@ -708,6 +708,7 @@ impl<'a> Checker<'a> {
                 ActionKind::Advance | ActionKind::Forecast => &["to"],
                 ActionKind::Solve => &["from"],
                 ActionKind::Property => &["from", "value"],
+                ActionKind::Date => &["from", "value"],
                 ActionKind::Override => &[],
             };
             let modes = action.kind.modes(names.instalments);
@@ -737,6 +738,14 @@ impl<'a> Checker<'a> {
                         "invalid_action",
                         "Only a property action takes a property.",
                     );
+                }
+            }
+            if let Some(name) = &action.date {
+                let at = format!("{path}/date");
+                if action.kind == ActionKind::Date {
+                    self.known(&names.dates, name, "date", "unknown_date", at);
+                } else {
+                    self.push(at, "invalid_action", "Only a date action takes a date.");
                 }
             }
             for (key, input) in &action.inputs {

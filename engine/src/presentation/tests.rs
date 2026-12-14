@@ -836,6 +836,12 @@ fn fallback_dates_are_optional_fields() {
                 ActionKind::Override,
                 "Add account override",
                 Placement::Terms
+            ),
+            (
+                "date",
+                ActionKind::Date,
+                "Set dated date",
+                Placement::Terms
             )
         ]
     );
@@ -1691,4 +1697,52 @@ fn document_currencies_must_be_supported() {
             pair("/opening/currency/fixed", "invalid_value"),
         ]
     );
+}
+
+#[test]
+fn a_date_action_names_a_date_type() {
+    let found = codes(
+        document(json!({ "actions": [
+            { "id": "extend", "kind": "date", "date": "nope" },
+            { "id": "move", "kind": "date", "date": "end_date", "inputs": { "from": {}, "value": {}, "to": {} } },
+            { "id": "bad", "kind": "post", "date": "end_date" }
+        ] })),
+        &mortgage_names(),
+    );
+    let mut expected = vec![
+        pair("/actions/0/date", "unknown_date"),
+        pair("/actions/1/inputs/to", "invalid_action"),
+        pair("/actions/2/date", "invalid_action"),
+        pair("/actions/2", "action_unavailable"),
+    ];
+    let mut found = found;
+    found.sort();
+    expected.sort();
+    assert_eq!(found, expected);
+    assert!(
+        validate(
+            &document(json!({ "actions": [{ "id": "e", "kind": "date", "date": "end_date" }] })),
+            &mortgage_names()
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn a_date_action_is_offered_only_for_types_with_dates() {
+    let with_dates = resolved(json!({}), &mortgage_names());
+    let date = with_dates.actions.iter().find(|a| a.kind == ActionKind::Date);
+    let date = date.expect("the mortgage has a date");
+    assert_eq!(
+        (date.label.as_str(), date.placement),
+        ("Set dated date", Placement::Terms)
+    );
+    let without = resolved(json!({}), &savings_names());
+    assert!(without.actions.iter().all(|a| a.kind != ActionKind::Date));
+    let authored = resolved(
+        json!({ "actions": [{ "id": "extend", "kind": "date", "date": "end_date", "label": "Extend" }] }),
+        &mortgage_names(),
+    );
+    assert_eq!(authored.actions[0].date.as_deref(), Some("end_date"));
+    assert_eq!(authored.actions[0].modes, [Mode::Forecast]);
 }

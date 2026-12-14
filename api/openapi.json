@@ -2910,6 +2910,33 @@
           }
         }
       },
+      "DateAction": {
+        "type": "object",
+        "description": "Moves a named date of the account from an effective date.",
+        "required": [
+          "kind",
+          "name",
+          "from",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "date"
+          },
+          "name": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "value": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "PostAction": {
         "type": "object",
         "required": [
@@ -2994,6 +3021,9 @@
             "$ref": "#/components/schemas/PropertyAction"
           },
           {
+            "$ref": "#/components/schemas/DateAction"
+          },
+          {
             "$ref": "#/components/schemas/PostAction"
           },
           {
@@ -3008,6 +3038,7 @@
           "mapping": {
             "override": "#/components/schemas/OverrideAction",
             "property": "#/components/schemas/PropertyAction",
+            "date": "#/components/schemas/DateAction",
             "post": "#/components/schemas/PostAction",
             "advance": "#/components/schemas/AdvanceAction",
             "forecast": "#/components/schemas/AdvanceAction",
@@ -3172,6 +3203,7 @@
           "forecast",
           "solve",
           "property",
+          "date",
           "override"
         ]
       },
@@ -3727,6 +3759,9 @@
           "property": {
             "type": "string"
           },
+          "date": {
+            "type": "string"
+          },
           "inputs": {
             "type": "object",
             "description": "Keys are amount, value_date, to, from and value.",
@@ -4084,6 +4119,9 @@
             "type": "string"
           },
           "property": {
+            "type": "string"
+          },
+          "date": {
             "type": "string"
           },
           "inputs": {

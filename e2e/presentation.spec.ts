@@ -293,8 +293,11 @@ test('an Account Type without a document opens and works with engine names', asy
 
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))
-    .toHaveText(['Add account override', 'Set dated property']);
+    .toHaveText(['Add account override', 'Set dated property', 'Set dated date']);
   await page.getByRole('button', { name: 'Set dated property' }).click();
   await expect(page.getByLabel('Property')).toHaveValue('operating_allowance');
   await expect(page.getByLabel('Value', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Set dated date' }).click();
+  await expect(page.locator('select[name="date"]')).toHaveValue('review_date');
+  await expect(page.getByLabel('New date')).toBeVisible();
 });

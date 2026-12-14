@@ -1683,3 +1683,46 @@ fn accounts_on_different_revisions_or_the_same_id_do_not_compare() {
         "account_not_found",
     );
 }
+
+#[test]
+fn a_date_action_moves_a_live_accounts_dated_date() {
+    let service = seeded();
+    let account = open_reserve(&service);
+    let id = text(&account["id"]).to_owned();
+    let action = json!({
+        "kind": "date", "name": "review_date", "from": "2027-01-03", "value": "2027-09-01"
+    });
+    let preview = block_on(service.preview_action(&id, 1, action)).unwrap();
+    let applied = block_on(service.apply_action(&id, 1, text(&preview["id"]))).unwrap();
+    let operations = applied["snapshot"]["operations"].to_string();
+    assert!(operations.contains("review_date"), "{operations}");
+    let stored = block_on(service.store_for_tests().account(&id))
+        .unwrap()
+        .unwrap();
+    assert!(stored.state.contains("2027-09-01"), "{}", stored.state);
+}
+
+#[test]
+fn a_date_action_moves_a_forecasts_end_date() {
+    let service = seeded();
+    let last_due = |snapshot: &Value| {
+        let rows = snapshot["instalments"].as_array().unwrap();
+        text(&rows[rows.len() - 1]["date"]).to_owned()
+    };
+    let before = block_on(service.get_account("fixed-mortgage")).unwrap()["record"]["snapshot"]
+        .clone();
+    assert!(last_due(&before).starts_with("2055"), "{}", last_due(&before));
+    let preview = block_on(service.preview_action(
+        "fixed-mortgage",
+        1,
+        json!({ "kind": "date", "name": "end_date", "from": "2026-01-15", "value": "2057-01-15" }),
+    ))
+    .unwrap();
+    let applied =
+        block_on(service.apply_action("fixed-mortgage", 1, text(&preview["id"]))).unwrap();
+    assert!(
+        last_due(&applied["snapshot"]).starts_with("2057"),
+        "{}",
+        last_due(&applied["snapshot"])
+    );
+}

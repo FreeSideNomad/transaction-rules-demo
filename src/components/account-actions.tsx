@@ -20,6 +20,10 @@ const kindInputs: Record<DisplayAction['kind'], Input[]> = {
     { name: 'value', label: 'Value', type: 'decimal' },
     { name: 'from', label: 'Effective from', type: 'date', default: 'as_of' },
   ],
+  date: [
+    { name: 'value', label: 'New date', type: 'date' },
+    { name: 'from', label: 'Effective from', type: 'date', default: 'as_of' },
+  ],
   advance: [{ name: 'to', label: 'Target business date', type: 'date' }],
   forecast: [{ name: 'to', label: 'Forecast through', type: 'date' }],
   solve: [{ name: 'from', label: 'Solve from', type: 'date', default: 'opened_on' }],
@@ -61,6 +65,9 @@ export function ActionFields({ action, display, defaults, currency, busy }: {
     {action.kind === 'property' && !action.property && <label>Property<select name="property" disabled={busy}>
       {display.properties.map(property => <option key={property.name} value={property.name}>{property.label}</option>)}
     </select></label>}
+    {action.kind === 'date' && !action.date && <label>Date<select name="date" disabled={busy}>
+      {display.dates.map(date => <option key={date.name} value={date.name}>{date.label}</option>)}
+    </select></label>}
     {kindInputs[action.kind].map(input => <ActionInput key={input.name} action={action} input={input}
       defaults={defaults} currency={currency} busy={busy} />)}
   </>;
@@ -83,6 +90,8 @@ export function buildAction(action: DisplayAction, form: FormData): AccountActio
       return { kind: 'post', transaction_type: action.transaction_type ?? read('type'), amount: read('amount'), value_date: read('value_date') };
     case 'property':
       return { kind: 'property', name: action.property ?? read('property'), from: read('from'), value: read('value') };
+    case 'date':
+      return { kind: 'date', name: action.date ?? read('date'), from: read('from'), value: read('value') };
     case 'solve':
       return { kind: 'solve', from: read('from'), fixed: {}, adjust_final: form.has('adjust-final') };
     case 'advance':

@@ -1249,6 +1249,16 @@ components:
         from: { type: string, format: date }
         value: { type: string }
 
+    DateAction:
+      type: object
+      description: Moves a named date of the account from an effective date.
+      required: [kind, name, from, value]
+      properties:
+        kind: { type: string, const: date }
+        name: { type: string }
+        from: { type: string, format: date }
+        value: { type: string, format: date }
+
     PostAction:
       type: object
       required: [kind, transaction_type, amount, value_date]
@@ -1282,6 +1292,7 @@ components:
       oneOf:
         - { $ref: '#/components/schemas/OverrideAction' }
         - { $ref: '#/components/schemas/PropertyAction' }
+        - { $ref: '#/components/schemas/DateAction' }
         - { $ref: '#/components/schemas/PostAction' }
         - { $ref: '#/components/schemas/AdvanceAction' }
         - { $ref: '#/components/schemas/SolveAction' }
@@ -1290,6 +1301,7 @@ components:
         mapping:
           override: '#/components/schemas/OverrideAction'
           property: '#/components/schemas/PropertyAction'
+          date: '#/components/schemas/DateAction'
           post: '#/components/schemas/PostAction'
           advance: '#/components/schemas/AdvanceAction'
           forecast: '#/components/schemas/AdvanceAction'
@@ -1361,7 +1373,7 @@ components:
 
     ActionKind:
       type: string
-      enum: [post, advance, forecast, solve, property, override]
+      enum: [post, advance, forecast, solve, property, date, override]
 
     Placement:
       type: string
@@ -1621,6 +1633,7 @@ components:
         placement: { $ref: '#/components/schemas/Placement' }
         transaction_type: { type: string }
         property: { type: string }
+        date: { type: string }
         inputs:
           type: object
           description: Keys are amount, value_date, to, from and value.
@@ -1769,6 +1782,7 @@ components:
         modes: { type: array, items: { $ref: '#/components/schemas/AccountMode' } }
         transaction_type: { type: string }
         property: { type: string }
+        date: { type: string }
         inputs:
           type: object
           additionalProperties: { $ref: '#/components/schemas/ActionInput' }

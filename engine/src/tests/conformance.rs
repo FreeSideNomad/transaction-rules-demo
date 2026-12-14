@@ -745,6 +745,28 @@ fn live_savings_views_and_terms_conform() {
     api.get(ACCOUNTS, "/accounts");
     api.get(POSTINGS, &format!("/accounts/{id}/postings?limit=200"));
 
+    // A date change needs a type with a date, so it runs on a published type.
+    let mut configuration = reserve();
+    configuration["dates"] = json!(["review_date"]);
+    let published = api.post(
+        PUBLISH,
+        "/account-type-revisions",
+        json!({ "configuration": configuration }),
+    );
+    let revision = published["product_revision"].as_str().unwrap();
+    let (_, dated) = api.open(
+        revision,
+        json!({
+            "mode": "live", "opened_on": "2027-01-03",
+            "dates": { "review_date": "2027-06-01" }
+        }),
+    );
+    let changed = api.act(
+        dated["id"].as_str().unwrap(),
+        json!({ "kind": "date", "name": "review_date", "from": "2027-01-03", "value": "2027-09-01" }),
+    );
+    assert_eq!(changed["operations"].as_array().unwrap().len(), 1);
+
     // Every kind a live account takes, and every override type, was previewed.
     let (kinds, types) = api.previewed.borrow().clone();
     let schemas = &api.spec["components"]["schemas"];
