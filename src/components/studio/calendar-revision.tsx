@@ -1,17 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { AccountApi, CalendarRevision as CalendarRevisionResource, PublishedAccountType } from '../../account-api';
+import type { AccountApi, Diagnostic, CalendarRevision as CalendarRevisionResource, PublishedAccountType } from '../../account-api';
 import { dayOf, isoDay, toggleHoliday, weekendDays, type Holiday } from '../../lib/calendar-days';
 import { displayModelName } from '../../lib/model-name';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { Calendar } from '../ui/calendar';
-import { latestOf, latestTypes } from './calendar-list';
-import { describePublishFailure } from './publish-failure';
+import { latestByLineage, latestOf } from '../../lib/revisions';
+import { describePublishFailure, PublishErrors } from './publish-failure';
 import { studioCalendarPath, studioEditPath } from './studio-paths';
 
 const holidaysOf = (calendar: Record<string, unknown>): Holiday[] =>
   Array.isArray(calendar.holidays) ? calendar.holidays as Holiday[] : [];
+
+const byDate = (a: Holiday, b: Holiday) => a.value < b.value ? -1 : a.value > b.value ? 1 : 0;
+
+function holidaysDiffer(current: Holiday[], stored: Holiday[]): boolean {
+  if (current.length !== stored.length) return true;
+  const left = [...current].sort(byDate), right = [...stored].sort(byDate);
+  return left.some((item, index) => item.value !== right[index].value || item.description !== right[index].description);
+}
 
 export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
   const [revision, setRevision] = useState<CalendarRevisionResource>();
@@ -20,7 +28,7 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
-  const [diagnostics, setDiagnostics] = useState<{ path: string; message: string }[]>([]);
+  const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let active = true;
@@ -44,7 +52,7 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
   const latest = history.length ? latestOf(history) : revision;
   const isLatest = latest.revision === id;
   const stored = holidaysOf(body);
-  const changed = JSON.stringify(holidays) !== JSON.stringify(stored);
+  const changed = holidaysDiffer(holidays, stored);
   const name = displayModelName(revision.lineage);
   const first = holidays[0]?.value;
   const publish = async () => {
@@ -53,11 +61,11 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
       const created = await api.publishCalendar({ ...body, holidays }, id);
       window.location.hash = studioCalendarPath(created.revision);
     } catch (failure) {
-      const failed = describePublishFailure(failure);
+      const failed = describePublishFailure(failure, 'calendar');
       setError(failed.message); setDiagnostics(failed.diagnostics); setConflict(failed.conflict);
     } finally { setBusy(false); }
   };
-  const older = latestTypes(types).filter(type => type.calendars.some(binding =>
+  const older = latestByLineage(types).filter(type => type.calendars.some(binding =>
     binding.name === revision.lineage && binding.revision !== id));
   return <>
     <PageTitle title={name + ' · revision ' + revision.number}>
@@ -67,11 +75,8 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
       Revision {latest.number} is the latest. Edit it instead to keep the lineage linear.{' '}
       <a href={studioCalendarPath(latest.revision)}>Open revision {latest.number}</a>
     </p>}
-    {error && <div role="alert" className="notice error"><span>{error}{conflict && <>{' '}
-      <a href={studioCalendarPath(latest.revision)}>Open the latest revision</a></>}</span></div>}
-    {diagnostics.length > 0 && <div role="alert" className="notice error"><ul>
-      {diagnostics.map((item, index) => <li key={index}><code>{item.path}</code> {item.message}</li>)}
-    </ul></div>}
+    <PublishErrors error={error} latest={conflict ? latest.revision : undefined} latestPath={studioCalendarPath}
+      diagnostics={diagnostics} />
     <div className="calendar-layout">
       <section className="panel">
         <div className="panel-head"><h2>Business calendar</h2></div>

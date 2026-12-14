@@ -2,18 +2,9 @@ import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { AccountApi, CalendarRevision, PublishedAccountType } from '../../account-api';
 import { displayModelName } from '../../lib/model-name';
+import { latestByLineage, latestOf } from '../../lib/revisions';
 import { Notice, PageTitle } from '../page-chrome';
 import { studioCalendarPath } from './studio-paths';
-
-export function latestOf<T extends { number: number }>(list: T[]): T {
-  return list.reduce((best, item) => item.number > best.number ? item : best);
-}
-
-export function latestTypes(types: PublishedAccountType[]): PublishedAccountType[] {
-  const lineages = new Map<string, PublishedAccountType[]>();
-  for (const type of types) lineages.set(type.lineage, [...lineages.get(type.lineage) ?? [], type]);
-  return [...lineages.values()].map(latestOf);
-}
 
 export function CalendarList({ api }: { api: AccountApi }) {
   const [revisions, setRevisions] = useState<CalendarRevision[]>();
@@ -30,7 +21,7 @@ export function CalendarList({ api }: { api: AccountApi }) {
   }, [api]);
   const lineages = new Map<string, CalendarRevision[]>();
   for (const revision of revisions ?? []) lineages.set(revision.lineage, [...lineages.get(revision.lineage) ?? [], revision]);
-  const latestTypeRevisions = latestTypes(types);
+  const latestTypeRevisions = latestByLineage(types);
   const rows = [...lineages.entries()].map(([lineage, list]) => ({
     latest: latestOf(list), count: list.length,
     usedBy: latestTypeRevisions.filter(type => type.calendars.some(binding => binding.name === lineage))
