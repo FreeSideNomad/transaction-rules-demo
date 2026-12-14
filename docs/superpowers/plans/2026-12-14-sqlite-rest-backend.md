@@ -684,7 +684,7 @@ pub const ROUTES: &[(&str, &str)] = &[
 pub fn router(service: std::sync::Arc<Service>) -> axum::Router; // nested under "/api/v1"
 ```
 
-- [ ] **Step 1: Port `scripts/check-rest.ts` to failing Rust tests** in `tests/router.rs`. They drive `router(...)` with `tower::ServiceExt::oneshot` on `http::Request`s and assert:
+- [x] **Step 1: Port `scripts/check-rest.ts` to failing Rust tests** in `tests/router.rs`. They drive `router(...)` with `tower::ServiceExt::oneshot` on `http::Request`s and assert:
   - `GET /api/v1/account-type-revisions` returns 200 with the two seeded types.
   - `GET /api/v1/unknown` and `GET /api/v1/accounts/a/postings/unknown` return 404 `not_found`.
   - `PATCH /api/v1/account-type-revisions` returns 405 with `Allow: GET, POST` and code `method_not_allowed`.
@@ -695,8 +695,8 @@ pub fn router(service: std::sync::Arc<Service>) -> axum::Router; // nested under
   - `GET terms` without `asOf` returns 400 `invalid_date`.
   - Opening returns 201 with `Location: /api/v1/accounts/<id>` and `ETag: "1"`. `GET` on the account returns `ETag`.
   - `POST /api/v1/workspace/reset` returns 204, after which the seed accounts exist again.
-- [ ] **Step 2: Run them.** Expected: compile failure.
-- [ ] **Step 3: Implement the router.**
+- [x] **Step 2: Run them.** Expected: compile failure.
+- [x] **Step 3: Implement the router.**
   - Each path is one `MethodRouter`. The fallback is `.fallback(move || async move { method_not_allowed(allow) })`, which returns 405 `method_not_allowed` with `Allow` set to that path's methods joined by `", "`.
   - The router-level `.fallback` returns 404 `not_found`.
   - Bodies are read as `Bytes` together with the `HeaderMap`. The media type must be `application/json` (parameters ignored, case-insensitive), otherwise return 415. JSON parse failure returns 400 `invalid_json`, and a non-object body returns 400 `invalid_body`.
@@ -705,8 +705,10 @@ pub fn router(service: std::sync::Arc<Service>) -> axum::Router; // nested under
   - Pagination: `offset` is 0..=`i64::MAX`, `limit` is 1..=200 with a default of 50, and both must be digits only.
   - `asOf` must match `^\d{4}-\d{2}-\d{2}$`.
   - Every response gets `Cache-Control: no-store`.
-- [ ] **Step 4: Run** `cargo test --manifest-path engine/Cargo.toml tests::router`. Expected: PASS.
-- [ ] **Step 5: Commit** with the message "Serve the account REST API from an axum router" and push.
+- [x] **Step 4: Run** `cargo test --manifest-path engine/Cargo.toml tests::router`. Expected: PASS.
+- [x] **Step 5: Commit** with the message "Serve the account REST API from an axum router" and push.
+
+> **Deviations (Task 6):** the router also returns `400 invalid_path` for malformed percent-encoding, as the TypeScript router did, and `Location` omits the app base path (`worker-fetch.ts` rewrites it in Task 9).
 
 ### Task 7: OpenAPI conformance
 
