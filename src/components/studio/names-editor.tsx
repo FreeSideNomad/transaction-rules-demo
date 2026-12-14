@@ -32,8 +32,8 @@ export function NameCell({ kind, noun, name, pointer, c, document, disabled, onR
   const cancel = () => { setDraft(undefined); setProblem(''); };
   if (draft === undefined) {
     return <>
-      <span className="name-text" {...diagnostic.props}>{name}</span>
-      <Button type="button" variant="outline" size="xs" aria-label={`Rename ${noun} ${name}`} disabled={disabled}
+      <span className="name-text">{name}</span>
+      <Button type="button" variant="outline" size="xs" aria-label={`Rename ${noun} ${name}`} disabled={disabled} {...diagnostic.props}
         onClick={() => setDraft(name)}>Rename</Button>
       <DiagnosticText pointer={pointer} />
     </>;
@@ -48,6 +48,7 @@ export function NameCell({ kind, noun, name, pointer, c, document, disabled, onR
     <Button type="button" size="xs" onClick={save}>Save</Button>
     <Button type="button" variant="ghost" size="xs" onClick={cancel}>Cancel</Button>
     {problem && <small className="field-error" role="alert">{problem}</small>}
+    <DiagnosticText pointer={pointer} />
   </>;
 }
 
@@ -83,16 +84,28 @@ function NameList({ title, noun, listKey, kind, add, withMinimum, ...shared }: S
 
 const integer = /^-?\d+$/;
 
+/** A whole-number field; a lone "-" stays a draft until the digits that follow make it parse. */
+function WholeNumber({ label, value, disabled, onValue }: {
+  label: string; value: number | null | undefined; disabled: boolean; onValue: (next: number | null) => void;
+}) {
+  const [draft, setDraft] = useState<string>();
+  return <label className="note-field">{label}
+    <input type="text" inputMode="numeric" value={draft ?? (value == null ? '' : String(value))} disabled={disabled}
+      onChange={event => {
+        const v = event.target.value.trim();
+        if (v === '-') { setDraft(v); return; }
+        if (v === '' || integer.test(v)) { setDraft(undefined); onValue(v === '' ? null : Number(v)); }
+      }}
+      onBlur={() => setDraft(undefined)} />
+  </label>;
+}
+
 function Settings({ c, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'onChange'>) {
   const [compatible, setCompatible] = useState<string>();
   const shown = compatible ?? (c.compatible_versions ?? []).join(', ');
-  const whole = (value: number | null | undefined) => value == null ? '' : String(value);
   return <section aria-label="Settings" className="names-section">
     <h3>Settings</h3>
-    <label className="note-field">Version
-      <input type="text" inputMode="numeric" value={whole(c.version)} disabled={disabled}
-        onChange={event => { const v = event.target.value.trim(); if (v === '' || integer.test(v)) onChange(setSettings(c, { version: v === '' ? null : Number(v) })); }} />
-    </label>
+    <WholeNumber label="Version" value={c.version} disabled={disabled} onValue={version => onChange(setSettings(c, { version }))} />
     <label className="note-field">Compatible versions
       <input type="text" value={shown} disabled={disabled}
         onChange={event => {
@@ -103,10 +116,8 @@ function Settings({ c, disabled, onChange }: Pick<Shared, 'c' | 'disabled' | 'on
         }}
         onBlur={() => setCompatible(undefined)} />
     </label>
-    <label className="note-field">Back-value days
-      <input type="text" inputMode="numeric" value={whole(c.max_back_value_days)} disabled={disabled}
-        onChange={event => { const v = event.target.value.trim(); if (v === '' || integer.test(v)) onChange(setSettings(c, { max_back_value_days: v === '' ? null : Number(v) })); }} />
-    </label>
+    <WholeNumber label="Back-value days" value={c.max_back_value_days} disabled={disabled}
+      onValue={max_back_value_days => onChange(setSettings(c, { max_back_value_days }))} />
   </section>;
 }
 

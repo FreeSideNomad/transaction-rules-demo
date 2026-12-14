@@ -94,15 +94,16 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue(/renamed position accrued to accrued_interest/);
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
-  await expect(page.getByText('Accrued interest').first()).toBeVisible();
   await page.getByRole('link', { name: 'Open account' }).click();
   await page.getByLabel('Account name').fill('Renamed mortgage');
   await page.getByLabel('Opening date').fill('2027-01-01');
-  await page.getByLabel('Mortgage amount').or(page.getByLabel('Loan amount')).fill('200000');
+  await page.getByLabel('Loan amount').fill('200000');
   await page.getByRole('button', { name: 'Review opening' }).click();
+  // The label stays attached to the renamed position: the opening preview shows it as a metric with the position's value.
+  await expect(page.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('$0.00');
   await page.getByRole('button', { name: 'Open account' }).click();
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
-  // The renamed position works end to end: the engine solved the instalment through it.
+  // The account opens and shows its solved schedule under the renamed position.
   await expect(page.getByRole('heading', { name: 'Instalment schedule' })).toBeVisible();
   await expect(page.getByText('$1,104.76').first()).toBeVisible();
 });
@@ -128,12 +129,60 @@ test('names, replay minimums and settings are edited in the Names tab', async ({
   await page.getByRole('button', { name: 'Add position' }).click();
   await page.getByRole('textbox', { name: 'Replay minimum for position1' }).fill('0.01');
   await page.getByRole('textbox', { name: 'Back-value days' }).fill('30');
+  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await expect(json).toContainText('"position1": "0.01"');
+  await config.getByRole('tab', { name: 'Names' }).click();
   await page.getByRole('button', { name: 'Remove position position1' }).click();
   await expect(page.getByRole('button', { name: 'Rename position position1' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Add rate' }).click();
   await expect(page.getByRole('link', { name: 'Edit rate tiers' })).toBeVisible();
   await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(page.getByRole('textbox', { name: 'Account Type configuration JSON' })).toContainText('"max_back_value_days": 30');
+  await expect(json).toContainText('"max_back_value_days": 30');
+  await config.getByRole('tab', { name: 'Names' }).click();
+  await page.getByRole('textbox', { name: 'Back-value days' }).fill('-');
+  await expect(page.getByRole('textbox', { name: 'Back-value days' })).toHaveValue('-');
+  await page.getByRole('textbox', { name: 'Back-value days' }).fill('');
+  const version = page.getByRole('textbox', { name: 'Version', exact: true });
+  await version.fill('2');
+  await version.fill('');
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  await expect(json).not.toContainText('max_back_value_days');
+  await expect(json).not.toContainText('"version"');
+});
+
+test('Edit rate tiers is not offered on a new Account Type', async ({ page }) => {
+  await page.goto('#/studio/account-types/new');
+  await page.getByRole('button', { name: 'Add rate' }).click();
+  await expect(page.getByRole('button', { name: 'Rename rate rate1' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit rate tiers' })).toHaveCount(0);
+});
+
+test('a property rename reaches the presentation labels', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('button', { name: 'Rename property margin' }).click();
+  await page.getByRole('textbox', { name: 'New name for property margin' }).fill('bonus_margin');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
+  await expect(page.getByRole('textbox', { name: 'Label for property bonus_margin' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Label for property margin' })).toHaveCount(0);
+});
+
+test('a name diagnostic shows beside its name after Validate, also while renaming', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
+  const broken = JSON.parse(await json.inputValue());
+  broken.positions[1] = broken.positions[0];
+  await json.fill(JSON.stringify(broken));
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await config.getByRole('tab', { name: 'Names' }).click();
+  const row = page.getByRole('region', { name: 'Positions' }).getByRole('listitem').nth(1);
+  await expect(row.locator('.field-error')).toBeVisible();
+  const message = await row.locator('.field-error').innerText();
+  await row.getByRole('button', { name: `Rename position ${broken.positions[1]}` }).click();
+  await expect(row.locator('.field-error')).toHaveText(message);
 });
 
 test('a month-end interest schedule and a savings constraint publish and read back', async ({ page }) => {
