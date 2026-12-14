@@ -6,3 +6,5 @@ export const studioNewTypePath = '#/studio/account-types/new';
 export const studioRatesPath = (revision: string) => studioRevisionPath(revision) + '/rates';
 export const studioCalendarsPath = '#/studio/calendars';
 export const studioCalendarPath = (revision: string) => '#/studio/calendars/' + encodeURIComponent(revision);
+export const studioComparePath = (left: string, right: string) =>
+  '#/studio/compare?left=' + encodeURIComponent(left) + '&right=' + encodeURIComponent(right);

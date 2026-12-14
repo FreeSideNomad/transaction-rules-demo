@@ -1,0 +1,29 @@
+export type MeasureKind = 'position' | 'first_payment' | 'total_payments';
+
+export function measureLabel(kind: MeasureKind, name: string, positionLabel: (name: string) => string) {
+  return kind === 'position' ? positionLabel(name) : kind === 'first_payment' ? 'First payment' : 'Total of payments';
+}
+
+/** Reads the sign of a decimal string; amounts are never converted to numbers. */
+export function isPositiveAmount(amount: string) {
+  return !amount.startsWith('-') && /[1-9]/.test(amount);
+}
+
+/** The server's difference, shown with a leading + when positive. */
+export function signedDifference(difference: string | null, format: (amount: string) => string) {
+  if (difference === null) return '—';
+  return (isPositiveAmount(difference) ? '+' : '') + format(difference);
+}
+
+export function compactJson(value: unknown, limit = 80) {
+  if (value === null || value === undefined) return '—';
+  const text = JSON.stringify(value);
+  return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
+}
+
+/** The lineages whose label another lineage shares. */
+export function collidingLineages(rows: { lineage: string; label: string }[]) {
+  const byLabel = new Map<string, Set<string>>();
+  for (const { lineage, label } of rows) byLabel.set(label, new Set([...byLabel.get(label) ?? [], lineage]));
+  return new Set([...byLabel.values()].filter(set => set.size > 1).flatMap(set => [...set]));
+}

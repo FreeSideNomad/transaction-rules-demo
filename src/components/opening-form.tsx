@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { AccountMode, AccountTypeDisplay, OpeningForm as OpeningFormValues } from '../account-api';
 import { accountCurrencies } from '../lib/account-money';
 import { modeLabels } from '../lib/presentation';
@@ -58,13 +58,18 @@ function RecipeField({ field, currency, emptyLabel, required, busy, error, onCho
 }
 
 /** The opening form of an Account Type, as its resolved presentation describes it. */
-export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
+export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', children }: {
   display: AccountTypeDisplay;
   busy: boolean;
   onSubmit: (label: string, form: OpeningFormValues) => void;
   /** Keyed by diagnostic path, for example /form/values/loan_amount. */
   errors: Record<string, string>;
   onEdit: () => void;
+  /** Leaves out the account name; onSubmit then receives an empty label. */
+  nameless?: boolean;
+  submitLabel?: string;
+  /** Extra controls placed before the submit button. */
+  children?: ReactNode;
 }) {
   const { opening } = display;
   const transaction = openingTransactionFields(opening);
@@ -83,7 +88,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
     fields: group.fields.flatMap(id => opening.fields.filter(field => field.id === id && visible(field))),
   })).filter(group => group.fields.length);
 
-  const shown = new Set(['/label', '/form/currency', '/form/opened_on',
+  const shown = new Set([...nameless ? [] : ['/label'], '/form/currency', '/form/opened_on',
     ...groups.flatMap(group => group.fields.map(field => '/form/values/' + field.id))]);
   if (opening.modes.length > 1) shown.add('/form/mode');
   if (opening.calendars.available.length) shown.add('/form/calendars');
@@ -104,7 +109,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
       .map(field => [field.id, text('value:' + field.id)]));
     const form: OpeningFormValues = { mode, opened_on: text('opened_on'), currency, values };
     if (opening.calendars.available.length) form.calendars = data.getAll('calendar').map(String);
-    onSubmit(text('label'), form);
+    onSubmit(nameless ? '' : text('label'), form);
   }
 
   // The server checks the form, so that every problem is reported in one place.
@@ -112,11 +117,11 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
   return <form ref={formElement} className="panel panel-body account-operation-form" noValidate onSubmit={submit} onChange={onEdit}>
     {unplaced.length > 0 && <div className="notice error" role="alert">{unplaced.map(([path, text]) => <p key={path}>{text}</p>)}</div>}
     <div className="field-grid">
-      <div className="field">
+      {!nameless && <div className="field">
         <label htmlFor="opening-label">Account name</label>
         <input id="opening-label" name="label" required disabled={busy} {...invalid('opening-label', errors['/label'])} />
         <ErrorText id="opening-label-error" error={errors['/label']} />
-      </div>
+      </div>}
       <div className="field">
         <label htmlFor="opening-currency">Currency</label>
         {opening.currency_fixed
@@ -165,6 +170,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit }: {
           onChoose={field.id === transaction.type?.id ? setChosenType : undefined} />)}
       </div>
     </fieldset>)}
-    <div className="actions"><Button type="submit" variant="outline" disabled={busy}>Review opening</Button></div>
+    {children}
+    <div className="actions"><Button type="submit" variant="outline" disabled={busy}>{submitLabel}</Button></div>
   </form>;
 }

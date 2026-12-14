@@ -12,6 +12,7 @@ import { AccountTypeEditor } from './components/studio/account-type-editor';
 import { CalendarList } from './components/studio/calendar-list';
 import { CalendarRevision } from './components/studio/calendar-revision';
 import { AccountTypeList } from './components/studio/account-type-list';
+import { RevisionComparison } from './components/studio/revision-comparison';
 import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
@@ -32,11 +33,12 @@ const pages = {
   'account-type-revision': { path: 'studio/account-types/revision', label: 'Account type revision' },
   'account-type-edit': { path: 'studio/account-types/edit', label: 'Edit Account Type' },
   'account-type-rates': { path: 'studio/account-types/rates', label: 'Edit rates' },
+  'revision-comparison': { path: 'studio/compare', label: 'Compare revisions' },
   calendar: { path: 'studio/calendars', label: 'Calendars' },
   'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string; section?: 'terms'; bind?: string };
+type Route = { page: Page; id?: string; section?: 'terms'; bind?: string; right?: string };
 
 function currentRoute(): Route {
   const hash = window.location.hash;
@@ -60,6 +62,12 @@ function currentRoute(): Route {
     }
     return { page: 'account-type-revision', id };
   }
+  if (path === 'studio/compare') {
+    const query = new URLSearchParams(hash.split('?')[1] ?? '');
+    const left = query.get('left'), right = query.get('right');
+    if (left && right) return { page: 'revision-comparison', id: left, right };
+    return { page: 'account-type' };
+  }
   const studioCalendar = /^studio\/calendars\/([^/]+)$/.exec(path);
   if (studioCalendar) {
     try {
@@ -73,7 +81,7 @@ function currentRoute(): Route {
 
 const useNavigation = create<Route>(() => currentRoute());
 const accountPages = ['configured-account', 'configured-opening'] as const;
-const studioTypePages = ['account-type', 'account-type-revision', 'account-type-edit', 'account-type-rates'] as const;
+const studioTypePages = ['account-type', 'account-type-revision', 'revision-comparison', 'account-type-edit', 'account-type-rates'] as const;
 
 function Accounts() {
   const [query, setQuery] = useState('');
@@ -156,7 +164,7 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 }
 
 function App() {
-  const { page, id, section, bind } = useNavigation();
+  const { page, id, section, bind, right } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
     const sync = () => useNavigation.setState(currentRoute(), true);
@@ -213,6 +221,7 @@ function App() {
           {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}
           {page === 'account-type-edit' && <AccountTypeEditor base={id} bind={bind} api={browserAccountApi} key={(id ?? 'new') + (bind ?? '')} />}
           {page === 'account-type-rates' && id && <RateEditor revision={id} api={browserAccountApi} key={id} />}
+          {page === 'revision-comparison' && id && right && <RevisionComparison left={id} right={right} api={browserAccountApi} key={id + right} />}
           {page === 'calendar' && <CalendarList api={browserAccountApi} />}
           {page === 'calendar-revision' && id && <CalendarRevision id={id} api={browserAccountApi} key={id} />}
         </WorkspaceGate>

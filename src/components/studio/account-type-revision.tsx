@@ -5,7 +5,7 @@ import { configuredOpeningPath, displayModelName } from '../configured-accounts'
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { toRateTables } from '../../lib/rate-tables';
-import { studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
+import { studioComparePath, studioEditPath, studioRatesPath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }) {
   const [revision, setRevision] = useState<PublishedAccountType>();
@@ -35,6 +35,7 @@ export function AccountTypeRevision({ id, api }: { id: string; api: AccountApi }
     <PageTitle title={label + ' · revision ' + revision.number}>
       <Button asChild variant="outline"><a href={studioEditPath(id)}>Edit as new revision</a></Button>
       {rateTables.length > 0 && <Button asChild variant="outline"><a href={studioRatesPath(id)}>Edit rates</a></Button>}
+      {base && <Button asChild variant="outline"><a href={studioComparePath(base, id)}>Compare with previous</a></Button>}
       <Button asChild variant="outline"><a href={configuredOpeningPath(id)}>Open account</a></Button>
     </PageTitle>
     {latest.product_revision !== id && <p className="notice">

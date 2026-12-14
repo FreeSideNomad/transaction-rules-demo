@@ -3,6 +3,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import type { AccountApi, AccountSummaryResource, PublishedAccountType } from '../../account-api';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
+import { collidingLineages } from '../../lib/comparison';
 import { studioNewTypePath, studioRevisionPath } from './studio-paths';
 
 export function AccountTypeList({ api }: { api: AccountApi }) {
@@ -25,6 +26,7 @@ export function AccountTypeList({ api }: { api: AccountApi }) {
     const ids = new Set(list.map(item => item.product_revision));
     return { latest, count: list.length, accounts: accounts.filter(account => ids.has(account.snapshot.productRevision)).length };
   });
+  const colliding = collidingLineages(rows.map(row => ({ lineage: row.latest.lineage, label: row.latest.display.account_type.label })));
   return <>
     <PageTitle title="Account types"
       description="Each Account Type is a lineage of immutable revisions. Accounts stay on the revision they opened with.">
@@ -37,7 +39,8 @@ export function AccountTypeList({ api }: { api: AccountApi }) {
           <thead><tr><th>Account Type</th><th>Latest</th><th className="numeric">Revisions</th><th className="numeric">Accounts</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.latest.lineage}>
             <td><a className="row-link" href={studioRevisionPath(row.latest.product_revision)}>
-              {row.latest.display.account_type.label} <ArrowRight size={16} aria-hidden="true" /></a></td>
+              {row.latest.display.account_type.label} <ArrowRight size={16} aria-hidden="true" /></a>
+              {colliding.has(row.latest.lineage) && <small className="lineage-name">{row.latest.lineage}</small>}</td>
             <td>revision {row.latest.number}</td>
             <td className="numeric">{row.count}</td>
             <td className="numeric">{row.accounts}</td>

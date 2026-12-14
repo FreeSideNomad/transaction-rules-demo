@@ -42,6 +42,9 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     })),
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
     previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),
+    compareTypes: (left, right, form, through) => result(client.POST('/account-type-comparisons', {
+      body: { left, right, form, ...(through && { through }) },
+    })),
     openAccount: (label, previewId) => result(client.POST('/accounts', { body: { label, previewId } })),
     listAccounts: () => result(client.GET('/accounts')),
     getAccount: id => result(client.GET('/accounts/{id}', { params: { path: { id } } })),
