@@ -17,13 +17,17 @@ pub(crate) struct Seed {
 
 pub(crate) struct Bundle {
     pub configuration: &'static str,
-    pub seed: &'static str,
+    seeds: &'static [&'static str],
     presentation: &'static str,
 }
 
 impl Bundle {
-    pub fn seed(&self) -> ApiResult<Seed> {
-        serde_json::from_str(self.seed).map_err(|_| ApiError::internal())
+    /// The accounts opened on the bundle's one revision.
+    pub fn seeds(&self) -> ApiResult<Vec<Seed>> {
+        self.seeds
+            .iter()
+            .map(|seed| serde_json::from_str(seed).map_err(|_| ApiError::internal()))
+            .collect()
     }
 
     pub fn presentation(&self) -> ApiResult<Value> {
@@ -38,29 +42,34 @@ macro_rules! fixture {
 }
 
 macro_rules! bundle {
-    ($configuration:literal, $seed:literal, $presentation:literal) => {
+    ($configuration:literal, [$($seed:literal),+], $presentation:literal) => {
         Bundle {
             configuration: fixture!($configuration),
-            seed: fixture!($seed),
+            seeds: &[$(fixture!($seed)),+],
             presentation: fixture!($presentation),
         }
     };
 }
 
-pub(crate) const BUNDLES: [Bundle; 3] = [
+pub(crate) const BUNDLES: [Bundle; 4] = [
     bundle!(
         "tiered-savings-v2.json",
-        "tiered-savings.seed.json",
+        ["tiered-savings.seed.json"],
         "tiered-savings.presentation.json"
     ),
     bundle!(
         "mortgage.json",
-        "mortgage.seed.json",
+        ["mortgage.seed.json"],
         "mortgage.presentation.json"
     ),
     bundle!(
         "calendar-mortgage.json",
-        "calendar-mortgage.seed.json",
+        ["calendar-mortgage.seed.json"],
         "calendar-mortgage.presentation.json"
+    ),
+    bundle!(
+        "credit-card.json",
+        ["credit-card.seed.json", "credit-card-twin.seed.json"],
+        "credit-card.presentation.json"
     ),
 ];

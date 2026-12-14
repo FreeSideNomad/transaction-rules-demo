@@ -1,0 +1,68 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Revolving credit card",
+    "description": "Card with separate purchase, cash advance and balance transfer plans. Payments are allocated in one fixed order: billed interest, fees, cash advances, purchases, balance transfers." },
+  "positions": {
+    "purchases": { "label": "Purchases", "unit": "currency" },
+    "cash_advances": { "label": "Cash advances", "unit": "currency" },
+    "balance_transfers": { "label": "Balance transfers", "unit": "currency" },
+    "billed_interest": { "label": "Billed interest", "unit": "currency" },
+    "fees": { "label": "Fees", "unit": "currency" },
+    "payment_clearing": { "label": "Payment to allocate", "unit": "currency" },
+    "accrued_purchase_interest": { "label": "Purchase interest accrued", "unit": "currency" },
+    "accrued_cash_interest": { "label": "Cash interest accrued", "unit": "currency" },
+    "accrued_bt_interest": { "label": "Balance transfer interest accrued", "unit": "currency" },
+    "statement_balance": { "label": "Statement balance", "unit": "currency" },
+    "cycle_payments": { "label": "Paid this cycle", "unit": "currency" }
+  },
+  "properties": {
+    "credit_limit": { "label": "Credit limit", "unit": "currency" },
+    "min_due_floor": { "label": "Minimum payment floor", "unit": "currency" }
+  },
+  "transaction_types": {
+    "purchase": { "label": "Purchase" }, "cash_advance": { "label": "Cash advance" },
+    "balance_transfer": { "label": "Balance transfer" }, "payment": { "label": "Payment" },
+    "cash_adv_fee": { "label": "Cash advance fee" }, "late_fee": { "label": "Late fee" },
+    "pay_billed_interest": { "label": "Payment to billed interest" }, "pay_fees": { "label": "Payment to fees" },
+    "pay_cash": { "label": "Payment to cash advances" }, "pay_purchases": { "label": "Payment to purchases" },
+    "pay_bt": { "label": "Payment to balance transfers" },
+    "accrue_purch": { "label": "Purchase interest accrual", "accrual": true },
+    "accrue_cash": { "label": "Cash interest accrual", "accrual": true },
+    "accrue_bt": { "label": "Balance transfer interest accrual", "accrual": true },
+    "cap_purch_int": { "label": "Purchase interest billed" }, "waive_purch_int": { "label": "Purchase interest waived" },
+    "cap_cash_int": { "label": "Cash interest billed" }, "cap_bt_int": { "label": "Balance transfer interest billed" },
+    "snapshot_stmt": { "label": "Statement" }, "reset_cycle_pmt": { "label": "New cycle" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "credit_limit", "label": "Credit limit", "type": "decimal", "unit": "currency", "required": true, "min": "1", "default": "5000" },
+      { "id": "min_due_floor", "label": "Minimum payment floor", "type": "decimal", "unit": "currency", "default": "25",
+        "help": "The minimum due is this amount or 3% of the statement balance, whichever is higher." }
+    ],
+    "properties": {
+      "credit_limit": { "source": "field", "field": "credit_limit" },
+      "min_due_floor": { "source": "field", "field": "min_due_floor" }
+    }
+  },
+  "overview": {
+    "featured_positions": ["purchases", "cash_advances", "balance_transfers", "fees", "billed_interest",
+      "accrued_purchase_interest", "accrued_cash_interest", "accrued_bt_interest"],
+    "summary_position": "statement_balance"
+  },
+  "actions": [
+    { "id": "purchase", "kind": "post", "label": "Purchase", "transaction_type": "purchase" },
+    { "id": "cash_advance", "kind": "post", "label": "Cash advance", "transaction_type": "cash_advance" },
+    { "id": "balance_transfer", "kind": "post", "label": "Balance transfer", "transaction_type": "balance_transfer" },
+    { "id": "payment", "kind": "post", "label": "Payment", "transaction_type": "payment" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "credit_limit", "kind": "property", "label": "Change credit limit", "property": "credit_limit", "placement": "terms",
+      "inputs": { "value": { "label": "New credit limit", "type": "decimal", "unit": "currency" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "transaction_type", "origin", "amount", "running:fees", "running:cash_advances", "running:purchases"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

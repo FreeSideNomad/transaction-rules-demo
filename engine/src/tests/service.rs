@@ -11,11 +11,24 @@ use serde_json::{Value, json};
 use std::str::FromStr;
 use std::sync::Arc;
 
-const SEEDS: [(&str, &str); 3] = [
+const SEEDS: [(&str, &str); 5] = [
     ("tiered-savings", "tiered-savings-v2"),
     ("fixed-mortgage", "fixed-mortgage-v1"),
     ("calendar-mortgage", "calendar-mortgage-v1"),
+    ("credit-card", "credit-card-v1"),
+    ("credit-card-twin", "credit-card-v1"),
 ];
+
+/// The revisions of `SEEDS`, once each, in seeding order.
+fn seeded_revisions() -> Vec<&'static str> {
+    let mut revisions: Vec<&str> = Vec::new();
+    for (_, revision) in SEEDS {
+        if !revisions.contains(&revision) {
+            revisions.push(revision);
+        }
+    }
+    revisions
+}
 
 fn empty() -> Service {
     Service::new(Arc::new(SqliteStore::in_memory().unwrap()))
@@ -119,7 +132,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
             .iter()
             .map(|kind| text(&kind["product_revision"]))
             .collect::<Vec<_>>(),
-        SEEDS.map(|(_, revision)| revision)
+        seeded_revisions()
     );
     assert_eq!(
         types[2]["descriptor"]["calendars"],
@@ -143,7 +156,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
     }
     assert_eq!(accounts[0]["label"], "Tiered Savings");
     assert_eq!(accounts[0]["snapshot"]["businessDate"], "2027-01-04");
-    for mortgage in &accounts[1..] {
+    for mortgage in &accounts[1..3] {
         let first = &mortgage["snapshot"]["instalments"][0];
         assert!(text(&first["amount"]).parse::<f64>().unwrap() > 0.0);
     }
@@ -179,8 +192,8 @@ fn published_types_open_accounts() {
     assert_eq!(account["revision"], 1);
     assert_eq!(account["snapshot"]["positions"][0]["amount"], "125");
     assert!(account["snapshot"].get("state").is_none());
-    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 4);
-    assert_eq!(block_on(service.list_accounts()).unwrap().len(), 4);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 5);
+    assert_eq!(block_on(service.list_accounts()).unwrap().len(), 6);
 }
 
 #[test]
@@ -483,10 +496,11 @@ fn descriptors_come_from_the_running_engine() {
     );
 }
 
-const BUNDLED_DOCUMENTS: [&str; 3] = [
+const BUNDLED_DOCUMENTS: [&str; 4] = [
     include_str!("../../fixtures/tiered-savings.presentation.json"),
     include_str!("../../fixtures/mortgage.presentation.json"),
     include_str!("../../fixtures/calendar-mortgage.presentation.json"),
+    include_str!("../../fixtures/credit-card.presentation.json"),
 ];
 
 fn stored() -> (Arc<SqliteStore>, Service) {
@@ -622,7 +636,7 @@ fn form_preview_echoes_the_expansion() {
         account["snapshot"]["instalments"],
         preview["snapshot"]["instalments"]
     );
-    assert_eq!(count_previews(&store), 4);
+    assert_eq!(count_previews(&store), 6);
 }
 
 #[test]
@@ -761,8 +775,12 @@ fn upgrade_backfills_bundled_documents() {
         presentation("calendar-mortgage-v1"),
         fixture(BUNDLED_DOCUMENTS[2])
     );
+    assert_eq!(
+        presentation("credit-card-v1"),
+        fixture(BUNDLED_DOCUMENTS[3])
+    );
     assert_eq!(presentation(revision), Value::Null);
-    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 4);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 5);
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
 }
 
@@ -943,7 +961,7 @@ fn seeded_calendars_are_revision_one_and_bound() {
             (json!("settlement_fixture"), json!(1))
         ]
     );
-    assert_eq!(block_on(service.list_calendars(None)).unwrap().len(), 3);
+    assert_eq!(block_on(service.list_calendars(None)).unwrap().len(), 4);
     assert_eq!(
         block_on(service.get_type("tiered-savings-v2")).unwrap()["calendars"],
         json!([])
@@ -1451,4 +1469,34 @@ fn changes_include_presentation_and_calendar_paths() {
         paths.iter().any(|p| p.starts_with("/presentation/")),
         "{paths:?}"
     );
+}
+
+#[test]
+fn the_two_cards_share_one_revision_and_one_state() {
+    let service = seeded();
+    let card = block_on(service.get_account("credit-card")).unwrap();
+    let twin = block_on(service.get_account("credit-card-twin")).unwrap();
+    assert_eq!(card["product"]["product_revision"], "credit-card-v1");
+    assert_eq!(twin["product"]["product_revision"], "credit-card-v1");
+    let (card, twin) = (&card["record"]["snapshot"], &twin["record"]["snapshot"]);
+    assert_eq!(card["positions"], twin["positions"]);
+    assert_eq!(card["businessDate"], "2027-02-10");
+    let position = |name: &str| {
+        let found = card["positions"].as_array().unwrap().iter();
+        let found = found.into_iter().find(|p| p["name"] == name).unwrap();
+        Decimal::from_str(found["amount"].as_str().unwrap()).unwrap()
+    };
+    assert_eq!(position("statement_balance"), Decimal::from(1000));
+    assert_eq!(position("fees"), Decimal::from(10));
+    assert_eq!(position("cash_advances"), Decimal::from(200));
+    assert_eq!(position("balance_transfers"), Decimal::from(1000));
+}
+
+#[test]
+fn the_card_presentation_document_validates_without_diagnostics() {
+    let configuration: Value =
+        serde_json::from_str(include_str!("../../fixtures/credit-card.json")).unwrap();
+    let document: Value =
+        serde_json::from_str(include_str!("../../fixtures/credit-card.presentation.json")).unwrap();
+    block_on(empty().validate_type(configuration, Some(document))).unwrap();
 }

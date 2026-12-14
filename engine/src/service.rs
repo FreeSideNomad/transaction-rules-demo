@@ -433,7 +433,7 @@ impl Service {
     /// document is never replaced.
     async fn backfill(&self) -> ApiResult<()> {
         for bundle in &seed::BUNDLES {
-            let revision = bundle.seed()?.product_revision;
+            let revision = revision_of(&bundle.seeds()?)?;
             self.store
                 .backfill_presentation(&revision, bundle.presentation()?)
                 .await?;
@@ -444,14 +444,15 @@ impl Service {
     async fn seed(&self, bundle: &seed::Bundle) -> ApiResult<()> {
         let configuration: Value =
             serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
-        let seed = bundle.seed()?;
+        let seeds = bundle.seeds()?;
+        let revision = revision_of(&seeds)?;
         let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
         let lineage = lineage_of(&configuration);
         let calendars = embedded_calendars(&configuration)?;
         let kind = self
             .store
             .insert_account_type(NewAccountType {
-                revision: Some(seed.product_revision),
+                revision: Some(revision),
                 configuration,
                 descriptor,
                 presentation: Some(bundle.presentation()?),
@@ -461,22 +462,24 @@ impl Service {
                 calendars,
             })
             .await?;
-        // The seed actions are part of the opening: a demo account starts at revision 1.
-        let (mut view, _) =
-            candidate(&kind, OpeningRequest::Form(seed.form)).map_err(|_| ApiError::internal())?;
-        for action in &seed.actions {
-            view = act(&kind, &view["state"], action).map_err(|_| ApiError::internal())?;
+        for seed in seeds {
+            // The seed actions are part of the opening: a demo account starts at revision 1.
+            let (mut view, _) = candidate(&kind, OpeningRequest::Form(seed.form))
+                .map_err(|_| ApiError::internal())?;
+            for action in &seed.actions {
+                view = act(&kind, &view["state"], action).map_err(|_| ApiError::internal())?;
+            }
+            let preview = self.store_opening(&kind, view).await?;
+            self.store
+                .commit_preview(
+                    &preview,
+                    Commit::Opening {
+                        label: seed.label,
+                        account_id: Some(seed.id),
+                    },
+                )
+                .await?;
         }
-        let preview = self.store_opening(&kind, view).await?;
-        self.store
-            .commit_preview(
-                &preview,
-                Commit::Opening {
-                    label: seed.label,
-                    account_id: Some(seed.id),
-                },
-            )
-            .await?;
         Ok(())
     }
 
@@ -880,4 +883,16 @@ impl Service {
         let snapshot = without(committed.view, &["state", "projection"]);
         Ok(resource(&committed.account, snapshot))
     }
+}
+
+/// Every seed of a bundle opens on the bundle's one revision.
+fn revision_of(seeds: &[seed::Seed]) -> ApiResult<String> {
+    let first = seeds.first().ok_or_else(ApiError::internal)?;
+    if seeds
+        .iter()
+        .any(|seed| seed.product_revision != first.product_revision)
+    {
+        return Err(ApiError::internal());
+    }
+    Ok(first.product_revision.clone())
 }

@@ -1,0 +1,13 @@
+{
+  "id": "credit-card-twin",
+  "label": "Revolving card · twin",
+  "product_revision": "credit-card-v1",
+  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "credit_limit": "5000", "min_due_floor": "25" } },
+  "actions": [
+    { "kind": "post", "transaction_type": "purchase", "amount": "1000", "value_date": "2027-01-01" },
+    { "kind": "advance", "to": "2027-02-01" },
+    { "kind": "post", "transaction_type": "balance_transfer", "amount": "1000", "value_date": "2027-02-01" },
+    { "kind": "post", "transaction_type": "cash_advance", "amount": "200", "value_date": "2027-02-01" },
+    { "kind": "advance", "to": "2027-02-10" }
+  ]
+}
