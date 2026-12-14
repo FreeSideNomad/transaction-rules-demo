@@ -1,6 +1,6 @@
 {
   "presentation_version": 1,
-  "account_type": { "label": "Escrow Account",
+  "account_type": { "label": "Escrow account",
     "description": "An escrow or trust account that earns daily yield capitalised at month-end, charges a monthly custody fee, and disburses the balance on the release date, moved to the next business day when it falls on a weekend or a joint US and Canada holiday." },
   "positions": {
     "escrow_balance": { "label": "Escrow balance", "unit": "currency" },

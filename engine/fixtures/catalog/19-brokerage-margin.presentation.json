@@ -1,6 +1,6 @@
 {
   "presentation_version": 1,
-  "account_type": { "label": "Brokerage Margin",
+  "account_type": { "label": "Brokerage margin",
     "description": "A securities margin account that tracks cash and a margin loan, accrues daily margin interest and a tiered custody fee on the value-dated custody units, and settles both monthly on the closest business day shared by the US and Japan; a newly opened account starts without the negotiated margin rebate the seeded account carries (add it in Terms), and a back-dated change to custody units replays the fees." },
   "positions": {
     "cash": { "label": "Cash", "unit": "currency" },

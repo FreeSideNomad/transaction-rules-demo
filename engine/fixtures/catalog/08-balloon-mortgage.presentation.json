@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Balloon Mortgage",
+    "label": "Balloon mortgage",
     "description": "Commercial mortgage with level monthly instalments and a large final balloon payment on maturity, which falls on the last working day on or before month end in both the US and the UK. The seeded account fixes the 150,000 balloon on the adjusted maturity date; a newly opened account can fix instalments in the schedule."
   },
   "positions": {

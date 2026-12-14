@@ -1,6 +1,6 @@
 {
   "presentation_version": 1,
-  "account_type": { "label": "Revolving Credit Facility",
+  "account_type": { "label": "Revolving credit facility",
     "description": "A corporate revolving credit facility where the borrower draws and repays up to a limit, paying drawn interest plus an undrawn commitment fee, both accrued daily and billed quarterly on joint US and UK business days. The seeded account carries a negotiated drawn rate and an account-local utilisation fee table; newly opened accounts start on the standard rates, and you can add the same overrides in Terms." },
   "positions": {
     "drawn": { "label": "Drawn balance", "unit": "currency" },

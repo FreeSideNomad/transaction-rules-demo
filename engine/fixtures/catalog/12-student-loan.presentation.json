@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Student Loan",
+    "label": "Student loan",
     "description": "An education loan that accrues interest daily during an in-school grace period, capitalises that interest once when repayment starts, then amortises to maturity; the grace period can be extended."
   },
   "positions": {

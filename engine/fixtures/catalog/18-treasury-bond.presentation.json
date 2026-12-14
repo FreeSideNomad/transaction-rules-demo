@@ -1,6 +1,6 @@
 {
   "presentation_version": 1,
-  "account_type": { "label": "Treasury Bond",
+  "account_type": { "label": "Treasury bond",
     "description": "A fixed-coupon Treasury bond that accrues its coupon daily, pays it every six months and repays par at maturity, each moved to the next US and Canadian business day, with a maturity that can be rolled over." },
   "positions": {
     "face_value": { "label": "Face value", "unit": "currency" },

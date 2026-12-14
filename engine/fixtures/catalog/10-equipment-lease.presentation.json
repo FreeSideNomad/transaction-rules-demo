@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Equipment Lease",
+    "label": "Equipment lease",
     "description": "German closed-end vehicle or equipment finance lease funded at cost less down payment, with daily lease interest, a monthly servicing fee added to the rental and a guaranteed residual buyout on the adjusted maturity business day. The seeded account fixes the 15,000 residual on that date; a newly opened account can fix it in the schedule."
   },
   "positions": {

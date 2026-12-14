@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Interest-Only Mortgage",
+    "label": "Interest-only mortgage",
     "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; the seeded account fixes the amortisation start, and a newly opened account solves its instalments in the schedule."
   },
   "positions": {

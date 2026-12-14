@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Tracker Mortgage",
+    "label": "Tracker mortgage",
     "description": "A UK tracker mortgage whose daily rate is the benchmark rate plus a margin that can be reset from a future date, with repayments on the last UK working day of each month."
   },
   "positions": {

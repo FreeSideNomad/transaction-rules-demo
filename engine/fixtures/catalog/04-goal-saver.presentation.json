@@ -1,6 +1,6 @@
 {
   "presentation_version": 1,
-  "account_type": { "label": "Goal Saver",
+  "account_type": { "label": "Goal saver",
     "description": "A goal-saver deposit account paying a base daily rate plus a conditional bonus on the last Canadian business day of each month in which nothing was withdrawn, lifted by a per-account loyalty boost." },
   "positions": {
     "balance": { "label": "Balance", "unit": "currency" },

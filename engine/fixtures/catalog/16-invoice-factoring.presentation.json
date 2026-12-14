@@ -1,6 +1,6 @@
 {
   "presentation_version": 1,
-  "account_type": { "label": "Invoice Factoring",
+  "account_type": { "label": "Invoice factoring",
     "description": "A cross-border US/Israel invoice factoring facility that advances working capital against assigned receivables, holds back a reserve, charges a factoring commission on every funded invoice, accrues a daily discount fee on the outstanding advance, and releases the net reserve on the next joint US and Israel business day (a Monday to Thursday week)." },
   "positions": {
     "advance": { "label": "Advance outstanding", "unit": "currency" },

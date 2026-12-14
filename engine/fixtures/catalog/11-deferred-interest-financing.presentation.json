@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Deferred-Interest Financing",
+    "label": "Deferred-interest financing",
     "description": "Retail promotional financing where interest accrues daily during the promotional window and is waived if the purchase is repaid in full by the promotion end, or charged to the balance if anything remains. The seeded account follows the waived path with six fixed instalments of 200; a newly opened account can fix instalments in the schedule."
   },
   "positions": {

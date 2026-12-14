@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": {
-    "label": "Personal Loan",
+    "label": "Personal loan",
     "description": "An unsecured consumer instalment loan that charges a percentage origination fee added to the principal when the advance is paid out, repays monthly on the next US business day, and can grant a payment holiday. The seeded account has a two-month payment holiday applied as a schedule override; a newly opened account can add the same override in Terms."
   },
   "positions": {
