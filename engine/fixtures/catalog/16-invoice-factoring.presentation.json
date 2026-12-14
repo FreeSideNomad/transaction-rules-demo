@@ -1,0 +1,60 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Invoice Factoring",
+    "description": "A cross-border US/Israel invoice factoring facility that advances working capital against assigned receivables, holds back a reserve, charges a factoring commission on every funded invoice, accrues a daily discount fee on the outstanding advance, and releases the net reserve on the next joint US and Israel business day (a Monday to Thursday week)." },
+  "positions": {
+    "advance": { "label": "Advance outstanding", "unit": "currency" },
+    "reserve": { "label": "Reserve held", "unit": "currency" },
+    "reserve_released": { "label": "Reserve released", "unit": "currency" },
+    "commission_earned": { "label": "Commission earned", "unit": "currency" },
+    "discount_accrued": { "label": "Discount fee accrued", "unit": "currency" }
+  },
+  "properties": {
+    "advance_rate": { "label": "Advance rate", "unit": "rate" },
+    "commission_rate": { "label": "Commission rate", "unit": "rate" }
+  },
+  "dates": { "settlement_date": { "label": "Buyer settlement date" } },
+  "transaction_types": {
+    "fund_invoice": { "label": "Fund an invoice" },
+    "hold_reserve": { "label": "Reserve held back" },
+    "commission": { "label": "Factoring commission" },
+    "discount_accrual": { "label": "Daily discount fee", "accrual": true },
+    "settle_invoice": { "label": "Buyer settlement" },
+    "release_reserve": { "label": "Reserve released" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "funded_advance", "label": "Advance funded", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Funded on the opening date against the assigned invoice." },
+      { "id": "advance_rate_percent", "label": "Advance rate", "type": "decimal", "unit": "percent", "default": "80",
+        "help": "Share of the invoice face value that is advanced, in percent." },
+      { "id": "commission_rate_percent", "label": "Commission rate", "type": "decimal", "unit": "percent", "default": "1.5",
+        "help": "Charged on the invoice face value, in percent." },
+      { "id": "settlement_date", "label": "Settlement date", "type": "date", "required": true,
+        "help": "The reserve is released on the next joint US and Israel business day on or after this date." }
+    ],
+    "properties": {
+      "advance_rate": { "source": "percent", "of": { "source": "field", "field": "advance_rate_percent" } },
+      "commission_rate": { "source": "percent", "of": { "source": "field", "field": "commission_rate_percent" } }
+    },
+    "dates": { "settlement_date": { "source": "field", "field": "settlement_date" } },
+    "opening_transaction": { "transaction_type": "fund_invoice", "amount": { "source": "field", "field": "funded_advance" } }
+  },
+  "overview": { "featured_positions": ["advance", "reserve", "reserve_released", "commission_earned", "discount_accrued"], "summary_position": "reserve_released" },
+  "actions": [
+    { "id": "fund", "kind": "post", "label": "Fund an invoice", "transaction_type": "fund_invoice" },
+    { "id": "settle", "kind": "post", "label": "Record buyer settlement", "transaction_type": "settle_invoice" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "advance_rate", "kind": "property", "label": "Change the advance rate", "property": "advance_rate", "placement": "terms",
+      "inputs": { "value": { "label": "New advance rate", "type": "decimal", "unit": "percent", "convert": "percent" } } },
+    { "id": "commission_rate", "kind": "property", "label": "Change the commission rate", "property": "commission_rate", "placement": "terms",
+      "inputs": { "value": { "label": "New commission rate", "type": "decimal", "unit": "percent", "convert": "percent" } } },
+    { "id": "settlement_date", "kind": "date", "label": "Move the settlement date", "date": "settlement_date" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:advance"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

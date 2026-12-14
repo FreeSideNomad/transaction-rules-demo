@@ -1,0 +1,198 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Presidents' Day",
+          "value": "2027-02-15"
+        }
+      ],
+      "is_default": false,
+      "name": "US"
+    },
+    {
+      "holidays": [],
+      "is_default": false,
+      "name": "IL",
+      "weekends": 48
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "settlement_date"
+  ],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "invoice_factoring",
+  "positions": [
+    "advance",
+    "reserve",
+    "reserve_released",
+    "commission_earned",
+    "discount_accrued"
+  ],
+  "properties": [
+    "advance_rate",
+    "commission_rate"
+  ],
+  "rates": [
+    {
+      "name": "discount_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.073",
+            "to": "10000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "calendar_names": [
+        "US",
+        "IL"
+      ],
+      "end_date_expression": "account.settlement_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "settlement",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.settlement_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "max(0, account.advance) * accountType.discount_rate.get_rate(value_date, account.advance) / 365",
+      "name": "discount",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "discount_accrual"
+    },
+    {
+      "amount_expression": "account.reserve",
+      "name": "release",
+      "schedule": "settlement",
+      "timing": "StartOfDay",
+      "transaction_type": "release_reserve"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "fund_invoice",
+      "rules": [
+        [
+          "Credit",
+          "advance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "hold_reserve",
+      "rules": [
+        [
+          "Credit",
+          "reserve"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "commission",
+      "rules": [
+        [
+          "Debit",
+          "reserve"
+        ],
+        [
+          "Credit",
+          "commission_earned"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "discount_accrual",
+      "rules": [
+        [
+          "Credit",
+          "discount_accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "settle_invoice",
+      "rules": [
+        [
+          "Debit",
+          "advance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "release_reserve",
+      "rules": [
+        [
+          "Debit",
+          "reserve"
+        ],
+        [
+          "Credit",
+          "reserve_released"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [
+    {
+      "amount_expression": "transaction.amount * (1 - account.advance_rate) / account.advance_rate",
+      "generated": "hold_reserve",
+      "name": "reserve_trig",
+      "trigger": "fund_invoice"
+    },
+    {
+      "amount_expression": "(transaction.amount / account.advance_rate) * account.commission_rate",
+      "generated": "commission",
+      "name": "comm_trig",
+      "trigger": "fund_invoice"
+    }
+  ],
+  "version": 0
+}

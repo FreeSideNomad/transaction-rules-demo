@@ -23,6 +23,8 @@ import overdraft from '../engine/fixtures/catalog/13-overdraft.seed.json';
 
 import revolvingCreditFacility from '../engine/fixtures/catalog/15-revolving-credit-facility.seed.json';
 
+import invoiceFactoring from '../engine/fixtures/catalog/16-invoice-factoring.seed.json';
+
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
@@ -42,4 +44,5 @@ export const demoAccountIds: string[] = [
   studentLoan.id,
   overdraft.id,
   revolvingCreditFacility.id,
+  invoiceFactoring.id,
 ];
