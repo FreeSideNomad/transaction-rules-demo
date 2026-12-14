@@ -13,7 +13,7 @@ brew install llvm
 rustup target add wasm32-unknown-unknown
 ```
 
-You also need `wasm-bindgen-cli` 0.2.130 (`cargo install wasm-bindgen-cli --version 0.2.130 --locked`), which provides the `wasm-bindgen` build tool and the wasm test runner. The WebAssembly storage contract tests will also need chromedriver (`brew install chromedriver`).
+You also need `wasm-bindgen-cli` 0.2.130 (`cargo install wasm-bindgen-cli --version 0.2.130 --locked`), which provides the `wasm-bindgen` build tool and the wasm test runner. The WebAssembly storage contract test needs a chromedriver that matches your Chrome, or a browser you open yourself (see [Test](#test)).
 
 `.cargo/config.toml` points the wasm32 C compiler and archiver at Homebrew's LLVM in `/opt/homebrew`. Environment variables override it. CI sets `CC_wasm32_unknown_unknown=clang` and `AR_wasm32_unknown_unknown=llvm-ar`. Set the same two variables if your LLVM is installed elsewhere. Run Cargo from the repository root or below so that it finds this file.
 
@@ -27,7 +27,19 @@ bun run build:engine
 bun run dev
 ```
 
-`bun run build` checks TypeScript and outputs a static site in `dist/`. Build the engine first so the static site includes its WASM assets. `cargo test --locked --manifest-path engine/Cargo.toml` runs native regression cases.
+`bun run build` checks TypeScript and outputs a static site in `dist/`. Build the engine first so the static site includes its WASM assets.
+
+## Test
+
+```sh
+cargo test --locked --manifest-path engine/Cargo.toml   # native engine, service, router and OpenAPI conformance
+bunx playwright install chromium webkit                  # once
+bunx playwright test                                     # browser end-to-end (Chromium and WebKit)
+```
+
+The end-to-end suite builds the app under the Pages base path into `dist-e2e/`, serves it with `vite preview` on port 4317, and drives both demos: a backdated deposit and a day end on savings, a saved mortgage scenario and a rate override, reloads, and the second-tab lock. Before each test it restores the seed data with `window.__resetWorkspace()`, which the app defines only when served from `localhost` or `127.0.0.1`. CI runs the Chromium project. WebKit runs in a persistent context, because its private contexts have no OPFS.
+
+The repository contract test also runs against OPFS in a browser: `CHROMEDRIVER=/path/to/chromedriver cargo test --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --lib repository_contract`. Without chromedriver, set `NO_HEADLESS=1` and open the printed address in a browser.
 
 ## Current implementation
 
@@ -39,12 +51,12 @@ bun run dev
 
 ## API boundary
 
-`api/openapi.yaml` is the REST contract. `src/account-api.ts` aliases its generated types (`src/api/schema.d.ts`) for the shared account screens, and `src/account-browser-api.ts` calls the API with `openapi-fetch`. Its transport, `src/worker-fetch.ts`, posts each request to a dedicated worker (`src/backend-worker.ts`) instead of the network. The worker takes a Web Lock on the workspace, loads the WASM module, and calls Rust: an `axum` router, the account service, and SQLite stored in the Origin Private File System. Requests are handled one at a time. A second tab shows that the workspace is open elsewhere. Worker requests do not appear in the Network tab, so the dev server shows a request log of the last 200.
+`api/openapi.yaml` is the REST contract. `src/account-api.ts` aliases its generated types (`src/api/schema.d.ts`) for the shared account screens, and `src/account-browser-api.ts` calls the API with `openapi-fetch`. Its transport, `src/worker-fetch.ts`, posts each request to a dedicated worker (`src/backend-worker.ts`) instead of the network. The worker takes a Web Lock on the workspace, loads the WASM module, and calls Rust: an `axum` router, the account service, and SQLite stored in the Origin Private File System. Requests are handled one at a time. A second tab shows that the workspace is open elsewhere and asks you to close the other tab and reload; it never takes over by itself. Closing or leaving a page terminates its worker, which releases the lock. Worker requests do not appear in the Network tab, so the dev server shows a request log of the last 200.
 
 The database is seeded from `engine/fixtures` on first start. Data saved in IndexedDB by earlier releases is no longer read. A preview never changes the account; applying it commits the candidate against the expected revision. Zustand owns navigation state. A future server can run the same router over HTTP, and the client then uses `fetch`.
 
 ## Deployment
 
-GitHub Actions runs the native and WebAssembly tests, builds the static app with the Pages base path, and deploys it on pushes to `main`. A deployment can also be triggered manually from the Actions tab.
+GitHub Actions runs the native tests, the OPFS repository contract test in headless Chrome, and the Chromium end-to-end suite, then builds the static app with the Pages base path and deploys it on pushes to `main`. A failing test stops the release. A deployment can also be triggered manually from the Actions tab.
 
 Third-party notices for the bundled mortgage fixture and shadcn/ui components are in `LICENSES/`.

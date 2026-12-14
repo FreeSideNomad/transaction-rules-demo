@@ -1,0 +1,31 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// The suite runs a production build under the GitHub Pages base path. It builds into its
+// own folder so it never replaces the `dist/` that CI uploads to Pages.
+const base = '/transaction-rules-demo/';
+const port = 4317;
+
+export default defineConfig({
+  testDir: 'e2e',
+  retries: 0,
+  // Playwright's WebKit keeps OPFS in one store per origin for every persistent profile, so
+  // parallel WebKit tests would share (and race on) one database. Chromium takes ~10 s anyway.
+  workers: 1,
+  reporter: 'list',
+  expect: { timeout: 15_000 },
+  use: {
+    baseURL: `http://127.0.0.1:${port}${base}`,
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
+  webServer: {
+    command: `bun run build --base ${base} --outDir dist-e2e --emptyOutDir && bunx vite preview --base ${base} --outDir dist-e2e --host 127.0.0.1 --port ${port} --strictPort`,
+    url: `http://127.0.0.1:${port}${base}`,
+    // Always start this build: another checkout may be previewing on a nearby port.
+    reuseExistingServer: false,
+    timeout: 180_000,
+  },
+});

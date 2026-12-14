@@ -52,9 +52,9 @@ async function boot(base: string) {
     if (!(failure instanceof DOMException && ['TimeoutError', 'AbortError'].includes(failure.name))) {
       return fail('This browser cannot lock the workspace: ' + String(failure));
     }
+    // Stop here: a queued lock request would let this tab take over silently later.
     state = 'locked'; status();
-    await lock();
-    state = 'starting'; status();
+    return;
   }
   try {
     const directory = import.meta.env.DEV ? 'engine/' : __ENGINE_DIRECTORY__;

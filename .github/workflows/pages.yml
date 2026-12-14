@@ -64,8 +64,21 @@ jobs:
       - name: Test the native engine
         run: cargo test --locked --manifest-path engine/Cargo.toml
 
+      - name: Test the repository contract on OPFS
+        # `.cargo/config.toml` runs wasm tests with `wasm-bindgen-test-runner` from the release
+        # archive above, in headless Chrome through the runner image's chromedriver.
+        run: |
+          export CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver"
+          cargo test --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --lib repository_contract
+
       - name: Build the WASM engine
         run: bun run build:engine
+
+      - name: Run the browser end-to-end tests
+        # Builds its own copy under the Pages base path in `dist-e2e/`, apart from `dist/`.
+        run: |
+          bunx playwright install --with-deps chromium
+          bunx playwright test --project chromium
 
       - name: Build the static app
         env:

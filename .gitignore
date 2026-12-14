@@ -2,3 +2,6 @@ node_modules/
 dist/
 engine/target/
 public/engine/
+dist-e2e/
+test-results/
+playwright-report/

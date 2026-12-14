@@ -13,7 +13,7 @@ import { browserAccountApi } from './account-browser-api';
 import type { AccountSummaryResource, PublishedAccountType } from './account-api';
 import { demoAccountIds } from './demo-catalog';
 import { RequestLogPanel } from './components/request-log';
-import { onWorkspaceStatus, type WorkspaceStatus } from './worker-fetch';
+import { onWorkspaceStatus, workerFetch, type WorkspaceStatus } from './worker-fetch';
 import './styles.css';
 
 const pages = {
@@ -208,8 +208,9 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
     <div className="panel-head"><h2>{status.state === 'locked' ? 'Workspace open in another tab' : 'The workspace stopped'}</h2></div>
     <div className="panel-body">
       {status.state === 'locked'
-        ? <p>This workspace is open in another tab. Close it or use that tab.</p>
-        : <><p>{status.detail}</p><Button onClick={() => window.location.reload()}>Reload</Button></>}
+        ? <p>This workspace is open in another tab. Close that tab, then reload this page.</p>
+        : <p>{status.detail}</p>}
+      <Button onClick={() => window.location.reload()}>Reload</Button>
     </div>
   </section>;
 }
@@ -280,5 +281,12 @@ void navigator.serviceWorker?.getRegistrations().then(registrations => Promise.a
   .filter(registration => [registration.active, registration.waiting, registration.installing]
     .some(worker => worker?.scriptURL.includes('account-api-worker')))
   .map(registration => registration.unregister()))).catch(() => undefined);
+
+// End-to-end tests restore the seed data through the app's own transport. Never on GitHub Pages.
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  Object.assign(window, {
+    __resetWorkspace: async () => (await workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/workspace/reset', location.origin), { method: 'POST' }))).status,
+  });
+}
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

@@ -65,6 +65,11 @@ function connect(): Worker {
   return worker;
 }
 
+// Release the workspace lock and OPFS handles as soon as the page goes away, even into the
+// back/forward cache. A page restored from that cache has no worker, so it starts again.
+addEventListener('pagehide', () => { worker?.terminate(); });
+addEventListener('pageshow', (event: PageTransitionEvent) => { if (event.persisted) location.reload(); });
+
 export function onWorkspaceStatus(listener: (status: WorkspaceStatus) => void): () => void {
   connect();
   listeners.add(listener);
