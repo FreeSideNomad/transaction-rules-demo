@@ -243,6 +243,9 @@ mod extension_tests {
             .find(|i| i.insert == "customer.loyalty_boost")
             .expect("customer.loyalty_boost is in the palette");
         assert!(item.places.is_none());
+        // Every Account Type's runtime registers the namespace, so the palette offers it
+        // everywhere, and says what using it asks of the accounts.
+        assert!(item.detail.contains("every account must then be opened with"));
     }
 
     #[test]

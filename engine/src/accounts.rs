@@ -93,7 +93,7 @@ pub(crate) fn build_runtime(product: AccountType, calendars: &[Calendar]) -> Eng
 /// The extension fields `with_extensions` registers, for the expression palette.
 pub(crate) const EXTENSION_FIELDS: &[(&str, &str)] = &[(
     "customer.loyalty_boost",
-    "Per-account loyalty boost, set when the account opens",
+    "Per-account loyalty boost, an input every account must then be opened with (extensions.customer)",
 )];
 
 /// Registers the per-account extension namespaces every runtime offers, so
