@@ -137,7 +137,6 @@ const funded = applySavings(withdrawal, { kind: 'post', transaction_type: 'depos
 assert.throws(() => applySavings(funded, {
   kind: 'post', transaction_type: 'withdrawal', value_date: '2027-01-01', amount: '30',
 }), /Insufficient funds on 2027-01-02/);
-console.log('WASM checks passed for configurable opening, posting, day-end, replay, terms, and instalment solving.');
 
 const promo = applySavings(genericAdvanced, {
   kind: 'override', id: 'promo-1', from: '2027-01-02', to: '2027-01-04',
@@ -165,3 +164,12 @@ const loanOverride = call({
 assert.equal(loanOverride.instalments[0].amount, '3000');
 assert.notEqual(loanOverride.instalments[1].amount, solvedGeneric.instalments[1].amount);
 assert.equal(Number(loanOverride.projection.endingPosition), 0);
+assert.deepEqual(call({
+  operation: 'inspect_account', configuration: { ...configuration, name: 'configurably_named_loan' },
+  product_revision: 'loan-test-v1', state: loanOverride.state,
+}).instalments, loanOverride.instalments);
+assert.throws(() => applySavings(genericAdvanced, {
+  kind: 'override', id: 'invalid-period', from: '2027-01-03', to: '2027-01-02',
+  change: { type: 'suppress', kind: 'ScheduledTransaction', name: 'interest' },
+}));
+console.log('WASM checks passed for configurable accounts, replay, terms, and dated rate and rule overrides.');
