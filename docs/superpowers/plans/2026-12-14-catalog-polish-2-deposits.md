@@ -278,7 +278,7 @@ The full procedure below applies to every product task, here and in later plans.
 **Files:**
 - Create: `engine/src/tests/catalog/p01_everyday_checking.rs`, and declare `mod p01_everyday_checking;` in `catalog/mod.rs`
 - Create: `engine/fixtures/catalog/01-everyday-checking.json`, `.presentation.json`, `.seed.json`
-- Modify: `engine/src/seed.rs`. Append a bundle with `bundle!("catalog/01-everyday-checking.json", "catalog/01-everyday-checking.seed.json", "catalog/01-everyday-checking.presentation.json")`, and update the `BUNDLES` array length.
+- Modify: `engine/src/seed.rs`. Append a bundle with `bundle!("catalog/01-everyday-checking.json", ["catalog/01-everyday-checking.seed.json"], "catalog/01-everyday-checking.presentation.json")`, and update the `BUNDLES` array length.
 - Modify: `src/demo-catalog.ts`. Import the seed and append its id to `demoAccountIds`.
 - Modify: `engine/src/tests/catalog/mod.rs`. Add a `SEEDED` row.
 - Modify: `engine/src/tests/service.rs`. Add the seed to its `SEEDS` constant if tests there assume exactly the bundled seeds.

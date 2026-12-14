@@ -51,7 +51,7 @@
    - `override`.
 
    The final summary position, or another featured position, must equal a figure the doc-test asserts. If a doc-test step has no seed action (`calculate_payment_from` from a non-opening date), stop at the nearest assertable figure. Add the row `(id, position, amount-string-as-returned)` to `SEEDED` in `catalog/mod.rs`.
-7. **Bundle.** Append `bundle!("catalog/NN-<slug>.json", "catalog/NN-<slug>.seed.json", "catalog/NN-<slug>.presentation.json")` to `engine/src/seed.rs` `BUNDLES` and fix the array length. Append the seed id to `src/demo-catalog.ts` by importing its seed JSON. If `engine/src/tests/service.rs`'s `SEEDS` must list every bundle, add the product there.
+7. **Bundle.** Append `bundle!("catalog/NN-<slug>.json", ["catalog/NN-<slug>.seed.json"], "catalog/NN-<slug>.presentation.json")` to `engine/src/seed.rs` `BUNDLES` and fix the array length. Append the seed id to `src/demo-catalog.ts` by importing its seed JSON. If `engine/src/tests/service.rs`'s `SEEDS` must list every bundle, add the product there.
 8. **Verify and commit.** Run the full native suite and `bun test src && bun run build`. Commit with the message "Add the <product> from the catalog".
 
 ## Group browser task (one per group; it extends `e2e/catalog.spec.ts` from plan 2)
