@@ -72,8 +72,19 @@ pub(crate) struct ProductConfiguration {
 
 pub(crate) fn build_runtime(product: AccountType, calendars: &[Calendar]) -> EngineResult<AccountTypeRuntime> {
     let mut builder = AccountTypeRuntime::builder(product);
+    // The engine allows one is_default calendar; a joint default (US and DE) is
+    // declared through default_calendars instead, so the flags are lifted here.
+    let mut defaults = Vec::new();
     for calendar in calendars {
-        builder = builder.calendar(calendar.clone());
+        let mut calendar = calendar.clone();
+        if calendar.is_default {
+            defaults.push(calendar.name.clone());
+            calendar.is_default = false;
+        }
+        builder = builder.calendar(calendar);
+    }
+    if !defaults.is_empty() {
+        builder = builder.default_calendars(defaults);
     }
     builder = builder.namespace(
         per_account::<CustomerTier>("customer").field("loyalty_boost", |tier: &CustomerTier| {
