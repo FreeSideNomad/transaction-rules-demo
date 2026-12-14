@@ -20,6 +20,15 @@ pub struct Diagnostic {
     pub path: String,
     pub code: String,
     pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
+}
+
+/// A byte range within an expression's source text.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct Span {
+    pub start: usize,
+    pub end: usize,
 }
 
 impl Diagnostic {
@@ -28,7 +37,13 @@ impl Diagnostic {
             path: path.into(),
             code: code.into(),
             message: message.into(),
+            span: None,
         }
+    }
+
+    pub fn with_span(mut self, start: usize, end: usize) -> Self {
+        self.span = Some(Span { start, end });
+        self
     }
 }
 
