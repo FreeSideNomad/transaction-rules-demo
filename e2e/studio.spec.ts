@@ -43,3 +43,23 @@ test('publishing from a stale base explains the conflict', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Another revision of this Account Type was published first.');
   await expect(page.getByRole('link', { name: 'Open the latest revision' })).toBeVisible();
 });
+
+test('a rate change publishes a new savings revision with a rates note', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2');
+  await page.getByRole('link', { name: 'Edit rates' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rates · Tiered savings revision 1');
+  await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
+  const rate = page.getByLabel('Rate (%) tier 2, 2027-01-01, interest');
+  await expect(rate).toHaveValue('3.65');
+  await rate.fill('4');
+  await expect(page.getByLabel('Note')).toHaveValue('Rates: interest');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');
+  await expect(page.getByRole('definition').filter({ hasText: 'Rates: interest' })).toBeVisible();
+  await expect(page.getByText('2027-01-01: 10000–1000000 at 4%')).toBeVisible();
+  // A bad bound blocks publishing.
+  await page.getByRole('link', { name: 'Edit rates' }).click();
+  await page.getByLabel('Rate (%) tier 1, 2027-01-01, interest').fill('x');
+  await expect(page.getByRole('alert')).toContainText('Enter a number.');
+  await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
+});
