@@ -274,20 +274,42 @@ impl AccountTypes for SqliteStore {
                 .collect()
         })
     }
-    async fn backfill_presentation(&self, revision: &str, presentation: Value) -> RepoResult<bool> {
+    async fn refresh_presentation(
+        &self,
+        revision: &str,
+        configuration: &Value,
+        presentation: Value,
+    ) -> RepoResult<bool> {
         self.with(|db| {
             let tx = db
                 .transaction_with_behavior(TransactionBehavior::Immediate)
                 .map_err(storage)?;
-            let changed = tx
-                .execute(
-                    "UPDATE account_types SET presentation = ?1
-                     WHERE revision = ?2 AND presentation IS NULL",
-                    params![json_text(&presentation), revision],
+            let stored: Option<(String, Option<String>)> = tx
+                .query_row(
+                    "SELECT configuration, presentation FROM account_types WHERE revision = ?1",
+                    params![revision],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
                 )
+                .optional()
                 .map_err(storage)?;
+            let Some((stored_configuration, stored_presentation)) = stored else {
+                return Ok(false);
+            };
+            if parse(stored_configuration)? != *configuration {
+                return Ok(false);
+            }
+            if let Some(text) = stored_presentation
+                && parse(text)? == presentation
+            {
+                return Ok(false);
+            }
+            tx.execute(
+                "UPDATE account_types SET presentation = ?1 WHERE revision = ?2",
+                params![json_text(&presentation), revision],
+            )
+            .map_err(storage)?;
             tx.commit().map_err(storage)?;
-            Ok(changed == 1)
+            Ok(true)
         })
     }
 }

@@ -811,7 +811,7 @@ fn types_without_a_document_fall_back() {
 }
 
 #[test]
-fn upgrade_backfills_bundled_documents() {
+fn upgrade_fills_in_missing_bundled_documents() {
     let (store, service) = stored();
     block_on(service.ensure_seeded()).unwrap();
     store
@@ -840,6 +840,89 @@ fn upgrade_backfills_bundled_documents() {
         seeded_revisions().len() + 1
     );
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
+}
+
+/// The first bundle whose document carries the instalment summary, with the
+/// revision it is stored on and that document as an older release shipped it.
+fn bundle_with_instalment_summary() -> (String, Value, Value) {
+    for bundle in crate::seed::BUNDLES.iter() {
+        let current = bundle.presentation().unwrap();
+        if current["overview"]["summary_instalment"].is_null() {
+            continue;
+        }
+        let mut older = current.clone();
+        older["overview"]
+            .as_object_mut()
+            .unwrap()
+            .remove("summary_instalment");
+        let revision = bundle.seeds().unwrap().remove(0).product_revision;
+        return (revision, current, older);
+    }
+    panic!("no bundle has an instalment summary");
+}
+
+#[test]
+fn upgrade_replaces_an_older_bundled_document() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let (revision, current, older) = bundle_with_instalment_summary();
+    store
+        .connection()
+        .execute(
+            "UPDATE account_types SET presentation = ?1 WHERE revision = ?2",
+            rusqlite::params![older.to_string(), revision],
+        )
+        .unwrap();
+    let accounts = block_on(service.list_accounts()).unwrap();
+    let count = block_on(service.list_types(None)).unwrap().len();
+    assert_eq!(
+        block_on(service.get_type(&revision)).unwrap()["presentation"],
+        older
+    );
+
+    block_on(service.ensure_seeded()).unwrap();
+
+    let served = block_on(service.get_type(&revision)).unwrap()["presentation"].clone();
+    assert_eq!(served, current);
+    assert!(!served["overview"]["summary_instalment"].is_null());
+    assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), count);
+}
+
+#[test]
+fn upgrade_keeps_the_document_of_a_revision_whose_configuration_differs() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let (revision, _, older) = bundle_with_instalment_summary();
+    let stored_configuration: String = {
+        let db = store.connection();
+        db.execute(
+            "UPDATE account_types SET presentation = ?1,
+             configuration = json_set(configuration, '$.name', 'edited elsewhere')
+             WHERE revision = ?2",
+            rusqlite::params![older.to_string(), revision],
+        )
+        .unwrap();
+        db.query_row(
+            "SELECT configuration FROM account_types WHERE revision = ?1",
+            [&revision],
+            |row| row.get(0),
+        )
+        .unwrap()
+    };
+
+    block_on(service.ensure_seeded()).unwrap();
+
+    let db = store.connection();
+    let (presentation, configuration): (String, String) = db
+        .query_row(
+            "SELECT presentation, configuration FROM account_types WHERE revision = ?1",
+            [&revision],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&presentation).unwrap(), older);
+    assert_eq!(configuration, stored_configuration);
 }
 
 /// The calendar demo account is the one the engine inputs used to seed.

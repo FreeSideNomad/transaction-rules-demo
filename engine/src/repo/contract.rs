@@ -741,27 +741,48 @@ async fn account_type_presentation_round_trips(store: &dyn Store) {
             .unwrap()
             .presentation
     };
+    let configuration = sample_type(None).configuration;
     assert_eq!(stored("p-without").await, None);
     assert!(
         store
-            .backfill_presentation(&without.revision, doc.clone())
+            .refresh_presentation(&without.revision, &configuration, doc.clone())
             .await
             .unwrap()
     );
     assert_eq!(stored("p-without").await, Some(doc.clone()));
+    // The same document again changes nothing.
     assert!(
         !store
-            .backfill_presentation("p-with", json!({ "presentation_version": 1, "x": 1 }))
+            .refresh_presentation(&without.revision, &configuration, doc.clone())
             .await
             .unwrap()
     );
-    assert_eq!(stored("p-with").await, Some(doc.clone()));
+    // A different document replaces the stored one while the configuration matches.
+    let newer = json!({ "presentation_version": 1, "x": 2 });
+    assert!(
+        store
+            .refresh_presentation("p-with", &configuration, newer.clone())
+            .await
+            .unwrap()
+    );
+    assert_eq!(stored("p-with").await, Some(newer.clone()));
+    // A different configuration leaves the document alone.
+    let other = json!({ "name": "somebody else's" });
+    assert!(
+        !store
+            .refresh_presentation("p-with", &other, doc.clone())
+            .await
+            .unwrap()
+    );
+    assert_eq!(stored("p-with").await, Some(newer));
     assert_eq!(
-        store.backfill_presentation("missing", json!({})).await,
+        store
+            .refresh_presentation("missing", &configuration, json!({}))
+            .await,
         Ok(false)
     );
     let listed = store.account_types().await.unwrap();
-    assert!(listed.iter().all(|t| t.presentation == Some(doc.clone())));
+    assert_eq!(listed.len(), 2);
 }
 
 async fn lineages_are_numbered_in_publish_order(store: &dyn Store) {

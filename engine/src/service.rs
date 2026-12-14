@@ -496,7 +496,7 @@ impl Service {
             self.store
                 .backfill_calendar_bindings(&|body| normalised(body).ok())
                 .await?;
-            self.backfill().await?;
+            self.refresh_presentations().await?;
             return self.top_up().await;
         }
         self.reset().await?;
@@ -530,13 +530,18 @@ impl Service {
         Ok(())
     }
 
-    /// Gives the bundled types of an older workspace their documents. A stored
-    /// document is never replaced.
-    async fn backfill(&self) -> ApiResult<()> {
+    /// Brings the stored document of each bundled type up to the bundled one.
+    /// A revision's document changes only by publishing a new revision, so a
+    /// stored bundled revision can only hold an older copy of the bundled
+    /// document. A revision whose configuration differs from the bundle is not
+    /// ours to touch and keeps its document.
+    async fn refresh_presentations(&self) -> ApiResult<()> {
         for bundle in seed::BUNDLES {
             let revision = revision_of(&bundle.seeds()?)?;
+            let configuration: Value =
+                serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
             self.store
-                .backfill_presentation(&revision, bundle.presentation()?)
+                .refresh_presentation(&revision, &configuration, bundle.presentation()?)
                 .await?;
         }
         Ok(())

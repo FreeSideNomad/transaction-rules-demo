@@ -118,8 +118,16 @@ pub trait AccountTypes: Send + Sync {
     async fn insert_account_type(&self, new: NewAccountType) -> RepoResult<AccountTypeRecord>;
     async fn account_type(&self, revision: &str) -> RepoResult<Option<AccountTypeRecord>>;
     async fn account_types(&self) -> RepoResult<Vec<AccountTypeRecord>>; // insertion order
-    /// Sets the document only when the stored column is NULL. Returns whether a row changed.
-    async fn backfill_presentation(&self, revision: &str, presentation: Value) -> RepoResult<bool>;
+    /// Stores `presentation` on a revision whose stored configuration equals
+    /// `configuration` (as JSON values) and whose stored document is missing or
+    /// different. A revision with another configuration, or none, is left alone.
+    /// Returns whether a row changed.
+    async fn refresh_presentation(
+        &self,
+        revision: &str,
+        configuration: &Value,
+        presentation: Value,
+    ) -> RepoResult<bool>;
     /// Gives rows written before lineages existed their lineage (`configuration.name`)
     /// and number, in publish order. Returns how many rows changed.
     async fn backfill_lineage(&self) -> RepoResult<u64>;
