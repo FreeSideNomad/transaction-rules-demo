@@ -105,7 +105,7 @@ input, select, textarea { width: 100%; min-height: 37px; border: 1px solid #bacd
 select { appearance: auto; }
 input::placeholder { color: #58718b; }
 label { min-width: 0; display: grid; gap: 4px; font-size: 12px; font-weight: 680; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; position: relative; }
 table { width: 100%; min-width: 400px; border-collapse: collapse; font-size: 13px; }
 th, td { border-bottom: 1px solid var(--line); padding: 10px 16px; text-align: left; white-space: nowrap; }
 th { background: #e8f0f7; color: #3c5670; font-size: 12px; font-weight: 690; }
