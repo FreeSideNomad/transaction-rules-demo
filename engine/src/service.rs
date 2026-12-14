@@ -13,7 +13,7 @@ use crate::{currencies, engine_call, seed};
 use http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 pub struct Service {
@@ -96,7 +96,24 @@ fn calendar_diagnostic(code: &'static str, path: String, detail: &str) -> ApiErr
     ApiError::invalid(code, detail, vec![Diagnostic::new(path, code, detail)])
 }
 
-fn published(record: &AccountTypeRecord, calendars: Vec<Value>) -> ApiResult<Value> {
+fn published(
+    record: &AccountTypeRecord,
+    calendars: &HashMap<String, CalendarRecord>,
+) -> ApiResult<Value> {
+    let calendars = record
+        .calendar_bindings
+        .iter()
+        .map(|id| {
+            // Calendar revisions are immutable and never deleted, so a binding
+            // without a record means the store is corrupt, not that the request is wrong.
+            let bound = calendars.get(id).ok_or_else(ApiError::internal)?;
+            Ok(json!({
+                "name": bound.lineage,
+                "revision": bound.revision,
+                "number": bound.number,
+            }))
+        })
+        .collect::<ApiResult<Vec<Value>>>()?;
     let descriptor = descriptor_of(record)?;
     let display = display_of(record, &descriptor)?;
     Ok(json!({
@@ -229,14 +246,22 @@ fn resource(account: &AccountRecord, snapshot: Value) -> Value {
 
 /// The configuration's own calendars as the references a new revision binds: the
 /// ones that are calendars. The engine rejects the rest when the type is checked.
-fn embedded_calendars(configuration: &Value) -> Vec<CalendarRef> {
-    configuration["calendars"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|body| normalised(body).ok())
-        .map(CalendarRef::Body)
-        .collect()
+/// A calendar without a name is refused here as it is by `publish_calendar`.
+fn embedded_calendars(configuration: &Value) -> ApiResult<Vec<CalendarRef>> {
+    let mut refs = Vec::new();
+    let bodies = configuration["calendars"].as_array().into_iter().flatten();
+    for (index, body) in bodies.enumerate() {
+        let Ok(body) = normalised(body) else { continue };
+        if body["name"].as_str().unwrap_or_default().trim().is_empty() {
+            return Err(calendar_diagnostic(
+                "calendar_invalid",
+                format!("/configuration/calendars/{index}/name"),
+                "Give the calendar a name.",
+            ));
+        }
+        refs.push(CalendarRef::Body(body));
+    }
+    Ok(refs)
 }
 
 /// What a publish request carries.
@@ -289,7 +314,7 @@ impl Service {
         let seed = bundle.seed()?;
         let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
         let lineage = lineage_of(&configuration);
-        let calendars = embedded_calendars(&configuration);
+        let calendars = embedded_calendars(&configuration)?;
         let kind = self
             .store
             .insert_account_type(NewAccountType {
@@ -366,7 +391,7 @@ impl Service {
                     Value::Array(bound.into_iter().map(|record| record.body).collect());
                 ids.into_iter().map(CalendarRef::Revision).collect()
             }
-            None => embedded_calendars(&configuration),
+            None => embedded_calendars(&configuration)?,
         };
         let (descriptor, _) = checked(&configuration, presentation.as_ref())?;
         let lineage = lineage_of(&configuration);
@@ -438,17 +463,15 @@ impl Service {
 
     /// The Account Type as published, with the calendar revisions it is bound to.
     async fn published(&self, record: &AccountTypeRecord) -> ApiResult<Value> {
-        let mut calendars = Vec::new();
-        for id in &record.calendar_bindings {
-            let bound = self.store.calendar(id).await?;
-            let bound = bound.ok_or_else(ApiError::internal)?;
-            calendars.push(json!({
-                "name": bound.lineage,
-                "revision": bound.revision,
-                "number": bound.number,
-            }));
-        }
-        published(record, calendars)
+        published(record, &self.calendars_by_revision().await?)
+    }
+
+    async fn calendars_by_revision(&self) -> ApiResult<HashMap<String, CalendarRecord>> {
+        let records = self.store.calendars().await?;
+        Ok(records
+            .into_iter()
+            .map(|record| (record.revision.clone(), record))
+            .collect())
     }
 
     /// A calendar is stored as the engine reads it. A base revision must be the
@@ -512,13 +535,12 @@ impl Service {
 
     pub async fn list_types(&self, lineage: Option<&str>) -> ApiResult<Vec<Value>> {
         let kinds = self.store.account_types().await?;
-        let mut listed = Vec::new();
-        for kind in &kinds {
-            if lineage.is_none_or(|lineage| kind.lineage == lineage) {
-                listed.push(self.published(kind).await?);
-            }
-        }
-        Ok(listed)
+        let calendars = self.calendars_by_revision().await?;
+        kinds
+            .iter()
+            .filter(|kind| lineage.is_none_or(|lineage| kind.lineage == lineage))
+            .map(|kind| published(kind, &calendars))
+            .collect()
     }
 
     pub async fn get_type(&self, revision: &str) -> ApiResult<Value> {

@@ -202,6 +202,17 @@ fn field_string<'a>(data: &'a Map<String, Value>, name: &str) -> ApiResult<&'a s
         .ok_or_else(|| invalid_field(name))
 }
 
+fn optional_text(data: &Map<String, Value>, name: &str) -> ApiResult<Option<String>> {
+    data.get(name)
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| invalid_field(name))
+        })
+        .transpose()
+}
+
 fn field_object(data: &mut Map<String, Value>, name: &str) -> ApiResult<Value> {
     data.remove(name)
         .filter(Value::is_object)
@@ -315,18 +326,8 @@ fn submitted_type(headers: &HeaderMap, body: &[u8]) -> ApiResult<Publication> {
         .contains_key("presentation")
         .then(|| field_object(&mut data, "presentation"))
         .transpose()?;
-    let optional_text = |name: &str| {
-        data.get(name)
-            .map(|value| {
-                value
-                    .as_str()
-                    .map(str::to_owned)
-                    .ok_or_else(|| invalid_field(name))
-            })
-            .transpose()
-    };
-    let base_revision = optional_text("base_revision")?;
-    let note = optional_text("note")?;
+    let base_revision = optional_text(&data, "base_revision")?;
+    let note = optional_text(&data, "note")?;
     let calendars = data
         .get("calendars")
         .map(|value| {
@@ -479,15 +480,7 @@ async fn list_calendars(State(service): Shared, Query(query): Parameters) -> Rep
 async fn publish_calendar(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
     let mut data = json_object(&headers, &body)?;
     let calendar = field_object(&mut data, "calendar")?;
-    let base_revision = data
-        .get("base_revision")
-        .map(|value| {
-            value
-                .as_str()
-                .map(str::to_owned)
-                .ok_or_else(|| invalid_field("base_revision"))
-        })
-        .transpose()?;
+    let base_revision = optional_text(&data, "base_revision")?;
     let published = service.publish_calendar(calendar, base_revision).await?;
     let revision = encoded(text(&published["revision"]));
     let location = format!("{BASE}/calendar-revisions/{revision}");

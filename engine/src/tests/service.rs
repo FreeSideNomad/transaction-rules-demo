@@ -1019,6 +1019,14 @@ fn calendar_publishing_errors() {
         .path,
         "/calendar/name"
     );
+    assert_eq!(
+        diagnostics(
+            block_on(service.publish_calendar(json!({ "name": "x", "holidays": 3 }), None)),
+            "calendar_invalid"
+        )[0]
+        .path,
+        "/calendar"
+    );
     let other = json!({ "name": "other_calendar", "is_default": false, "holidays": [] });
     assert_eq!(
         diagnostics(
@@ -1040,6 +1048,7 @@ fn calendar_publishing_errors() {
         "calendar_not_found",
     );
     let kind = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let bank1_again = bank1.clone();
     let with = |ids: Vec<String>| Publication {
         configuration: kind["configuration"].clone(),
         presentation: None,
@@ -1063,6 +1072,61 @@ fn calendar_publishing_errors() {
         .path,
         "/calendars/1"
     );
+    // The earlier publish made a second revision of bank_fixture.
+    let revisions = block_on(service.list_calendars(Some("bank_fixture"))).unwrap();
+    assert_eq!(revisions.len(), 2);
+    let bank2 = revisions[1].clone();
+    let same_name = vec![bank1_again, bank2["revision"].as_str().unwrap().to_owned()];
+    assert_eq!(
+        diagnostics(
+            block_on(service.publish_type(with(same_name))),
+            "calendar_duplicate"
+        )[0]
+        .path,
+        "/calendars/1"
+    );
+}
+
+#[test]
+fn an_empty_calendar_list_binds_none() {
+    let service = seeded();
+    let publication = |name: &str| {
+        let kind = block_on(service.get_type(name)).unwrap();
+        Publication {
+            configuration: kind["configuration"].clone(),
+            // The seeded mortgage document names calendars, so it cannot go without them.
+            presentation: None,
+            base_revision: None,
+            note: None,
+            calendars: Some(vec![]),
+        }
+    };
+    // calendar-mortgage's schedules use calendars, so the engine refuses it with none.
+    failure(
+        block_on(service.publish_type(publication("calendar-mortgage-v1"))),
+        422,
+        "engine_rejected",
+    );
+    let published = block_on(service.publish_type(publication("tiered-savings-v2"))).unwrap();
+    assert_eq!(published["configuration"]["calendars"], json!([]));
+    assert_eq!(published["calendars"], json!([]));
+}
+
+#[test]
+fn an_embedded_calendar_without_a_name_is_refused() {
+    let service = seeded();
+    let kind = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let mut configuration = kind["configuration"].clone();
+    configuration["calendars"][0]["name"] = json!(" ");
+    let refused = block_on(service.publish_type(Publication {
+        configuration,
+        presentation: None,
+        base_revision: None,
+        note: None,
+        calendars: None,
+    }));
+    let found = diagnostics(refused, "calendar_invalid");
+    assert_eq!(found[0].path, "/configuration/calendars/0/name");
 }
 
 #[test]
