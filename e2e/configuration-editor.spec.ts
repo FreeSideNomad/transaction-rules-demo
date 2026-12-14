@@ -41,6 +41,7 @@ test('an expression is built from the palette, validated, broken and highlighted
   });
   await amount.fill('');
   await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
+  await expect(row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' })).toHaveAttribute('aria-controls', /.+/);
   const palette = (group: string) => row.getByRole('group', { name: group });
   await palette('Account').getByRole('button', { name: 'account.principal', exact: true }).click();
   await palette('Operators').getByRole('button', { name: '*', exact: true }).click();
@@ -63,10 +64,10 @@ test('an expression is built from the palette, validated, broken and highlighted
   await caretToEnd();
   await amount.pressSequentially('365');
   await expect(amount).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
-  await row.getByRole('button', { name: 'Validate expression' }).click();
+  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
   await expect(row.getByRole('status').filter({ hasText: 'Valid · number' })).toBeVisible();
   await amount.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
-  await row.getByRole('button', { name: 'Validate expression' }).click();
+  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
   const result = row.getByRole('status').filter({ has: page.locator('mark') });
   await expect(result).toBeVisible();
   await expect(result.locator('mark')).not.toHaveText('');
@@ -202,12 +203,13 @@ test('a month-end interest schedule and a savings constraint publish and read ba
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await tabs.getByRole('tab', { name: 'Instalment & constraints' }).click();
   await page.getByRole('button', { name: 'Add constraint' }).click();
+  await expect(page.getByRole('table', { name: 'Constraints' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Name of constraint 1' }).fill('floor');
   await page.getByRole('textbox', { name: 'Expression of constraint 1' }).fill('account.balance >= 0');
   await page.getByRole('textbox', { name: 'Reason of constraint 1' }).fill('No overdraft');
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
-  const table = page.getByRole('table', { name: 'Constraints' }).or(page.locator('table').filter({ has: page.getByText('Constraints', { exact: true }) }));
+  const table = page.getByRole('table', { name: 'Constraints' });
   await expect(table.getByText('floor')).toBeVisible();
   await expect(table.getByText('No overdraft')).toBeVisible();
 });

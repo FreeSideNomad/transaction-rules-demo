@@ -65,7 +65,8 @@ export function InstalmentEditor({ configuration: c, busy, onChange, api, vocabu
     <InstalmentSection c={c} disabled={busy} onChange={onChange} />
     <section aria-label="Constraints" className="names-section">
       <h3>Constraints</h3>
-      {list.length > 0 && <table className="field-table"><thead><tr><th>Name</th><th>Expression</th><th>Reason</th><th /></tr></thead>
+      {list.length > 0 && <table className="field-table"><caption className="sr-only">Constraints</caption>
+        <thead><tr><th>Name</th><th>Expression</th><th>Reason</th><th><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{list.map((_, at) => <ConstraintRow key={at} c={c} at={at} disabled={busy} onChange={onChange}
           api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} />)}</tbody></table>}
       <Button type="button" variant="outline" size="sm" disabled={busy}

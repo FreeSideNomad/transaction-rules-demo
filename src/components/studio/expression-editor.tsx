@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { AccountApi, ExpressionPlace, ExpressionValidation, ExpressionVocabulary, PaletteItem } from '../../account-api';
 import { insertAt, utf16Span } from '../../lib/expression-text';
 import { Button } from '../ui/button';
@@ -24,6 +24,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
   configuration: Record<string, unknown>; api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string; disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const paletteId = useId();
   const selection = useRef<[number, number] | null>(null);
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
@@ -97,12 +98,12 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
       <input ref={input} className="expression-input" aria-label={label} spellCheck={false} value={value} disabled={disabled} {...diagnostic.props}
         onChange={event => { selection.current = [event.target.selectionStart ?? 0, event.target.selectionEnd ?? 0]; onChange(event.target.value); }}
         onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={() => { if (!disabled) validate(); }} />
-      <Button type="button" variant="outline" size="xs" aria-expanded={open} aria-label={`Show palette for ${label}`} disabled={disabled}
+      <Button type="button" variant="outline" size="xs" aria-expanded={open} aria-controls={open ? paletteId : undefined} aria-label={`Show palette for ${label}`} disabled={disabled}
         onClick={() => setOpen(!open)}>Palette</Button>
-      <Button type="button" variant="outline" size="xs" disabled={disabled} onClick={validate}>Validate expression</Button>
+      <Button type="button" variant="outline" size="xs" aria-label={`Validate ${label}`} disabled={disabled} onClick={validate}>Validate expression</Button>
     </div>
     {open && vocabularyFailure && <p className="hint">The palette is unavailable until the names are valid.</p>}
-    {open && <div className="expression-palette">{groups.map(group => group.items.length > 0 &&
+    {open && <div className="expression-palette" id={paletteId}>{groups.map(group => group.items.length > 0 &&
       <div key={group.name} role="group" aria-label={group.name} className="palette-group">
         {group.items.map((item, index) => <button type="button" key={item.label + ':' + index} className="palette-chip" title={item.detail}
           disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => insert(item.insert)}>{item.label}</button>)}
