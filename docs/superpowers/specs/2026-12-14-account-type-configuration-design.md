@@ -151,7 +151,7 @@ Units: `currency` (formatted with the account currency), `rate` (a fraction show
   - The account name and opening date are always asked and are not configured, apart from the opening date's `opened_on_default` (`"today"` or a literal date) on `opening`.
 - `layout`: `[{title?, fields: [id]}]`, in order. Visible fields missing from the layout follow in a final untitled group.
 - `properties`, `dates`: engine name → value source. Unbound engine properties and dates get fallback fields (below).
-- `opening_transaction`: `{transaction_type, amount}`. `transaction_type` is an engine name or a `field` source pointing at a `choice` field. `amount` is a value source. Active in live mode only. An empty choice or empty amount skips it.
+- `opening_transaction`: `{transaction_type, amount}`. `transaction_type` is an engine name or a `field` source pointing at a `choice` field. `amount` is a value source. Active in live mode only. An empty choice skips it, and so does an empty amount when no type is chosen; a chosen type with an empty amount is `required`.
 - `steps`: an ordered list of `{kind: "solve", from, adjust_final}` (forecast mode, needs `capabilities.instalments`) and `{kind: "advance", to}` (live mode). `from` and `to` are date sources. `fixed` instalments are not part of an opening step.
 
 Value sources (tagged by `source`):

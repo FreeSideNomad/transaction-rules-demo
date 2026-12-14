@@ -82,7 +82,9 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
         ));
     }
     let values = read_values(&opening.fields, mode, &form.values, &mut out);
-    let Some(opened_on) = opened_on.filter(|_| out.is_empty()) else {
+    // Sources are evaluated even when fields are wrong, to report everything at
+    // once. They all may rest on the opening date, so that one is needed.
+    let Some(opened_on) = opened_on else {
         return Err(out);
     };
     let context = Context { opened_on, values };
@@ -342,8 +344,11 @@ impl Context<'_> {
                     Source::Field { field } => pointer("/form/values", field),
                     _ => "/form/values".into(),
                 };
-                let message = format!("Enter the amount of the {kind} transaction.");
-                out.push(Diagnostic::new(path, "required", message));
+                // The field may already say what is wrong with it.
+                if !out.iter().any(|d| d.path == path) {
+                    let message = format!("Enter the amount of the {kind} transaction.");
+                    out.push(Diagnostic::new(path, "required", message));
+                }
             }
             Err(problem) => out.push(problem),
         }

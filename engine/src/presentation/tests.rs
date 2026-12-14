@@ -1405,3 +1405,40 @@ fn expansions_are_what_the_engine_reads() {
         serde_json::from_value::<crate::accounts::AccountAction>(step).unwrap();
     }
 }
+
+#[test]
+fn evaluation_problems_are_reported_with_form_problems() {
+    let errs = expand(
+        &resolve(None, &savings_names()),
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[("opening:transaction_type", "deposit")],
+        ),
+    )
+    .unwrap_err();
+    assert_eq!(
+        found_in(&errs),
+        [
+            ("/form/values/property:margin", "required"),
+            ("/form/values/opening:amount", "required"),
+        ]
+    );
+}
+
+#[test]
+fn an_amount_with_a_problem_is_not_also_required() {
+    for amount in ["", "x"] {
+        let errs = expand(
+            &savings_display(),
+            &form(
+                Some(Mode::Live),
+                "2027-01-01",
+                &[("initial_deposit", amount)],
+            ),
+        )
+        .unwrap_err();
+        assert_eq!(errs.len(), 1, "{errs:?}");
+        assert_eq!(errs[0].path, "/form/values/initial_deposit");
+    }
+}
