@@ -1,4 +1,4 @@
-import type { Configuration, Op, Rule } from './configuration-doc';
+import type { Configuration, Instalment, Op, Rule, ScheduleType } from './configuration-doc';
 
 export type ListKey = 'transaction_types' | 'scheduled_transactions' | 'triggered_transactions';
 
@@ -44,4 +44,89 @@ export function setRules(c: Configuration, index: number, rules: [Op, string][])
 
 export function setValidations(c: Configuration, index: number, rules: Rule[]): Configuration {
   return updateItem(c, 'transaction_types', index, { validations: rules.length ? rules : undefined });
+}
+
+export type NameListKey = 'positions' | 'properties' | 'dates';
+
+const NAME_PREFIX: Record<NameListKey, string> = { positions: 'position', properties: 'property', dates: 'date' };
+
+function unused(prefix: string, names: string[]): string {
+  const used = new Set(names);
+  let n = 1;
+  while (used.has(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
+export function addName(c: Configuration, key: NameListKey): Configuration {
+  return { ...c, [key]: [...c[key], unused(NAME_PREFIX[key], c[key])] };
+}
+
+export function removeName(c: Configuration, key: NameListKey, index: number): Configuration {
+  return { ...c, [key]: c[key].filter((_, i) => i !== index) };
+}
+
+export function addRate(c: Configuration): Configuration {
+  return { ...c, rates: [...c.rates, { name: unused('rate', c.rates.map(r => r.name)), tiers: {} }] };
+}
+
+export function removeRate(c: Configuration, index: number): Configuration {
+  return { ...c, rates: c.rates.filter((_, i) => i !== index) };
+}
+
+export function addSchedule(c: Configuration): Configuration {
+  const schedule: ScheduleType = {
+    name: unused('schedule', c.schedule_types.map(s => s.name)), frequency: 'Monthly', end_type: 'NoEnd',
+    interval_expression: '1', start_date_expression: 'account.start_date',
+  };
+  return { ...c, schedule_types: [...c.schedule_types, schedule] };
+}
+
+export function removeSchedule(c: Configuration, index: number): Configuration {
+  return { ...c, schedule_types: c.schedule_types.filter((_, i) => i !== index) };
+}
+
+export function updateSchedule(c: Configuration, index: number, patch: Partial<ScheduleType>): Configuration {
+  const schedule_types = c.schedule_types.map((item, i) => {
+    if (i !== index) return item;
+    const next: Record<string, unknown> = { ...item };
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === undefined) delete next[k]; else next[k] = v;
+    }
+    if (patch.end_type !== undefined && patch.end_type !== item.end_type) {
+      if (patch.end_type !== 'EndDate') delete next.end_date_expression;
+      else if (patch.end_date_expression === undefined) next.end_date_expression = 'account.start_date';
+      if (patch.end_type !== 'EndRepeats') delete next.number_of_repeats_expression;
+      else if (patch.number_of_repeats_expression === undefined) next.number_of_repeats_expression = '1';
+    }
+    return next as unknown as ScheduleType;
+  });
+  return { ...c, schedule_types };
+}
+
+export function setInstalment(c: Configuration, instalment: Instalment | null): Configuration {
+  return { ...c, instalment };
+}
+
+export function setConstraints(c: Configuration, rules: Rule[]): Configuration {
+  const { constraints: _dropped, ...rest } = c;
+  return (rules.length ? { ...rest, constraints: rules } : rest) as Configuration;
+}
+
+export function setReplayMinimum(c: Configuration, position: string, value: string | undefined): Configuration {
+  const map: Record<string, string> = { ...(c.replay_minimums ?? {}) };
+  if (value === undefined) delete map[position]; else map[position] = value;
+  const { replay_minimums: _dropped, ...rest } = c;
+  return (Object.keys(map).length ? { ...rest, replay_minimums: map } : rest) as Configuration;
+}
+
+export function setSettings(
+  c: Configuration,
+  patch: { version?: number | null; compatible_versions?: number[] | null; max_back_value_days?: number | null },
+): Configuration {
+  const next: Record<string, unknown> = { ...c };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    if (v === null) delete next[k]; else next[k] = v;
+  }
+  return next as Configuration;
 }

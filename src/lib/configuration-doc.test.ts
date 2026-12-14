@@ -28,4 +28,14 @@ describe('configurationProblem', () => {
     expect(configurationProblem({ positions: 'x' })).toBe('positions is not a list.');
     expect(configurationProblem({ transaction_types: {} })).toBe('transaction_types is not a list.');
   });
+  test('reports malformed schedules, calendars, constraints and rates', () => {
+    expect(configurationProblem({ schedule_types: [null] })).toBe('schedule_types[0] is not an object.');
+    expect(configurationProblem({ schedule_types: [{ calendar_names: 'x' }] })).toBe('schedule_types[0].calendar_names is not a list.');
+    expect(configurationProblem({ schedule_types: [{ calendar_names: ['a'] }] })).toBeUndefined();
+    expect(configurationProblem({ constraints: {} })).toBe('constraints is not a list.');
+    expect(configurationProblem({ constraints: [null] })).toBe('constraints[0] is not an object.');
+    expect(configurationProblem({ rates: [3] })).toBe('rates[0] is not an object.');
+    expect(configurationProblem({ rates: [{ name: 'a', tiers: [] }] })).toBe('rates[0].tiers is not an object.');
+    expect(configurationProblem({ rates: [{ name: 'a' }] })).toBeUndefined();
+  });
 });
