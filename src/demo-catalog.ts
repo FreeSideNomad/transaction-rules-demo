@@ -15,6 +15,8 @@ import personalLoan from '../engine/fixtures/catalog/09-personal-loan.seed.json'
 
 import equipmentLease from '../engine/fixtures/catalog/10-equipment-lease.seed.json';
 
+import deferredInterestFinancing from '../engine/fixtures/catalog/11-deferred-interest-financing.seed.json';
+
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
@@ -30,4 +32,5 @@ export const demoAccountIds: string[] = [
   trackerMortgage.id,
   personalLoan.id,
   equipmentLease.id,
+  deferredInterestFinancing.id,
 ];

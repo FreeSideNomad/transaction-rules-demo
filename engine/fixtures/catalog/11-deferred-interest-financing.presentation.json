@@ -1,0 +1,59 @@
+{
+  "presentation_version": 1,
+  "account_type": {
+    "label": "Deferred-Interest Financing",
+    "description": "Retail promotional financing where interest accrues daily during the promotional window and is waived if the purchase is repaid in full by the promotion end, or charged to the balance if anything remains. The seeded account follows the waived path with six fixed instalments of 200; a newly opened account can fix instalments in the schedule."
+  },
+  "positions": {
+    "principal": { "label": "Outstanding principal", "unit": "currency" },
+    "deferred_interest": { "label": "Deferred interest", "unit": "currency" },
+    "interest_charged": { "label": "Interest charged", "unit": "currency" },
+    "interest_waived": { "label": "Interest waived", "unit": "currency" }
+  },
+  "properties": {
+    "purchase_amount": { "label": "Purchase amount", "unit": "currency" }
+  },
+  "dates": {
+    "promo_end": { "label": "Promotion end date" },
+    "maturity": { "label": "Maturity date" }
+  },
+  "transaction_types": {
+    "purchase": { "label": "Purchase" },
+    "accrual": { "label": "Deferred interest accrued", "accrual": true },
+    "cap_deferred": { "label": "Deferred interest charged" },
+    "waive_deferred": { "label": "Deferred interest waived" },
+    "repay": { "label": "Repayment" }
+  },
+  "opening": {
+    "modes": ["forecast"],
+    "currency": { "default": "USD" },
+    "fields": [
+      { "id": "purchase_amount", "label": "Purchase amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
+        "help": "Financed on the opening date." },
+      { "id": "promo_end", "label": "Promotion end date", "type": "date", "required": true,
+        "help": "Paid in full by the next working day on or after this date, the deferred interest is waived." },
+      { "id": "maturity", "label": "Maturity date", "type": "date", "required": true,
+        "help": "The last monthly instalment falls on this date, moved to a working day." }
+    ],
+    "layout": [{ "title": "Financing", "fields": ["purchase_amount", "promo_end", "maturity"] }],
+    "properties": {
+      "purchase_amount": { "source": "field", "field": "purchase_amount" }
+    },
+    "dates": {
+      "promo_end": { "source": "field", "field": "promo_end" },
+      "maturity": { "source": "field", "field": "maturity" }
+    },
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": false }]
+  },
+  "overview": {
+    "featured_positions": ["principal", "deferred_interest", "interest_charged", "interest_waived"],
+    "summary_position": "principal",
+    "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "deferred_interest", "label": "Deferred interest" }] }
+  },
+  "actions": [
+    { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
+    { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
+}

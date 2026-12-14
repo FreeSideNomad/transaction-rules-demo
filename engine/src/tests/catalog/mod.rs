@@ -19,6 +19,7 @@ mod p07_interest_only_mortgage;
 mod p06_tracker_mortgage;
 mod p09_personal_loan;
 mod p10_equipment_lease;
+mod p11_deferred_interest_financing;
 
 use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
 
@@ -82,6 +83,7 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("tracker-mortgage", "principal", "0"),
     ("personal-loan", "principal", "0"),
     ("equipment-lease", "lease_receivable", "0"),
+    ("deferred-interest-financing", "interest_charged", "0"),
 ];
 
 #[test]

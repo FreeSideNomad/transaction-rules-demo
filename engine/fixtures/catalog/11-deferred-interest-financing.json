@@ -1,0 +1,216 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "Independence Day (Observed)",
+          "value": "2027-07-05"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2028-01-01"
+        }
+      ],
+      "is_default": true,
+      "name": "US"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [
+    "promo_end",
+    "maturity"
+  ],
+  "instalment": {
+    "schedule": "monthly",
+    "solve_for_date": "maturity",
+    "solve_for_zero_position": "principal",
+    "timing": "StartOfDay",
+    "transaction_type": "repay"
+  },
+  "max_back_value_days": 0,
+  "name": "deferred_interest_promo",
+  "positions": [
+    "principal",
+    "deferred_interest",
+    "interest_charged",
+    "interest_waived"
+  ],
+  "properties": [
+    "purchase_amount"
+  ],
+  "rates": [
+    {
+      "name": "promo_apr",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.219",
+            "to": "79228162514264337593543950335"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": "account.start_date",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "init",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "end_date_expression": "account.promo_end",
+      "end_type": "EndDate",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "promo_check",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.promo_end"
+    },
+    {
+      "business_day_adjustment": "NextWorkingDay",
+      "end_date_expression": "account.maturity",
+      "end_type": "EndDate",
+      "frequency": "Monthly",
+      "interval_expression": "1",
+      "name": "monthly",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date + months(1)"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.purchase_amount",
+      "name": "purchase",
+      "schedule": "init",
+      "timing": "StartOfDay",
+      "transaction_type": "purchase"
+    },
+    {
+      "amount_expression": "max(0, account.principal) * accountType.promo_apr.get_rate(value_date, account.principal) / 365",
+      "name": "accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.principal > 0 ? account.deferred_interest : 0",
+      "name": "cap_def",
+      "schedule": "promo_check",
+      "timing": "EndOfDay",
+      "transaction_type": "cap_deferred"
+    },
+    {
+      "amount_expression": "account.principal <= 0 ? account.deferred_interest : 0",
+      "name": "waive_def",
+      "schedule": "promo_check",
+      "timing": "EndOfDay",
+      "transaction_type": "waive_deferred"
+    },
+    {
+      "amount_expression": "value_date > account.promo_end ? account.deferred_interest : 0",
+      "name": "post_promo_cap",
+      "schedule": "monthly",
+      "timing": "EndOfDay",
+      "transaction_type": "cap_deferred"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "purchase",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "deferred_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "cap_deferred",
+      "rules": [
+        [
+          "Credit",
+          "principal"
+        ],
+        [
+          "Credit",
+          "interest_charged"
+        ],
+        [
+          "Debit",
+          "deferred_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "waive_deferred",
+      "rules": [
+        [
+          "Credit",
+          "interest_waived"
+        ],
+        [
+          "Debit",
+          "deferred_interest"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "repay",
+      "rules": [
+        [
+          "Debit",
+          "principal"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [],
+  "version": 0
+}
