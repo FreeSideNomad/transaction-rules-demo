@@ -1,0 +1,143 @@
+// Editable percentage model for engine rate tables. Rates are decimal strings
+// and are never converted through JavaScript numbers.
+export type TierRow = { from: string; to: string; percent: string };
+export type RateVersion = { date: string; tiers: TierRow[] };
+export type RateTable = { name: string; versions: RateVersion[] };
+export type RateProblem = { table: string; date?: string; row?: number; message: string };
+
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+
+function isDecimal(text: unknown): text is string {
+  return typeof text === 'string' && DECIMAL.test(text);
+}
+
+function normalise(negative: boolean, integer: string, fraction: string): string {
+  const int = integer.replace(/^0+/, '') || '0';
+  const frac = fraction.replace(/0+$/, '');
+  if (int === '0' && frac === '') return '0';
+  return `${negative ? '-' : ''}${int}${frac ? `.${frac}` : ''}`;
+}
+
+export function shiftDecimal(text: string, places: number): string {
+  if (!isDecimal(text)) throw new Error(`Not a decimal: ${JSON.stringify(text)}`);
+  const negative = text.startsWith('-');
+  const [integer, fraction = ''] = (negative ? text.slice(1) : text).split('.');
+  let digits = integer + fraction;
+  let point = integer.length + places;
+  if (point < 0) {
+    digits = '0'.repeat(-point) + digits;
+    point = 0;
+  } else if (point > digits.length) {
+    digits += '0'.repeat(point - digits.length);
+  }
+  return normalise(negative, digits.slice(0, point), digits.slice(point));
+}
+
+export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
+  if (!isDecimal(a) || !isDecimal(b)) throw new Error('Not a decimal');
+  const parse = (t: string) => {
+    const negative = t.startsWith('-');
+    const [i, f = ''] = (negative ? t.slice(1) : t).split('.');
+    return { negative, i: i.replace(/^0+/, ''), f: f.replace(/0+$/, '') };
+  };
+  const x = parse(a);
+  const y = parse(b);
+  const zero = (v: { i: string; f: string }) => v.i === '' && v.f === '';
+  const sx = zero(x) ? 0 : x.negative ? -1 : 1;
+  const sy = zero(y) ? 0 : y.negative ? -1 : 1;
+  if (sx !== sy) return sx < sy ? -1 : 1;
+  if (sx === 0) return 0;
+  const len = Math.max(x.i.length, y.i.length);
+  const flen = Math.max(x.f.length, y.f.length);
+  const kx = x.i.padStart(len, '0') + x.f.padEnd(flen, '0');
+  const ky = y.i.padStart(len, '0') + y.f.padEnd(flen, '0');
+  if (kx === ky) return 0;
+  const magnitude = kx < ky ? -1 : 1;
+  return (sx < 0 ? -magnitude : magnitude) as -1 | 1;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function toRateTables(rates: unknown): RateTable[] {
+  if (!Array.isArray(rates)) return [];
+  const tables: RateTable[] = [];
+  for (const entry of rates) {
+    if (!isRecord(entry)) continue;
+    const tiers = isRecord(entry.tiers) ? entry.tiers : {};
+    const versions: RateVersion[] = Object.keys(tiers)
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(date => {
+        const rows = Array.isArray(tiers[date]) ? (tiers[date] as unknown[]) : [];
+        return {
+          date,
+          tiers: rows.filter(isRecord).map(row => ({
+            from: String(row.from ?? ''),
+            to: String(row.to ?? ''),
+            percent: isDecimal(row.rate) ? shiftDecimal(row.rate, 2) : String(row.rate ?? ''),
+          })),
+        };
+      });
+    tables.push({ name: String(entry.name ?? ''), versions });
+  }
+  return tables;
+}
+
+export function fromRateTables(tables: RateTable[]): unknown[] {
+  return tables.map(table => {
+    const tiers: Record<string, unknown[]> = {};
+    for (const version of table.versions) {
+      tiers[version.date] = version.tiers.map(row => ({
+        from: row.from,
+        to: row.to,
+        rate: shiftDecimal(row.percent, -2),
+      }));
+    }
+    return { name: table.name, tiers };
+  });
+}
+
+function isRealDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+export function rateProblems(tables: RateTable[]): RateProblem[] {
+  const problems: RateProblem[] = [];
+  for (const table of tables) {
+    const seen = new Set<string>();
+    for (const version of table.versions) {
+      const at = { table: table.name, date: version.date };
+      version.tiers.forEach((row, index) => {
+        if (!isDecimal(row.from) || !isDecimal(row.to) || !isDecimal(row.percent)) {
+          problems.push({ ...at, row: index, message: 'Enter a number.' });
+        } else if (compareDecimal(row.to, row.from) <= 0) {
+          problems.push({ ...at, row: index, message: 'The upper bound must be above the lower bound.' });
+        }
+      });
+      if (seen.has(version.date)) problems.push({ ...at, message: 'Each effective date can appear once.' });
+      seen.add(version.date);
+      if (version.tiers.length === 0) problems.push({ ...at, message: 'Add at least one tier.' });
+      if (!isRealDate(version.date)) problems.push({ ...at, message: 'Use a date like 2027-01-01.' });
+    }
+  }
+  return problems;
+}
+
+export function changedTables(before: unknown, after: unknown): string[] {
+  const byName = new Map<string, string>();
+  if (Array.isArray(before)) {
+    for (const entry of before) if (isRecord(entry)) byName.set(String(entry.name), JSON.stringify(entry));
+  }
+  const changed: string[] = [];
+  if (Array.isArray(after)) {
+    for (const entry of after) {
+      if (!isRecord(entry)) continue;
+      const name = String(entry.name);
+      if (byName.get(name) !== JSON.stringify(entry)) changed.push(name);
+    }
+  }
+  return changed;
+}

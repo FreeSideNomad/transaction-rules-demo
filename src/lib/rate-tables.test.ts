@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'bun:test';
+import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables } from './rate-tables';
+
+const savings = [{ name: 'interest', tiers: { '2027-01-01': [
+  { from: '0', to: '10000', rate: '0.01825' }, { from: '10000', to: '1000000', rate: '0.0365' },
+] } }];
+
+describe('shiftDecimal', () => {
+  test('moves the point without floating error', () => {
+    expect(shiftDecimal('0.0365', 2)).toBe('3.65');
+    expect(shiftDecimal('3.65', -2)).toBe('0.0365');
+    expect(shiftDecimal('0.01825', 2)).toBe('1.825');
+    expect(shiftDecimal('4', -2)).toBe('0.04');
+    expect(shiftDecimal('0.1', 2)).toBe('10');
+    expect(shiftDecimal('-0.5', 2)).toBe('-50');
+    expect(shiftDecimal('0', -2)).toBe('0');
+    expect(shiftDecimal('007.50', 0)).toBe('7.5');
+  });
+  test('refuses text that is not a decimal', () => {
+    expect(() => shiftDecimal('1e-3', 2)).toThrow();
+    expect(() => shiftDecimal('', 2)).toThrow();
+  });
+});
+
+test('compareDecimal is exact', () => {
+  expect(compareDecimal('10000', '1000000')).toBe(-1);
+  expect(compareDecimal('2.50', '2.5')).toBe(0);
+  expect(compareDecimal('-1', '0')).toBe(-1);
+  expect(compareDecimal('0.30000000000000004', '0.3')).toBe(1);
+});
+
+test('rates round-trip through percentages', () => {
+  const tables = toRateTables(savings);
+  expect(tables).toEqual([{ name: 'interest', versions: [{ date: '2027-01-01', tiers: [
+    { from: '0', to: '10000', percent: '1.825' }, { from: '10000', to: '1000000', percent: '3.65' },
+  ] }] }]);
+  expect(fromRateTables(tables)).toEqual(savings);
+});
+
+test('versions are kept in date order', () => {
+  const tables = toRateTables([{ name: 'r', tiers: { '2028-01-01': [{ from: '0', to: '1', rate: '0.02' }], '2027-01-01': [{ from: '0', to: '1', rate: '0.01' }] } }]);
+  expect(tables[0].versions.map(v => v.date)).toEqual(['2027-01-01', '2028-01-01']);
+});
+
+test('problems name the table, date and row', () => {
+  const tables = toRateTables(savings);
+  tables[0].versions[0].tiers[1].to = '5000';
+  tables[0].versions[0].tiers[0].percent = 'abc';
+  tables[0].versions.push({ date: '2027-01-01', tiers: [] });
+  tables[0].versions.push({ date: '2027-02-30', tiers: [{ from: '0', to: '1', percent: '1' }] });
+  expect(rateProblems(tables)).toEqual([
+    { table: 'interest', date: '2027-01-01', row: 0, message: 'Enter a number.' },
+    { table: 'interest', date: '2027-01-01', row: 1, message: 'The upper bound must be above the lower bound.' },
+    { table: 'interest', date: '2027-01-01', message: 'Each effective date can appear once.' },
+    { table: 'interest', date: '2027-01-01', message: 'Add at least one tier.' },
+    { table: 'interest', date: '2027-02-30', message: 'Use a date like 2027-01-01.' },
+  ]);
+  expect(rateProblems(toRateTables(savings))).toEqual([]);
+});
+
+test('changed tables are named in configuration order', () => {
+  const after = fromRateTables(toRateTables(savings)) as typeof savings;
+  expect(changedTables(savings, after)).toEqual([]);
+  after[0].tiers['2027-01-01'][1].rate = '0.04';
+  expect(changedTables(savings, after)).toEqual(['interest']);
+});
