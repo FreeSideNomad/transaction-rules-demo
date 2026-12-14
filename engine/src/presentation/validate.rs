@@ -1,1 +1,714 @@
+//! Checks an authored document against the names the engine reports.
 
+use super::*;
+use rust_decimal::Decimal;
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Field id prefixes the fallback generates.
+const RESERVED: [&str; 3] = ["property:", "date:", "opening:"];
+const LEDGER_COLUMNS: [&str; 5] = [
+    "value_date",
+    "action_date",
+    "transaction_type",
+    "origin",
+    "amount",
+];
+const SCHEDULE_COLUMNS: [&str; 3] = ["due_date", "status", "amount"];
+const TRANSACTION_TYPE: &str = "/opening/opening_transaction/transaction_type";
+
+/// Parses the document and reports every problem found in it.
+pub fn validate(document: &Value, names: &EngineNames) -> Result<Presentation, Vec<Diagnostic>> {
+    if document["presentation_version"].as_u64() != Some(1) {
+        return Err(vec![Diagnostic::new(
+            "/presentation_version",
+            "unsupported_version",
+            "Use presentation_version 1.",
+        )]);
+    }
+    let mut out = Vec::new();
+    let presentation = parse(document, &mut out)?;
+    let mut checker = Checker {
+        names,
+        fields: BTreeMap::new(),
+        used: BTreeSet::new(),
+        out,
+    };
+    checker.document(&presentation);
+    if checker.out.is_empty() {
+        Ok(presentation)
+    } else {
+        Err(checker.out)
+    }
+}
+
+/// Reads the document. Shape problems end validation; an unknown placement is
+/// reported and dropped so that the other checks still run.
+fn parse(document: &Value, out: &mut Vec<Diagnostic>) -> Result<Presentation, Vec<Diagnostic>> {
+    // No member of the document takes null, but serde reads it as an absent option.
+    let mut nulls = Vec::new();
+    find_nulls(document, "", &mut nulls);
+    if !nulls.is_empty() {
+        return Err(nulls);
+    }
+    let document = drop_unknown_placements(document, out);
+    let presentation: Presentation = match serde_path_to_error::deserialize(&document) {
+        Ok(presentation) => presentation,
+        Err(error) => {
+            out.push(shape_error(&document, &error));
+            return Err(std::mem::take(out));
+        }
+    };
+    // serde also accepts some other JSON types, such as an array for an object.
+    // Those come back with a different type when the result is serialized.
+    let parsed = serde_json::to_value(&presentation).expect("a presentation serializes");
+    let before = out.len();
+    find_changed_types(&document, &parsed, "", out);
+    if out.len() > before {
+        return Err(std::mem::take(out));
+    }
+    Ok(presentation)
+}
+
+fn pointer(base: &str, key: &str) -> String {
+    format!("{base}/{}", key.replace('~', "~0").replace('/', "~1"))
+}
+
+fn children(value: &Value) -> Vec<(String, &Value)> {
+    match value {
+        Value::Object(map) => map.iter().map(|(k, v)| (k.clone(), v)).collect(),
+        Value::Array(items) => items
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (i.to_string(), v))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn find_nulls(value: &Value, path: &str, out: &mut Vec<Diagnostic>) {
+    if value.is_null() {
+        out.push(Diagnostic::new(
+            path,
+            "invalid_shape",
+            "Leave the member out instead of setting it to null.",
+        ));
+    }
+    for (key, child) in children(value) {
+        find_nulls(child, &pointer(path, &key), out);
+    }
+}
+
+fn find_changed_types(input: &Value, parsed: &Value, path: &str, out: &mut Vec<Diagnostic>) {
+    if std::mem::discriminant(input) != std::mem::discriminant(parsed) {
+        out.push(Diagnostic::new(
+            path,
+            "invalid_shape",
+            "The value has the wrong JSON type.",
+        ));
+        return;
+    }
+    for (key, child) in children(input) {
+        // Members left out of the serialized form are empty or false.
+        let other = match parsed {
+            Value::Array(items) => key.parse::<usize>().ok().and_then(|i| items.get(i)),
+            _ => parsed.get(&key),
+        };
+        if let Some(other) = other {
+            find_changed_types(child, other, &pointer(path, &key), out);
+        }
+    }
+}
+
+fn drop_unknown_placements(document: &Value, out: &mut Vec<Diagnostic>) -> Value {
+    let mut document = document.clone();
+    let actions = document.get_mut("actions").and_then(Value::as_array_mut);
+    for (i, action) in actions.into_iter().flatten().enumerate() {
+        let Some(action) = action.as_object_mut() else {
+            continue;
+        };
+        let unknown = action
+            .get("placement")
+            .and_then(Value::as_str)
+            .is_some_and(|p| p != "header" && p != "terms");
+        if unknown {
+            action.remove("placement");
+            out.push(Diagnostic::new(
+                format!("/actions/{i}/placement"),
+                "invalid_action",
+                "The placement of an action is header or terms.",
+            ));
+        }
+    }
+    document
+}
+
+fn shape_error(
+    document: &Value,
+    error: &serde_path_to_error::Error<serde_json::Error>,
+) -> Diagnostic {
+    use serde_path_to_error::Segment;
+    let mut path = String::new();
+    let mut last = None;
+    for segment in error.path().iter() {
+        let key = match segment {
+            Segment::Map { key } => key.clone(),
+            Segment::Seq { index } => index.to_string(),
+            Segment::Enum { .. } => continue,
+            Segment::Unknown => break,
+        };
+        path = pointer(&path, &key);
+        last = Some(key);
+    }
+    let mut message = error.inner().to_string();
+    let unknown = message
+        .strip_prefix("unknown field `")
+        .and_then(|rest| rest.split_once('`'));
+    if let Some((name, _)) = unknown {
+        // Inside a tagged enum the path stops early and the key is not there.
+        let here = document
+            .pointer(&path)
+            .is_some_and(|v| v.get(name).is_some());
+        if here && last.as_deref() != Some(name) {
+            path = pointer(&path, name);
+        }
+    }
+    if path == TRANSACTION_TYPE {
+        message =
+            "Use a transaction type name, or a source such as {\"source\": \"field\", \"field\": \"id\"}."
+                .into();
+    }
+    Diagnostic::new(path, "invalid_shape", message)
+}
+
+/// The kind of value a source must produce.
+#[derive(Clone, Copy)]
+enum Kind {
+    Decimal,
+    Integer,
+    Date,
+}
+
+impl Kind {
+    fn accepts(self, field: FieldType) -> bool {
+        matches!(
+            (self, field),
+            (Kind::Decimal, FieldType::Decimal | FieldType::Integer)
+                | (Kind::Integer, FieldType::Integer)
+                | (Kind::Date, FieldType::Date)
+        )
+    }
+
+    fn parses(self, value: &str) -> bool {
+        match self {
+            Kind::Decimal => value.parse::<Decimal>().is_ok(),
+            Kind::Integer => value.parse::<Decimal>().is_ok_and(|n| n.fract().is_zero()),
+            Kind::Date => is_date(value),
+        }
+    }
+
+    fn noun(self) -> &'static str {
+        match self {
+            Kind::Decimal => "a decimal number",
+            Kind::Integer => "a whole number",
+            Kind::Date => "a date",
+        }
+    }
+}
+
+/// Only the YYYY-MM-DD form; jiff also reads longer ISO 8601 strings.
+fn is_date(value: &str) -> bool {
+    value
+        .parse::<jiff::civil::Date>()
+        .is_ok_and(|date| date.to_string() == value)
+}
+
+struct Checker<'a> {
+    names: &'a EngineNames,
+    /// The first field with each id, and its position in the list.
+    fields: BTreeMap<&'a str, (usize, &'a Field)>,
+    /// Ids that some source refers to.
+    used: BTreeSet<&'a str>,
+    out: Vec<Diagnostic>,
+}
+
+impl<'a> Checker<'a> {
+    fn push(&mut self, path: impl Into<String>, code: &str, message: impl Into<String>) {
+        self.out.push(Diagnostic::new(path, code, message));
+    }
+
+    /// Reports `name` unless it is one of `known`.
+    fn known(
+        &mut self,
+        known: &[String],
+        name: &str,
+        noun: &str,
+        code: &str,
+        path: String,
+    ) -> bool {
+        let found = known.iter().any(|k| k == name);
+        if !found {
+            let message = format!("{name} is not a {noun} of {}.", self.names.name);
+            self.push(path, code, message);
+        }
+        found
+    }
+
+    fn position(&mut self, name: &str, path: String) {
+        let names = self.names;
+        self.known(&names.positions, name, "position", "unknown_position", path);
+    }
+
+    fn external(&mut self, name: &str, path: String) {
+        if !self
+            .names
+            .external_transaction_types
+            .iter()
+            .any(|t| t == name)
+        {
+            let message = format!(
+                "{name} is not an external transaction type of {}.",
+                self.names.name
+            );
+            self.push(path, "transaction_not_external", message);
+        }
+    }
+
+    fn document(&mut self, document: &'a Presentation) {
+        self.labels(document);
+        let offered = self.modes(document.opening.as_ref());
+        if let Some(opening) = &document.opening {
+            self.opening(opening, &offered);
+        }
+        if let Some(overview) = &document.overview {
+            self.overview(overview);
+        }
+        self.actions(document.actions.as_deref().unwrap_or_default(), &offered);
+        self.columns(document);
+    }
+
+    fn labels(&mut self, document: &'a Presentation) {
+        let names = self.names;
+        for key in document.positions.keys() {
+            self.position(key, pointer("/positions", key));
+        }
+        for key in document.properties.keys() {
+            let path = pointer("/properties", key);
+            self.known(&names.properties, key, "property", "unknown_property", path);
+        }
+        for key in document.dates.keys() {
+            let path = pointer("/dates", key);
+            self.known(&names.dates, key, "date", "unknown_date", path);
+        }
+        for key in document.transaction_types.keys() {
+            let path = pointer("/transaction_types", key);
+            self.known(
+                &names.transaction_types,
+                key,
+                "transaction type",
+                "unknown_transaction_type",
+                path,
+            );
+        }
+    }
+
+    /// The modes the opening offers that the account type also supports.
+    fn modes(&mut self, opening: Option<&Opening>) -> Vec<Mode> {
+        let names = self.names;
+        let Some(modes) = opening.and_then(|o| o.modes.as_ref()) else {
+            return names.modes.clone();
+        };
+        if modes.is_empty() {
+            self.push(
+                "/opening/modes",
+                "mode_unavailable",
+                format!("Offer at least one mode of {}.", names.name),
+            );
+        }
+        for (i, mode) in modes.iter().enumerate() {
+            if !names.modes.contains(mode) {
+                let message = format!("{} does not support the {mode:?} mode.", names.name);
+                self.push(format!("/opening/modes/{i}"), "mode_unavailable", message);
+            }
+        }
+        modes
+            .iter()
+            .copied()
+            .filter(|mode| names.modes.contains(mode))
+            .collect()
+    }
+
+    fn opening(&mut self, opening: &'a Opening, offered: &[Mode]) {
+        if let Some(date) = &opening.opened_on_default
+            && date != "today"
+            && !is_date(date)
+        {
+            self.push(
+                "/opening/opened_on_default",
+                "invalid_value",
+                "Use today or a date written as YYYY-MM-DD.",
+            );
+        }
+        if let Some(currency) = &opening.currency {
+            for (key, code) in [("default", &currency.default), ("fixed", &currency.fixed)] {
+                if let Some(code) = code
+                    && !(code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase()))
+                {
+                    self.push(
+                        format!("/opening/currency/{key}"),
+                        "invalid_value",
+                        "A currency code is three capital letters.",
+                    );
+                }
+            }
+        }
+        for (i, field) in opening.fields.iter().enumerate() {
+            self.field(i, field);
+        }
+
+        let names = self.names;
+        for (key, source) in &opening.properties {
+            let path = pointer("/opening/properties", key);
+            if self.known(
+                &names.properties,
+                key,
+                "property",
+                "unknown_property",
+                path.clone(),
+            ) {
+                self.source(source, Kind::Decimal, &path);
+            } else {
+                self.mark_used(source);
+            }
+        }
+        for (key, source) in &opening.dates {
+            let path = pointer("/opening/dates", key);
+            if self.known(&names.dates, key, "date", "unknown_date", path.clone()) {
+                self.source(source, Kind::Date, &path);
+            } else {
+                self.mark_used(source);
+            }
+        }
+
+        if let Some(transaction) = &opening.opening_transaction {
+            if !offered.contains(&Mode::Live) {
+                let message = format!(
+                    "An opening transaction needs the live mode, which {} does not offer.",
+                    names.name
+                );
+                self.push(
+                    "/opening/opening_transaction",
+                    "action_unavailable",
+                    message,
+                );
+            }
+            self.transaction_type(&transaction.transaction_type);
+            self.source(
+                &transaction.amount,
+                Kind::Decimal,
+                "/opening/opening_transaction/amount",
+            );
+        }
+
+        for (i, step) in opening.steps.iter().enumerate() {
+            let path = format!("/opening/steps/{i}");
+            let (source, key, available) = match step {
+                Step::Solve { from, .. } => (
+                    from,
+                    "from",
+                    names.instalments && offered.contains(&Mode::Forecast),
+                ),
+                Step::Advance { to } => (to, "to", offered.contains(&Mode::Live)),
+            };
+            if !available {
+                let message = format!("{} cannot run this opening step.", names.name);
+                self.push(path.clone(), "action_unavailable", message);
+            }
+            self.source(source, Kind::Date, &format!("{path}/{key}"));
+        }
+
+        for (i, field) in opening.fields.iter().enumerate() {
+            if !self.used.contains(field.id.as_str()) {
+                let message = format!("No value of the opening uses the field {}.", field.id);
+                self.push(format!("/opening/fields/{i}"), "invalid_field", message);
+            }
+        }
+        self.layout(&opening.layout);
+    }
+
+    fn field(&mut self, i: usize, field: &'a Field) {
+        let path = format!("/opening/fields/{i}");
+        let id = field.id.as_str();
+        if self.fields.contains_key(id) {
+            let message = format!("The field id {id} is used twice.");
+            self.push(format!("{path}/id"), "invalid_field", message);
+        } else {
+            self.fields.insert(id, (i, field));
+        }
+        if RESERVED.iter().any(|prefix| id.starts_with(prefix)) {
+            let message = format!("The field id {id} starts with a reserved prefix.");
+            self.push(format!("{path}/id"), "invalid_field", message);
+        }
+        if field.kind == FieldType::Choice && field.options.is_empty() {
+            self.push(
+                format!("{path}/options"),
+                "invalid_field",
+                "A choice field needs options.",
+            );
+        }
+        self.field_values(&path, field);
+    }
+
+    fn field_values(&mut self, path: &str, field: &Field) {
+        let kind = match field.kind {
+            FieldType::Decimal => Some(Kind::Decimal),
+            FieldType::Integer => Some(Kind::Integer),
+            FieldType::Date => Some(Kind::Date),
+            FieldType::Choice => None,
+        };
+        for (key, value) in [("default", &field.default), ("fixed", &field.fixed)] {
+            let Some(value) = value else { continue };
+            let problem = match kind {
+                Some(kind) => (!kind.parses(value)).then(|| kind.noun()),
+                None => (!field.options.iter().any(|o| o.value == *value))
+                    .then_some("one of the options"),
+            };
+            if let Some(expected) = problem {
+                let message = format!("{value} is not {expected}.");
+                self.push(format!("{path}/{key}"), "invalid_value", message);
+            }
+        }
+        for (key, value) in [("min", &field.min), ("max", &field.max)] {
+            let Some(value) = value else { continue };
+            let message = match kind {
+                Some(kind) if kind.parses(value) => continue,
+                Some(kind) => format!("{value} is not {}.", kind.noun()),
+                None => "A choice field has no minimum or maximum.".into(),
+            };
+            self.push(format!("{path}/{key}"), "invalid_value", message);
+        }
+        if let (Some(kind), Some(min), Some(max)) = (kind, &field.min, &field.max)
+            && kind.parses(min)
+            && kind.parses(max)
+        {
+            // Dates are all YYYY-MM-DD here, so they order as text.
+            let reversed = match kind {
+                Kind::Date => min > max,
+                _ => min.parse::<Decimal>().ok() > max.parse::<Decimal>().ok(),
+            };
+            if reversed {
+                let message = format!("The maximum {max} is below the minimum {min}.");
+                self.push(format!("{path}/max"), "invalid_value", message);
+            }
+        }
+    }
+
+    /// Records the fields a source refers to without checking it.
+    fn mark_used(&mut self, source: &'a Source) {
+        match source {
+            Source::Field { field } => {
+                self.used.insert(field);
+            }
+            Source::Fixed { .. } | Source::OpenedOn {} => {}
+            Source::DateOffset {
+                from,
+                years,
+                months,
+                days,
+            } => {
+                self.mark_used(from);
+                for offset in [years, months, days].into_iter().flatten() {
+                    self.mark_used(offset);
+                }
+            }
+            Source::Percent { of } => self.mark_used(of),
+        }
+    }
+
+    /// The field a `field` source names, reporting an unknown id.
+    fn referenced(&mut self, id: &'a str, path: &str) -> Option<(usize, &'a Field)> {
+        self.used.insert(id);
+        let found = self.fields.get(id).copied();
+        if found.is_none() {
+            let message = format!("There is no field {id}.");
+            self.push(format!("{path}/field"), "invalid_source", message);
+        }
+        found
+    }
+
+    fn source(&mut self, source: &'a Source, want: Kind, path: &str) {
+        let fits = match source {
+            Source::Field { field } => match self.referenced(field, path) {
+                Some((_, found)) => want.accepts(found.kind),
+                None => return,
+            },
+            Source::Fixed { value } => want.parses(value),
+            Source::OpenedOn {} => matches!(want, Kind::Date),
+            Source::DateOffset {
+                from,
+                years,
+                months,
+                days,
+            } => {
+                self.source(from, Kind::Date, &format!("{path}/from"));
+                for (key, offset) in [("years", years), ("months", months), ("days", days)] {
+                    if let Some(offset) = offset {
+                        self.source(offset, Kind::Integer, &format!("{path}/{key}"));
+                    }
+                }
+                matches!(want, Kind::Date)
+            }
+            Source::Percent { of } => {
+                self.source(of, Kind::Decimal, &format!("{path}/of"));
+                matches!(want, Kind::Decimal)
+            }
+        };
+        if !fits {
+            let message = format!("This source does not give {}.", want.noun());
+            self.push(path, "invalid_source", message);
+        }
+    }
+
+    fn transaction_type(&mut self, transaction_type: &'a TypeRef) {
+        match transaction_type {
+            TypeRef::Name(name) => self.external(name, TRANSACTION_TYPE.into()),
+            TypeRef::Source(Source::Field { field }) => {
+                match self.referenced(field, TRANSACTION_TYPE) {
+                    Some((i, found)) if found.kind == FieldType::Choice => {
+                        for (k, option) in found.options.iter().enumerate() {
+                            self.external(
+                                &option.value,
+                                format!("/opening/fields/{i}/options/{k}"),
+                            );
+                        }
+                    }
+                    Some(_) => self.push(
+                        TRANSACTION_TYPE,
+                        "invalid_source",
+                        "A transaction type is chosen through a choice field.",
+                    ),
+                    None => {}
+                }
+            }
+            TypeRef::Source(source) => {
+                self.mark_used(source);
+                self.push(
+                    TRANSACTION_TYPE,
+                    "invalid_source",
+                    "Name a transaction type or use a choice field.",
+                );
+            }
+        }
+    }
+
+    fn layout(&mut self, layout: &'a [Group]) {
+        let mut placed = BTreeSet::new();
+        for (g, group) in layout.iter().enumerate() {
+            for (j, id) in group.fields.iter().enumerate() {
+                let message = if !self.fields.contains_key(id.as_str()) {
+                    format!("There is no field {id}.")
+                } else if !placed.insert(id) {
+                    format!("The field {id} is already in the layout.")
+                } else {
+                    continue;
+                };
+                let path = format!("/opening/layout/{g}/fields/{j}");
+                self.push(path, "invalid_field", message);
+            }
+        }
+    }
+
+    fn overview(&mut self, overview: &Overview) {
+        let featured = overview.featured_positions.iter().flatten();
+        for (i, name) in featured.enumerate() {
+            self.position(name, format!("/overview/featured_positions/{i}"));
+        }
+        if let Some(name) = &overview.summary_position {
+            self.position(name, "/overview/summary_position".into());
+        }
+        let series = overview.chart.iter().flat_map(|chart| &chart.series);
+        for (i, series) in series.enumerate() {
+            self.position(
+                &series.position,
+                format!("/overview/chart/series/{i}/position"),
+            );
+        }
+    }
+
+    fn actions(&mut self, actions: &[ActionSpec], offered: &[Mode]) {
+        let names = self.names;
+        let mut ids = BTreeSet::new();
+        for (i, action) in actions.iter().enumerate() {
+            let path = format!("/actions/{i}");
+            if !ids.insert(&action.id) {
+                let message = format!("The action id {} is used twice.", action.id);
+                self.push(format!("{path}/id"), "invalid_action", message);
+            }
+            let (modes, inputs): (&[Mode], &[&str]) = match action.kind {
+                ActionKind::Post => (&[Mode::Live], &["amount", "value_date"]),
+                ActionKind::Advance => (&[Mode::Live], &["to"]),
+                ActionKind::Forecast => (&[Mode::Forecast], &["to"]),
+                ActionKind::Solve if names.instalments => (&[Mode::Forecast], &["from"]),
+                ActionKind::Solve => (&[], &["from"]),
+                ActionKind::Property => (&[Mode::Live], &["from", "value"]),
+                ActionKind::Override => (&[Mode::Live, Mode::Forecast], &[]),
+            };
+            if !modes.iter().any(|mode| offered.contains(mode)) {
+                let message = format!("{} cannot offer the action {}.", names.name, action.id);
+                self.push(path.clone(), "action_unavailable", message);
+            }
+            if let Some(name) = &action.transaction_type {
+                let at = format!("{path}/transaction_type");
+                if action.kind == ActionKind::Post {
+                    self.external(name, at);
+                } else {
+                    self.push(
+                        at,
+                        "invalid_action",
+                        "Only a post action takes a transaction type.",
+                    );
+                }
+            }
+            if let Some(name) = &action.property {
+                let at = format!("{path}/property");
+                if action.kind == ActionKind::Property {
+                    self.known(&names.properties, name, "property", "unknown_property", at);
+                } else {
+                    self.push(
+                        at,
+                        "invalid_action",
+                        "Only a property action takes a property.",
+                    );
+                }
+            }
+            for key in action.inputs.keys() {
+                if !inputs.contains(&key.as_str()) {
+                    let message = format!("This action has no input {key}.");
+                    let at = pointer(&format!("{path}/inputs"), key);
+                    self.push(at, "invalid_action", message);
+                }
+            }
+        }
+    }
+
+    fn columns(&mut self, document: &Presentation) {
+        let ledger = document.ledger.as_ref().and_then(|l| l.columns.as_ref());
+        for (i, column) in ledger.into_iter().flatten().enumerate() {
+            let known = match column.strip_prefix("running:") {
+                Some(position) => self.names.positions.iter().any(|p| p == position),
+                None => LEDGER_COLUMNS.contains(&column.as_str()),
+            };
+            if !known {
+                let message = format!("{column} is not a ledger column of {}.", self.names.name);
+                self.push(format!("/ledger/columns/{i}"), "invalid_column", message);
+            }
+        }
+        let schedule = document.schedule.as_ref().and_then(|s| s.columns.as_ref());
+        for (i, column) in schedule.into_iter().flatten().enumerate() {
+            if !SCHEDULE_COLUMNS.contains(&column.as_str()) {
+                let message = format!("{column} is not a schedule column.");
+                self.push(format!("/schedule/columns/{i}"), "invalid_column", message);
+            }
+        }
+    }
+}
