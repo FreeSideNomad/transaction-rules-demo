@@ -9,6 +9,8 @@ import balloonMortgage from '../engine/fixtures/catalog/08-balloon-mortgage.seed
 import goalSaver from '../engine/fixtures/catalog/04-goal-saver.seed.json';
 import interestOnlyMortgage from '../engine/fixtures/catalog/07-interest-only-mortgage.seed.json';
 
+import trackerMortgage from '../engine/fixtures/catalog/06-tracker-mortgage.seed.json';
+
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
@@ -21,4 +23,5 @@ export const demoAccountIds: string[] = [
   balloonMortgage.id,
   goalSaver.id,
   interestOnlyMortgage.id,
+  trackerMortgage.id,
 ];

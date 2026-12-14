@@ -1,0 +1,10 @@
+{
+  "id": "tracker-mortgage",
+  "label": "Tracker Mortgage",
+  "product_revision": "tracker-mortgage-v1",
+  "form": { "opened_on": "2025-01-31", "currency": "USD", "values": { "loan_amount": "400000", "term_years": "30", "margin_percent": "0" } },
+  "actions": [
+    { "kind": "property", "name": "margin", "from": "2028-01-31", "value": "0.01" },
+    { "kind": "forecast", "to": "2055-01-31" }
+  ]
+}

@@ -16,6 +16,7 @@ mod p03_certificate_of_deposit;
 mod p08_balloon_mortgage;
 mod p04_goal_saver;
 mod p07_interest_only_mortgage;
+mod p06_tracker_mortgage;
 
 use transaction_rules::{AccountType, AccountTypeRuntime, Calendar, Date};
 
@@ -76,6 +77,7 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("balloon-mortgage", "principal", "0"),
     ("goal-saver", "balance", "10047.11"),
     ("interest-only-mortgage", "principal", "0"),
+    ("tracker-mortgage", "principal", "0"),
 ];
 
 #[test]
