@@ -1,12 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, Code2 } from 'lucide-react';
 import type { AccountApi, CalendarRevision, Diagnostic, PublishedAccountType } from '../../account-api';
 import { calendarNote } from '../../lib/calendar-bindings';
+import { joinNotes, presentationNote } from '../../lib/presentation-note';
+import { prune, type Presentation } from '../../lib/presentation-doc';
 import { calendarsKeyProblem, withBoundCalendars, withoutCalendars } from '../../lib/configuration-calendars';
 import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { studioRevisionPath } from './studio-paths';
+import { PresentationEditor } from './presentation-editor';
 import { describePublishFailure, latestRevisionOf, PublishErrors } from './publish-failure';
 
 const template = JSON.stringify({
@@ -29,7 +32,9 @@ function parse(text: string, what: string, optional = false): Record<string, unk
 
 export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: string; api: AccountApi }) {
   const [configuration, setConfiguration] = useState(base ? '' : template);
-  const [presentation, setPresentation] = useState('');
+  const [document, setDocument] = useState<Presentation>();
+  const [baseDocument, setBaseDocument] = useState<Presentation>();
+  const [jsonError, setJsonError] = useState('');
   const [noteText, setNoteText] = useState('');
   const [noteEdited, setNoteEdited] = useState(false);
   const [bindings, setBindings] = useState<PublishedAccountType['calendars']>([]);
@@ -57,7 +62,8 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
         picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
       });
       setConfiguration(pretty(withoutCalendars(found.configuration, bound.length > 0)));
-      setPresentation(pretty(found.presentation));
+      setDocument(found.presentation ?? undefined);
+      setBaseDocument(found.presentation ?? undefined);
       setBindings(bound);
       setOptions(byName);
       setChosen(picks);
@@ -65,7 +71,16 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     }).catch(failure => { if (active) { setError(String(failure)); setLoadFailed(true); setLoading(false); } });
     return () => { active = false; };
   }, [api, base, bind]);
-  const note = noteEdited ? noteText : calendarNote(bindings, chosen, options);
+  const note = noteEdited ? noteText : joinNotes([calendarNote(bindings, chosen, options),
+    presentationNote(baseDocument, document && prune(document))]);
+  const describedConfiguration = useMemo(() => {
+    let config: Record<string, unknown>;
+    try { config = parse(configuration, 'Configuration')!; } catch { return undefined; }
+    const bodies = bindings.map(binding => options[binding.name]?.find(item => item.revision === chosen[binding.name])?.calendar);
+    return bindings.length > 0 && bodies.every(Boolean) ? withBoundCalendars(config, bodies as Record<string, unknown>[]) : config;
+  }, [configuration, bindings, options, chosen]);
+  const publishDiagnostics = diagnostics.filter(item => item.path === '/presentation' || item.path.startsWith('/presentation/'));
+  const otherDiagnostics = diagnostics.filter(item => !publishDiagnostics.includes(item));
   const keyProblem = calendarsKeyProblem(configuration, bindings.length > 0);
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setLatest(undefined); };
 
@@ -73,10 +88,9 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     event?.preventDefault();
     reset();
     let config: Record<string, unknown> | undefined;
-    let document: Record<string, unknown> | undefined;
+    if (jsonError) { setError(jsonError); return; }
     try {
       config = parse(configuration, 'Configuration');
-      document = parse(presentation, 'Presentation document', true);
     } catch (failure) {
       setError((failure as Error).message);
       return;
@@ -86,7 +100,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
     try {
       if (publish) {
         const published = await api.publishType(config!, {
-          ...(document && { presentation: document }), ...(base && { base_revision: base }),
+          ...(document && { presentation: prune(document) }), ...(base && { base_revision: base }),
           ...(bindings.length > 0 && { calendars: bindings.map(binding => chosen[binding.name]) }), ...(note.trim() && { note: note.trim() }),
         });
         window.location.hash = studioRevisionPath(published.product_revision);
@@ -94,7 +108,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       }
       const bodies = bindings.map(binding => options[binding.name]?.find(item => item.revision === chosen[binding.name])?.calendar);
       const full = bindings.length > 0 && bodies.every(Boolean) ? withBoundCalendars(config!, bodies as Record<string, unknown>[]) : config!;
-      const { descriptor, display } = await api.describeType(full, document);
+      const { descriptor, display } = await api.describeType(full, document && prune(document));
       setStatus('Valid. ' + display.account_type.label + ' has ' + descriptor.positions.length + ' positions.');
     } catch (failure) {
       const failed = describePublishFailure(failure);
@@ -109,13 +123,14 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   return <form onSubmit={event => void run(event, true)}>
     <PageTitle title={base ? 'Edit Account Type' : 'New Account Type'}
       description="Publishing creates a new immutable revision. Existing accounts stay on the revision they opened with.">
-      <Button type="button" variant="outline" disabled={busy || loading || loadFailed} onClick={() => void run(undefined, false)}>
+      <Button type="button" variant="outline" disabled={busy || loading || loadFailed || Boolean(jsonError)} onClick={() => void run(undefined, false)}>
         <CheckCircle2 />Validate</Button>
-      <Button type="submit" disabled={busy || loading || loadFailed || Boolean(keyProblem)}>Publish revision</Button>
+      <Button type="submit" disabled={busy || loading || loadFailed || Boolean(keyProblem) || Boolean(jsonError)}>Publish revision</Button>
     </PageTitle>
     <Notice text={status} />
     <Notice text={keyProblem ?? ''} error />
-    <PublishErrors error={error} latest={latest} diagnostics={diagnostics} />
+    <Notice text={jsonError} error />
+    <PublishErrors error={error} latest={latest} diagnostics={otherDiagnostics} />
     <section className="panel">
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <label className="code-field"><textarea aria-label="Account Type configuration JSON" value={configuration} spellCheck={false} rows={20}
@@ -137,9 +152,12 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       </div>
     </section>}
     <section className="panel">
-      <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Presentation document</h2></div><Badge>JSON, optional</Badge></div>
-      <label className="code-field"><textarea aria-label="Presentation document JSON" value={presentation} spellCheck={false} rows={14}
-          disabled={busy || loading} onChange={event => { setPresentation(event.target.value); reset(); }} /></label>
+      <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Presentation document</h2></div><Badge>optional</Badge></div>
+      <div className="panel-body">
+        <PresentationEditor document={document} onChange={next => { setDocument(next); reset(); }} jsonError={jsonError}
+          onJsonError={setJsonError} configuration={describedConfiguration} api={api} publishDiagnostics={publishDiagnostics}
+          busy={busy || loading} />
+      </div>
     </section>
     <section className="panel"><div className="panel-body">
       <label className="note-field">Note

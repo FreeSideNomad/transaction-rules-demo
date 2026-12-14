@@ -7,6 +7,7 @@ test('a relabelled savings revision opens new accounts while the seeded one stay
   await page.getByRole('link', { name: 'Tiered savings' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 1');
   await page.getByRole('link', { name: 'Edit as new revision' }).click();
+  await page.getByRole('tab', { name: 'Advanced (JSON)' }).click();
   const presentation = page.getByLabel('Presentation document JSON');
   await expect(presentation).not.toHaveValue('');
   const document = JSON.parse(await presentation.inputValue());

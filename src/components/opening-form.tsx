@@ -58,7 +58,7 @@ function RecipeField({ field, currency, emptyLabel, required, busy, error, onCho
 }
 
 /** The opening form of an Account Type, as its resolved presentation describes it. */
-export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', children }: {
+export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', preview = false, children }: {
   display: AccountTypeDisplay;
   busy: boolean;
   onSubmit: (label: string, form: OpeningFormValues) => void;
@@ -68,6 +68,8 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
   /** Leaves out the account name; onSubmit then receives an empty label. */
   nameless?: boolean;
   submitLabel?: string;
+  /** A preview inside the editor: the form cannot be submitted. */
+  preview?: boolean;
   /** Extra controls placed before the submit button. */
   children?: ReactNode;
 }) {
@@ -102,6 +104,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (preview) return;
     const data = new FormData(event.currentTarget);
     const text = (name: string) => String(data.get(name) ?? '').trim();
     const values = Object.fromEntries(groups.flatMap(group => group.fields)
@@ -171,6 +174,6 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
       </div>
     </fieldset>)}
     {children}
-    <div className="actions"><Button type="submit" variant="outline" disabled={busy}>{submitLabel}</Button></div>
+    <div className="actions"><Button type="submit" variant="outline" disabled={busy || preview}>{preview ? 'Preview only' : submitLabel}</Button></div>
   </form>;
 }
