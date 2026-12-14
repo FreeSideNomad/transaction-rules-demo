@@ -6,6 +6,7 @@ import { locate } from '../../lib/presentation-diagnostics';
 import { OpeningForm } from '../opening-form';
 import { Button } from '../ui/button';
 import { DiagnosticsProvider } from './diagnostics-context';
+import { LabelsEditor } from './labels-editor';
 import { RecipeEditor } from './recipe-editor';
 import { useDescribe } from './use-describe';
 
@@ -78,7 +79,7 @@ export function PresentationEditor({ document, onChange, jsonError, onJsonError,
         </div>}
       </Tabs.Content>
       <Tabs.Content value="labels">
-        {jsonError ? fix : <p className="hint">Labels are edited in Advanced (JSON) for now.</p>}
+        {jsonError ? fix : <LabelsEditor document={document} names={described.names} display={described.display} onChange={onChange} disabled={busy} />}
       </Tabs.Content>
       <Tabs.Content value="advanced">
         <label className="code-field"><textarea aria-label="Presentation document JSON" value={text} spellCheck={false} rows={14}

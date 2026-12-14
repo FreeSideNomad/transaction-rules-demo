@@ -86,3 +86,23 @@ test('a field id must be unique and not empty', async ({ page }) => {
   await expect(page.getByText('Use a unique, non-empty id.')).toBeVisible();
   await expect(page.getByLabel('Id for field term_years')).toHaveValue('term_years');
 });
+
+test('savings labels and actions are edited without JSON', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('tab', { name: 'Labels' }).click();
+  await page.getByLabel('Label for position balance').fill('Savings balance');
+  await page.getByLabel('Label for action 1', { exact: true }).fill('Pay in');
+  await page.getByLabel('Instalments can be fixed').selectOption('Default');
+  await expect(page.getByLabel('Note')).toHaveValue('Labels: balance; Actions: changed Pay in');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');
+  await expect(page.getByRole('table', { name: 'Positions' }).getByRole('row', { name: /balance Savings balance/ })).toBeVisible();
+  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.getByLabel('Account name').fill('Relabelled savings');
+  await page.getByLabel('Opening date').fill('2027-01-01');
+  await page.getByLabel('Initial deposit').fill('1000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await page.getByRole('button', { name: 'Open account' }).click();
+  await expect(page.getByRole('button', { name: 'Pay in', exact: true })).toBeVisible();
+  await expect(page.getByText('Savings balance').first()).toBeVisible();
+});
