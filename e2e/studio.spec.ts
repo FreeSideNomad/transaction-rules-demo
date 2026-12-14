@@ -63,3 +63,32 @@ test('a rate change publishes a new savings revision with a rates note', async (
   await expect(page.getByRole('alert')).toContainText('Enter a number.');
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
 });
+
+test('a new calendar revision reaches a new Account Type revision and leaves the seeded account alone', async ({ page }) => {
+  await page.goto('#/studio/calendars');
+  await page.getByRole('link', { name: 'Bank fixture' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank fixture · revision 1');
+  // The picker opens on the first holiday (January 2025); go to June 2026 and mark the 15th.
+  const next = page.getByRole('button', { name: /next month/i });
+  for (let i = 0; i < 17; i++) await next.click();
+  await page.getByRole('button', { name: /June 15th, 2026/ }).click();
+  await page.getByLabel('Description for 2026-06-15').fill('Studio holiday');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank fixture · revision 2');
+
+  await page.getByRole('link', { name: 'Use in a new Account Type revision' }).first().click();
+  await expect(page).toHaveURL(/\/edit\?bind=[0-9a-f]{32}$/);
+  const bound = new URL(page.url().replace('#', '')).searchParams.get('bind')!;
+  const select = page.getByLabel('Calendar Bank fixture');
+  // ?bind= preselects that revision.
+  await expect(select).toHaveValue(bound);
+  await expect(select.locator('option:checked')).toHaveText('revision 2');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calendar mortgage · revision 2');
+  await expect(page.getByRole('link', { name: 'Bank fixture · revision 2' })).toBeVisible();
+
+  await page.goto('#/accounts');
+  await page.getByRole('link', { name: 'Open Calendar Mortgage', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('link', { name: 'Bank fixture · revision 1' })).toBeVisible();
+});
