@@ -714,7 +714,7 @@ pub fn router(service: std::sync::Arc<Service>) -> axum::Router; // nested under
 
 **Files:** Create `engine/src/tests/conformance.rs`.
 
-- [ ] **Step 1: Write the test.**
+- [x] **Step 1: Write the test.**
   - Load `../api/openapi.json` with `include_str!`.
   - Build a validator per schema: `{"$ref": "#/components/schemas/X", "components": <components>}`, with `jsonschema::draft202012::options().build(...)`.
   - The case table lists `(method, path_template, concrete_path, headers, body, expected_status)` and covers every `(method, template, status)` documented in the spec. Seeded data supplies the ids, and each 4xx case reuses the requests from Task 6.
@@ -727,8 +727,10 @@ pub fn router(service: std::sync::Arc<Service>) -> axum::Router; // nested under
     - The set of `(method, template, status)` in the spec equals the set covered by the cases.
     - `ROUTES` equals the set of `(method, template)` in the spec.
     - Every request body sent with a 2xx expectation validates against the spec's request schema.
-- [ ] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml tests::conformance`. Expected: any mismatch fails with the offending pointer. Fix the spec or the code until the run is green; the spec is authoritative unless it contradicts the engine output. In that case, update the YAML, rerun `bun run generate:api`, and commit both.
-- [ ] **Step 3: Commit** with the message "Check the REST router against the OpenAPI contract" and push.
+- [x] **Step 2: Run** `cargo test --manifest-path engine/Cargo.toml tests::conformance`. Expected: any mismatch fails with the offending pointer. Fix the spec or the code until the run is green; the spec is authoritative unless it contradicts the engine output. In that case, update the YAML, rerun `bun run generate:api`, and commit both.
+- [x] **Step 3: Commit** with the message "Check the REST router against the OpenAPI contract" and push.
+
+> **Deviations (Task 7):** responses of every view variant are validated, not only one per status. `jsonschema` has default features off.
 
 ### Task 8: Engine regression tests in Rust
 
