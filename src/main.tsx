@@ -122,7 +122,7 @@ function Accounts() {
     };
   });
   const filtered = records.filter(record => (!mode || mode === record.mode) &&
-    (record.label + ' ' + record.id).toLowerCase().includes(query.trim().toLowerCase()));
+    (record.label + ' ' + record.id + ' ' + record.type).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <PageTitle title="Accounts" description="Open an account to review postings, apply changes, or forecast payments.">
       <a className="back-link" href={studioTypesPath}>Choose an Account Type <ArrowRight size={16} /></a>
@@ -131,7 +131,7 @@ function Accounts() {
     <section className="panel accounts-panel">
       <div className="directory-toolbar">
         <label className="search-field"><Search size={17} aria-hidden="true" /><span className="sr-only">Search accounts</span>
-          <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by account name or ID" />
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by account, product or ID" />
         </label>
         <label className="select-field"><span className="sr-only">Account mode</span><select value={mode} onChange={event => setMode(event.target.value)}>
           <option value="">All modes</option><option>Live</option><option>Forecast</option>

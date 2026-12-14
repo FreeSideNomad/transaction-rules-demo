@@ -67,9 +67,9 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await expect(row).toContainText('Fixed-rate mortgage');
   await expect(row).toContainText('Outstanding principal');
   await page.getByLabel('Search accounts').fill('presented');
-  await expect(page.getByText('1 of 6 accounts')).toBeVisible();
+  await expect(page.getByText('1 of 7 accounts')).toBeVisible();
   await page.getByLabel('Account mode').selectOption('Live');
-  await expect(page.getByText('0 of 6 accounts')).toBeVisible();
+  await expect(page.getByText('0 of 7 accounts')).toBeVisible();
 });
 
 test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {

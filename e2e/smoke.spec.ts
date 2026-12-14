@@ -2,11 +2,11 @@ import { expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
-test('lists the five seeded demo accounts', async ({ page }) => {
-  for (const name of ['Tiered Savings', 'Fixed Mortgage', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
+test('lists the six seeded demo accounts', async ({ page }) => {
+  for (const name of ['Everyday Checking', 'Tiered Savings', 'Fixed Mortgage', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
     await expect(page.getByRole('link', { name: 'Open ' + name, exact: true })).toBeVisible();
   }
-  await expect(page.getByText('5 of 5 accounts')).toBeVisible();
+  await expect(page.getByText('6 of 6 accounts')).toBeVisible();
 });
 
 test('a backdated deposit and a day end on savings survive a reload', async ({ page }) => {

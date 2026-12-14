@@ -1,0 +1,18 @@
+import { expect, resetWorkspace, test } from './fixtures';
+
+// One row per seeded catalog account: what its overview must show after the seed scenario.
+// Append a row per product, keeping one row per line.
+export const catalogAccounts: { label: string; product: string; figure: string }[] = [
+  { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: '1.28' },
+];
+
+test('each catalog account opens on its catalog outcome', async ({ page }) => {
+  await resetWorkspace(page);
+  for (const account of catalogAccounts) {
+    await page.goto('#/accounts');
+    await page.getByRole('searchbox', { name: 'Search accounts' }).fill(account.product);
+    await page.getByRole('link', { name: 'Open ' + account.label }).click();
+    await expect(page.getByRole('heading', { name: account.label, level: 1 })).toBeVisible();
+    await expect(page.locator('.metrics').first()).toContainText(account.figure);
+  }
+});
