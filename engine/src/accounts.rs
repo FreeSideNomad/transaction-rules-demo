@@ -134,7 +134,7 @@ pub(crate) enum AccountAction {
         id: String,
         from: Date,
         to: Option<Date>,
-        change: crate::overrides::Override,
+        change: Box<crate::overrides::Override>,
     },
     Property {
         name: String,
@@ -411,7 +411,7 @@ pub(crate) fn preview(
                     to,
                     change,
                 } => {
-                    let (name, change) =
+                    let (name, changes) =
                         change.change(runtime.product(), id, from, to, action_date)?;
                     let history = journal
                         .entries
@@ -419,7 +419,11 @@ pub(crate) fn preview(
                         .filter(|posting| (from..=action_date).contains(&posting.value_date))
                         .cloned()
                         .collect::<Vec<_>>();
-                    runtime.apply_changes(&mut account, &[change], &history)?;
+                    runtime.apply_changes(&mut account, &changes, &history)?;
+                    runtime.check_rules_with_calendars(
+                        runtime.rules(&account),
+                        account.calendar_names(),
+                    )?;
                     journal.record(
                         &runtime,
                         &mut account,
@@ -473,9 +477,13 @@ pub(crate) fn preview(
                     to,
                     change,
                 } => {
-                    let (_, change) =
+                    let (_, changes) =
                         change.change(runtime.product(), id, from, to, account.start_date())?;
-                    let result = runtime.apply_changes(&mut account, &[change], &[])?;
+                    let result = runtime.apply_changes(&mut account, &changes, &[])?;
+                    runtime.check_rules_with_calendars(
+                        runtime.rules(&account),
+                        account.calendar_names(),
+                    )?;
                     let solved = result
                         .solved
                         .map(|_| runtime.calculate_payment_from(&mut account, from, true))

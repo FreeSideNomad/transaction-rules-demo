@@ -1,6 +1,6 @@
 use crate::EngineResult;
 use serde_json::{Value, json};
-use transaction_rules::{AccountCore, AccountTypeRuntime, Date, Source};
+use transaction_rules::{AccountCore, AccountTypeRuntime, Date, RuleAction, RuleBody, Source};
 
 pub(crate) fn inspect(
     runtime: &AccountTypeRuntime,
@@ -61,6 +61,24 @@ pub(crate) fn inspect(
         }))).chain(product.triggered_transactions.iter().map(|rule| json!({
             "kind": "Trigger", "name": rule.name, "amountExpression": rule.amount_expression,
         }))).collect::<Vec<_>>();
+    let transaction_types = product
+        .transaction_types
+        .iter()
+        .map(|kind| &kind.name)
+        .collect::<Vec<_>>();
+    let mut schedules = product
+        .schedule_types
+        .iter()
+        .map(|schedule| schedule.name.clone())
+        .collect::<Vec<_>>();
+    for rule in runtime.rules(account) {
+        if let RuleAction::Add(RuleBody::Schedule { definition, .. }) = &rule.action {
+            let name = format!("account:{}", definition.name);
+            if !schedules.contains(&name) {
+                schedules.push(name);
+            }
+        }
+    }
     let overrides = runtime.rules(account).iter().map(|rule| json!({
         "id": rule.id, "name": rule.name(), "from": rule.effective_from, "to": rule.effective_to,
         "active": rule.effective_from <= date && rule.effective_to.is_none_or(|end| date < end),
@@ -69,7 +87,12 @@ pub(crate) fn inspect(
         "openedOn": account.start_date(),
         "properties": properties,
         "rules": rules,
-        "overrideOptions": { "rates": rates, "rules": targets },
+        "overrideOptions": {
+            "rates": rates,
+            "rules": targets,
+            "transactionTypes": transaction_types,
+            "schedules": schedules,
+        },
         "overrides": overrides,
     }))
 }

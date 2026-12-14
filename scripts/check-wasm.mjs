@@ -172,4 +172,80 @@ assert.throws(() => applySavings(genericAdvanced, {
   kind: 'override', id: 'invalid-period', from: '2027-01-03', to: '2027-01-02',
   change: { type: 'suppress', kind: 'ScheduledTransaction', name: 'interest' },
 }));
-console.log('WASM checks passed for configurable accounts, replay, terms, and dated rate and rule overrides.');
+const dailySchedule = (name, extra = {}) => ({
+  name, frequency: 'Daily', end_type: 'NoEnd', business_day_adjustment: 'NoAdjustment',
+  interval_expression: '1', start_date_expression: 'account.start_date',
+  end_date_expression: null, number_of_repeats_expression: null, ...extra,
+});
+const amountOf = (snapshot, name) => Number(snapshot.positions.find(row => row.name === name).amount);
+const termsOf = (snapshot, date) => call({ operation: 'inspect_account_terms', ...revision, state: snapshot.state, date });
+const addRule = (snapshot, id, change, from = '2027-01-02', to = '2027-01-04') =>
+  applySavings(snapshot, { kind: 'override', id, from, to, change });
+
+const withRate = addRule(genericAdvanced, 'bonus-table', {
+  type: 'add_rate', name: 'bonus', tiers: [{ from: '0', to: '1000000', rate: '0.0365' }],
+});
+const withBonus = addRule(withRate, 'bonus-post', {
+  type: 'add_scheduled_transaction', name: 'bonus_interest', schedule: 'daily', timing: 'EndOfDay',
+  transaction_type: 'daily_interest',
+  amount_expression: 'account.balance * accountRate.bonus.get_rate(value_date, account.balance) / 365',
+});
+assert.equal(amountOf(withBonus, 'accrued'), 3.5);
+const bonusRule = date => termsOf(withBonus, date).rules.find(rule => rule.name === 'bonus_interest');
+assert.equal(bonusRule('2027-01-02').source, 'account');
+assert.equal(bonusRule('2027-01-02').ruleId, 'bonus-post');
+assert.equal(bonusRule('2027-01-01'), undefined);
+assert.equal(bonusRule('2027-01-04'), undefined);
+assert.ok(termsOf(withBonus, '2027-01-02').overrideOptions.transactionTypes.includes('withdrawal'));
+
+const withFee = addRule(genericAdvanced, 'fee', {
+  type: 'add_scheduled_transaction', name: 'account_fee',
+  new_schedule: dailySchedule('every_other_day', { interval_expression: '2' }),
+  timing: 'EndOfDay', transaction_type: 'withdrawal', amount_expression: '1',
+});
+assert.equal(amountOf(withFee, 'balance'), 9999);
+const feeTerms = termsOf(withFee, '2027-01-02');
+assert.ok(feeTerms.rules.some(rule => rule.kind === 'schedule' && rule.source === 'account' && rule.ruleId === 'fee:schedule'));
+assert.ok(feeTerms.overrideOptions.schedules.includes('account:every_other_day'));
+
+const scheduleOnly = addRule(genericAdvanced, 'spare', { type: 'add_schedule', definition: dailySchedule('spare') });
+assert.ok(termsOf(scheduleOnly, '2027-01-02').rules.some(rule => rule.ruleId === 'spare' && rule.source === 'account'));
+
+const withTrigger = addRule(genericAdvanced, 'deposit-fee', {
+  type: 'add_trigger', name: 'deposit_fee', trigger: 'deposit', generated: 'withdrawal', amount_expression: '1',
+}, '2027-01-04', '2027-01-05');
+const inside = applySavings(withTrigger, { kind: 'post', transaction_type: 'deposit', amount: '100', value_date: '2027-01-04' });
+assert.equal(amountOf(inside, 'balance'), 10099);
+const nextPeriod = applySavings(inside, { kind: 'advance', to: '2027-01-05' });
+const outside = applySavings(nextPeriod, { kind: 'post', transaction_type: 'deposit', amount: '100', value_date: '2027-01-05' });
+assert.equal(amountOf(outside, 'balance'), 10199);
+
+const posting = extra => ({
+  type: 'add_scheduled_transaction', name: 'extra', timing: 'EndOfDay',
+  transaction_type: 'withdrawal', amount_expression: '1', ...extra,
+});
+assert.throws(() => addRule(genericAdvanced, 'x', posting({ name: 'interest', schedule: 'daily' })), /already/);
+assert.throws(() => addRule(genericAdvanced, 'x', posting({})), /exactly one/);
+assert.throws(() => addRule(genericAdvanced, 'x', posting({ schedule: 'daily', new_schedule: dailySchedule('two') })), /exactly one/);
+assert.throws(() => addRule(genericAdvanced, 'x', posting({ new_schedule: dailySchedule('bad'), amount_expression: 'account.nope' })));
+assert.throws(() => addRule(genericAdvanced, 'x', {
+  type: 'add_schedule',
+  definition: dailySchedule('cal', { business_day_adjustment: 'NextWorkingDay', calendar_names: ['missing'] }),
+}), /missing/);
+
+const overpaid = call({
+  operation: 'preview_account', configuration: { ...configuration, name: 'configurably_named_loan' },
+  product_revision: 'loan-test-v1', state: solvedGeneric.state, action: {
+    kind: 'override', id: 'extra-1', from: '2025-03-15', change: {
+      type: 'add_scheduled_transaction', name: 'overpayment', schedule: 'interest', timing: 'EndOfDay',
+      transaction_type: 'redemption', amount_expression: '100',
+    },
+  },
+});
+assert.ok(Number(overpaid.instalments[1].amount) < Number(solvedGeneric.instalments[1].amount));
+assert.equal(Number(overpaid.projection.endingPosition), 0);
+for (const name of [' ', 'account:extra']) {
+  assert.throws(() => addRule(genericAdvanced, 'x', posting({ name, schedule: 'daily' })), /without a colon/);
+}
+assert.throws(() => addRule(genericAdvanced, 'x', posting({ new_schedule: dailySchedule('daily') })), /already has a schedule named daily/);
+console.log('WASM checks passed for configurable accounts, replay, terms, dated rate and rule overrides, and account-level added rules.');

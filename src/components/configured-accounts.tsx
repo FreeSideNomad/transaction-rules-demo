@@ -2,6 +2,7 @@ import { AccountOverrideForm } from './account-override-form';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { accountCurrencies, formatAccountAmount, normalizeDecimal } from '../lib/account-money';
+import { displayModelName } from '../lib/model-name';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   AccountRevisionConflict, type AccountAction, type AccountApi, type AccountMode, type AccountOpening,
@@ -13,10 +14,7 @@ import { Button } from './ui/button';
 export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
 export const configuredOpeningPath = (revision: string) => '#/accounts/new/' + revision;
 
-export function displayModelName(name: string) {
-  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replaceAll('_', ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
+export { displayModelName };
 
 function message(form: FormData, name: string) {
   return String(form.get(name) ?? '').trim();
@@ -347,8 +345,7 @@ export function ConfiguredAccountDetail({ id, api, section }: { id: string; api:
     {section && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
         <label>As-of date<input type="date" min={snapshot.openedOn} value={termsDate ?? ''} onChange={event => { setTerms(undefined); setError(''); setAsOf(event.target.value); }} /></label>
-        {terms && (terms.overrideOptions.rates.length > 0 || terms.overrideOptions.rules.length > 0) &&
-          <Button variant="outline" disabled={busy} onClick={() => select('override')}>Add account override</Button>}
+        {terms && <Button variant="outline" disabled={busy} onClick={() => select('override')}>Add account override</Button>}
         {snapshot.mode === 'live' && product.descriptor.properties.length > 0 && <Button variant="outline" disabled={busy} onClick={() => select('property')}>Set dated property</Button>}
       </div>
       {terms && <div className="panel-body">

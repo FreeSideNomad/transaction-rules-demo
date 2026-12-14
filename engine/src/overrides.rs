@@ -2,6 +2,7 @@ use crate::EngineResult;
 use serde::Deserialize;
 use transaction_rules::{
     AccountChange, AccountRule, AccountType, Date, RateTier, RuleAction, RuleBody, RuleKind,
+    ScheduleType, ScheduledTransaction, Timing, TriggeredTransaction,
 };
 
 #[derive(Deserialize)]
@@ -20,6 +21,55 @@ pub(crate) enum Override {
         kind: RuleKind,
         name: String,
     },
+    AddRate {
+        name: String,
+        tiers: Vec<RateTier>,
+    },
+    AddSchedule {
+        definition: ScheduleType,
+    },
+    AddScheduledTransaction {
+        name: String,
+        schedule: Option<String>,
+        new_schedule: Option<ScheduleType>,
+        timing: Timing,
+        transaction_type: String,
+        amount_expression: String,
+    },
+    AddTrigger {
+        name: String,
+        trigger: String,
+        generated: String,
+        amount_expression: String,
+    },
+}
+
+fn check_added_name<'a>(
+    name: &str,
+    label: &str,
+    mut product_names: impl Iterator<Item = &'a String>,
+) -> EngineResult<()> {
+    if name.trim().is_empty() || name.contains(':') {
+        return Err("Enter a rule name without a colon.".into());
+    }
+    if product_names.any(|existing| existing == name) {
+        return Err(
+            format!("The product already has a {label} named {name}. Replace it instead.").into(),
+        );
+    }
+    Ok(())
+}
+
+fn add_schedule(product: &AccountType, definition: ScheduleType) -> EngineResult<RuleAction> {
+    check_added_name(
+        &definition.name,
+        "schedule",
+        product.schedule_types.iter().map(|rule| &rule.name),
+    )?;
+    Ok(RuleAction::Add(RuleBody::Schedule {
+        definition,
+        evaluated: None,
+    }))
 }
 
 impl Override {
@@ -30,7 +80,17 @@ impl Override {
         from: Date,
         to: Option<Date>,
         recorded_on: Date,
-    ) -> EngineResult<(String, AccountChange)> {
+    ) -> EngineResult<(String, Vec<AccountChange>)> {
+        let attach = |id, action| {
+            AccountChange::Attach(AccountRule {
+                id,
+                effective_from: from,
+                effective_to: to,
+                recorded_on,
+                action,
+            })
+        };
+        let mut changes = Vec::new();
         let (name, action) = match self {
             Self::Rate { name, tiers } => {
                 let action = RuleAction::Replace(RuleBody::Rate {
@@ -84,16 +144,80 @@ impl Override {
                 };
                 (name, action)
             }
+            Self::AddRate { name, tiers } => {
+                check_added_name(
+                    &name,
+                    "rate table",
+                    product.rates.iter().map(|rule| &rule.name),
+                )?;
+                let action = RuleAction::Add(RuleBody::Rate {
+                    name: name.clone(),
+                    tiers,
+                });
+                (name, action)
+            }
+            Self::AddSchedule { definition } => {
+                (definition.name.clone(), add_schedule(product, definition)?)
+            }
+            Self::AddScheduledTransaction {
+                name,
+                schedule,
+                new_schedule,
+                timing,
+                transaction_type,
+                amount_expression,
+            } => {
+                check_added_name(
+                    &name,
+                    "scheduled posting",
+                    product.scheduled_transactions.iter().map(|rule| &rule.name),
+                )?;
+                let schedule = match (schedule, new_schedule) {
+                    (Some(schedule), None) => schedule,
+                    (None, Some(definition)) => {
+                        let schedule = format!("account:{}", definition.name);
+                        changes.push(attach(
+                            format!("{id}:schedule"),
+                            add_schedule(product, definition)?,
+                        ));
+                        schedule
+                    }
+                    _ => {
+                        return Err(
+                            "Choose exactly one of an existing schedule or a new one.".into()
+                        );
+                    }
+                };
+                let body = RuleBody::ScheduledTransaction(ScheduledTransaction {
+                    name: name.clone(),
+                    schedule,
+                    timing,
+                    transaction_type,
+                    amount_expression,
+                });
+                (name, RuleAction::Add(body))
+            }
+            Self::AddTrigger {
+                name,
+                trigger,
+                generated,
+                amount_expression,
+            } => {
+                check_added_name(
+                    &name,
+                    "trigger",
+                    product.triggered_transactions.iter().map(|rule| &rule.name),
+                )?;
+                let body = RuleBody::Trigger(TriggeredTransaction {
+                    name: name.clone(),
+                    trigger,
+                    generated,
+                    amount_expression,
+                });
+                (name, RuleAction::Add(body))
+            }
         };
-        Ok((
-            name,
-            AccountChange::Attach(AccountRule {
-                id,
-                effective_from: from,
-                effective_to: to,
-                recorded_on,
-                action,
-            }),
-        ))
+        changes.push(attach(id, action));
+        Ok((name, changes))
     }
 }

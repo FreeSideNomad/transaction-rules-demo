@@ -50,16 +50,33 @@ export interface AccountOperation {
 
 export interface RateTier { from: string; to: string; rate: string }
 export type OverrideRuleKind = 'Schedule' | 'ScheduledTransaction' | 'Trigger';
+export interface ScheduleDefinition {
+  name: string;
+  frequency: 'Daily' | 'Monthly' | 'MonthEnd';
+  end_type: 'NoEnd' | 'EndDate' | 'EndRepeats';
+  business_day_adjustment: 'NoAdjustment' | 'NextWorkingDay' | 'PreviousWorkingDay' | 'ClosestWorkingDay' | 'NextWorkingDayThisMonthOrPrevious';
+  interval_expression: string;
+  start_date_expression: string;
+  end_date_expression: string | null;
+  number_of_repeats_expression: string | null;
+  calendar_names?: string[];
+}
 export type AccountOverride =
   | { type: 'rate'; name: string; tiers: RateTier[] }
   | { type: 'replace_amount'; kind: 'ScheduledTransaction' | 'Trigger'; name: string; amount_expression: string }
-  | { type: 'suppress'; kind: OverrideRuleKind; name: string };
+  | { type: 'suppress'; kind: OverrideRuleKind; name: string }
+  | { type: 'add_rate'; name: string; tiers: RateTier[] }
+  | { type: 'add_schedule'; definition: ScheduleDefinition }
+  | { type: 'add_scheduled_transaction'; name: string; schedule?: string; new_schedule?: ScheduleDefinition; timing: 'StartOfDay' | 'EndOfDay'; transaction_type: string; amount_expression: string }
+  | { type: 'add_trigger'; name: string; trigger: string; generated: string; amount_expression: string };
 
 export interface AccountTerms {
   openedOn: string;
   overrideOptions: {
     rates: { name: string; tiers: RateTier[] | null }[];
     rules: { kind: OverrideRuleKind; name: string; amountExpression?: string }[];
+    transactionTypes: string[];
+    schedules: string[];
   };
   overrides: { id: string; name: string; from: string; to: string | null; active: boolean }[];
   properties: {
