@@ -9,7 +9,7 @@ interface DemoSeed {
   label: string;
   product_revision: string;
   inputs: AccountOpening;
-  actions: AccountAction[];
+  actions: Exclude<AccountAction, { kind: 'override' }>[];
 }
 
 export const bundledAccounts = [

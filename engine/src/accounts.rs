@@ -476,9 +476,13 @@ pub(crate) fn preview(
                     let (_, change) =
                         change.change(runtime.product(), id, from, to, account.start_date())?;
                     let result = runtime.apply_changes(&mut account, &[change], &[])?;
+                    let solved = result
+                        .solved
+                        .map(|_| runtime.calculate_payment_from(&mut account, from, true))
+                        .transpose()?;
                     let slots = runtime.instalments(&account);
                     fixed_dates.retain(|date| slots.iter().any(|(slot, _)| slot == date));
-                    if let Some(solved) = result.solved {
+                    if let Some(solved) = solved {
                         *adjusted_on = slots
                             .iter()
                             .rev()
