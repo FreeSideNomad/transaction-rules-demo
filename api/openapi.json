@@ -1864,7 +1864,13 @@
                   "type": "string"
                 },
                 "source": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "product",
+                    "replacement",
+                    "account",
+                    "unknown"
+                  ]
                 },
                 "ruleId": {
                   "type": [
@@ -1964,7 +1970,13 @@
                   "type": "string"
                 },
                 "source": {
-                  "type": "string"
+                  "type": "string",
+                  "enum": [
+                    "product",
+                    "replacement",
+                    "account",
+                    "unknown"
+                  ]
                 },
                 "adjustment": {
                   "type": "string",

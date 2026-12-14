@@ -33,6 +33,7 @@ fn effective_rates(
         .iter()
         .map(|(name, source)| {
             let (source, rule_id) = provenance(source);
+            // As the engine does, a product table applies only from its first effective date.
             let tiers = match account_body(runtime.rules(account), rule_id) {
                 Some(RuleBody::Rate { tiers, .. }) => Some(tiers),
                 _ => runtime
@@ -40,15 +41,10 @@ fn effective_rates(
                     .rates
                     .iter()
                     .find(|rate| rate.name == *name)
-                    .and_then(|rate| {
-                        rate.tiers
-                            .range(..=date)
-                            .next_back()
-                            .or_else(|| rate.tiers.first_key_value())
-                    })
+                    .and_then(|rate| rate.tiers.range(..=date).next_back())
                     .map(|(_, tiers)| tiers),
             }
-            .ok_or_else(|| format!("No tiers for the rate table {name}."))?;
+            .map_or(&[][..], Vec::as_slice);
             Ok(json!({ "name": name, "source": source, "ruleId": rule_id, "tiers": tiers }))
         })
         .collect()
@@ -88,13 +84,10 @@ fn calendar_bindings(
     let registered = registered
         .into_iter()
         .map(|calendar| {
-            // Calendar keeps its holidays private; its serialized form lists them.
-            let value = serde_json::to_value(calendar)?;
-            let holidays = value["holidays"].as_array().map_or(&[][..], Vec::as_slice);
-            let dates = holidays.iter().filter_map(|holiday| holiday["value"].as_str());
+            let dates = calendar.holidays().iter().map(|holiday| holiday.value);
             Ok(json!({
                 "name": calendar.name,
-                "holidays": holidays.len(),
+                "holidays": calendar.holidays().len(),
                 "from": dates.clone().min(),
                 "to": dates.max(),
             }))

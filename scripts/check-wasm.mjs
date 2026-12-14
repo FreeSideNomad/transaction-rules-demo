@@ -323,4 +323,11 @@ assert.equal(promoTerms('2027-01-02').effectiveRates[0].ruleId, 'promo-1');
 assert.equal(promoTerms('2027-01-04').effectiveRates[0].tiers[0].rate, '0.01825');
 assert.equal(promoTerms('2027-01-04').effectiveRates[0].ruleId, null);
 assert.equal(termsOf(withBonus, '2027-01-02').effectiveRates.find(rate => rate.name === 'bonus').source, 'account');
+const beforeTiers = call({
+  operation: 'open_account', ...revision,
+  inputs: { mode: 'forecast', opened_on: '2026-12-01', properties: { margin: '0' }, dates: {} },
+});
+assert.deepEqual(call({
+  operation: 'inspect_account_terms', ...revision, state: beforeTiers.state, date: '2026-12-15',
+}).effectiveRates[0].tiers, []);
 console.log('WASM checks passed for configurable accounts, replay, terms, dated rate and rule overrides, account-level added rules, effective rates and calendar bindings.');

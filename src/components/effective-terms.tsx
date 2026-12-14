@@ -11,12 +11,12 @@ export function EffectiveTerms({ terms }: { terms: AccountTerms }) {
       <h3>Effective rates</h3>
       {effectiveRates.map(rate => <div key={rate.name}>
         <h4>{displayModelName(rate.name)} · {displayModelName(rate.source)}</h4>
-        <div className="table-scroll"><table>
+        {rate.tiers.length === 0 ? <p>No tiers apply on this date.</p> : <div className="table-scroll"><table>
           <thead><tr><th className="numeric">From</th><th className="numeric">To</th><th className="numeric">Rate</th></tr></thead>
           <tbody>{rate.tiers.map(tier => <tr key={tier.from}>
             <td className="numeric">{tier.from}</td><td className="numeric">{tier.to}</td><td className="numeric">{tier.rate}</td>
           </tr>)}</tbody>
-        </table></div>
+        </table></div>}
       </div>)}
     </>}
     {adjusted && <>

@@ -514,7 +514,8 @@ export interface components {
             /** @description Rate tables in force on the as-of date. */
             effectiveRates: {
                 name: string;
-                source: string;
+                /** @enum {string} */
+                source: "product" | "replacement" | "account" | "unknown";
                 ruleId: string | null;
                 tiers: components["schemas"]["RateTier"][];
             }[];
@@ -540,7 +541,8 @@ export interface components {
             /** @description Schedules in force on the as-of date. */
             schedules: {
                 name: string;
-                source: string;
+                /** @enum {string} */
+                source: "product" | "replacement" | "account" | "unknown";
                 /** @enum {string} */
                 adjustment: "NoAdjustment" | "NextWorkingDay" | "PreviousWorkingDay" | "ClosestWorkingDay" | "NextWorkingDayThisMonthOrPrevious";
                 scheduleSelection: string[];

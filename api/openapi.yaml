@@ -801,7 +801,7 @@ components:
             required: [name, source, ruleId, tiers]
             properties:
               name: { type: string }
-              source: { type: string }
+              source: { type: string, enum: [product, replacement, account, unknown] }
               ruleId: { type: [string, 'null'] }
               tiers: { type: array, items: { $ref: '#/components/schemas/RateTier' } }
         calendars: { $ref: '#/components/schemas/CalendarBindings' }
@@ -833,7 +833,7 @@ components:
             required: [name, source, adjustment, scheduleSelection, effective]
             properties:
               name: { type: string }
-              source: { type: string }
+              source: { type: string, enum: [product, replacement, account, unknown] }
               adjustment: { type: string, enum: [NoAdjustment, NextWorkingDay, PreviousWorkingDay, ClosestWorkingDay, NextWorkingDayThisMonthOrPrevious] }
               scheduleSelection: { type: array, items: { type: string } }
               effective:
