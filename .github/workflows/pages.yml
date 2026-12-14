@@ -53,6 +53,14 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Check the generated API files
+        env:
+          REDOCLY_TELEMETRY: 'off'
+        run: |
+          bun run lint:api
+          bun run generate:api
+          git diff --exit-code api/openapi.json src/api/schema.d.ts
+
       - name: Test the native engine
         run: cargo test --locked --manifest-path engine/Cargo.toml
 
