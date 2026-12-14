@@ -1,5 +1,5 @@
 import type {
-  AccountAction, AccountOpening, AccountPreview, AccountTypeDescriptor, AccountTypeRevision, AccountView, AccountTerms,
+  AccountEngineAction, AccountOpening, AccountPreview, AccountTypeDescriptor, AccountTypeRevision, AccountView, AccountTerms,
 } from './account-api';
 
 interface Operations {
@@ -7,7 +7,7 @@ interface Operations {
   open_account: { input: AccountTypeRevision & { inputs: AccountOpening }; output: AccountView };
   inspect_account_terms: { input: AccountTypeRevision & { state: string; date: string }; output: AccountTerms };
   inspect_account: { input: AccountTypeRevision & { state: string }; output: AccountView };
-  preview_account: { input: AccountTypeRevision & { state: string; action: AccountAction }; output: AccountPreview };
+  preview_account: { input: AccountTypeRevision & { state: string; action: AccountEngineAction }; output: AccountPreview };
 
 }
 

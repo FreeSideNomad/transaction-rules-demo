@@ -138,3 +138,30 @@ assert.throws(() => applySavings(funded, {
   kind: 'post', transaction_type: 'withdrawal', value_date: '2027-01-01', amount: '30',
 }), /Insufficient funds on 2027-01-02/);
 console.log('WASM checks passed for configurable opening, posting, day-end, replay, terms, and instalment solving.');
+
+const promo = applySavings(genericAdvanced, {
+  kind: 'override', id: 'promo-1', from: '2027-01-02', to: '2027-01-04',
+  change: { type: 'rate', name: 'interest', tiers: [{ from: '0', to: '1000000', rate: '0.0365' }] },
+});
+assert.deepEqual(promo.postings.slice(-2).map(row => Number(row.amount)), [0.5, 0.5]);
+assert.equal(Number(promo.positions.find(row => row.name === 'accrued').amount), 2.5);
+const promoTerms = date => call({ operation: 'inspect_account_terms', ...revision, state: promo.state, date });
+assert.equal(promoTerms('2027-01-02').rules.find(rule => rule.kind === 'rate').source, 'replacement');
+assert.equal(promoTerms('2027-01-04').rules.find(rule => rule.kind === 'rate').source, 'product');
+assert.equal(promoTerms('2027-01-04').overrides[0].active, false);
+assert.equal(Number(genericAdvanced.positions.find(row => row.name === 'accrued').amount), 1.5);
+const suppressed = applySavings(genericAdvanced, {
+  kind: 'override', id: 'pause-1', from: '2027-01-02', to: '2027-01-04',
+  change: { type: 'suppress', kind: 'ScheduledTransaction', name: 'interest' },
+});
+assert.deepEqual(suppressed.postings.slice(-2).map(row => Number(row.amount)), [-0.5, -0.5]);
+const loanOverride = call({
+  operation: 'preview_account', configuration: { ...configuration, name: 'configurably_named_loan' },
+  product_revision: 'loan-test-v1', state: solvedGeneric.state, action: {
+    kind: 'override', id: 'rate-1', from: '2025-03-15',
+    change: { type: 'rate', name: 'interest', tiers: [{ from: '0', to: '1000000000000', rate: '0.04' }] },
+  },
+});
+assert.equal(loanOverride.instalments[0].amount, '3000');
+assert.notEqual(loanOverride.instalments[1].amount, solvedGeneric.instalments[1].amount);
+assert.equal(Number(loanOverride.projection.endingPosition), 0);

@@ -113,10 +113,11 @@ export function createBrowserRestBackend(engine: AccountEngineApi): AccountRestS
       return { items: postings.slice(offset, offset + limit), offset, total: postings.length };
     },
     async previewAction(id, revision, action) {
+      const command = action.kind === 'override' ? { ...action, id: crypto.randomUUID() } : action;
       const { revision: current, snapshot } = await getOrSeedAccount(id);
       if (current !== revision) throw new AccountRevisionConflict();
       const product = await getType(snapshot.productRevision);
-      const candidate = await validate(engine.preview(product, snapshot.state, action));
+      const candidate = await validate(engine.preview(product, snapshot.state, command));
       const token = await storePreview({ kind: 'action', accountId: id, revision, snapshot: candidate });
       return previewResource(token, candidate);
     },

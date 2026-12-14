@@ -130,6 +130,12 @@ impl OpenInputs {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum AccountAction {
     Post(ExternalTransaction),
+    Override {
+        id: String,
+        from: Date,
+        to: Option<Date>,
+        change: crate::overrides::Override,
+    },
     Property {
         name: String,
         from: Date,
@@ -399,6 +405,36 @@ pub(crate) fn preview(
                         Some((&name, from, Some(value.to_string()))),
                     )?;
                 }
+                AccountAction::Override {
+                    id,
+                    from,
+                    to,
+                    change,
+                } => {
+                    let (name, change) =
+                        change.change(runtime.product(), id, from, to, action_date)?;
+                    let history = journal
+                        .entries
+                        .iter()
+                        .filter(|posting| (from..=action_date).contains(&posting.value_date))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    runtime.apply_changes(&mut account, &[change], &history)?;
+                    journal.record(
+                        &runtime,
+                        &mut account,
+                        action_date,
+                        Some((&name, from, None)),
+                    )?;
+                    if from < action_date {
+                        enforce_replay_minimums(
+                            runtime.product(),
+                            journal,
+                            from,
+                            &configuration.replay_minimums,
+                        )?;
+                    }
+                }
                 AccountAction::Advance { to } => {
                     if to <= action_date {
                         return Err(
@@ -431,6 +467,32 @@ pub(crate) fn preview(
         ) => {
             let mut account = runtime.reopen((**snapshot).clone())?;
             match action {
+                AccountAction::Override {
+                    id,
+                    from,
+                    to,
+                    change,
+                } => {
+                    let (_, change) =
+                        change.change(runtime.product(), id, from, to, account.start_date())?;
+                    let result = runtime.apply_changes(&mut account, &[change], &[])?;
+                    let slots = runtime.instalments(&account);
+                    fixed_dates.retain(|date| slots.iter().any(|(slot, _)| slot == date));
+                    if let Some(solved) = result.solved {
+                        *adjusted_on = slots
+                            .iter()
+                            .rev()
+                            .find(|(date, _)| *date >= from && !fixed_dates.contains(date))
+                            .filter(|(_, amount)| *amount != solved.payment)
+                            .map(|(date, _)| *date);
+                        projection = Some(json!({
+                            "payment": solved.payment.to_string(),
+                            "finalPayment": solved.last_payment.to_string(),
+                            "endingPosition": solved.balance.to_string(),
+                        }));
+                    }
+                    **snapshot = account;
+                }
                 AccountAction::Forecast { to } => {
                     runtime.forecast(&mut account, to)?;
                     projection = Some(json!({

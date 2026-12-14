@@ -42,9 +42,34 @@ pub(crate) fn inspect(
         })
     })
     .collect::<Vec<_>>();
+    let product = runtime.product();
+    let rates = product
+        .rates
+        .iter()
+        .map(|rate| {
+            let active_tiers = rate
+                .tiers
+                .range(..=date)
+                .next_back()
+                .or_else(|| rate.tiers.first_key_value());
+            json!({ "name": rate.name, "tiers": active_tiers.map(|(_, tiers)| tiers) })
+        })
+        .collect::<Vec<_>>();
+    let targets = product.schedule_types.iter().map(|rule| json!({ "kind": "Schedule", "name": rule.name }))
+        .chain(product.scheduled_transactions.iter().map(|rule| json!({
+            "kind": "ScheduledTransaction", "name": rule.name, "amountExpression": rule.amount_expression,
+        }))).chain(product.triggered_transactions.iter().map(|rule| json!({
+            "kind": "Trigger", "name": rule.name, "amountExpression": rule.amount_expression,
+        }))).collect::<Vec<_>>();
+    let overrides = runtime.rules(account).iter().map(|rule| json!({
+        "id": rule.id, "name": rule.name(), "from": rule.effective_from, "to": rule.effective_to,
+        "active": rule.effective_from <= date && rule.effective_to.is_none_or(|end| date < end),
+    })).collect::<Vec<_>>();
     Ok(json!({
         "openedOn": account.start_date(),
         "properties": properties,
         "rules": rules,
+        "overrideOptions": { "rates": rates, "rules": targets },
+        "overrides": overrides,
     }))
 }

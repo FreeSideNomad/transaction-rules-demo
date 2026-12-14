@@ -48,8 +48,20 @@ export interface AccountOperation {
   frozenPostings: string[];
 }
 
+export interface RateTier { from: string; to: string; rate: string }
+export type OverrideRuleKind = 'Schedule' | 'ScheduledTransaction' | 'Trigger';
+export type AccountOverride =
+  | { type: 'rate'; name: string; tiers: RateTier[] }
+  | { type: 'replace_amount'; kind: 'ScheduledTransaction' | 'Trigger'; name: string; amount_expression: string }
+  | { type: 'suppress'; kind: OverrideRuleKind; name: string };
+
 export interface AccountTerms {
   openedOn: string;
+  overrideOptions: {
+    rates: { name: string; tiers: RateTier[] | null }[];
+    rules: { kind: OverrideRuleKind; name: string; amountExpression?: string }[];
+  };
+  overrides: { id: string; name: string; from: string; to: string | null; active: boolean }[];
   properties: {
     name: string;
     timeline: { effectiveFrom: string; value: string }[];
@@ -59,6 +71,7 @@ export interface AccountTerms {
 }
 
 export type AccountAction =
+  | { kind: 'override'; from: string; to?: string; change: AccountOverride }
   | { kind: 'property'; name: string; from: string; value: string }
   | { kind: 'post'; transaction_type: string; amount: string; value_date: string }
   | { kind: 'advance' | 'forecast'; to: string }
@@ -83,12 +96,15 @@ export type AccountView = {
   | { mode: 'forecast'; instalments: { date: string; amount: string; fixed: boolean; adjusted: boolean }[] }
 );
 
+export type AccountEngineAction = Exclude<AccountAction, { kind: 'override' }>
+  | (Extract<AccountAction, { kind: 'override' }> & { id: string });
+
 export interface AccountEngineApi {
   describeType(configuration: unknown): Promise<AccountTypeDescriptor>;
   open(revision: AccountTypeRevision, inputs: AccountOpening): Promise<AccountView>;
   inspect(revision: AccountTypeRevision, state: string): Promise<AccountView>;
   terms(revision: AccountTypeRevision, state: string, date: string): Promise<AccountTerms>;
-  preview(revision: AccountTypeRevision, state: string, action: AccountAction): Promise<AccountPreview>;
+  preview(revision: AccountTypeRevision, state: string, action: AccountEngineAction): Promise<AccountPreview>;
 }
 
 export interface PublishedAccountType extends AccountTypeRevision {
