@@ -1,0 +1,39 @@
+{
+  "presentation_version": 1,
+  "account_type": { "label": "Goal Saver",
+    "description": "A goal-saver deposit account paying a base daily rate plus a conditional bonus on the last Canadian business day of each month in which nothing was withdrawn, lifted by a per-account loyalty boost." },
+  "positions": {
+    "balance": { "label": "Balance", "unit": "currency" },
+    "accrued": { "label": "Interest earned", "unit": "currency" },
+    "withdrew_this_month": { "label": "Withdrew this month", "unit": "number" }
+  },
+  "transaction_types": {
+    "deposit": { "label": "Deposit" }, "withdrawal": { "label": "Withdrawal" },
+    "accrual": { "label": "Daily interest", "accrual": true },
+    "capitalise": { "label": "Interest paid" },
+    "bonus_payout": { "label": "Bonus interest" },
+    "mark_withdrawal": { "label": "Withdrawal flag set" },
+    "reset_flag": { "label": "Withdrawal flag reset" }
+  },
+  "opening": {
+    "modes": ["live"],
+    "fields": [
+      { "id": "initial_deposit", "label": "Initial deposit", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" },
+      { "id": "loyalty_boost_percent", "label": "Loyalty boost", "type": "decimal", "unit": "percent", "default": "0.365",
+        "help": "Added to the base rate on every daily accrual, in percent per year." }
+    ],
+    "extensions": { "customer.loyalty_boost": { "source": "percent", "of": { "source": "field", "field": "loyalty_boost_percent" } } },
+    "opening_transaction": { "transaction_type": "deposit", "amount": { "source": "field", "field": "initial_deposit" } }
+  },
+  "overview": { "featured_positions": ["balance", "accrued"], "summary_position": "balance" },
+  "actions": [
+    { "id": "deposit", "kind": "post", "label": "Deposit", "transaction_type": "deposit" },
+    { "id": "withdraw", "kind": "post", "label": "Withdraw", "transaction_type": "withdrawal" },
+    { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+  ],
+  "ledger": {
+    "columns": ["value_date", "action_date", "transaction_type", "origin", "amount", "running:balance"],
+    "default_filters": { "origins": ["external", "engine", "adjustment"], "show_accruals": false }
+  }
+}

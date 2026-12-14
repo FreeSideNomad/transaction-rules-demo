@@ -1,0 +1,213 @@
+{
+  "calendars": [
+    {
+      "holidays": [
+        {
+          "description": "National Day for Truth and Reconciliation",
+          "value": "2027-09-30"
+        }
+      ],
+      "is_default": false,
+      "name": "CA"
+    }
+  ],
+  "compatible_versions": [],
+  "constraints": [],
+  "dates": [],
+  "instalment": null,
+  "max_back_value_days": 0,
+  "name": "goal_saver",
+  "positions": [
+    "balance",
+    "accrued",
+    "withdrew_this_month"
+  ],
+  "properties": [],
+  "rates": [
+    {
+      "name": "base_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.01825",
+            "to": "1000000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bonus_rate",
+      "tiers": {
+        "2027-01-01": [
+          {
+            "from": "0",
+            "rate": "0.01825",
+            "to": "1000000"
+          }
+        ]
+      }
+    }
+  ],
+  "schedule_types": [
+    {
+      "business_day_adjustment": "NoAdjustment",
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "Daily",
+      "interval_expression": "1",
+      "name": "daily",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    },
+    {
+      "business_day_adjustment": "PreviousWorkingDay",
+      "calendar_names": [
+        "CA"
+      ],
+      "end_date_expression": null,
+      "end_type": "NoEnd",
+      "frequency": "MonthEnd",
+      "interval_expression": "1",
+      "name": "month_end",
+      "number_of_repeats_expression": null,
+      "start_date_expression": "account.start_date"
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "amount_expression": "account.balance * (accountType.base_rate.get_rate(value_date, account.balance) + customer.loyalty_boost) / 365",
+      "name": "base_accrual",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "accrual"
+    },
+    {
+      "amount_expression": "account.withdrew_this_month == 0 ? round(account.balance * accountType.bonus_rate.get_rate(value_date, account.balance) / 12, 2) : 0",
+      "name": "bonus_payout",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "bonus_payout"
+    },
+    {
+      "amount_expression": "account.accrued",
+      "name": "capitalise",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "capitalise"
+    },
+    {
+      "amount_expression": "0",
+      "name": "reset_flag",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "reset_flag"
+    }
+  ],
+  "transaction_types": [
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "deposit",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "withdrawal",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": true,
+      "maximum_precision": true,
+      "name": "mark_withdrawal",
+      "rules": [
+        [
+          "Set",
+          "withdrew_this_month"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": true,
+      "maximum_precision": true,
+      "name": "reset_flag",
+      "rules": [
+        [
+          "Set",
+          "withdrew_this_month"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": false,
+      "internal": false,
+      "maximum_precision": true,
+      "name": "accrual",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "capitalise",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ],
+        [
+          "Debit",
+          "accrued"
+        ]
+      ],
+      "validations": []
+    },
+    {
+      "frozen": true,
+      "internal": false,
+      "maximum_precision": false,
+      "name": "bonus_payout",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ]
+      ],
+      "validations": []
+    }
+  ],
+  "triggered_transactions": [
+    {
+      "amount_expression": "1",
+      "generated": "mark_withdrawal",
+      "name": "flag_wd",
+      "trigger": "withdrawal"
+    }
+  ],
+  "version": 0
+}

@@ -1,0 +1,11 @@
+{
+  "id": "goal-saver",
+  "label": "Goal Saver",
+  "product_revision": "goal-saver-v1",
+  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "10000", "loyalty_boost_percent": "0.365" } },
+  "actions": [
+    { "kind": "override", "id": "promo-jan", "from": "2027-01-01", "to": "2027-02-01", "change": {
+      "type": "rate", "name": "base_rate", "tiers": [{ "from": "0", "to": "1000000", "rate": "0.0365" }] } },
+    { "kind": "advance", "to": "2027-02-01" }
+  ]
+}
