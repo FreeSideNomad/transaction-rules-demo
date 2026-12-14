@@ -530,6 +530,27 @@ fn reset_restores_the_demo_accounts() {
     );
 }
 
+#[test]
+fn a_workspace_exports_and_imports_over_rest() {
+    let app = app();
+    let before = get(&app, "/api/v1/accounts").body;
+    let exported = get(&app, "/api/v1/workspace/export");
+    assert_eq!(exported.status, 200);
+    assert_eq!(exported.body["format"], "transaction-rules-demo.workspace");
+    let published = post(&app, REVISIONS, json!({ "configuration": reserve() }));
+    assert_eq!(published.status, 201);
+    let imported = post(&app, "/api/v1/workspace/import", exported.body.clone());
+    assert_eq!(imported.status, 204);
+    assert_eq!(get(&app, "/api/v1/accounts").body, before);
+    assert_eq!(
+        get(&app, REVISIONS).body.as_array().unwrap().len(),
+        crate::seed::BUNDLES.len()
+    );
+    let refused = post(&app, "/api/v1/workspace/import", json!({ "format": "other" }));
+    assert_eq!(refused.status, 422);
+    assert_eq!(refused.body["code"], "invalid_workspace");
+}
+
 const OPENINGS: &str = "/api/v1/account-opening-previews";
 
 fn labelled() -> Value {

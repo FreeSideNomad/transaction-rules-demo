@@ -38,6 +38,8 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/calendar-revisions"),
     ("GET", "/calendar-revisions/{revision}"),
     ("POST", "/workspace/reset"),
+    ("GET", "/workspace/export"),
+    ("POST", "/workspace/import"),
 ];
 
 type Shared = State<Arc<Service>>;
@@ -74,6 +76,8 @@ pub fn router(service: Arc<Service>) -> Router {
         ),
         ("/calendar-revisions/{revision}", get(get_calendar)),
         ("/workspace/reset", post(reset)),
+        ("/workspace/export", get(export_workspace)),
+        ("/workspace/import", post(import_workspace)),
     ];
     let api = resources
         .into_iter()
@@ -553,5 +557,15 @@ async fn get_calendar(State(service): Shared, Path(revision): Path<String>) -> R
 async fn reset(State(service): Shared) -> Reply {
     service.reset().await?;
     service.ensure_seeded().await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+async fn export_workspace(State(service): Shared) -> Reply {
+    Ok(ok(service.export_workspace().await?))
+}
+
+async fn import_workspace(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
+    let document = Value::Object(json_object(&headers, &body)?);
+    service.import_workspace(document).await?;
     Ok(StatusCode::NO_CONTENT.into_response())
 }

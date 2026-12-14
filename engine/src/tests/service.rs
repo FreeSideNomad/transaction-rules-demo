@@ -1989,3 +1989,53 @@ fn validating_a_bad_configuration_lists_its_problems() {
 fn an_extension_namespace_is_in_scope_when_checking() {
     assert_eq!(found(&boosted()), Vec::<Diagnostic>::new());
 }
+
+#[test]
+fn an_exported_workspace_imports_back_unchanged() {
+    let service = seeded();
+    let preview = block_on(service.preview_action(
+        "tiered-savings",
+        1,
+        json!({
+            "kind": "override", "id": "x", "from": "2027-01-02",
+            "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "interest" }
+        }),
+    ))
+    .unwrap();
+    block_on(service.apply_action("tiered-savings", 1, text(&preview["id"]))).unwrap();
+    let before = block_on(service.get_account("tiered-savings")).unwrap();
+    let document = block_on(service.export_workspace()).unwrap();
+    assert_eq!(document["format"], "transaction-rules-demo.workspace");
+    assert_eq!(document["version"], 1);
+    assert!(document["tables"].get("previews").is_none());
+    block_on(service.reset()).unwrap();
+    block_on(service.import_workspace(document)).unwrap();
+    assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
+    assert_eq!(before["record"]["revision"], 2);
+}
+
+#[test]
+fn a_workspace_that_cannot_be_loaded_is_refused_and_changes_nothing() {
+    let service = seeded();
+    let before = block_on(service.get_account("tiered-savings")).unwrap();
+    let good = block_on(service.export_workspace()).unwrap();
+    let mut other_format = good.clone();
+    other_format["format"] = json!("other");
+    let mut other_version = good.clone();
+    other_version["version"] = json!(2);
+    let mut other_schema = good.clone();
+    other_schema["schema"] = json!(good["schema"].as_i64().unwrap() + 1);
+    let mut unreadable = good.clone();
+    unreadable["tables"]["account_types"][0]["configuration"] = json!("{}");
+    let mut no_tables = good.clone();
+    no_tables["tables"] = json!(null);
+    for document in [other_format, other_version, other_schema, unreadable, no_tables] {
+        failure(
+            block_on(service.import_workspace(document)),
+            422,
+            "invalid_workspace",
+        );
+        assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
+    }
+    assert_eq!(block_on(service.export_workspace()).unwrap(), good);
+}

@@ -10,7 +10,7 @@ use crate::presentation::validate::validate;
 use crate::presentation::{Diagnostic, Display, EngineNames, Presentation};
 use crate::repo::{
     AccountRecord, AccountTypeRecord, CalendarRecord, CalendarRef, Commit, Missing, NewAccountType,
-    NewCalendar, NewPreview, Page, PreviewKind, RepoError, Store,
+    NewCalendar, NewPreview, Page, PreviewKind, RepoError, Store, WorkspaceDump,
 };
 use crate::{currencies, engine_call, seed};
 use http::StatusCode;
@@ -47,6 +47,8 @@ fn on_type(operation: &str, kind: &AccountTypeRecord, arguments: Value) -> Resul
     request["product_revision"] = kind.revision.as_str().into();
     engine_call(request)
 }
+
+const WORKSPACE_FORMAT: &str = "transaction-rules-demo.workspace";
 
 fn describe(configuration: &Value) -> Result<Value, String> {
     engine_call(json!({ "operation": "describe_account_type", "configuration": configuration }))
@@ -584,6 +586,50 @@ impl Service {
 
     pub async fn reset(&self) -> ApiResult<()> {
         Ok(self.store.reset().await?)
+    }
+
+    /// The workspace tables as a document. It carries no timestamp: this crate has
+    /// no clock on wasm32, so the browser client adds `exported_at`.
+    pub async fn export_workspace(&self) -> ApiResult<Value> {
+        let dump = self.store.export_workspace().await?;
+        Ok(json!({
+            "format": WORKSPACE_FORMAT,
+            "version": 1,
+            "schema": dump.schema,
+            "tables": dump.tables,
+        }))
+    }
+
+    /// Replaces the workspace with a document from `export_workspace`, or changes nothing.
+    pub async fn import_workspace(&self, document: Value) -> ApiResult<()> {
+        let invalid = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_workspace", detail);
+        if document["format"] != WORKSPACE_FORMAT {
+            return Err(invalid("This file is not a workspace export."));
+        }
+        if document["version"] != 1 {
+            return Err(invalid("This workspace export has an unsupported version."));
+        }
+        let schema = document["schema"]
+            .as_i64()
+            .ok_or_else(|| invalid("The export has no schema number."))?;
+        let tables = document["tables"]
+            .as_object()
+            .cloned()
+            .ok_or_else(|| invalid("The export has no tables."))?;
+        let before = self.store.export_workspace().await?;
+        self.store
+            .import_workspace(WorkspaceDump { schema, tables })
+            .await?;
+        // Every stored configuration must still describe; otherwise put the old workspace back.
+        for kind in self.store.account_types().await? {
+            if describe(&kind.configuration).is_err() {
+                self.store.import_workspace(before).await?;
+                return Err(invalid(
+                    "A configuration in the file cannot be read by the engine.",
+                ));
+            }
+        }
+        Ok(())
     }
 
     pub async fn validate_type(

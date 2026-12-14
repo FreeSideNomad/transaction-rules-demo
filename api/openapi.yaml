@@ -451,6 +451,40 @@ paths:
           description: The workspace was reset.
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
 
+  /workspace/export:
+    get:
+      operationId: exportWorkspace
+      summary: Download every persistent table as one document
+      responses:
+        '200':
+          description: The workspace document. Previews are not included.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceDocument' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+  /workspace/import:
+    post:
+      operationId: importWorkspace
+      summary: Replace the whole workspace with an exported document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkspaceDocument' }
+      responses:
+        '204':
+          description: The workspace was replaced.
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422':
+          description: >-
+            The document is not a workspace export, or its format, version or schema is not the
+            one this app reads (invalid_workspace). The workspace is unchanged.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
 components:
   parameters:
     AccountId:
@@ -570,6 +604,28 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
 
   schemas:
+    WorkspaceDocument:
+      type: object
+      required: [format, version, schema, tables]
+      properties:
+        format: { type: string, enum: [transaction-rules-demo.workspace] }
+        version: { type: integer, enum: [1] }
+        schema:
+          type: integer
+          description: The highest applied migration number.
+        exported_at:
+          type: string
+          format: date-time
+          description: Added by the browser when it downloads the file.
+        tables:
+          type: object
+          description: Rows by table name, in insert order. Each value is an array of row objects.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              additionalProperties: true
+
     Error:
       type: object
       additionalProperties: false

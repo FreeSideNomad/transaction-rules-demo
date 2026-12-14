@@ -42,6 +42,8 @@ const CALENDAR: Operation = ("GET", "/calendar-revisions/{revision}");
 const EXPRESSION: Operation = ("POST", "/expression-validations");
 const VOCABULARY: Operation = ("POST", "/expression-vocabularies");
 const RESET: Operation = ("POST", "/workspace/reset");
+const EXPORT: Operation = ("GET", "/workspace/export");
+const IMPORT: Operation = ("POST", "/workspace/import");
 
 /// Operation, path, headers, body and expected status.
 type Case<'a> = (Operation, &'a str, &'a [(&'a str, &'a str)], &'a str, u16);
@@ -595,6 +597,10 @@ fn every_documented_response_conforms() {
         (APPLY, "/accounts/tiered-savings/previews/missing/apply", &current, "", 404),
         (APPLY, "/accounts/tiered-savings/previews/missing/apply", &[], "", 405),
         (APPLY, "/accounts/tiered-savings/previews/missing/apply", &[], "", 428),
+        (EXPORT, "/workspace/export", &[], "", 405),
+        (IMPORT, "/workspace/import", &[], "", 405),
+        (IMPORT, "/workspace/import", &text, "{}", 415),
+        (IMPORT, "/workspace/import", &[JSON], r#"{"format":"other"}"#, 422),
         (RESET, "/workspace/reset", &[], "", 405),
         (RESET, "/workspace/reset", &[], "", 204),
     ];
@@ -619,6 +625,9 @@ fn every_documented_response_conforms() {
     let apply = format!("{uri}/{}/apply", preview["id"].as_str().unwrap());
     api.call(APPLY, &apply, &[("if-match", "\"3\"")], "", 412);
     api.call(APPLY, &apply, &[("if-match", "\"1\"")], "", 200);
+
+    let exported = api.call(EXPORT, "/workspace/export", &[], "", 200).body;
+    api.call(IMPORT, "/workspace/import", &[JSON], &exported.to_string(), 204);
 
     calendar_cases(&api, &text);
 
