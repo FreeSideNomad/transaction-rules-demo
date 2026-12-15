@@ -172,12 +172,22 @@ test('two Backs at once, with entries ahead, ask once and keep the draft', async
   await expectOneQuestionAndDraft(page, seen);
 });
 
+// The Back may run only once the question about the link is answered: Firefox delivers that
+// hashchange before the timer, and then lands the guard's step back and the Back one after the
+// other. The Back is then a second attempt to leave and is asked about too. Either way nothing
+// overshoots and the draft stays.
 test('a link then Back straight away ends on the editor with the draft', async ({ page }) => {
   const seen = dialogs(page);
   await openEditor(page);
   await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
   await page.evaluate(() => { location.hash = '#/accounts'; setTimeout(() => history.back(), 0); });
-  await expectOneQuestionAndDraft(page, seen);
+  await expect.poll(() => seen.asked.length).toBeGreaterThan(0);
+  // Long enough for a further question or an overshooting step to show.
+  await page.waitForTimeout(1000);
+  expect(seen.asked.length).toBeLessThanOrEqual(2);
+  expect(new Set(seen.asked)).toEqual(new Set([message]));
+  await expect(page).toHaveURL(/tiered-savings-v2\/edit$/);
+  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
   await expect(heading(page)).toHaveText('Edit Account Type');
 });
 
