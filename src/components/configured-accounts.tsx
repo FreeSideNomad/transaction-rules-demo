@@ -1,12 +1,13 @@
 import { CalendarBindingLinks } from './studio/calendar-binding-links';
 import { AccountOverrideForm } from './account-override-form';
 import { EffectiveTerms } from './effective-terms';
+import { Badge, TermGroup, TermList, TermRow, TermSection } from './term-list';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { formatAccountAmount, normalizeDecimal } from '../lib/account-money';
 import { formatPositionAmount } from '../lib/position-amount';
 import {
-  formatUnitValue, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, transactionLabel,
+  formatUnitValue, groupRules, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, ruleLabel, sourceLabel, transactionLabel,
   type Display, type Origin,
 } from '../lib/presentation';
 import { displayModelName } from '../lib/model-name';
@@ -447,24 +448,34 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
           onChange={event => { setTerms(undefined); setError(''); setPreview(undefined); setAsOf(event.target.value); }} /></label>
         {actionsFor(display, snapshot.mode, 'terms').filter(action => action.kind !== 'override' || terms).map(actionButton)}
       </div>
-      {terms && <div className="panel-body">
-        {terms.properties.map(property => {
-          const unit = display.properties.find(item => item.name === property.name)?.unit;
-          const shown = (value: string) => formatUnitValue(value, unit, snapshot.currency);
-          return <details key={property.name}>
-            <summary>{propertyLabel(display, property.name)} · {property.active ? shown(property.active.value) : '—'}</summary>
-            <ul>{property.timeline.map(value => <li key={value.effectiveFrom}>{value.effectiveFrom} · {shown(value.value)}</li>)}</ul>
-          </details>;
-        })}
-        {terms.overrides.length > 0 && <>
-          <h3>Account overrides</h3>
-          <ul>{terms.overrides.map(rule => <li key={rule.id}>
-            {displayModelName(rule.name)} · {rule.from}{rule.to ? ' to ' + rule.to + ' (exclusive)' : ' onward'} · {rule.active ? 'In effect' : 'Outside effective period'}
-          </li>)}</ul>
-        </>}
-        <h3>Resolved rules</h3>
-        <ul>{terms.rules.map(rule => <li key={rule.kind + ':' + rule.name}>{displayModelName(rule.name)} · {displayModelName(rule.kind)} · {displayModelName(rule.source)}</li>)}</ul>
-        <EffectiveTerms terms={terms} />
+      {terms && <div className="panel-body terms-body">
+        <TermSection title="Account properties">
+          <div className="term-details">{terms.properties.map(property => {
+            const unit = display.properties.find(item => item.name === property.name)?.unit;
+            const shown = (value: string) => formatUnitValue(value, unit, snapshot.currency);
+            return <details key={property.name} className="term-detail">
+              <summary><span className="term-name">{propertyLabel(display, property.name)}</span>
+                <span className="term-value numeric">{property.active ? shown(property.active.value) : '—'}</span></summary>
+              <dl className="term-list term-timeline">{property.timeline.map(value => <div className="term-row" key={value.effectiveFrom}>
+                <dt>From <span className="date-text">{value.effectiveFrom}</span></dt>
+                <dd className="term-value numeric">{shown(value.value)}</dd>
+              </div>)}</dl>
+            </details>;
+          })}</div>
+        </TermSection>
+        {terms.overrides.length > 0 && <TermSection title="Overrides" count={terms.overrides.length}><TermList>
+          {terms.overrides.map(rule => <TermRow key={rule.id} name={ruleLabel(display, rule.name)}
+            badges={<><Badge>{displayModelName(rule.kind.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase())}</Badge>
+              <Badge tone={rule.active ? 'positive' : 'muted'}>{rule.active ? 'In effect' : 'Outside effective period'}</Badge></>}
+            value={<span className="date-text">{rule.to ? rule.from + ' to ' + rule.to + ' (exclusive)' : 'From ' + rule.from + ' onward'}</span>} />)}
+        </TermList></TermSection>}
+        <TermSection title="Resolved rules" count={terms.rules.length}>
+          {groupRules(terms.rules).map(group => <TermGroup key={group.kind} title={group.title} count={group.rules.length}>
+            <TermList>{group.rules.map(rule => <TermRow key={rule.kind + ':' + rule.name}
+              name={ruleLabel(display, rule.name)} badges={<Badge>{sourceLabel(rule.source)}</Badge>} />)}</TermList>
+          </TermGroup>)}
+        </TermSection>
+        <EffectiveTerms terms={terms} display={display} />
       </div>}
     </section>}
     {overriding && terms && <section className="panel">

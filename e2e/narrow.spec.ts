@@ -6,6 +6,7 @@ const pages = [
   { path: '#/accounts', ready: 'Accounts' },
   { path: '#/accounts/tiered-savings', ready: 'Tiered Savings' },
   { path: '#/accounts/fixed-mortgage', ready: 'Fixed Mortgage' },
+  { path: '#/accounts/credit-card/terms', ready: 'Revolving card' },
   { path: '#/accounts/new/tiered-savings-v2', ready: 'Open account' },
   { path: '#/studio/account-types', ready: 'Account types' },
   { path: '#/workspace', ready: 'Workspace' },

@@ -179,11 +179,10 @@ test('a percentage is sent as a fraction and a changed as-of date drops the prev
   await editor.getByRole('button', { name: 'Preview', exact: true }).click();
   await preview.getByRole('button', { name: 'Apply preview' }).click();
   // Shown by the property's unit, as the opening preview does: a rate as a percentage, in its history too.
-  const margin = panel(page, 'Account terms').getByText('Bonus margin · 1.25%');
-  await expect(margin).toBeVisible();
-  await margin.click();
-  await expect(panel(page, 'Account terms').getByRole('listitem').filter({ hasText: /^\d{4}-\d{2}-\d{2} · (0|1\.25)%$/ }))
-    .toHaveText(['2027-01-01 · 0%', '2027-01-04 · 1.25%']);
+  const margin = panel(page, 'Account terms').locator('details').filter({ hasText: 'Bonus margin' });
+  await expect(margin.locator('summary .term-value')).toContainText('1.25%');
+  await margin.locator('summary').click();
+  await expect(margin.locator('.term-row')).toHaveText([/2027-01-01.*0%/, /2027-01-04.*1\.25%/]);
 });
 
 // `selectOption` fires `input` and `change` together; a keystroke fires them apart, with a render between.
