@@ -76,6 +76,17 @@ impl SqliteStore {
         Self::init(Connection::open_in_memory().map_err(storage)?)
     }
 
+    /// A private in-memory copy of this database, made with SQLite's backup API.
+    #[cfg(test)]
+    pub fn copy(&self) -> RepoResult<Self> {
+        let source = self.db.lock().map_err(storage)?;
+        let mut copy = Connection::open_in_memory().map_err(storage)?;
+        rusqlite::backup::Backup::new(&source, &mut copy)
+            .and_then(|backup| backup.run_to_completion(i32::MAX, std::time::Duration::ZERO, None))
+            .map_err(storage)?;
+        Ok(Self { db: Mutex::new(copy) })
+    }
+
     fn init(db: Connection) -> RepoResult<Self> {
         migrate(&db, MIGRATIONS)?;
         Ok(Self { db: Mutex::new(db) })

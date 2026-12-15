@@ -1,6 +1,5 @@
 //! The HTTP surface of `src/account-rest.ts`, ported from `scripts/check-rest.ts`.
 
-use crate::repo::sqlite::SqliteStore;
 use crate::router::{ROUTES, router};
 use crate::service::Service;
 use axum::Router;
@@ -31,7 +30,7 @@ impl Reply {
 }
 
 fn app() -> Router {
-    let service = Arc::new(Service::new(Arc::new(SqliteStore::in_memory().unwrap())));
+    let service = Arc::new(Service::new(Arc::new(crate::tests::seeded_store())));
     block_on(service.ensure_seeded()).unwrap();
     router(service)
 }

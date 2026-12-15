@@ -60,13 +60,12 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
 
 #[test]
 fn a_dated_margin_change_re_solves_a_forecast_account_from_its_date() {
-    use crate::repo::sqlite::SqliteStore;
     use crate::service::Service;
     use futures::executor::block_on;
     use serde_json::json;
     use std::sync::Arc;
 
-    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     let before = block_on(service.get_account("tracker-mortgage")).unwrap()["record"]["snapshot"]
         ["instalments"]

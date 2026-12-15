@@ -672,8 +672,10 @@ impl Service {
             // The seed actions are part of the opening: a demo account starts at revision 1.
             let (mut view, _) = candidate(&kind, OpeningRequest::Form(seed.form))
                 .map_err(|_| ApiError::internal())?;
-            for action in &seed.actions {
-                view = act(&kind, &view["state"], action).map_err(|_| ApiError::internal())?;
+            if !seed.actions.is_empty() {
+                let arguments = json!({ "state": view["state"], "actions": seed.actions });
+                view = on_type("preview_account_actions", &kind, arguments)
+                    .map_err(|_| ApiError::internal())?;
             }
             let preview = self.store_opening(&kind, view).await?;
             self.store

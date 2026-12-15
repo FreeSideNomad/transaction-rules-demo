@@ -478,6 +478,44 @@ pub(crate) fn preview(
 ) -> EngineResult<Value> {
     let runtime = build_runtime(configuration.product, &configuration.calendars)?;
     let mut stored = restore(product_revision, serialized)?;
+    let projection = apply(&runtime, &configuration.replay_minimums, &mut stored, action)?;
+    let mut result = view(&runtime, stored)?;
+    if let Some(projection) = projection {
+        result["projection"] = projection;
+    }
+    Ok(result)
+}
+
+/// Runs `actions` in order on one runtime and one restored account, and renders the view
+/// once at the end. Seeding uses it: a demo account's history is dozens of actions, and
+/// rebuilding the runtime and re-rendering the journal after each one is most of the cost.
+pub(crate) fn preview_all(
+    configuration: ProductConfiguration,
+    product_revision: &str,
+    serialized: &str,
+    actions: Vec<AccountAction>,
+) -> EngineResult<Value> {
+    let runtime = build_runtime(configuration.product, &configuration.calendars)?;
+    let mut stored = restore(product_revision, serialized)?;
+    let mut projection = None;
+    for action in actions {
+        projection = apply(&runtime, &configuration.replay_minimums, &mut stored, action)?;
+    }
+    let mut result = view(&runtime, stored)?;
+    if let Some(projection) = projection {
+        result["projection"] = projection;
+    }
+    Ok(result)
+}
+
+/// Applies one action to a stored account; returns the action's projection, if any.
+fn apply(
+    runtime: &AccountTypeRuntime,
+    replay_minimums: &BTreeMap<String, Decimal>,
+    stored: &mut StoredAccount,
+    action: AccountAction,
+) -> EngineResult<Option<Value>> {
+    let runtime = runtime;
     let mut projection = None;
     match (&mut stored.account, action) {
         (StoredMode::Live { snapshot, journal }, action) => {
@@ -523,7 +561,7 @@ pub(crate) fn preview(
                             runtime.product(),
                             journal,
                             transaction.value_date,
-                            &configuration.replay_minimums,
+                            replay_minimums,
                         )?;
                     }
                 }
@@ -609,7 +647,7 @@ pub(crate) fn preview(
                             runtime.product(),
                             journal,
                             from,
-                            &configuration.replay_minimums,
+                            replay_minimums,
                         )?;
                     }
                 }
@@ -799,11 +837,7 @@ pub(crate) fn preview(
             }
         }
     }
-    let mut result = view(&runtime, stored)?;
-    if let Some(projection) = projection {
-        result["projection"] = projection;
-    }
-    Ok(result)
+    Ok(projection)
 }
 
 fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Value> {

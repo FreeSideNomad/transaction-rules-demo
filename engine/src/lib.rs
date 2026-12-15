@@ -48,6 +48,12 @@ enum Request {
         state: String,
         action: accounts::AccountAction,
     },
+    PreviewAccountActions {
+        configuration: accounts::ProductConfiguration,
+        product_revision: String,
+        state: String,
+        actions: Vec<accounts::AccountAction>,
+    },
 }
 
 /// Runs one engine operation. The error is the engine's message.
@@ -80,6 +86,12 @@ fn run(request: serde_json::Value) -> EngineResult<serde_json::Value> {
             state,
             action,
         } => accounts::preview(configuration, &product_revision, &state, action)?,
+        Request::PreviewAccountActions {
+            configuration,
+            product_revision,
+            state,
+            actions,
+        } => accounts::preview_all(configuration, &product_revision, &state, actions)?,
     })
 }
 

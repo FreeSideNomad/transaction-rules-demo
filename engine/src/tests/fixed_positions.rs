@@ -1,12 +1,11 @@
 use crate::service::{OpeningRequest, Service};
-use crate::repo::sqlite::SqliteStore;
 use futures::executor::block_on;
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// Opens the balloon mortgage from engine inputs and previews one action on it.
 fn solve(extra: Value, fixed: Value, adjust_final: bool) -> Result<Value, String> {
-    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     let inputs = json!({
         "mode": "forecast", "opened_on": "2025-01-31", "currency": "USD",

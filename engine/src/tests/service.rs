@@ -53,7 +53,7 @@ fn empty() -> Service {
 }
 
 fn seeded() -> Service {
-    let service = empty();
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     service
 }

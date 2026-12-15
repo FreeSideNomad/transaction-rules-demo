@@ -10,7 +10,6 @@
 //! `UPDATE_COVERAGE=1` rewrites `docs/seed-coverage.md` from the result.
 
 use crate::accounts::schedule_due;
-use crate::repo::sqlite::SqliteStore;
 use crate::seed::BUNDLES;
 use crate::service::Service;
 use futures::executor::block_on;
@@ -45,7 +44,7 @@ struct Coverage {
 fn service() -> &'static Service {
     static SERVICE: OnceLock<Service> = OnceLock::new();
     SERVICE.get_or_init(|| {
-        let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+        let service = Service::new(Arc::new(crate::tests::seeded_store()));
         block_on(service.ensure_seeded()).unwrap();
         service
     })

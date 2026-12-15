@@ -1,6 +1,5 @@
 //! The router's real requests and responses, checked against `api/openapi.json`.
 
-use crate::repo::sqlite::SqliteStore;
 use crate::router::{ROUTES, router};
 use crate::service::Service;
 use axum::Router;
@@ -66,7 +65,7 @@ struct Api {
 
 impl Api {
     fn new() -> Self {
-        let service = Arc::new(Service::new(Arc::new(SqliteStore::in_memory().unwrap())));
+        let service = Arc::new(Service::new(Arc::new(crate::tests::seeded_store())));
         block_on(service.ensure_seeded()).unwrap();
         Self {
             spec: serde_json::from_str(SPEC).unwrap(),

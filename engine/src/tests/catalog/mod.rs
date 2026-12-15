@@ -5,7 +5,6 @@
 #![allow(dead_code)] // the product modules of later tasks use the helpers
 
 use crate::accounts::{build_runtime, configuration_parts};
-use crate::repo::sqlite::SqliteStore;
 use crate::service::Service;
 use futures::executor::block_on;
 use serde_json::Value;
@@ -109,7 +108,7 @@ const SEEDED: &[(&str, &str, &str)] = &[
 
 #[test]
 fn every_bundle_seeds_its_expected_outcome() {
-    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     for (id, position, amount) in SEEDED {
         let account = block_on(service.get_account(id)).unwrap();
@@ -153,7 +152,7 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
 
 #[test]
 fn every_forecast_bundle_seeds_its_catalog_instalments() {
-    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     for (id, date, amount) in SEEDED_INSTALMENTS {
         let account = block_on(service.get_account(id)).unwrap();

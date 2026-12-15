@@ -3,7 +3,6 @@
 //! the same servicing actions must give the figures captured before the setup moved into the
 //! recipes (`opening_baseline.json`).
 
-use crate::repo::sqlite::SqliteStore;
 use crate::service::{OpeningRequest, Service};
 use futures::executor::block_on;
 use serde_json::{Value, json};
@@ -29,7 +28,7 @@ fn figures(service: &Service, id: &str) -> Value {
 
 /// Opens `file`'s seed form as a new account and runs the servicing `actions` on it.
 fn fresh(file: &str, actions: Vec<Value>) -> Value {
-    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     let seed = seed(file);
     let revision = seed["product_revision"].as_str().unwrap();
@@ -62,7 +61,7 @@ fn post(kind: &str, amount: &str, value_date: &str) -> Value {
 
 #[test]
 fn seeded_accounts_equal_the_baseline() {
-    let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     for id in baseline().as_object().unwrap().keys() {
         assert_eq!(figures(&service, id), expected(id), "{id}");
