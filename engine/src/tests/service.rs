@@ -228,7 +228,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
     }
     assert_eq!(
         accounts[3]["snapshot"]["instalments"][0]["date"],
-        "2025-02-18"
+        "2026-02-16"
     );
 }
 
@@ -354,7 +354,7 @@ fn a_forecast_preview_keeps_its_projection_until_applied() {
     let preview = block_on(service.preview_action(
         "fixed-mortgage",
         1,
-        json!({ "kind": "solve", "from": "2025-01-15", "fixed": { "2025-02-15": "3000" }, "adjust_final": true }),
+        json!({ "kind": "solve", "from": "2026-01-15", "fixed": { "2026-02-15": "3000" }, "adjust_final": true }),
     ))
     .unwrap();
     assert!(preview["snapshot"]["projection"]["payment"].is_string());
@@ -652,11 +652,11 @@ fn seeded_accounts_equal_the_raw_input_openings() {
         &service,
         "fixed-mortgage-v1",
         json!({
-            "mode": "forecast", "opened_on": "2025-01-15", "currency": "USD",
+            "mode": "forecast", "opened_on": "2026-01-15", "currency": "USD",
             "properties": { "advance": "500000", "payment": "0" },
-            "dates": { "end_date": "2055-01-15" }
+            "dates": { "end_date": "2056-01-15" }
         }),
-        json!({ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }),
+        json!({ "kind": "solve", "from": "2026-01-15", "fixed": {}, "adjust_final": true }),
     );
     assert_eq!(
         amounts(&seeded["instalments"], "date"),
@@ -949,12 +949,12 @@ fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
         &service,
         "calendar-mortgage-v1",
         json!({
-            "mode": "forecast", "opened_on": "2025-01-15", "currency": "USD",
+            "mode": "forecast", "opened_on": "2026-01-15", "currency": "USD",
             "properties": { "advance": "500000", "payment": "0" },
-            "dates": { "end_date": "2055-01-15" },
+            "dates": { "end_date": "2056-01-15" },
             "calendars": ["branch_fixture"]
         }),
-        json!({ "kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true }),
+        json!({ "kind": "solve", "from": "2026-01-15", "fixed": {}, "adjust_final": true }),
     );
     let accounts = block_on(store.accounts()).unwrap();
     let state = |label: &str| {
@@ -962,7 +962,7 @@ fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
         fixture(&account.state)
     };
     assert_eq!(state("Calendar Mortgage"), state("Raw"));
-    assert_eq!(opened["instalments"][0]["date"], "2025-02-18");
+    assert_eq!(opened["instalments"][0]["date"], "2026-02-16");
 }
 
 #[test]
@@ -1889,20 +1889,20 @@ fn a_date_action_moves_a_forecasts_end_date() {
     let before =
         block_on(service.get_account("fixed-mortgage")).unwrap()["record"]["snapshot"].clone();
     assert!(
-        last_due(&before).starts_with("2055"),
+        last_due(&before).starts_with("2056"),
         "{}",
         last_due(&before)
     );
     let preview = block_on(service.preview_action(
         "fixed-mortgage",
         1,
-        json!({ "kind": "date", "name": "end_date", "from": "2026-01-15", "value": "2057-01-15" }),
+        json!({ "kind": "date", "name": "end_date", "from": "2026-01-15", "value": "2058-01-15" }),
     ))
     .unwrap();
     let applied =
         block_on(service.apply_action("fixed-mortgage", 1, text(&preview["id"]))).unwrap();
     assert!(
-        last_due(&applied["snapshot"]).starts_with("2057"),
+        last_due(&applied["snapshot"]).starts_with("2058"),
         "{}",
         last_due(&applied["snapshot"])
     );

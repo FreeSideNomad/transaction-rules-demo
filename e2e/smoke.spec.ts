@@ -15,11 +15,11 @@ test('forecast mortgages list their first payment, not a paid-off balance', asyn
   const fixed = row('Fixed Mortgage');
   await expect(fixed).toContainText('Monthly payment');
   await expect(fixed).not.toContainText('USD 0.00');
-  await expect(fixed).toContainText('USD 2,761.69');
+  await expect(fixed).toContainText('USD 2,761.79');
   const tracker = row('Tracker Mortgage');
   await expect(tracker).toContainText('Monthly payment');
   await expect(tracker).not.toContainText('USD 0.00');
-  await expect(tracker).toContainText('USD 2,209.02');
+  await expect(tracker).toContainText('USD 2,211.97');
   // A live account still lists its summary position.
   await expect(row('Tiered Savings')).toContainText('Balance');
 });
@@ -29,7 +29,7 @@ test('a forecast mortgage leads its overview with its first payment', async ({ p
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
   const first = page.locator('.metrics').first().locator('section').first();
   await expect(first).toContainText('Monthly payment');
-  await expect(first).toContainText('USD 2,761.69');
+  await expect(first).toContainText('USD 2,761.79');
 });
 
 test('a backdated deposit and a day end on savings survive a reload', async ({ page }) => {
@@ -93,13 +93,13 @@ test('a saved mortgage scenario and an account override survive a reload', async
   await page.getByRole('link', { name: 'Open Fixed Mortgage' }).click();
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
   const schedule = panel(page, 'Instalment schedule');
-  await expect(schedule.getByRole('cell', { name: '2025-02-15' })).toBeVisible();
+  await expect(schedule.getByRole('cell', { name: '2026-02-15' })).toBeVisible();
   await expect(schedule.getByRole('cell', { name: 'Fixed', exact: true })).toHaveCount(0);
 
   // A forecast preview is read-only.
   await page.getByRole('button', { name: 'Run forecast' }).click();
   const forecast = actionDialog(page, 'Run forecast');
-  await forecast.getByLabel('Forecast through').fill('2026-01-15');
+  await forecast.getByLabel('Forecast through').fill('2026-03-15');
   await forecast.getByRole('button', { name: 'Forecast', exact: true }).click();
   await expect(forecast.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await expect(forecast.getByRole('button', { name: /^Apply/ })).toHaveCount(0);
@@ -107,7 +107,7 @@ test('a saved mortgage scenario and an account override survive a reload', async
   await expect(forecast.getByRole('button', { name: 'Forecast', exact: true })).toHaveCount(0);
   await expect(forecast.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
   await expect(forecast.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
-  await forecast.getByLabel('Forecast through').fill('2026-02-15');
+  await forecast.getByLabel('Forecast through').fill('2026-04-15');
   await expect(forecast.getByRole('button', { name: 'Forecast', exact: true })).toBeVisible();
   await expect(forecast.getByRole('heading', { name: 'Preview' })).toHaveCount(0);
   await forecast.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -117,12 +117,12 @@ test('a saved mortgage scenario and an account override survive a reload', async
   // Save a scenario: a payment holiday on the first instalment.
   await runInDialog(page, 'Re-solve instalments', 'Solve', async dialog => {
     await dialog.getByRole('button', { name: 'Fix an instalment' }).click();
-    await expect(dialog.getByLabel('Instalment 1')).toHaveValue('2025-02-15');
+    await expect(dialog.getByLabel('Instalment 1')).toHaveValue('2026-02-15');
     await dialog.getByLabel('Fixed amount 1').fill('0');
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
   });
-  const fixedRow = schedule.getByRole('row').filter({ has: page.getByRole('cell', { name: '2025-02-15' }) });
+  const fixedRow = schedule.getByRole('row').filter({ has: page.getByRole('cell', { name: '2026-02-15' }) });
   await expect(fixedRow.getByRole('cell', { name: 'Fixed', exact: true })).toBeVisible();
 
   await page.reload();
@@ -134,9 +134,9 @@ test('a saved mortgage scenario and an account override survive a reload', async
   await page.getByRole('button', { name: 'Account override', exact: true }).click();
   const override = actionDialog(page, 'Account override');
   await override.getByLabel('Override type').selectOption('rate');
-  await override.getByLabel('Effective from').fill('2026-01-15');
+  await override.getByLabel('Effective from').fill('2027-01-15');
   await override.getByLabel('Rate for tier 1').fill('0.06');
-  await expect(override).toContainText('From 2026-01-15 onward.');
+  await expect(override).toContainText('From 2027-01-15 onward.');
   await override.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(override.getByText('changed instalments')).toBeVisible();
   await override.getByRole('button', { name: 'Apply', exact: true }).click();
@@ -145,7 +145,7 @@ test('a saved mortgage scenario and an account override survive a reload', async
 
   await page.reload();
   const terms = panel(page, 'Account terms');
-  await expect(terms.getByText(/2026-01-15 onward/)).toBeVisible();
+  await expect(terms.getByText(/2027-01-15 onward/)).toBeVisible();
   await page.getByRole('link', { name: 'Forecast', exact: true }).click();
   await expect(fixedRow.getByRole('cell', { name: 'Fixed', exact: true })).toBeVisible();
 });

@@ -163,3 +163,12 @@ Filled in during implementation, one line per changed pin with its reason.
 - `credit-card-twin`: same spending, nine different payments, never a cycle paid in full after January. Purchases 1,236.01, balance transfers 43.37, statement balance 1,229.38. Late fees on 2026-05-15 and 2026-11-16. The two cards no longer share one state, so the service tests that assumed identical cards compare their differences instead (`the_seeded_cards_compare_with_their_payment_differences`).
 - Late-fee waiver tests (`service.rs`, `conformance.rs`, `credit-card.spec.ts`): the override now runs 2026-12-31 to 2027-02-01 and both cards advance to 2027-01-18 (e2e: 2027-02-01); the twin's January late fee (2027-01-15, USD 35.00) is the difference.
 - `terms.spec.ts`: credit-limit timeline row now shows 2026-; `currency-display.spec.ts`: Purchases tile USD 842.46.
+
+### Mortgages (Task 4, forecast-only)
+
+- `fixed-mortgage`: opened 2026-01-15 (was 2025-01-15), term 30 years so maturity 2056-01-15 (was 2055). First instalment 2026-02-15 (was 2025-02-15), payment 2,761.79 (was 2,761.69; 2028, 2032 etc. leap days differ). Reason: a year of history in 2026.
+- `calendar-mortgage`: opened 2026-01-15 (was 2025-01-15). First instalment 2026-02-16 (was 2025-02-18): Family Day moves it. Maturity 2056-01-15 (was 2055).
+- `balloon-mortgage`: opened 2026-01-30 (was 2025-01-31), maturity 2030-06-30 unchanged. First payment 2026-02-27, 8,206.28 (was 2025-02-28, 6,944.66: four and a half years instead of five and a half). Final balloon 150,000 unchanged. `opening_baseline.json` and `opened_balloon_mortgage_matches_the_baseline` re-pinned.
+- `tracker-mortgage`: opened 2026-01-30 (was 2025-01-31), margin change moved to 2026-07-31 (was 2028-01-31), forecast to 2056-01-30. First payment 2026-02-27, 2,211.97 (was 2025-02-28, 2,209.05).
+- `interest-only-mortgage`: opened 2026-01-15 (was 2025-01-15), `date` action moves `io_end` to 2026-07-15, forecast to 2036-01-15. First instalment 2027-02-15, 3,543.03 (was 2026-02-17, 3,454.91). Its coverage test stays ignored: the opening recipe's `io-phase` override suppresses the `redemption` schedule until `opened_on + io_years + 1 day` (io_years is at least 1), and no servicing action can close it, so no repayment is due in 2026. Baseline and `opened_interest_only_mortgage_matches_the_baseline` re-pinned with the date action.
+- Service, router and conformance tests that act on the seeded fixed and calendar mortgages moved a year (solve from 2026-01-15, fixed instalment 2026-02-15, maturity 2056, date action to 2058).

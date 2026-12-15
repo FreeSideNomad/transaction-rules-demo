@@ -71,7 +71,13 @@ fn seeded_accounts_equal_the_baseline() {
 
 #[test]
 fn opened_interest_only_mortgage_matches_the_baseline() {
-    let got = fresh("07-interest-only-mortgage.seed.json", vec![forecast("2035-01-15")]);
+    let got = fresh(
+        "07-interest-only-mortgage.seed.json",
+        vec![
+            json!({ "kind": "date", "name": "io_end", "from": "2026-01-15", "value": "2026-07-15" }),
+            forecast("2036-01-15"),
+        ],
+    );
     assert_eq!(got, expected("interest-only-mortgage"));
 }
 

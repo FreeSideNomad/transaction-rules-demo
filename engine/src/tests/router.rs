@@ -447,8 +447,8 @@ fn a_stale_apply_is_a_revision_conflict() {
         "/api/v1/accounts/fixed-mortgage/previews",
         &[JSON, ("if-match", "\"1\"")],
         &json!({ "action": {
-            "kind": "solve", "from": "2025-01-15",
-            "fixed": { "2025-02-15": "3000" }, "adjust_final": true
+            "kind": "solve", "from": "2026-01-15",
+            "fixed": { "2026-02-15": "3000" }, "adjust_final": true
         }})
         .to_string(),
     );

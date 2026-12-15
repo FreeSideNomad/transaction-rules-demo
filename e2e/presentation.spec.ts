@@ -222,7 +222,7 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   await instalment.focus();
   // One keystroke: after a first one had dropped the preview, later ones would stick anyway.
   await page.keyboard.press('2');
-  await expect(instalment).toHaveValue('2025-03-15');
+  await expect(instalment).toHaveValue('2026-03-15');
   await expect(solvePreview).toHaveCount(0);
 });
 

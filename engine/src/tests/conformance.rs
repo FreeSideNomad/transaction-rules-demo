@@ -868,24 +868,24 @@ fn forecast_views_and_terms_conform() {
     assert_eq!(page["total"], 0);
 
     for (mortgage, first) in [
-        ("fixed-mortgage", "2025-02-15"),
-        ("calendar-mortgage", "2025-02-18"),
+        ("fixed-mortgage", "2026-02-15"),
+        ("calendar-mortgage", "2026-02-16"),
     ] {
-        api.terms(mortgage, "2025-02-01");
+        api.terms(mortgage, "2026-02-01");
         let solved = api.act(mortgage, solve(first));
         assert!(solved["projection"]["payment"].is_string());
-        let projected = api.act(mortgage, json!({ "kind": "forecast", "to": "2025-04-15" }));
+        let projected = api.act(mortgage, json!({ "kind": "forecast", "to": "2026-04-15" }));
         let rows = projected["projection"]["postings"].as_array().unwrap();
         assert!(!rows.is_empty());
         api.change(
             mortgage,
-            "2025-03-15",
+            "2026-03-15",
             None,
             json!({ "type": "rate", "name": "interest", "tiers": flat_rate("0.04") }),
         );
         api.change(
             mortgage,
-            "2025-03-15",
+            "2026-03-15",
             None,
             json!({
                 "type": "add_scheduled_transaction", "name": "overpayment",
@@ -900,7 +900,7 @@ fn forecast_views_and_terms_conform() {
     schedule["calendar_names"] = json!(["bank_fixture"]);
     let terms = api.change(
         "calendar-mortgage",
-        "2025-02-01",
+        "2026-02-01",
         None,
         json!({ "type": "add_schedule", "definition": schedule }),
     );
