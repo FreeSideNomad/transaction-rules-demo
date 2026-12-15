@@ -22,6 +22,8 @@ test('the Terms tab has headed sections and rules grouped by kind with counts', 
 
   // A property row still expands to its timeline.
   const limit = terms.locator('details').filter({ hasText: 'Credit limit' });
+  const marker = await limit.locator('summary').evaluate(el => getComputedStyle(el, '::before').content);
+  expect(marker).not.toBe('none');
   await limit.locator('summary').click();
   await expect(limit.locator('.term-row').first()).toContainText('2027-');
 });

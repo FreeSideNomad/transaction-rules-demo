@@ -7,7 +7,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { formatAccountAmount, normalizeDecimal } from '../lib/account-money';
 import { formatPositionAmount } from '../lib/position-amount';
 import {
-  formatUnitValue, groupRules, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, ruleLabel, sourceLabel, transactionLabel,
+  formatUnitValue, groupRules, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, ruleKindLabel, ruleLabel, sourceLabel, transactionLabel,
   type Display, type Origin,
 } from '../lib/presentation';
 import { displayModelName } from '../lib/model-name';
@@ -465,7 +465,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
         </TermSection>
         {terms.overrides.length > 0 && <TermSection title="Overrides" count={terms.overrides.length}><TermList>
           {terms.overrides.map(rule => <TermRow key={rule.id} name={ruleLabel(display, rule.name)}
-            badges={<><Badge>{displayModelName(rule.kind.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase())}</Badge>
+            badges={<><Badge>{ruleKindLabel(rule.kind)}</Badge>
               <Badge tone={rule.active ? 'positive' : 'muted'}>{rule.active ? 'In effect' : 'Outside effective period'}</Badge></>}
             value={<span className="date-text">{rule.to ? rule.from + ' to ' + rule.to + ' (exclusive)' : 'From ' + rule.from + ' onward'}</span>} />)}
         </TermList></TermSection>}

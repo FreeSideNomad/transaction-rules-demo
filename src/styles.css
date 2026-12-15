@@ -301,7 +301,11 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .badge-positive { background: #dcefe3; color: #1f5f3a; }
 .term-details { display: grid; }
 .term-detail { border-bottom: 1px solid #e4ecf4; }
-.term-detail > summary { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; cursor: pointer; }
+.term-detail > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; cursor: pointer; list-style: none; }
+.term-detail > summary::-webkit-details-marker { display: none; }
+.term-detail > summary::before { content: ''; flex: none; width: 0; height: 0; border-left: 6px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 0.15s; }
+.term-detail[open] > summary::before { transform: rotate(90deg); }
+.term-detail > summary .term-name { margin-right: auto; }
 .term-detail > summary .term-name { font-weight: 650; }
 .term-timeline { padding: 0 0 8px 18px; }
 @media (max-width: 480px) {

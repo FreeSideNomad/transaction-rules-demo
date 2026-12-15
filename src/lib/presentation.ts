@@ -79,8 +79,14 @@ export const sourceLabel = (source: string) =>
   source === 'product' ? 'Product' : source.startsWith('account') ? 'Account override' : displayModelName(source);
 
 export function groupRules<T extends { kind: string }>(rules: T[]) {
-  return ruleKindOrder.flatMap(kind => {
+  const known = ruleKindOrder.flatMap(kind => {
     const matching = rules.filter(rule => rule.kind === kind);
-    return matching.length ? [{ kind, title: ruleKindTitles[kind], rules: matching }] : [];
+    return matching.length ? [{ kind: kind as string, title: ruleKindTitles[kind], rules: matching }] : [];
   });
+  const other = rules.filter(rule => !(ruleKindOrder as string[]).includes(rule.kind));
+  return other.length ? [...known, { kind: 'other', title: 'Other', rules: other }] : known;
 }
+
+/** Singular label for a rule kind given as snake_case or PascalCase. */
+export const ruleKindLabel = (kind: string): string =>
+  displayModelName(kind.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase());
