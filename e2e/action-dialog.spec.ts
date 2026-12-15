@@ -26,6 +26,16 @@ test('a payment posts through a dialog that traps focus and hands it back', asyn
   await expect(panel(page, 'Posting history').locator('tbody tr').filter({ hasText: 'Triggered postings (5)' })).toHaveCount(1);
 });
 
+test('the summary reads the prefilled inputs before anything is typed', async ({ page }) => {
+  await page.goto('#/accounts/credit-card');
+  await page.getByRole('button', { name: 'Payment', exact: true }).click();
+  await expect(actionDialog(page, 'Payment')).toContainText('Posts Payment on 2027-02-10.');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
+  // Run through has no default, so the empty input says the business date stands.
+  await expect(actionDialog(page, 'Run day ends')).toContainText('The business date is already 2027-02-10.');
+});
+
 test('a rejected post shows its error inside the dialog', async ({ page }) => {
   await page.goto('#/accounts/credit-card');
   await page.getByRole('button', { name: 'Payment', exact: true }).click();

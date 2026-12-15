@@ -293,7 +293,7 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .term-group { margin-top: 14px; }
 .term-group > h4 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); margin: 0 0 6px; }
 .term-list { margin: 0; display: grid; }
-.term-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, auto); align-items: center; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid #e4ecf4; }
+.term-row { display: grid; grid-template-columns: minmax(8rem, 1fr) auto minmax(0, auto); align-items: center; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid #e4ecf4; }
 .term-row:last-child { border-bottom: 0; }
 .term-row dt { font-weight: 650; min-width: 0; overflow-wrap: anywhere; }
 .term-row dd { margin: 0; }
@@ -314,6 +314,9 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 @media (max-width: 480px) {
   .term-row { grid-template-columns: minmax(0, 1fr) auto; }
   .term-row .term-badges { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+  /* A long value (a period, a rule's dates) takes its own row instead of squeezing the name. */
+  .term-row .term-value:not(.numeric) { grid-column: 1 / -1; grid-row: 3; text-align: left; white-space: normal; }
+  .term-row .term-value:not(.numeric) .date-text { white-space: normal; }
 }
 
 /* Action dialogs */

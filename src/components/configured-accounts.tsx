@@ -295,7 +295,8 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
     preview?.mode === 'live' && snapshot.mode === 'live' ? preview.postings.slice(snapshot.postings.length) : [];
   const projectedAll = forecast && 'postings' in forecast ? forecast.postings : preview?.mode === 'live' ? preview.postings : projectedRows;
   const actionButton = (action: Display['actions'][number]) =>
-    <Button key={action.id} variant="outline" onClick={() => select(action)} disabled={busy}>{action.label}</Button>;
+    <Button key={action.id} variant="outline" disabled={busy}
+      onClick={event => { event.currentTarget.focus(); select(action); }}>{action.label}</Button>;
   return <>
     <header className="page-title">
       <div><h1>{label}</h1><p>{display.account_type.label} · {snapshot.currency} · {businessDate ? 'Business date ' + businessDate : 'Forecast'}</p>

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import {
   AccountHttpError, AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountResource,
   type PreviewResource,
@@ -47,10 +47,11 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     return kept.map(row => [row.date, row.amount]);
   });
 
-  useLayoutEffect(() => { if (form.current) setValues(new FormData(form.current)); }, []);
+  // Bumped by every edit, so a preview made from older inputs is neither shown nor applied.
+  const generation = useRef(0);
 
   const read = (name: string) => String(values?.get(name) ?? '').trim();
-  const dropPreview = () => { setPreview(undefined); setError(''); };
+  const dropPreview = () => { generation.current++; setPreview(undefined); setError(''); };
   const changeFixed = (change: (items: [string, string][]) => [string, string][]) => { setFixed(change); dropPreview(); };
 
   function summary() {
@@ -71,7 +72,7 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
         const name = action.date ?? read('date');
         return dateSummary(labelOf(display.dates, name), read('value') || '…', read('from') || '…');
       }
-      case 'advance': return businessDate && read('to') ? dayEndsSummary(businessDate, read('to')) : 'Runs day ends up to the target date.';
+      case 'advance': return businessDate ? dayEndsSummary(businessDate, read('to')) : 'Runs day ends up to the target date.';
       case 'forecast': return forecastSummary(read('to') || '…');
       case 'solve': return solveSummary(read('from') || '…', fixed.length);
       case 'override': return '';
@@ -109,11 +110,13 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
   async function previewOnly() {
     const built = request();
     if (!built || busy) return undefined;
+    const made = generation.current;
     setBusy(true);
     setError('');
     setPreview(undefined);
     try {
       const result = await api.previewAction(record.id, record.revision, built);
+      if (made !== generation.current) return undefined;
       setPreview(result);
       return result;
     } catch (failure) {
@@ -128,8 +131,10 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     event?.preventDefault();
     if (busy) return;
     if (action.kind === 'forecast') { await previewOnly(); return; }
+    const started = generation.current;
     const current = preview ?? await previewOnly();
-    if (!current) return;
+    // An edit while the preview was being made: that preview is of other inputs, so nothing is applied.
+    if (!current || started !== generation.current) return;
     setBusy(true);
     setError('');
     try {
@@ -155,7 +160,7 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     primary={{ label: primaryLabels[action.kind as keyof typeof primaryLabels], form: formId }}
     secondary={action.kind === 'forecast' ? undefined : { label: 'Preview', onClick: () => void previewOnly() }}>
     {/* onChange, not onInput: re-rendering between the two would put a select back to its old value. */}
-    <form id={formId} className="account-operation-form" ref={form} onSubmit={event => void run(event)}
+    <form id={formId} className="account-operation-form" ref={node => { form.current = node; if (node) setValues(current => current ?? new FormData(node)); }} onSubmit={event => void run(event)}
       onChange={event => { setValues(new FormData(event.currentTarget)); dropPreview(); }}>
       <div className="field-grid">
         <ActionFields action={action} display={display} currency={currency} busy={false}

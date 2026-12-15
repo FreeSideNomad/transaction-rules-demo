@@ -13,6 +13,9 @@ describe('daysBetween', () => {
     expect(daysBetween('2027-02-28', '2027-03-01')).toBe(1);
     expect(daysBetween('2027-12-31', '2028-01-01')).toBe(1);
   });
+  test('is zero for a date that is not filled in yet', () => {
+    expect(daysBetween('2027-02-10', '')).toBe(0);
+  });
   test('is zero when the second date is not after the first', () => {
     expect(daysBetween('2027-02-10', '2027-02-10')).toBe(0);
     expect(daysBetween('2027-02-10', '2027-02-01')).toBe(0);
@@ -29,6 +32,9 @@ describe('dayEndsSummary', () => {
   });
   test('crosses a month end', () => {
     expect(dayEndsSummary('2027-01-30', '2027-02-02')).toBe('Runs day ends from 2027-01-30 to 2027-02-01 (3 days)');
+  });
+  test('says the business date is already reached while the target is empty', () => {
+    expect(dayEndsSummary('2027-02-10', '')).toBe('The business date is already 2027-02-10.');
   });
   test('says the business date is already reached when the target is not after it', () => {
     expect(dayEndsSummary('2027-02-10', '2027-02-10')).toBe('The business date is already 2027-02-10.');

@@ -4,12 +4,8 @@ import {
   Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from './ui/dialog';
 
-// Safari and Firefox on macOS do not focus a button when it is clicked, so the button that was pressed
-// last is remembered as well as the focused element.
-let pressed: Element | null = null;
-if (typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', event => { pressed = event.target instanceof Element ? event.target.closest('button') : null; }, true);
-}
+// Buttons stay focusable while busy (aria-disabled, with guards), so focus is not thrown out of the dialog.
+const busyClass = 'aria-disabled:pointer-events-none aria-disabled:opacity-50';
 
 const firstField = 'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)';
 
@@ -24,7 +20,7 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
   /** Inputs and preview results. */
   children?: ReactNode;
   error?: string;
-  /** Disables every button. */
+  /** Disables every button (aria-disabled, so keyboard focus stays where it is). */
   busy?: boolean;
   /** Without one, the only button is Close. */
   primary?: { label: string; form?: string; onClick?: () => void; variant?: 'default' | 'destructive' };
@@ -34,11 +30,10 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
   const body = useRef<HTMLDivElement>(null);
   const primaryButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  // The dialog has no trigger of its own, so it hands focus back to whatever opened it.
-  const [opener] = useState(() => {
-    const focused = document.activeElement;
-    return focused instanceof HTMLElement && focused !== document.body ? focused : pressed;
-  });
+  // The dialog has no trigger of its own, so it hands focus back to whatever had it when it opened.
+  // (Buttons that open it focus themselves first, as Safari and Firefox on macOS do not on click.)
+  const [opener] = useState(() => document.activeElement);
+  const guarded = (action?: () => void) => () => { if (!busy) action?.(); };
 
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent
@@ -46,7 +41,11 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
       onInteractOutside={event => event.preventDefault()}
       onCloseAutoFocus={event => {
         event.preventDefault();
-        if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+        if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) { opener.focus(); return; }
+        // The opener is gone (the page re-rendered without it): land on the page heading rather than nowhere.
+        const heading = document.querySelector<HTMLElement>('main h1');
+        heading?.setAttribute('tabindex', '-1');
+        heading?.focus();
       }}
       onOpenAutoFocus={event => {
         event.preventDefault();
@@ -62,12 +61,14 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
         {error && <p className="notice error" role="alert">{error}</p>}
       </DialogBody>
       <DialogFooter>
-        <Button ref={cancelButton} type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+        <Button ref={cancelButton} type="button" variant="outline" className={busyClass} aria-disabled={busy || undefined}
+          onClick={guarded(() => onOpenChange(false))}>
           {primary ? 'Cancel' : 'Close'}
         </Button>
-        {secondary && <Button type="button" variant="outline" disabled={busy} onClick={secondary.onClick}>{secondary.label}</Button>}
-        {primary && <Button ref={primaryButton} variant={primary.variant ?? 'default'} disabled={busy}
-          type={primary.form ? 'submit' : 'button'} form={primary.form} onClick={primary.onClick}>{primary.label}</Button>}
+        {secondary && <Button type="button" variant="outline" className={busyClass} aria-disabled={busy || undefined}
+          onClick={guarded(secondary.onClick)}>{secondary.label}</Button>}
+        {primary && <Button ref={primaryButton} variant={primary.variant ?? 'default'} className={busyClass} aria-disabled={busy || undefined}
+          type={primary.form ? 'submit' : 'button'} form={primary.form} onClick={primary.onClick ? guarded(primary.onClick) : undefined}>{primary.label}</Button>}
       </DialogFooter>
     </DialogContent>
   </Dialog>;

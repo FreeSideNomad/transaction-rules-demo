@@ -11,7 +11,8 @@ const addDays = (date: string, days: number) =>
 
 /** Calendar days from `from` (exclusive) to `to` (inclusive); 0 when to <= from. Dates are YYYY-MM-DD. */
 export function daysBetween(from: string, to: string): number {
-  return Math.max(0, dayNumber(to) - dayNumber(from));
+  const days = dayNumber(to) - dayNumber(from);
+  return Number.isNaN(days) ? 0 : Math.max(0, days); // a date still being typed is not a day yet
 }
 
 /** The engine rolls each open day from the business date up to, not including, the target. */

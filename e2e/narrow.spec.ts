@@ -1,4 +1,4 @@
-import { expect, resetWorkspace, test } from './fixtures';
+import { expect, panel, resetWorkspace, test } from './fixtures';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -46,4 +46,23 @@ test('an action dialog fits a narrow screen with its buttons in reach', async ({
   for (const name of ['Cancel', 'Preview', 'Post']) {
     await expect(dialog.getByRole('button', { name, exact: true })).toBeInViewport();
   }
+});
+
+test('an override period leaves its name readable on the Terms tab', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts/credit-card/terms');
+  await page.getByRole('button', { name: 'Account override', exact: true }).click();
+  await page.getByLabel('Override type').selectOption({ label: 'Change posting rule' });
+  await page.locator('select').filter({ has: page.getByRole('option', { name: 'late_fee · Scheduled posting' }) }).selectOption({ label: 'late_fee · Scheduled posting' });
+  await page.getByLabel('Rule change').selectOption({ label: 'Suppress rule' });
+  await page.getByLabel('Effective from').fill('2027-02-10');
+  await page.getByLabel('Ends before (optional)').fill('2027-03-01');
+  await page.getByRole('button', { name: 'Preview override' }).click();
+  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await expect(panel(page, 'Override applied')).toBeVisible();
+  const overrides = panel(page, 'Account terms').locator('section.term-section').filter({ has: page.getByRole('heading', { name: /^Overrides/ }) });
+  const name = overrides.locator('.term-row dt').first();
+  await expect(name).toBeVisible();
+  expect((await name.boundingBox())!.width).toBeGreaterThan(60);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
