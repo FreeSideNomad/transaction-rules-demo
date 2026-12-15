@@ -44,7 +44,6 @@ function ActionInput({ action, input, defaults, currency, busy }: {
   const control = <input id={id} name={input.name} type={type === 'date' ? 'date' : 'text'}
     inputMode={type === 'decimal' ? 'decimal' : type === 'integer' ? 'numeric' : undefined}
     className={authored?.unit === 'currency' || input.name === 'amount' ? 'numeric-input' : undefined}
-    className={type === 'decimal' ? 'numeric-input' : undefined}
     required disabled={busy} aria-describedby={describedBy || undefined}
     defaultValue={initial === 'business_date' || initial === 'opened_on' || initial === 'as_of' ? defaults[initial] : initial}
     max={action.kind === 'post' && input.name === 'value_date' ? defaults.business_date : undefined} />;

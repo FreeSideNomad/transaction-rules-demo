@@ -11,7 +11,7 @@ import {
   type Display, type Origin,
 } from '../lib/presentation';
 import { displayModelName } from '../lib/model-name';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AccountHttpError, AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountOpening,
   type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
@@ -40,6 +40,11 @@ function summaryInstalment(display: Display, snapshot: AccountView) {
   const label = display.overview.summary_instalment?.label;
   const first = snapshot.mode === 'forecast' && 'instalments' in snapshot ? snapshot.instalments[0] : undefined;
   return label && first ? { label, amount: first.amount } : undefined;
+}
+
+/** A unit value, with money wrapped so it stays on one line in tabular figures. */
+function UnitValue({ value, unit, currency }: { value: string; unit: string | undefined; currency: string }) {
+  return unit === 'currency' ? <Money amount={value} currency={currency} /> : <>{formatUnitValue(value, unit, currency)}</>;
 }
 
 function DerivedTerms({ display, opening, currency }: {
