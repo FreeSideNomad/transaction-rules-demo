@@ -28,8 +28,15 @@ export const panel = (page: Page, heading: string) =>
 
 // Restore the seed data through the app's own transport, then start from a fresh page.
 export async function resetWorkspace(page: Page) {
+  // A page that has not navigated yet, in a non-persistent context (Chromium, Firefox), has empty
+  // OPFS: its first load seeds the workspace, so a second seed would only cost time.
+  // WebKit's persistent contexts share one store per origin, so they are always reset.
+  const engine = page.context().browser()?.browserType().name();
+  const fresh = page.url() === 'about:blank' && engine !== undefined && engine !== 'webkit';
   await page.goto('');
-  await expect(savingsLink(page)).toBeVisible();
+  // Before a reset the list may hold a previous test's accounts, whose names can contain this one.
+  await expect(savingsLink(page).first()).toBeVisible();
+  if (fresh) return;
   expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
   await page.reload();
   await expect(savingsLink(page)).toBeVisible();
