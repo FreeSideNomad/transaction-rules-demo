@@ -215,6 +215,23 @@ fn all() -> Vec<Coverage> {
     out
 }
 
+/// A rule exempted as "fired by the sibling seed" must fire on a seed of the same type
+/// that is not exempt from it; otherwise the exemption would hide a rule nobody fires.
+#[test]
+fn sibling_exemptions_fire_on_a_sibling() {
+    let coverages = all();
+    for coverage in &coverages {
+        for rule in coverage.rules.iter().filter(|rule| rule.exempt == Some(SIBLING)) {
+            let fired = SIBLING_COVERED.iter().filter(|(id, _)| *id != coverage.id).any(|(id, _)| {
+                coverages.iter().filter(|other| other.id == *id).any(|other| {
+                    other.rules.iter().any(|r| r.kind == rule.kind && r.name == rule.name && r.count > 0)
+                })
+            });
+            assert!(fired, "{} {} {} is fired by no sibling seed", coverage.id, rule.kind, rule.name);
+        }
+    }
+}
+
 /// Panics, naming every rule of `id` that fires no posting in 2026.
 pub(super) fn covered(id: &str) {
     for bundle in BUNDLES {
