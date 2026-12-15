@@ -6,7 +6,6 @@
   "actions": [
     { "kind": "solve", "from": "2027-01-15", "fixed": {}, "adjust_final": true },
     { "kind": "override", "id": "hol-2m", "from": "2027-04-15", "to": "2027-06-15",
-      "change": { "type": "suppress", "kind": "Schedule", "name": "repay" } },
-    { "kind": "forecast", "to": "2028-01-19" }
+      "change": { "type": "suppress", "kind": "Schedule", "name": "repay" } }
   ]
 }

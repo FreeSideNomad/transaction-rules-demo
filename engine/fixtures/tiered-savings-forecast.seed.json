@@ -45,10 +45,6 @@
         "transaction_type": "deposit",
         "amount_expression": "1000"
       }
-    },
-    {
-      "kind": "forecast",
-      "to": "2026-12-31"
     }
   ]
 }

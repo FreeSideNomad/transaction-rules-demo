@@ -3,7 +3,5 @@
   "label": "Deferred-Interest Financing",
   "product_revision": "deferred-interest-financing-v1",
   "form": { "opened_on": "2027-01-01", "currency": "USD", "values": { "purchase_amount": "1200", "promo_end": "2027-07-04", "maturity": "2028-01-01" } },
-  "actions": [
-    { "kind": "forecast", "to": "2027-07-07" }
-  ]
+  "actions": []
 }
