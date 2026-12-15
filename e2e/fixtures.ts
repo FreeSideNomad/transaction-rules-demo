@@ -55,3 +55,9 @@ export async function runInDialog(page: Page, button: string, primary: string, f
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
 }
+
+/** After Review opening: Open account opens its confirm dialog, whose primary opens the account. */
+export async function confirmOpening(page: Page) {
+  await page.getByRole('button', { name: 'Open account', exact: true }).click();
+  await actionDialog(page, 'Open account').getByRole('button', { name: 'Open account', exact: true }).click();
+}

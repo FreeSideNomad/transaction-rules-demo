@@ -23,6 +23,7 @@ import { actionsFor } from './account-actions';
 import { AccountActionDialog } from './account-action-dialog';
 import { OverrideSchedule, PagedRows, PositionSummary, PostingTable, type Instalment } from './posting-table';
 import { Button } from './ui/button';
+import { ActionDialog } from './action-dialog';
 import { AccountComparisonSection } from './account-comparison';
 
 export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
@@ -102,6 +103,8 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   const [candidate, setCandidate] = useState<{ label: string; preview: PreviewResource }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -113,6 +116,8 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
 
   function clear() {
     setCandidate(undefined);
+    setConfirming(false);
+    setConfirmError('');
     setError('');
     setFieldErrors({});
   }
@@ -140,12 +145,13 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   async function open() {
     if (!candidate || busy) return;
     setBusy(true);
-    setError('');
+    setConfirmError('');
     try {
       const saved = await api.openAccount(candidate.label, candidate.preview.id);
+      setConfirming(false);
       window.location.hash = configuredAccountPath(saved.id);
     } catch (failure) {
-      setError(String(failure));
+      setConfirmError(String(failure));
       setBusy(false);
     }
   }
@@ -166,8 +172,13 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
         {snapshot.mode === 'forecast' && <OpeningSchedule instalments={snapshot.instalments} currency={snapshot.currency} />}
       </div>
       {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} display={display} currency={snapshot.currency} />}
-      <div className="panel-footer"><Button type="button" onClick={() => void open()} disabled={busy}>Open account</Button></div>
+      <div className="panel-footer"><Button type="button" disabled={busy}
+        onClick={event => { event.currentTarget.focus(); setConfirming(true); }}>Open account</Button></div>
     </section>}
+    {display && candidate && snapshot && confirming && <ActionDialog open title="Open account" busy={busy} error={confirmError}
+      onOpenChange={next => { if (!next) { setConfirming(false); setConfirmError(''); } }}
+      summary={`Opens "${candidate.label}" as ${display.account_type.label}${snapshot.openedOn ? `, opened ${snapshot.openedOn}` : ''}.`}
+      primary={{ label: 'Open account', onClick: () => void open() }} initialFocus="primary" />}
   </>;
 }
 

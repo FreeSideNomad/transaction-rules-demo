@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, resetWorkspace, test } from './fixtures';
+import { confirmOpening, expect, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -153,7 +153,7 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   await page.getByRole('button', { name: 'Review opening' }).click();
   // The label stays attached to the renamed position: the opening preview shows it as a metric with the position's value.
   await expect(page.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('USD 0.00');
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
   // The account opens and shows its solved schedule under the renamed position.
   await expect(page.getByRole('heading', { name: 'Instalment schedule' })).toBeVisible();

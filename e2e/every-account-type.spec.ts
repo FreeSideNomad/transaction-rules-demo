@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expect, resetWorkspace, test } from './fixtures';
+import { confirmOpening, expect, resetWorkspace, test } from './fixtures';
 
 // Every bundled Account Type is created again through Product Studio, as a new lineage, and an
 // account of it is opened through its opening form with the seeded demo account's inputs.
@@ -69,7 +69,7 @@ async function createAndOpen(page: Page, bundle: (typeof bundles)[number]) {
     if (value !== undefined) await page.getByLabel(field.label, { exact: true }).fill(value);
   }
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByRole('link', { name: label + ' · revision 1' })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 

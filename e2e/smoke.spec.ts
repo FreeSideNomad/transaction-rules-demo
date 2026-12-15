@@ -1,4 +1,4 @@
-import { actionDialog, expect, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
+import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -149,7 +149,7 @@ test('a mortgage opens from its loan amount and term', async ({ page }) => {
   await page.getByLabel('Loan amount').fill('300000');
   await page.getByRole('button', { name: 'Review opening' }).click();
   await expect(panel(page, 'Opening preview').locator('dl div').filter({ hasText: 'Maturity date' }).locator('dd')).toHaveText('2057-03-15');
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(panel(page, 'Instalment schedule').getByRole('cell', { name: '2027-04-15' })).toBeVisible();
 });
 

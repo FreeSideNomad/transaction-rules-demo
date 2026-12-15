@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, test } from './fixtures';
+import { confirmOpening, expect, panel, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -65,7 +65,7 @@ test('the mortgage recipe is edited without JSON and opens an account with the n
   await page.getByLabel('Mortgage amount').fill('200000');
   await page.getByLabel('Extra months').fill('6');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
 });
 
@@ -102,7 +102,7 @@ test('savings labels and actions are edited without JSON', async ({ page }) => {
   await page.getByLabel('Opening date').fill('2027-01-01');
   await page.getByLabel('Initial deposit').fill('1000');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByRole('button', { name: 'Pay in', exact: true })).toBeVisible();
   await expect(page.getByText('Savings balance').first()).toBeVisible();
 });

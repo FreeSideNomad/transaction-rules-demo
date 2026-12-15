@@ -1,4 +1,5 @@
-import { expect, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
+import { basename } from 'node:path';
+import { actionDialog, expect, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test('resetting the workspace restores the demo accounts', async ({ page }) => {
   await resetWorkspace(page);
@@ -19,7 +20,10 @@ test('resetting the workspace restores the demo accounts', async ({ page }) => {
   await page.getByRole('link', { name: 'Workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Workspace', level: 1 })).toBeVisible();
   await page.getByRole('button', { name: 'Reset to demo data' }).click();
-  await page.getByRole('button', { name: 'Confirm reset' }).click();
+  const resetDialog = actionDialog(page, 'Reset to demo data');
+  await expect(resetDialog).toContainText('Deletes every account and revision in this browser and restores the demo data.');
+  await resetDialog.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(resetDialog).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Workspace reset');
 
   await page.getByRole('link', { name: 'All accounts' }).click();
@@ -32,8 +36,9 @@ test('cancelling a reset keeps the workspace', async ({ page }) => {
   await resetWorkspace(page);
   await page.getByRole('link', { name: 'Workspace' }).click();
   await page.getByRole('button', { name: 'Reset to demo data' }).click();
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: 'Reset to demo data' })).toBeVisible();
+  await actionDialog(page, 'Reset to demo data').getByRole('button', { name: 'Cancel' }).click();
+  await expect(actionDialog(page, 'Reset to demo data')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reset to demo data' })).toBeFocused();
 });
 
 test('exporting and importing restores the workspace', async ({ page }) => {
@@ -64,7 +69,11 @@ test('exporting and importing restores the workspace', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Workspace' }).click();
   await page.getByLabel('Workspace file').setInputFiles(file!);
-  await page.getByRole('button', { name: 'Confirm import' }).click();
+  await page.getByRole('button', { name: 'Import…' }).click();
+  const importDialog = actionDialog(page, 'Import workspace');
+  await expect(importDialog).toContainText('Replaces everything in this browser with ' + basename(file!) + '.');
+  await importDialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(importDialog).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Workspace imported');
 
   await page.getByRole('link', { name: 'All accounts' }).click();
@@ -73,20 +82,54 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   await expect.poll(() => main.innerText()).toBe(before);
 });
 
-test('importing a file that is not a workspace changes nothing', async ({ page }) => {
+test('importing a file that is not a workspace shows the error in the dialog and changes nothing', async ({ page }) => {
   await resetWorkspace(page);
   await page.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByLabel('Workspace file').setInputFiles({
-    name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"other"}'),
-  });
-  await page.getByRole('button', { name: 'Confirm import' }).click();
-  await expect(page.getByRole('alert')).toContainText('not a workspace export');
-
-  await page.getByLabel('Workspace file').setInputFiles({
-    name: 'y.json', mimeType: 'application/json', buffer: Buffer.from('not json'),
-  });
-  await page.getByRole('button', { name: 'Confirm import' }).click();
-  await expect(page.getByRole('alert')).toContainText('not a workspace export');
+  for (const [name, text] of [['x.json', '{"format":"other"}'], ['y.json', 'not json']]) {
+    await page.getByLabel('Workspace file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
+    await page.getByRole('button', { name: 'Import…' }).click();
+    const dialog = actionDialog(page, 'Import workspace');
+    await expect(dialog).toContainText('Replaces everything in this browser with ' + name + '.');
+    await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toContainText('not a workspace export');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  }
   await page.getByRole('link', { name: 'All accounts' }).click();
   await expect(savingsLink(page)).toBeVisible();
+});
+
+/** Opening, reset and import are state-changing too: each asks in the same dialog. */
+test('every state-changing workspace and opening action opens a dialog', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts/new/tiered-savings-v2');
+  await page.getByLabel('Account name').fill('Dialog saver');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Initial deposit').fill('1000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  const open = page.getByRole('button', { name: 'Open account', exact: true });
+  await open.click();
+  const opening = actionDialog(page, 'Open account');
+  await expect(opening).toContainText('Opens "Dialog saver" as ');
+  await expect(opening).toContainText(', opened ');
+  await page.keyboard.press('Escape');
+  await expect(opening).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  await page.goto('#/workspace');
+  const reset = page.getByRole('button', { name: 'Reset to demo data' });
+  await reset.click();
+  await expect(actionDialog(page, 'Reset to demo data').getByRole('button', { name: 'Reset', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(reset).toBeFocused();
+
+  await expect(page.getByRole('button', { name: 'Import…' })).toBeDisabled();
+  await page.getByLabel('Workspace file').setInputFiles({ name: 'w.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  const importButton = page.getByRole('button', { name: 'Import…' });
+  await importButton.click();
+  await expect(actionDialog(page, 'Import workspace')).toContainText('Replaces everything in this browser with w.json.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(importButton).toBeFocused();
 });

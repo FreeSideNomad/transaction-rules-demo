@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { actionDialog, expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
+import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -48,7 +48,7 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await expect(opening.locator('dl div').filter({ hasText: 'Instalments' }).locator('dd').last()).toHaveText('300, from 2027-04-15 to 2052-03-15');
   await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
   await expect(opening.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('USD 0.00');
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
 
   await expect(page.getByRole('heading', { name: 'Presented mortgage', level: 1 })).toBeVisible();
   await expect(page.getByText('Fixed-rate mortgage · USD · Forecast')).toBeVisible();
@@ -237,7 +237,7 @@ test('a type without instalment fixing re-solves without the fixes an account al
   await page.getByLabel('Opening date').fill('2027-03-15');
   await page.getByLabel('Loan amount').fill('300000');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByRole('heading', { name: 'Unfixable mortgage', level: 1 })).toBeVisible();
 
   // No screen of this type fixes an instalment, so the fix is made through the API.
@@ -289,7 +289,7 @@ test('an Account Type without a document opens and works with engine names', asy
   await page.getByLabel('Opening transaction').selectOption('receive_grant');
   await page.getByLabel('Opening amount').fill('125');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
 
   await expect(page.getByText('Field and equipment reserve · USD · Business date 2027-01-03')).toBeVisible();
   await expect(page.locator('.metrics').first()).toContainText('Cash on hand');

@@ -1,4 +1,4 @@
-import { expect, resetWorkspace, savingsLink, test } from './fixtures';
+import { confirmOpening, expect, resetWorkspace, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -22,7 +22,7 @@ test('a relabelled savings revision opens new accounts while the seeded one stay
   await page.getByLabel('Opening date').fill('2027-01-01');
   await page.getByLabel('Initial deposit').fill('1000');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByText('Tiered savings plus · revision 2')).toBeVisible();
 
   await page.goto('#/accounts');
@@ -117,7 +117,7 @@ test('a rate revision is compared on the same inputs and opens a new account whi
   await page.getByLabel('Opening date').fill('2027-01-01');
   await page.getByLabel('Initial deposit').fill('20000');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByRole('link', { name: 'Tiered savings · revision 2' })).toBeVisible();
 
   await page.goto('#/accounts');

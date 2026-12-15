@@ -3,35 +3,38 @@ import { Download, RotateCcw, Upload } from 'lucide-react';
 import { AccountHttpError, type AccountApi } from '../account-api';
 import { Notice, PageTitle } from './page-chrome';
 import { Button } from './ui/button';
+import { ActionDialog } from './action-dialog';
 
-function ResetSection({ api, onDone, onError }: {
-  api: AccountApi; onDone: (message: string) => void; onError: (message: string) => void;
+function ResetSection({ api, onDone }: {
+  api: AccountApi; onDone: (message: string) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   async function reset() {
     setBusy(true);
+    setError('');
     try {
       await api.resetWorkspace();
+      setConfirming(false);
       onDone('Workspace reset. The demo accounts and product revisions are restored.');
     } catch (failure) {
-      onError(String(failure));
+      setError(String(failure));
     } finally {
-      setBusy(false); setConfirming(false);
+      setBusy(false);
     }
   }
   return <section className="panel">
     <div className="panel-head"><h2>Reset to demo data</h2></div>
     <div className="panel-body workspace-actions">
       <p>Deletes every account, posting and published revision in this browser, then restores the bundled demo accounts.</p>
-      {confirming
-        ? <div className="button-row" role="group" aria-label="Confirm reset">
-            <Button variant="destructive" disabled={busy} onClick={() => void reset()}>Confirm reset</Button>
-            <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
-          </div>
-        : <Button variant="outline" onClick={() => setConfirming(true)}>
-            <RotateCcw size={16} aria-hidden="true" /> Reset to demo data</Button>}
+      <Button variant="outline" onClick={event => { event.currentTarget.focus(); setConfirming(true); }}>
+        <RotateCcw size={16} aria-hidden="true" /> Reset to demo data</Button>
     </div>
+    {confirming && <ActionDialog open title="Reset to demo data" busy={busy} error={error} initialFocus="primary"
+      summary="Deletes every account and revision in this browser and restores the demo data."
+      onOpenChange={next => { if (!next) { setConfirming(false); setError(''); } }}
+      primary={{ label: 'Reset', variant: 'destructive', onClick: () => void reset() }} />}
   </section>;
 }
 
@@ -75,28 +78,31 @@ function ExportSection({ api, onDone, onError }: Report & { api: AccountApi }) {
   </section>;
 }
 
-function ImportSection({ api, onDone, onError }: Report & { api: AccountApi }) {
+function ImportSection({ api, onDone }: Pick<Report, 'onDone'> & { api: AccountApi }) {
   const [file, setFile] = useState<File | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [inputKey, setInputKey] = useState(0);
-  function clear() { setFile(null); setInputKey(key => key + 1); }
+  const [error, setError] = useState('');
   async function load() {
     if (!file) return;
     setBusy(true);
+    setError('');
     try {
       let parsed: unknown;
       try {
         parsed = JSON.parse(await file.text());
       } catch {
-        onError('This file is not a workspace export.');
+        setError('This file is not a workspace export.');
         return;
       }
       await api.importWorkspace(parsed);
+      setConfirming(false);
+      // The chosen file stays chosen, so the button that opened the dialog is still there to take focus back.
       onDone('Workspace imported.');
     } catch (failure) {
-      onError(failure instanceof AccountHttpError ? failure.message : String(failure));
+      setError(failure instanceof AccountHttpError ? failure.message : String(failure));
     } finally {
-      setBusy(false); clear();
+      setBusy(false);
     }
   }
   return <section className="panel">
@@ -104,15 +110,16 @@ function ImportSection({ api, onDone, onError }: Report & { api: AccountApi }) {
     <div className="panel-body workspace-actions">
       <p>Replaces everything in this browser with the contents of a workspace file saved by Export.</p>
       <label className="field">Workspace file
-        <input key={inputKey} type="file" accept="application/json,.json"
+        <input type="file" accept="application/json,.json"
           onChange={event => setFile(event.target.files?.[0] ?? null)} />
       </label>
-      {file && <div className="button-row" role="group" aria-label="Confirm import">
-        <Button variant="destructive" disabled={busy} onClick={() => void load()}>
-          <Upload size={16} aria-hidden="true" /> Confirm import</Button>
-        <Button variant="outline" disabled={busy} onClick={clear}>Cancel</Button>
-      </div>}
+      <Button variant="outline" disabled={!file} onClick={event => { event.currentTarget.focus(); setConfirming(true); }}>
+        <Upload size={16} aria-hidden="true" /> Import…</Button>
     </div>
+    {confirming && file && <ActionDialog open title="Import workspace" busy={busy} error={error} initialFocus="primary"
+      summary={`Replaces everything in this browser with ${file.name}.`}
+      onOpenChange={next => { if (!next) { setConfirming(false); setError(''); } }}
+      primary={{ label: 'Import', variant: 'destructive', onClick: () => void load() }} />}
   </section>;
 }
 
@@ -126,7 +133,7 @@ export function WorkspacePage({ api }: { api: AccountApi }) {
     <Notice text={error} error />
     <Notice text={message} />
     <ExportSection api={api} onDone={done} onError={fail} />
-    <ImportSection api={api} onDone={done} onError={fail} />
-    <ResetSection api={api} onDone={done} onError={fail} />
+    <ImportSection api={api} onDone={done} />
+    <ResetSection api={api} onDone={done} />
   </>;
 }
