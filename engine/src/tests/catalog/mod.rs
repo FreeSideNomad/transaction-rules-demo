@@ -130,12 +130,12 @@ fn every_bundle_seeds_its_expected_outcome() {
 /// Rows marked "regression" are the engine's own solve for the seeded scenario, pinned here
 /// because the catalog asserts only inequalities for them.
 const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
-    // regression: first solved payment of the tracker mortgage (opened 2026-01-30, was 2025-01-31; first payment was 2025-02-28 at 2209.02). Month-end GB bank holidays over the 30-year term (Summer Bank Holiday Mon 2026-08-31, Good Friday 2029-03-30, ...) pull payments back a day
-    ("tracker-mortgage", "2026-02-27", "2211.97"),
-    // regression: first repayment after the interest-only phase (opened 2026-01-15 with io_months 6, was 2025-01-15 with 1 year; first repayment was 2026-02-17 at 3454.94). Ontario's Family Day and Good Friday move repayments a day later
-    ("interest-only-mortgage", "2026-08-17", "3311.76"),
-    // regression: first balloon mortgage payment (opened 2026-01-30, was 2025-01-31; first payment was 2025-02-28 at 6944.60). GB bank holidays on month ends over the term pull payments back a day
-    ("balloon-mortgage", "2026-02-27", "8206.28"),
+    // regression: first solved payment of the tracker mortgage (opened 2026-01-30, was 2025-01-31; was 2025-02-28 at 2209.02; 2211.97 before the holiday calendars, which pull month-end payments back a day). Month-end GB bank holidays over the 30-year term (Summer Bank Holiday Mon 2026-08-31, Good Friday 2029-03-30, ...) pull payments back a day
+    ("tracker-mortgage", "2026-02-27", "2211.95"),
+    // regression: first repayment after the interest-only phase (opened 2026-01-15 with io_months 6, was 2025-01-15 with 1 year; was 2026-02-17 at 3454.94; 3311.76 before the holiday calendars). Ontario's Family Day and Good Friday move repayments a day later
+    ("interest-only-mortgage", "2026-08-17", "3311.79"),
+    // regression: first balloon mortgage payment (opened 2026-01-30, was 2025-01-31; was 2025-02-28 at 6944.60; 8206.28 before the holiday calendars). GB bank holidays on month ends over the term pull payments back a day
+    ("balloon-mortgage", "2026-02-27", "8206.18"),
     // catalog: the balloon fixed as the final instalment on the adjusted maturity
     ("balloon-mortgage", "2030-06-28", "150000"),
     // regression: first personal loan payment; Presidents' Day (Mon 2027-02-15) now moves it to Tue

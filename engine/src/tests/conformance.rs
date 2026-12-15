@@ -869,7 +869,7 @@ fn forecast_views_and_terms_conform() {
 
     for (mortgage, first) in [
         ("fixed-mortgage", "2026-02-15"),
-        ("calendar-mortgage", "2026-02-16"),
+        ("calendar-mortgage", "2026-02-17"),
     ] {
         api.terms(mortgage, "2026-02-01");
         let solved = api.act(mortgage, solve(first));

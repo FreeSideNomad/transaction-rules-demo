@@ -228,7 +228,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
     }
     assert_eq!(
         accounts[3]["snapshot"]["instalments"][0]["date"],
-        "2026-02-16"
+        "2026-02-17"
     );
 }
 
@@ -962,7 +962,7 @@ fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
         fixture(&account.state)
     };
     assert_eq!(state("Calendar Mortgage"), state("Raw"));
-    assert_eq!(opened["instalments"][0]["date"], "2026-02-16");
+    assert_eq!(opened["instalments"][0]["date"], "2026-02-17");
 }
 
 #[test]
