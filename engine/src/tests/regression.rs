@@ -714,7 +714,7 @@ fn engine_regression() {
     assert_eq!(
         find(&bindings["registered"], "name", "branch_fixture"),
         Some(
-            &json!({ "name": "branch_fixture", "holidays": 3, "from": "2025-02-17", "to": "2026-12-28" })
+            &json!({ "name": "branch_fixture", "holidays": 534, "from": "2025-01-01", "to": "2066-12-28" })
         )
     );
     assert_eq!(

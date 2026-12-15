@@ -1,14 +1,20 @@
 //! Every bundled calendar that has a holiday set is that set's output. With
 //! BLESS_CALENDARS=1 the `calendars` array of each fixture is rewritten instead.
-//! Slice 4a maps only `US`; other calendars are skipped (and counted).
 use crate::holidays::{set, DEFAULT_THROUGH};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
-fn set_for(name: &str) -> Option<&'static str> {
+fn set_for(name: &str) -> &'static str {
     match name {
-        "US" => Some("us-federal-reserve"),
-        _ => None,
+        "US" => "us-federal-reserve",
+        "CA" | "branch_fixture" => "ca-ontario",
+        "GB" => "gb-england-wales",
+        "DE" => "de-national",
+        "JP" => "jp-national",
+        "IL" => "il-bank-of-israel",
+        "bank_fixture" => "target2",
+        "settlement_fixture" => "gb-northern-ireland",
+        other => panic!("no holiday set for the calendar {other}"),
     }
 }
 
@@ -28,12 +34,11 @@ fn fixtures() -> Vec<PathBuf> {
     files
 }
 
-/// The calendar as it should be, or None when no holiday set is mapped to it yet.
-fn expected(calendar: &Value) -> Option<Value> {
-    let id = set_for(calendar["name"].as_str().unwrap())?;
+fn expected(calendar: &Value) -> Value {
+    let id = set_for(calendar["name"].as_str().unwrap());
     let mut body = calendar.clone();
     body["holidays"] = json!(set(id).unwrap().holidays(DEFAULT_THROUGH));
-    Some(body)
+    body
 }
 
 /// The byte range of the JSON array that follows `"calendars":`, skipping strings.
@@ -59,15 +64,11 @@ fn calendars_span(text: &str) -> (usize, usize) {
 #[test]
 fn bundled_calendars_follow_their_holiday_sets() {
     let bless = std::env::var_os("BLESS_CALENDARS").is_some();
-    let mut skipped = 0;
-    let mut checked = 0;
     for path in fixtures() {
         let text = std::fs::read_to_string(&path).unwrap();
         let document: Value = serde_json::from_str(&text).unwrap();
         let Some(calendars) = document["calendars"].as_array() else { continue };
-        let want: Vec<Value> = calendars.iter().map(|c| expected(c).unwrap_or_else(|| c.clone())).collect();
-        skipped += calendars.iter().filter(|c| set_for(c["name"].as_str().unwrap()).is_none()).count();
-        checked += calendars.len();
+        let want: Vec<Value> = calendars.iter().map(expected).collect();
         if bless {
             if &want == calendars { continue; }
             let (start, end) = calendars_span(&text);
@@ -77,5 +78,4 @@ fn bundled_calendars_follow_their_holiday_sets() {
         }
         assert_eq!(calendars, &want, "{} has calendars that differ from their holiday sets; rerun with BLESS_CALENDARS=1", path.display());
     }
-    eprintln!("checked {} calendars, skipped {} with no holiday set mapped yet", checked - skipped, skipped);
 }

@@ -4,23 +4,1515 @@
       "holidays": [
         {
           "description": "Neujahr",
+          "value": "2025-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2025-04-18"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2025-04-21"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2025-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2025-05-29"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2025-06-09"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2025-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2025-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2025-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2026-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2026-04-03"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2026-04-06"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2026-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2026-05-14"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2026-05-25"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2026-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2026-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2026-12-26"
+        },
+        {
+          "description": "Neujahr",
           "value": "2027-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2027-03-26"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2027-03-29"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2027-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2027-05-06"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2027-05-17"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2027-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2027-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2027-12-26"
         },
         {
           "description": "Neujahr",
           "value": "2028-01-01"
         },
         {
+          "description": "Karfreitag",
+          "value": "2028-04-14"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2028-04-17"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2028-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2028-05-25"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2028-06-05"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2028-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2028-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2028-12-26"
+        },
+        {
           "description": "Neujahr",
           "value": "2029-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2029-03-30"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2029-04-02"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2029-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2029-05-10"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2029-05-21"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2029-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2029-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2029-12-26"
         },
         {
           "description": "Neujahr",
           "value": "2030-01-01"
         },
         {
+          "description": "Karfreitag",
+          "value": "2030-04-19"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2030-04-22"
+        },
+        {
           "description": "Tag der Arbeit",
-          "value": "2027-05-01"
+          "value": "2030-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2030-05-30"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2030-06-10"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2030-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2030-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2030-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2031-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2031-04-11"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2031-04-14"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2031-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2031-05-22"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2031-06-02"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2031-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2031-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2031-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2032-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2032-03-26"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2032-03-29"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2032-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2032-05-06"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2032-05-17"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2032-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2032-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2032-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2033-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2033-04-15"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2033-04-18"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2033-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2033-05-26"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2033-06-06"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2033-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2033-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2033-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2034-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2034-04-07"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2034-04-10"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2034-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2034-05-18"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2034-05-29"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2034-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2034-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2034-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2035-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2035-03-23"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2035-03-26"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2035-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2035-05-03"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2035-05-14"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2035-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2035-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2035-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2036-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2036-04-11"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2036-04-14"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2036-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2036-05-22"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2036-06-02"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2036-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2036-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2036-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2037-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2037-04-03"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2037-04-06"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2037-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2037-05-14"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2037-05-25"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2037-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2037-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2037-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2038-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2038-04-23"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2038-04-26"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2038-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2038-06-03"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2038-06-14"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2038-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2038-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2038-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2039-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2039-04-08"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2039-04-11"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2039-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2039-05-19"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2039-05-30"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2039-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2039-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2039-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2040-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2040-03-30"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2040-04-02"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2040-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2040-05-10"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2040-05-21"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2040-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2040-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2040-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2041-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2041-04-19"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2041-04-22"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2041-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2041-05-30"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2041-06-10"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2041-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2041-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2041-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2042-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2042-04-04"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2042-04-07"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2042-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2042-05-15"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2042-05-26"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2042-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2042-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2042-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2043-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2043-03-27"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2043-03-30"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2043-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2043-05-07"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2043-05-18"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2043-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2043-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2043-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2044-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2044-04-15"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2044-04-18"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2044-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2044-05-26"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2044-06-06"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2044-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2044-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2044-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2045-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2045-04-07"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2045-04-10"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2045-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2045-05-18"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2045-05-29"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2045-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2045-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2045-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2046-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2046-03-23"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2046-03-26"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2046-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2046-05-03"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2046-05-14"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2046-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2046-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2046-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2047-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2047-04-12"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2047-04-15"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2047-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2047-05-23"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2047-06-03"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2047-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2047-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2047-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2048-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2048-04-03"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2048-04-06"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2048-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2048-05-14"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2048-05-25"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2048-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2048-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2048-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2049-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2049-04-16"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2049-04-19"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2049-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2049-05-27"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2049-06-07"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2049-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2049-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2049-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2050-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2050-04-08"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2050-04-11"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2050-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2050-05-19"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2050-05-30"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2050-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2050-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2050-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2051-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2051-03-31"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2051-04-03"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2051-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2051-05-11"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2051-05-22"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2051-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2051-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2051-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2052-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2052-04-19"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2052-04-22"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2052-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2052-05-30"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2052-06-10"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2052-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2052-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2052-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2053-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2053-04-04"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2053-04-07"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2053-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2053-05-15"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2053-05-26"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2053-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2053-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2053-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2054-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2054-03-27"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2054-03-30"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2054-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2054-05-07"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2054-05-18"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2054-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2054-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2054-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2055-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2055-04-16"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2055-04-19"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2055-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2055-05-27"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2055-06-07"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2055-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2055-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2055-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2056-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2056-03-31"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2056-04-03"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2056-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2056-05-11"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2056-05-22"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2056-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2056-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2056-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2057-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2057-04-20"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2057-04-23"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2057-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2057-05-31"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2057-06-11"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2057-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2057-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2057-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2058-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2058-04-12"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2058-04-15"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2058-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2058-05-23"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2058-06-03"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2058-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2058-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2058-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2059-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2059-03-28"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2059-03-31"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2059-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2059-05-08"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2059-05-19"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2059-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2059-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2059-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2060-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2060-04-16"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2060-04-19"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2060-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2060-05-27"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2060-06-07"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2060-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2060-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2060-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2061-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2061-04-08"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2061-04-11"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2061-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2061-05-19"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2061-05-30"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2061-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2061-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2061-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2062-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2062-03-24"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2062-03-27"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2062-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2062-05-04"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2062-05-15"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2062-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2062-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2062-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2063-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2063-04-13"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2063-04-16"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2063-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2063-05-24"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2063-06-04"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2063-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2063-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2063-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2064-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2064-04-04"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2064-04-07"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2064-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2064-05-15"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2064-05-26"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2064-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2064-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2064-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2065-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2065-03-27"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2065-03-30"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2065-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2065-05-07"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2065-05-18"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2065-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2065-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2065-12-26"
+        },
+        {
+          "description": "Neujahr",
+          "value": "2066-01-01"
+        },
+        {
+          "description": "Karfreitag",
+          "value": "2066-04-09"
+        },
+        {
+          "description": "Ostermontag",
+          "value": "2066-04-12"
+        },
+        {
+          "description": "Tag der Arbeit",
+          "value": "2066-05-01"
+        },
+        {
+          "description": "Christi Himmelfahrt",
+          "value": "2066-05-20"
+        },
+        {
+          "description": "Pfingstmontag",
+          "value": "2066-05-31"
+        },
+        {
+          "description": "Tag der Deutschen Einheit",
+          "value": "2066-10-03"
+        },
+        {
+          "description": "1. Weihnachtstag",
+          "value": "2066-12-25"
+        },
+        {
+          "description": "2. Weihnachtstag",
+          "value": "2066-12-26"
         }
       ],
       "is_default": false,

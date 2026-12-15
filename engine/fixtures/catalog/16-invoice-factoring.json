@@ -1967,7 +1967,2024 @@
       "name": "US"
     },
     {
-      "holidays": [],
+      "holidays": [
+        {
+          "description": "Purim",
+          "value": "2025-03-14"
+        },
+        {
+          "description": "Pesach",
+          "value": "2025-04-13"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2025-04-19"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2025-05-01"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2025-06-02"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2025-08-03"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2025-09-23"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2025-09-24"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2025-10-01"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2025-10-02"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2025-10-07"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2025-10-14"
+        },
+        {
+          "description": "Purim",
+          "value": "2026-03-03"
+        },
+        {
+          "description": "Pesach",
+          "value": "2026-04-02"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2026-04-08"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2026-04-22"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2026-05-22"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2026-07-23"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2026-09-12"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2026-09-13"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2026-09-20"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2026-09-21"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2026-09-26"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2026-10-03"
+        },
+        {
+          "description": "Purim",
+          "value": "2027-03-23"
+        },
+        {
+          "description": "Pesach",
+          "value": "2027-04-22"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2027-04-28"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2027-05-12"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2027-06-11"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2027-08-12"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2027-10-02"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2027-10-03"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2027-10-10"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2027-10-11"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2027-10-16"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2027-10-23"
+        },
+        {
+          "description": "Purim",
+          "value": "2028-03-12"
+        },
+        {
+          "description": "Pesach",
+          "value": "2028-04-11"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2028-04-17"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2028-05-02"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2028-05-31"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2028-08-01"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2028-09-21"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2028-09-22"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2028-09-29"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2028-09-30"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2028-10-05"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2028-10-12"
+        },
+        {
+          "description": "Purim",
+          "value": "2029-03-01"
+        },
+        {
+          "description": "Pesach",
+          "value": "2029-03-31"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2029-04-06"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2029-04-19"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2029-05-20"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2029-07-22"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2029-09-10"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2029-09-11"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2029-09-18"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2029-09-19"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2029-09-24"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2029-10-01"
+        },
+        {
+          "description": "Purim",
+          "value": "2030-03-19"
+        },
+        {
+          "description": "Pesach",
+          "value": "2030-04-18"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2030-04-24"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2030-05-08"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2030-06-07"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2030-08-08"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2030-09-28"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2030-09-29"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2030-10-06"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2030-10-07"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2030-10-12"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2030-10-19"
+        },
+        {
+          "description": "Purim",
+          "value": "2031-03-09"
+        },
+        {
+          "description": "Pesach",
+          "value": "2031-04-08"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2031-04-14"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2031-04-29"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2031-05-28"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2031-07-29"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2031-09-18"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2031-09-19"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2031-09-26"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2031-09-27"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2031-10-02"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2031-10-09"
+        },
+        {
+          "description": "Purim",
+          "value": "2032-02-26"
+        },
+        {
+          "description": "Pesach",
+          "value": "2032-03-27"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2032-04-02"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2032-04-15"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2032-05-16"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2032-07-18"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2032-09-06"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2032-09-07"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2032-09-14"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2032-09-15"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2032-09-20"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2032-09-27"
+        },
+        {
+          "description": "Purim",
+          "value": "2033-03-15"
+        },
+        {
+          "description": "Pesach",
+          "value": "2033-04-14"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2033-04-20"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2033-05-04"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2033-06-03"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2033-08-04"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2033-09-24"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2033-09-25"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2033-10-02"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2033-10-03"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2033-10-08"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2033-10-15"
+        },
+        {
+          "description": "Purim",
+          "value": "2034-03-05"
+        },
+        {
+          "description": "Pesach",
+          "value": "2034-04-04"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2034-04-10"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2034-04-25"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2034-05-24"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2034-07-25"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2034-09-14"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2034-09-15"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2034-09-22"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2034-09-23"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2034-09-28"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2034-10-05"
+        },
+        {
+          "description": "Purim",
+          "value": "2035-03-25"
+        },
+        {
+          "description": "Pesach",
+          "value": "2035-04-24"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2035-04-30"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2035-05-15"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2035-06-13"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2035-08-14"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2035-10-04"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2035-10-05"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2035-10-12"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2035-10-13"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2035-10-18"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2035-10-25"
+        },
+        {
+          "description": "Purim",
+          "value": "2036-03-13"
+        },
+        {
+          "description": "Pesach",
+          "value": "2036-04-12"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2036-04-18"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2036-05-01"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2036-06-01"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2036-08-03"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2036-09-22"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2036-09-23"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2036-09-30"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2036-10-01"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2036-10-06"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2036-10-13"
+        },
+        {
+          "description": "Purim",
+          "value": "2037-03-01"
+        },
+        {
+          "description": "Pesach",
+          "value": "2037-03-31"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2037-04-06"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2037-04-21"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2037-05-20"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2037-07-21"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2037-09-10"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2037-09-11"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2037-09-18"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2037-09-19"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2037-09-24"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2037-10-01"
+        },
+        {
+          "description": "Purim",
+          "value": "2038-03-21"
+        },
+        {
+          "description": "Pesach",
+          "value": "2038-04-20"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2038-04-26"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2038-05-11"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2038-06-09"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2038-08-10"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2038-09-30"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2038-10-01"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2038-10-08"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2038-10-09"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2038-10-14"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2038-10-21"
+        },
+        {
+          "description": "Purim",
+          "value": "2039-03-10"
+        },
+        {
+          "description": "Pesach",
+          "value": "2039-04-09"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2039-04-15"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2039-04-28"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2039-05-29"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2039-07-31"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2039-09-19"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2039-09-20"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2039-09-27"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2039-09-28"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2039-10-03"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2039-10-10"
+        },
+        {
+          "description": "Purim",
+          "value": "2040-02-28"
+        },
+        {
+          "description": "Pesach",
+          "value": "2040-03-29"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2040-04-04"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2040-04-18"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2040-05-18"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2040-07-19"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2040-09-08"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2040-09-09"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2040-09-16"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2040-09-17"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2040-09-22"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2040-09-29"
+        },
+        {
+          "description": "Purim",
+          "value": "2041-03-17"
+        },
+        {
+          "description": "Pesach",
+          "value": "2041-04-16"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2041-04-22"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2041-05-07"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2041-06-05"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2041-08-06"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2041-09-26"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2041-09-27"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2041-10-04"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2041-10-05"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2041-10-10"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2041-10-17"
+        },
+        {
+          "description": "Purim",
+          "value": "2042-03-06"
+        },
+        {
+          "description": "Pesach",
+          "value": "2042-04-05"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2042-04-11"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2042-04-24"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2042-05-25"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2042-07-27"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2042-09-15"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2042-09-16"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2042-09-23"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2042-09-24"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2042-09-29"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2042-10-06"
+        },
+        {
+          "description": "Purim",
+          "value": "2043-03-26"
+        },
+        {
+          "description": "Pesach",
+          "value": "2043-04-25"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2043-05-01"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2043-05-14"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2043-06-14"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2043-08-16"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2043-10-05"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2043-10-06"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2043-10-13"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2043-10-14"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2043-10-19"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2043-10-26"
+        },
+        {
+          "description": "Purim",
+          "value": "2044-03-13"
+        },
+        {
+          "description": "Pesach",
+          "value": "2044-04-12"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2044-04-18"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2044-05-03"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2044-06-01"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2044-08-02"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2044-09-22"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2044-09-23"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2044-09-30"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2044-10-01"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2044-10-06"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2044-10-13"
+        },
+        {
+          "description": "Purim",
+          "value": "2045-03-03"
+        },
+        {
+          "description": "Pesach",
+          "value": "2045-04-02"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2045-04-08"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2045-04-20"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2045-05-22"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2045-07-23"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2045-09-12"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2045-09-13"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2045-09-20"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2045-09-21"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2045-09-26"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2045-10-03"
+        },
+        {
+          "description": "Purim",
+          "value": "2046-03-22"
+        },
+        {
+          "description": "Pesach",
+          "value": "2046-04-21"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2046-04-27"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2046-05-10"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2046-06-10"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2046-08-12"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2046-10-01"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2046-10-02"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2046-10-09"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2046-10-10"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2046-10-15"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2046-10-22"
+        },
+        {
+          "description": "Purim",
+          "value": "2047-03-12"
+        },
+        {
+          "description": "Pesach",
+          "value": "2047-04-11"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2047-04-17"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2047-05-01"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2047-05-31"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2047-08-01"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2047-09-21"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2047-09-22"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2047-09-29"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2047-09-30"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2047-10-05"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2047-10-12"
+        },
+        {
+          "description": "Purim",
+          "value": "2048-02-28"
+        },
+        {
+          "description": "Pesach",
+          "value": "2048-03-29"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2048-04-04"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2048-04-16"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2048-05-18"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2048-07-19"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2048-09-08"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2048-09-09"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2048-09-16"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2048-09-17"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2048-09-22"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2048-09-29"
+        },
+        {
+          "description": "Purim",
+          "value": "2049-03-18"
+        },
+        {
+          "description": "Pesach",
+          "value": "2049-04-17"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2049-04-23"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2049-05-06"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2049-06-06"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2049-08-08"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2049-09-27"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2049-09-28"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2049-10-05"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2049-10-06"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2049-10-11"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2049-10-18"
+        },
+        {
+          "description": "Purim",
+          "value": "2050-03-08"
+        },
+        {
+          "description": "Pesach",
+          "value": "2050-04-07"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2050-04-13"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2050-04-27"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2050-05-27"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2050-07-28"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2050-09-17"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2050-09-18"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2050-09-25"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2050-09-26"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2050-10-01"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2050-10-08"
+        },
+        {
+          "description": "Purim",
+          "value": "2051-02-26"
+        },
+        {
+          "description": "Pesach",
+          "value": "2051-03-28"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2051-04-03"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2051-04-18"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2051-05-17"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2051-07-18"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2051-09-07"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2051-09-08"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2051-09-15"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2051-09-16"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2051-09-21"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2051-09-28"
+        },
+        {
+          "description": "Purim",
+          "value": "2052-03-15"
+        },
+        {
+          "description": "Pesach",
+          "value": "2052-04-14"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2052-04-20"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2052-05-02"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2052-06-03"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2052-08-04"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2052-09-24"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2052-09-25"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2052-10-02"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2052-10-03"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2052-10-08"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2052-10-15"
+        },
+        {
+          "description": "Purim",
+          "value": "2053-03-04"
+        },
+        {
+          "description": "Pesach",
+          "value": "2053-04-03"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2053-04-09"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2053-04-23"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2053-05-23"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2053-07-24"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2053-09-13"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2053-09-14"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2053-09-21"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2053-09-22"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2053-09-27"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2053-10-04"
+        },
+        {
+          "description": "Purim",
+          "value": "2054-03-24"
+        },
+        {
+          "description": "Pesach",
+          "value": "2054-04-23"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2054-04-29"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2054-05-13"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2054-06-12"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2054-08-13"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2054-10-03"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2054-10-04"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2054-10-11"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2054-10-12"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2054-10-17"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2054-10-24"
+        },
+        {
+          "description": "Purim",
+          "value": "2055-03-14"
+        },
+        {
+          "description": "Pesach",
+          "value": "2055-04-13"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2055-04-19"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2055-05-04"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2055-06-02"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2055-08-03"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2055-09-23"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2055-09-24"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2055-10-01"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2055-10-02"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2055-10-07"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2055-10-14"
+        },
+        {
+          "description": "Purim",
+          "value": "2056-03-02"
+        },
+        {
+          "description": "Pesach",
+          "value": "2056-04-01"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2056-04-07"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2056-04-20"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2056-05-21"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2056-07-23"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2056-09-11"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2056-09-12"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2056-09-19"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2056-09-20"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2056-09-25"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2056-10-02"
+        },
+        {
+          "description": "Purim",
+          "value": "2057-03-20"
+        },
+        {
+          "description": "Pesach",
+          "value": "2057-04-19"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2057-04-25"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2057-05-09"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2057-06-08"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2057-08-09"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2057-09-29"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2057-09-30"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2057-10-07"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2057-10-08"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2057-10-13"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2057-10-20"
+        },
+        {
+          "description": "Purim",
+          "value": "2058-03-10"
+        },
+        {
+          "description": "Pesach",
+          "value": "2058-04-09"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2058-04-15"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2058-04-30"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2058-05-29"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2058-07-30"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2058-09-19"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2058-09-20"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2058-09-27"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2058-09-28"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2058-10-03"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2058-10-10"
+        },
+        {
+          "description": "Purim",
+          "value": "2059-02-27"
+        },
+        {
+          "description": "Pesach",
+          "value": "2059-03-29"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2059-04-04"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2059-04-17"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2059-05-18"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2059-07-20"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2059-09-08"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2059-09-09"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2059-09-16"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2059-09-17"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2059-09-22"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2059-09-29"
+        },
+        {
+          "description": "Purim",
+          "value": "2060-03-16"
+        },
+        {
+          "description": "Pesach",
+          "value": "2060-04-15"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2060-04-21"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2060-05-05"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2060-06-04"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2060-08-05"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2060-09-25"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2060-09-26"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2060-10-03"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2060-10-04"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2060-10-09"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2060-10-16"
+        },
+        {
+          "description": "Purim",
+          "value": "2061-03-06"
+        },
+        {
+          "description": "Pesach",
+          "value": "2061-04-05"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2061-04-11"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2061-04-26"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2061-05-25"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2061-07-26"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2061-09-15"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2061-09-16"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2061-09-23"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2061-09-24"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2061-09-29"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2061-10-06"
+        },
+        {
+          "description": "Purim",
+          "value": "2062-03-26"
+        },
+        {
+          "description": "Pesach",
+          "value": "2062-04-25"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2062-05-01"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2062-05-16"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2062-06-14"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2062-08-15"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2062-10-05"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2062-10-06"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2062-10-13"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2062-10-14"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2062-10-19"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2062-10-26"
+        },
+        {
+          "description": "Purim",
+          "value": "2063-03-15"
+        },
+        {
+          "description": "Pesach",
+          "value": "2063-04-14"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2063-04-20"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2063-05-03"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2063-06-03"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2063-08-05"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2063-09-24"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2063-09-25"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2063-10-02"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2063-10-03"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2063-10-08"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2063-10-15"
+        },
+        {
+          "description": "Purim",
+          "value": "2064-03-02"
+        },
+        {
+          "description": "Pesach",
+          "value": "2064-04-01"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2064-04-07"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2064-04-22"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2064-05-21"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2064-07-22"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2064-09-11"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2064-09-12"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2064-09-19"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2064-09-20"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2064-09-25"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2064-10-02"
+        },
+        {
+          "description": "Purim",
+          "value": "2065-03-22"
+        },
+        {
+          "description": "Pesach",
+          "value": "2065-04-21"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2065-04-27"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2065-05-12"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2065-06-10"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2065-08-11"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2065-10-01"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2065-10-02"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2065-10-09"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2065-10-10"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2065-10-15"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2065-10-22"
+        },
+        {
+          "description": "Purim",
+          "value": "2066-03-11"
+        },
+        {
+          "description": "Pesach",
+          "value": "2066-04-10"
+        },
+        {
+          "description": "Last day of Pesach",
+          "value": "2066-04-16"
+        },
+        {
+          "description": "Independence Day",
+          "value": "2066-04-29"
+        },
+        {
+          "description": "Shavuot",
+          "value": "2066-05-30"
+        },
+        {
+          "description": "Ninth of Av",
+          "value": "2066-08-01"
+        },
+        {
+          "description": "Rosh Hashanah",
+          "value": "2066-09-20"
+        },
+        {
+          "description": "Rosh Hashanah (second day)",
+          "value": "2066-09-21"
+        },
+        {
+          "description": "Eve of Yom Kippur",
+          "value": "2066-09-28"
+        },
+        {
+          "description": "Yom Kippur",
+          "value": "2066-09-29"
+        },
+        {
+          "description": "Sukkot",
+          "value": "2066-10-04"
+        },
+        {
+          "description": "Simchat Torah",
+          "value": "2066-10-11"
+        }
+      ],
       "is_default": false,
       "name": "IL",
       "weekends": 48

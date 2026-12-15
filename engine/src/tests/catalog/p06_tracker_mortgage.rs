@@ -5,8 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let mut gb = Calendar::new("GB", false); // only registered; the opening passes it with_calendar("GB")
-    gb.add("Spring Bank Holiday", d(2027, 5, 31)); // Monday month-end UK bank holiday
+    let gb = crate::holidays::calendar("gb-england-wales", "GB", false); // only registered; the opening passes it with_calendar("GB")
 
     // The catalog reads examples/products/mortgage.json from the crate; the same file is bundled as fixtures/mortgage.json.
     let json = include_str!("../../../fixtures/mortgage.json");

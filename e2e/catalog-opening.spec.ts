@@ -18,7 +18,7 @@ test('a new balloon mortgage opens with its balloon as the fixed last instalment
   // 65 instalments, 20 to a page.
   await expect(schedule.getByText('Page 1 of 4')).toBeVisible();
   await expect(rows.first()).toContainText('2025-02-28');
-  await expect(rows.first()).toContainText('USD 6,944.66');
+  await expect(rows.first()).toContainText('USD 6,944.60');
   await expect(rows.first().getByRole('cell', { name: 'Fixed', exact: true })).toHaveCount(0);
   for (let page = 1; page < 4; page++) await schedule.getByRole('button', { name: 'Next' }).click();
   await expect(schedule.getByText('Page 4 of 4')).toBeVisible();

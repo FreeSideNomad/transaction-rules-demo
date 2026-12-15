@@ -126,18 +126,18 @@ fn every_bundle_seeds_its_expected_outcome() {
 /// Rows marked "regression" are the engine's own solve for the seeded scenario, pinned here
 /// because the catalog asserts only inequalities for them.
 const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
-    // regression: first solved payment of the tracker mortgage
-    ("tracker-mortgage", "2025-02-28", "2209.05"),
-    // regression: first repayment after the interest-only phase is suppressed
-    ("interest-only-mortgage", "2026-02-17", "3454.91"),
-    // regression: first balloon mortgage payment
-    ("balloon-mortgage", "2025-02-28", "6944.66"),
+    // regression: first solved payment of the tracker mortgage; GB bank holidays on month ends over its 30-year term (Summer Bank Holiday Mon 2026-08-31, Good Friday 2029-03-30, ...) pull payments back a day
+    ("tracker-mortgage", "2025-02-28", "2209.02"),
+    // regression: first repayment after the interest-only phase is suppressed; Ontario's Family Day (2027, 2031, 2032) and Good Friday 2033 move repayments a day later
+    ("interest-only-mortgage", "2026-02-17", "3454.94"),
+    // regression: first balloon mortgage payment; GB bank holidays on month ends over its 30-year term (Summer Bank Holiday Mon 2026-08-31, Good Friday 2029-03-30, ...) pull payments back a day
+    ("balloon-mortgage", "2025-02-28", "6944.60"),
     // catalog: the balloon fixed as the final instalment on the adjusted maturity
     ("balloon-mortgage", "2030-06-28", "150000"),
     // regression: first personal loan payment; Presidents' Day (Mon 2027-02-15) now moves it to Tue
     ("personal-loan", "2027-02-16", "900.93"),
-    // regression: first lease payment
-    ("equipment-lease", "2027-02-01", "1027.13"),
+    // regression: first lease payment; DE's Tag der Arbeit (2028-05-01, 2029-05-01) and Ostermontag (2029-04-02) move payments a day later
+    ("equipment-lease", "2027-02-01", "1027.14"),
     // catalog: the lease's fixed instalment
     ("equipment-lease", "2030-01-02", "15000"),
     // catalog: deferred-interest financing fixes 200 per instalment

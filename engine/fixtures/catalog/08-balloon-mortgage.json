@@ -1969,8 +1969,1492 @@
     {
       "holidays": [
         {
-          "description": "Spring Bank Holiday",
+          "description": "New Year's Day",
+          "value": "2025-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2025-04-18"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2025-04-21"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2025-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2025-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2025-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2025-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2025-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2026-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2026-04-03"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2026-04-06"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2026-05-04"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2026-05-25"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2026-08-31"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2026-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2026-12-26"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2026-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2027-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2027-03-26"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2027-03-29"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2027-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
           "value": "2027-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2027-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2027-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2027-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2027-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2027-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2028-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2028-01-03"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2028-04-14"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2028-04-17"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2028-05-01"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2028-05-29"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2028-08-28"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2028-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2028-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2029-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2029-03-30"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2029-04-02"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2029-05-07"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2029-05-28"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2029-08-27"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2029-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2029-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2030-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2030-04-19"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2030-04-22"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2030-05-06"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2030-05-27"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2030-08-26"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2030-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2030-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2031-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2031-04-11"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2031-04-14"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2031-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2031-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2031-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2031-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2031-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2032-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2032-03-26"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2032-03-29"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2032-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2032-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2032-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2032-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2032-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2032-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2032-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2033-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2033-01-03"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2033-04-15"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2033-04-18"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2033-05-02"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2033-05-30"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2033-08-29"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2033-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2033-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2033-12-27"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2034-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2034-01-02"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2034-04-07"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2034-04-10"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2034-05-01"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2034-05-29"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2034-08-28"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2034-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2034-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2035-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2035-03-23"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2035-03-26"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2035-05-07"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2035-05-28"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2035-08-27"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2035-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2035-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2036-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2036-04-11"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2036-04-14"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2036-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2036-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2036-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2036-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2036-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2037-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2037-04-03"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2037-04-06"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2037-05-04"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2037-05-25"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2037-08-31"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2037-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2037-12-26"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2037-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2038-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2038-04-23"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2038-04-26"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2038-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2038-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2038-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2038-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2038-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2038-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2038-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2039-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2039-01-03"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2039-04-08"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2039-04-11"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2039-05-02"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2039-05-30"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2039-08-29"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2039-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2039-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2039-12-27"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2040-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2040-01-02"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2040-03-30"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2040-04-02"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2040-05-07"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2040-05-28"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2040-08-27"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2040-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2040-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2041-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2041-04-19"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2041-04-22"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2041-05-06"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2041-05-27"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2041-08-26"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2041-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2041-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2042-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2042-04-04"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2042-04-07"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2042-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2042-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2042-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2042-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2042-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2043-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2043-03-27"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2043-03-30"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2043-05-04"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2043-05-25"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2043-08-31"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2043-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2043-12-26"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2043-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2044-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2044-04-15"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2044-04-18"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2044-05-02"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2044-05-30"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2044-08-29"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2044-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2044-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2044-12-27"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2045-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2045-01-02"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2045-04-07"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2045-04-10"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2045-05-01"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2045-05-29"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2045-08-28"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2045-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2045-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2046-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2046-03-23"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2046-03-26"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2046-05-07"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2046-05-28"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2046-08-27"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2046-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2046-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2047-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2047-04-12"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2047-04-15"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2047-05-06"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2047-05-27"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2047-08-26"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2047-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2047-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2048-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2048-04-03"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2048-04-06"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2048-05-04"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2048-05-25"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2048-08-31"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2048-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2048-12-26"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2048-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2049-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2049-04-16"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2049-04-19"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2049-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2049-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2049-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2049-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2049-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2049-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2049-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2050-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2050-01-03"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2050-04-08"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2050-04-11"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2050-05-02"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2050-05-30"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2050-08-29"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2050-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2050-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2050-12-27"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2051-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2051-01-02"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2051-03-31"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2051-04-03"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2051-05-01"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2051-05-29"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2051-08-28"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2051-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2051-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2052-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2052-04-19"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2052-04-22"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2052-05-06"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2052-05-27"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2052-08-26"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2052-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2052-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2053-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2053-04-04"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2053-04-07"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2053-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2053-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2053-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2053-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2053-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2054-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2054-03-27"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2054-03-30"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2054-05-04"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2054-05-25"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2054-08-31"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2054-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2054-12-26"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2054-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2055-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2055-04-16"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2055-04-19"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2055-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2055-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2055-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2055-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2055-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2055-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2055-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2056-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2056-01-03"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2056-03-31"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2056-04-03"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2056-05-01"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2056-05-29"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2056-08-28"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2056-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2056-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2057-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2057-04-20"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2057-04-23"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2057-05-07"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2057-05-28"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2057-08-27"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2057-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2057-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2058-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2058-04-12"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2058-04-15"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2058-05-06"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2058-05-27"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2058-08-26"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2058-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2058-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2059-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2059-03-28"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2059-03-31"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2059-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2059-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2059-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2059-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2059-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2060-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2060-04-16"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2060-04-19"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2060-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2060-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2060-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2060-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2060-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2060-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2060-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2061-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2061-01-03"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2061-04-08"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2061-04-11"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2061-05-02"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2061-05-30"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2061-08-29"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2061-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2061-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2061-12-27"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2062-01-01"
+        },
+        {
+          "description": "New Year's Day (substitute day)",
+          "value": "2062-01-02"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2062-03-24"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2062-03-27"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2062-05-01"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2062-05-29"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2062-08-28"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2062-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2062-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2063-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2063-04-13"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2063-04-16"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2063-05-07"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2063-05-28"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2063-08-27"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2063-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2063-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2064-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2064-04-04"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2064-04-07"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2064-05-05"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2064-05-26"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2064-08-25"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2064-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2064-12-26"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2065-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2065-03-27"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2065-03-30"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2065-05-04"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2065-05-25"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2065-08-31"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2065-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2065-12-26"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2065-12-28"
+        },
+        {
+          "description": "New Year's Day",
+          "value": "2066-01-01"
+        },
+        {
+          "description": "Good Friday",
+          "value": "2066-04-09"
+        },
+        {
+          "description": "Easter Monday",
+          "value": "2066-04-12"
+        },
+        {
+          "description": "Early May bank holiday",
+          "value": "2066-05-03"
+        },
+        {
+          "description": "Spring bank holiday",
+          "value": "2066-05-31"
+        },
+        {
+          "description": "Summer bank holiday",
+          "value": "2066-08-30"
+        },
+        {
+          "description": "Christmas Day",
+          "value": "2066-12-25"
+        },
+        {
+          "description": "Boxing Day",
+          "value": "2066-12-26"
+        },
+        {
+          "description": "Christmas Day (substitute day)",
+          "value": "2066-12-27"
+        },
+        {
+          "description": "Boxing Day (substitute day)",
+          "value": "2066-12-28"
         }
       ],
       "is_default": false,

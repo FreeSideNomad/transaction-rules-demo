@@ -19,7 +19,7 @@ test('forecast mortgages list their first payment, not a paid-off balance', asyn
   const tracker = row('Tracker Mortgage');
   await expect(tracker).toContainText('Monthly payment');
   await expect(tracker).not.toContainText('USD 0.00');
-  await expect(tracker).toContainText('USD 2,209.05');
+  await expect(tracker).toContainText('USD 2,209.02');
   // A live account still lists its summary position.
   await expect(row('Tiered Savings')).toContainText('Balance');
 });

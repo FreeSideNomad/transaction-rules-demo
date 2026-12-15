@@ -66,7 +66,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     assert!(rt.is_schedule_due(&acc, "grace_cap", d(2026, 3, 2))?);
     let initial = rt.calculate_payment(&mut acc, true)?;
     let cutoff = rt.payment_cutoff(&acc)?.unwrap();
-    assert_eq!(cutoff, d(2029, 9, 4));
+    assert_eq!(cutoff, d(2029, 9, 4)); // Sat Sep 1 + Sun + Mon Labor Day -> Tue
 
     // Extend grace period by 3 months (effective 2025-12-01) -> grace_cap and repay schedules shift together.
     let ext = rt.apply_changes(&mut acc, &[AccountChange::Date {
@@ -74,7 +74,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     }], &[])?;
     let extended = ext.solved.unwrap();
     assert!(extended.payment > initial.payment); // more grace interest capitalised, fewer repayment months
-    assert_eq!(rt.instalments(&acc)[0].0, d(2026, 7, 1));
+    assert_eq!(rt.instalments(&acc)[0].0, d(2026, 7, 1)); // Wed; no holiday moves the first repayment
     rt.calculate_payment_from(&mut acc, d(2025, 12, 1), true)?;
     rt.forecast(&mut acc, cutoff)?;
     assert_eq!(rt.position(&acc, "principal")?, dec!(0));

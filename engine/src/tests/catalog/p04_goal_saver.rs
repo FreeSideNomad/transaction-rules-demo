@@ -8,8 +8,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let mut ca = Calendar::new("CA", false);
-    ca.add("National Day for Truth and Reconciliation", d(2027, 9, 30)); // Thursday month-end statutory holiday
+    let ca = crate::holidays::calendar("ca-ontario", "CA", false);
 
     let mut p = AccountType::new("goal_saver");
     for pos in ["balance", "accrued", "withdrew_this_month"] {

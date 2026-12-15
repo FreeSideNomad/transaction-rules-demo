@@ -8,8 +8,7 @@ use transaction_rules::*;
 fn catalog() -> (AccountType, Vec<Calendar>) {
 
     let us = crate::holidays::calendar("us-federal-reserve", "US", false);
-    let mut ca = Calendar::new("CA", false);
-    ca.add("Victoria Day", d(2027, 5, 24)); // Canadian Monday holiday
+    let ca = crate::holidays::calendar("ca-ontario", "CA", false);
 
     let mut p = AccountType::new("escrow_trust");
     for pos in ["escrow_balance", "accrued", "disbursed", "custody_fees"] {

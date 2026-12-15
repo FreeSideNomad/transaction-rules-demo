@@ -6,11 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // DE is only registered: the monthly schedule names it with_calendar("DE").
-    let mut de = Calendar::new("DE", false);
-    for yr in [2027, 2028, 2029, 2030] {
-        de.add("Neujahr", d(yr, 1, 1));
-    }
-    de.add("Tag der Arbeit", d(2027, 5, 1));
+    let de = crate::holidays::calendar("de-national", "DE", false);
 
     let mut p = AccountType::new("equipment_lease");
     for pos in ["lease_receivable", "accrued", "fees_billed"] {

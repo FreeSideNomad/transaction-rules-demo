@@ -6,8 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     let us = crate::holidays::calendar("us-federal-reserve", "US", false);
-    let mut ca = Calendar::new("CA", false);
-    ca.add("Canada Day", d(2027, 7, 1));
+    let ca = crate::holidays::calendar("ca-ontario", "CA", false);
 
     let mut p = AccountType::new("treasury_bond");
     for pos in ["face_value", "accrued_coupon", "coupons_paid", "redemption_paid"] {

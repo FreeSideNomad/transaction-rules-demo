@@ -5,8 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let mut gb = Calendar::new("GB", false);
-    gb.add("Spring Bank Holiday", d(2027, 5, 31)); // Mon month-end UK bank holiday
+    let gb = crate::holidays::calendar("gb-england-wales", "GB", false);
 
     let mut p = AccountType::new("overdraft_facility");
     for pos in ["balance", "debit_interest", "fees"] {

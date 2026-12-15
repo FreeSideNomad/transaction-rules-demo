@@ -95,7 +95,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     let base = rt.calculate_payment(&mut acc, true)?;
     assert_eq!(base.balance, dec!(0));
     let cutoff = rt.payment_cutoff(&acc)?.unwrap();
-    assert_eq!(cutoff, d(2028, 1, 18));
+    assert_eq!(cutoff, d(2028, 1, 18)); // Sat Jan 15, 2028 + Sun + Mon MLK Day -> Tue
 
     // Grant a 2-month payment holiday (Apr & May 2027) -> remaining 10 slots re-solve higher.
     let holiday = AccountRule {

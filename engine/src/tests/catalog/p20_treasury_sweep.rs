@@ -6,9 +6,9 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // The catalog's default_calendars(["US", "DE"]): the adapter derives defaults from is_default.
+    // Fri 2027-01-01 is New Year's Day (US) and Neujahr (DE): both calendars close that day.
     let us = crate::holidays::calendar("us-federal-reserve", "US", true);
-    let mut de = Calendar::new("DE", true);
-    de.add("Neujahr", d(2027, 1, 1)); // Fri holiday
+    let de = crate::holidays::calendar("de-national", "DE", true);
 
     let mut p = AccountType::new("treasury_zba_sweep");
     for pos in ["operating", "sweep_reserve", "accrued"] {

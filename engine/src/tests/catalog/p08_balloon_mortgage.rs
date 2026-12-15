@@ -7,8 +7,7 @@ use transaction_rules::*;
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // US and GB are only registered; the account passes them through `with_calendars`.
     let us = crate::holidays::calendar("us-federal-reserve", "US", false);
-    let mut gb = Calendar::new("GB", false);
-    gb.add("Spring Bank Holiday", d(2027, 5, 31));
+    let gb = crate::holidays::calendar("gb-england-wales", "GB", false);
 
     // The catalog reads examples/products/mortgage.json from the engine crate; the demo's
     // bundled mortgage fixture is the same file.

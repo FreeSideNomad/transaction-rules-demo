@@ -7,7 +7,7 @@ use transaction_rules::*;
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // Both calendars are only registered in the catalog (false): the schedule names them.
     let us = crate::holidays::calendar("us-federal-reserve", "US", false);
-    let il = Calendar::new("IL", false).with_weekends(WeekendMask::FRIDAY_SATURDAY); // Sun..Thu workweek
+    let il = crate::holidays::calendar("il-bank-of-israel", "IL", false); // Sun..Thu workweek (mask 48)
 
     let mut p = AccountType::new("invoice_factoring");
     for pos in ["advance", "reserve", "reserve_released", "commission_earned", "discount_accrued"] {

@@ -38,7 +38,7 @@ fn fixed_positions_fixes_the_last_instalment() {
     assert_eq!(rows[64]["amount"], "150000");
     assert_eq!(rows[64]["fixed"], true);
     assert_eq!(rows[0]["date"], "2025-02-28");
-    assert_eq!(rows[0]["amount"], "6944.66");
+    assert_eq!(rows[0]["amount"], "6944.60");
 }
 
 #[test]

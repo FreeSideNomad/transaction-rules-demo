@@ -5,9 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let mut ca = Calendar::new("CA", false); // registered only: the schedules name it with_calendar("CA")
-    ca.add("Family Day", d(2025, 2, 17)); // Mon holiday; Sat Feb 15, 2025 -> Tue Feb 18
-    ca.add("Family Day", d(2026, 2, 16)); // Mon holiday; Sun Feb 15, 2026 -> Tue Feb 17
+    let ca = crate::holidays::calendar("ca-ontario", "CA", false); // registered only: the schedules name it with_calendar("CA")
 
     let mut p = AccountType::new("io_then_amort_mortgage");
     for pos in ["principal", "accrued", "io_paid", "interest_capitalized"] {
