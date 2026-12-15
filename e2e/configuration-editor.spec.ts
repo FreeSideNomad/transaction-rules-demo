@@ -385,3 +385,12 @@ test('a trigger cycle and a frozen and internal type show at their rows', async 
   await expect(row.getByRole('combobox', { name: 'When of loopA' })).toHaveAttribute('aria-invalid', 'true');
   await expect(row.getByRole('combobox', { name: 'Posts of loopA' })).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('page-chrome badges keep their own style, not the Terms badge style', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const badge = page.locator('.badge', { hasText: 'JSON' });
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveCSS('border-radius', '5px');
+  await expect(badge).toHaveCSS('font-weight', '740');
+});

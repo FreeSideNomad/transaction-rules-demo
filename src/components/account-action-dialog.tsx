@@ -137,6 +137,7 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
       setPreview(result);
       return result;
     } catch (failure) {
+      if (made !== generation.current) return undefined;
       await failed(failure);
       return undefined;
     } finally {
@@ -175,7 +176,8 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
 
   return <ActionDialog open onOpenChange={open => { if (!open) onClose(); }} title={action.label} summary={summary()}
     error={error} busy={busy}
-    primary={{ label: primaryLabels[action.kind as keyof typeof primaryLabels], form: formId }}
+    primary={action.kind === 'forecast' && preview ? undefined
+      : { label: primaryLabels[action.kind as keyof typeof primaryLabels], form: formId }}
     secondary={action.kind === 'forecast' ? undefined : { label: 'Preview', onClick: () => void previewOnly() }}>
     {/* onChange, not onInput: re-rendering between the two would put a select back to its old value. */}
     {action.kind === 'override' && overrideOptions ? <AccountOverrideForm options={overrideOptions} openedOn={snapshot.openedOn}

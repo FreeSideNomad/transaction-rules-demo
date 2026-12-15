@@ -16,7 +16,7 @@ test('the Terms tab has headed sections and rules grouped by kind with counts', 
   const headings = await rules.getByRole('heading', { level: 4 }).allTextContents();
   const total = headings.reduce((sum, text) => sum + Number(/\((\d+)\)/.exec(text)![1]), 0);
   await expect(rules.locator('.term-row')).toHaveCount(total);
-  await expect(rules.locator('.term-row').first().locator('.badge')).toHaveText('Product');
+  await expect(rules.locator('.term-row').first().locator('.term-badge')).toHaveText('Product');
   // No "A · B · C" lines remain in the rules.
   await expect(rules.getByText(' · ')).toHaveCount(0);
 

@@ -5,7 +5,7 @@ import { AccountAddRuleFields, readAddRule } from './account-add-rule-fields';
 type Options = AccountTerms['overrideOptions'];
 type OverrideAction = Extract<AccountAction, { kind: 'override' }>;
 const ruleKey = (rule: Options['rules'][number]) => rule.kind + ':' + rule.name;
-export const ruleKindLabel = { Schedule: 'Schedule', ScheduledTransaction: 'Scheduled posting', Trigger: 'Trigger', Rate: 'Rate table' };
+export const overrideKindLabels = { Schedule: 'Schedule', ScheduledTransaction: 'Scheduled posting', Trigger: 'Trigger', Rate: 'Rate table' };
 
 export type OverrideBuilder = (fields: FormData) => OverrideAction | undefined;
 
@@ -61,7 +61,7 @@ export function AccountOverrideForm({ options, openedOn, effectiveDate, formId, 
         {options.rates.map(item => <option key={item.name}>{item.name}</option>)}
       </select></label>}
       {mode === 'rule' && <label>Rule<select value={ruleName} onChange={event => setRuleName(event.target.value)}>
-        {options.rules.map(item => <option key={ruleKey(item)} value={ruleKey(item)}>{item.name} · {ruleKindLabel[item.kind]}</option>)}
+        {options.rules.map(item => <option key={ruleKey(item)} value={ruleKey(item)}>{item.name} · {overrideKindLabels[item.kind]}</option>)}
       </select></label>}
       <label>Effective from<input name="from" type="date" value={from} min={openedOn} required onChange={event => setFrom(event.target.value)} /></label>
       <label>Ends before (optional)<input name="to" type="date" min={from || openedOn} /></label>

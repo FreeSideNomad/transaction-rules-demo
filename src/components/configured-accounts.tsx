@@ -12,7 +12,7 @@ import {
 import { displayModelName } from '../lib/model-name';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  AccountHttpError, type AccountApi, type AccountDetailResource, type AccountOpening,
+  AccountHttpError, type AccountApi, type AccountDetailResource,
   type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';

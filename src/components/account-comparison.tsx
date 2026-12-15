@@ -4,7 +4,7 @@ import { differenceNote, signedDifference } from '../lib/comparison';
 import { formatMoney } from '../lib/account-money';
 import { formatPositionAmount } from '../lib/position-amount';
 import { AccountAlert } from './configured-accounts';
-import { ruleKindLabel } from './account-override-form';
+import { overrideKindLabels } from './account-override-form';
 import { positionLabel, transactionLabel, type Display } from '../lib/presentation';
 
 const comparePath = (id: string, other?: string) => '#/accounts/detail/' + id + '/compare' + (other ? '?with=' + encodeURIComponent(other) : '');
@@ -77,7 +77,7 @@ export function AccountComparisonSection({ id, revision, display, currency, posi
         <caption className="sr-only">Account overrides by account</caption>
         <thead><tr><th scope="col">Rule</th><th scope="col">Period</th><th scope="col">Account</th></tr></thead>
         <tbody>{result.overrides.map((row, index) => <tr key={row.side + ':' + row.id + ':' + index}>
-          <th scope="row">{row.name} · {ruleKindLabel[row.kind]}</th>
+          <th scope="row">{row.name} · {overrideKindLabels[row.kind]}</th>
           <td>{row.from} to {row.to ?? 'no end date'}</td>
           <td>{sideName(row.side)}</td>
         </tr>)}</tbody>

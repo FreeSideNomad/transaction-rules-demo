@@ -94,6 +94,13 @@ test('a saved mortgage scenario and an account override survive a reload', async
   await forecast.getByRole('button', { name: 'Forecast', exact: true }).click();
   await expect(forecast.getByRole('heading', { name: 'Preview' })).toBeVisible();
   await expect(forecast.getByRole('button', { name: /^Apply/ })).toHaveCount(0);
+  // Once the result shows, the footer only offers Close; editing the date brings Forecast back.
+  await expect(forecast.getByRole('button', { name: 'Forecast', exact: true })).toHaveCount(0);
+  await expect(forecast.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
+  await expect(forecast.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
+  await forecast.getByLabel('Forecast through').fill('2026-02-15');
+  await expect(forecast.getByRole('button', { name: 'Forecast', exact: true })).toBeVisible();
+  await expect(forecast.getByRole('heading', { name: 'Preview' })).toHaveCount(0);
   await forecast.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(forecast).toHaveCount(0);
   const preview = panel(page, 'Preview');

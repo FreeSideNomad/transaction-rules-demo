@@ -30,4 +30,4 @@ export function TermRow({ name, badges, value }: {
 }
 
 export const Badge = ({ children, tone }: { children: ReactNode; tone?: 'muted' | 'positive' }) =>
-  <span className={'badge badge-' + (tone ?? 'muted')}>{children}</span>;
+  <span className={'term-badge term-badge-' + (tone ?? 'muted')}>{children}</span>;
