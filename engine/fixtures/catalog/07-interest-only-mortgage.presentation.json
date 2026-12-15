@@ -2,7 +2,7 @@
   "presentation_version": 1,
   "account_type": {
     "label": "Interest-only mortgage",
-    "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; the interest-only phase is suppressed from opening and the instalments are solved from the amortisation start, both set when the account opens."
+    "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; when the account opens, the amortising repayments are suppressed for the interest-only phase and solved from its end."
   },
   "positions": {
     "principal": { "label": "Outstanding principal", "unit": "currency" },
