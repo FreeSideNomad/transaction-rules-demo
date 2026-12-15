@@ -34,6 +34,16 @@ Every sample (seeded demo) account gets a one-year history from 2026-01-01 to 20
 
 The interest-only mortgage (#7) recipe takes whole years (`io_years` ≥ 1), so an account opened in 2026 would not amortise until 2027. The seed opens on 2026-01-15 and uses a `date` action that moves `io_end` to 2026-07-15. That is a borrower agreeing a shorter interest-only period, and the instalment re-solves. Then `io_payout`, `cap` and `redemption` all fire in 2026. No second account is needed.
 
+## Live and forecast accounts per type (user decision, 2026-12-15)
+
+The user asked for every Account Type to have a live sample account, plus a forecast one where the type supports forecasting.
+
+- **Types with a live recipe** (`opening.modes` includes `live`): each has a live seed with a 2026 history. They are tiered savings, the credit card, everyday checking, the CD, the goal saver, overdraft, the revolving credit facility, invoice factoring, escrow, the treasury bond, brokerage and the treasury sweep.
+- **Tiered savings** is the only type whose recipe offers both modes. It gains a second seed, `tiered-savings-forecast` ("Tiered savings · forecast"), on the same revision.
+- **The nine instalment types** are the fixed, calendar, tracker, interest-only and balloon mortgages, the personal loan, the equipment lease, deferred-interest financing and the student loan. transaction-rules 0.3.1 refuses live accounts for any product with an instalment ("live accounts do not support instalments", `live.rs`). The user chose to **pause** live accounts for these until the engine supports them, which is a separate task in the `transaction-rules` repository. Until then they keep their forecast seeds, moved into 2026.
+
+A forecast cannot post customer (external) transactions; the seed actions have no way to do it. In a forecast account, a transaction type that no rule generates and that is not the recipe's opening transaction is therefore reported as "n/a in a forecast", not as a failure. Today that applies only to `withdrawal` on `tiered-savings-forecast`.
+
 ## Coverage report: definition and test
 
 A new Rust test module, `engine/src/tests/coverage.rs`, is driven only by `BUNDLES` and the engine's own ledger:
@@ -69,6 +79,7 @@ All live accounts end at business date 2026-12-31. All forecast accounts are che
 | Seed account | Mode | 2026 scenario (what makes the rarer rules fire) |
 |---|---|---|
 | tiered-savings | live | Open on 2026-01-02. Deposits and withdrawals across the year cross the rate tiers. Daily interest. |
+| tiered-savings-forecast *(new)* | forecast | Open on 2026-01-02 with the same deposit. Daily interest through the year. `withdrawal` is n/a in a forecast. |
 | fixed-mortgage | forecast | Open on 2026-01-15 (was 2025-01-15). |
 | calendar-mortgage | forecast | Open on 2026-01-15 (was 2025-01-15). |
 | credit-card | live | Open on 2026-01-01. Twelve cycles: purchases every month, a cash advance (`cash_fee`), a balance transfer, at least one cycle paid in full (`waive_purch`) and others part-paid (`cap_purch`, `cap_cash`, `cap_bt`). Payments big enough to reach every allocation bucket (`alloc_1`…`alloc_5`) and one missed due date (`late_fee`). |
@@ -99,7 +110,7 @@ The table is the intent. The implementer may change amounts or dates when a prod
 - `SEEDED`, `SEEDED_INSTALMENTS` and `opening_baseline.json` are re-pinned from the new seeds. Each changed row keeps or gains a one-line reason comment ("moved into 2026", for example). Each account's reason is also recorded below.
 - The PRODUCTS.md replays (`p*.rs`) must not change. If one does, that is a bug.
 - E2E specs that act on seeded accounts move their dates after 2026-12-31: posts on 2027-01-04 and day ends to 2027-01-xx. Their figures are re-pinned from what the app shows, and each re-pin is listed in the plan's task.
-- Count assertions change by the one extra account.
+- Count assertions change by the two extra accounts.
 
 ## Chromium test
 
