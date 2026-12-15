@@ -1377,6 +1377,47 @@ fn comparing_two_savings_rates_shows_the_interest_difference() {
 }
 
 #[test]
+fn comparing_calendar_revisions_reads_changes_per_date() {
+    let service = seeded();
+    let base = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    let mut configuration = base["configuration"].clone();
+    let calendar = configuration["calendars"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|c| c["name"] == "bank_fixture")
+        .unwrap();
+    calendar["holidays"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "description": "Studio holiday", "value": "2026-06-15" }));
+    let mut next = publication(configuration, Some(base["presentation"].clone()));
+    next.base_revision = Some("calendar-mortgage-v1".into());
+    let right = block_on(service.publish_type(next)).unwrap();
+    let right = right["product_revision"].as_str().unwrap();
+    let result =
+        block_on(service.compare("calendar-mortgage-v1", right, mortgage_form(), None)).unwrap();
+    let changes: Vec<&Value> = result["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| {
+            c["path"]
+                .as_str()
+                .unwrap()
+                .starts_with("/configuration/calendars")
+        })
+        .collect();
+    assert_eq!(changes.len(), 1, "{changes:?}");
+    assert_eq!(
+        changes[0]["path"],
+        "/configuration/calendars/bank_fixture/holidays/2026-06-15"
+    );
+    assert!(changes[0]["left"].is_null());
+    assert_eq!(changes[0]["right"], "Studio holiday");
+}
+
+#[test]
 fn comparing_mortgages_reports_payments_and_a_rejected_side() {
     let service = seeded();
     let form = opening_form(

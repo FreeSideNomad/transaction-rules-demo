@@ -460,10 +460,45 @@ fn override_row(rule: &Value, side: &str) -> Value {
     })
 }
 
+/// Calendars keyed by name and holidays keyed by date, so a diff reads per date.
+fn keyed_calendars(configuration: &Value) -> Value {
+    let mut configuration = configuration.clone();
+    if let Some(calendars) = configuration["calendars"].as_array() {
+        let keyed: serde_json::Map<String, Value> = calendars
+            .iter()
+            .map(|calendar| {
+                let mut body = calendar.clone();
+                if let Some(holidays) = calendar["holidays"].as_array() {
+                    body["holidays"] = Value::Object(
+                        holidays
+                            .iter()
+                            .map(|h| {
+                                (
+                                    h["value"].as_str().unwrap_or_default().to_owned(),
+                                    h["description"].clone(),
+                                )
+                            })
+                            .collect(),
+                    );
+                }
+                if let Some(o) = body.as_object_mut() {
+                    o.remove("name");
+                }
+                (
+                    calendar["name"].as_str().unwrap_or_default().to_owned(),
+                    body,
+                )
+            })
+            .collect();
+        configuration["calendars"] = Value::Object(keyed);
+    }
+    configuration
+}
+
 /// The parts of a published revision that a comparison diffs.
 fn comparable(published: &Value) -> Value {
     json!({
-        "configuration": published["configuration"],
+        "configuration": keyed_calendars(&published["configuration"]),
         "presentation": published["presentation"],
         "calendars": published["calendars"],
     })
