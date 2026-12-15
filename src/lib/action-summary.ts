@@ -17,6 +17,7 @@ export function daysBetween(from: string, to: string): number {
 
 /** The engine rolls each open day from the business date up to, not including, the target. */
 export function dayEndsSummary(businessDate: string, to: string): string {
+  if (!to) return 'Choose a target date.';
   const count = daysBetween(businessDate, to);
   if (count <= 0) return 'The business date is already ' + businessDate + '.';
   return `Runs day ends from ${businessDate} to ${addDays(to, -1)} (${count} ${count === 1 ? 'day' : 'days'})`;

@@ -116,12 +116,15 @@ test('a saved mortgage scenario and an account override survive a reload', async
   // Override the interest rate table from the next year onward.
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await page.getByRole('button', { name: 'Account override', exact: true }).click();
-  await page.getByLabel('Override type').selectOption('rate');
-  await page.getByLabel('Effective from').fill('2026-01-15');
-  await page.getByLabel('Rate for tier 1').fill('0.06');
-  await page.getByRole('button', { name: 'Preview override' }).click();
-  await expect(preview.getByText('changed instalments')).toBeVisible();
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
+  const override = actionDialog(page, 'Account override');
+  await override.getByLabel('Override type').selectOption('rate');
+  await override.getByLabel('Effective from').fill('2026-01-15');
+  await override.getByLabel('Rate for tier 1').fill('0.06');
+  await expect(override).toContainText('From 2026-01-15 onward.');
+  await override.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(override.getByText('changed instalments')).toBeVisible();
+  await override.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(override).toHaveCount(0);
   await expect(panel(page, 'Override applied')).toBeVisible();
 
   await page.reload();

@@ -197,15 +197,18 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   await openSavings(page);
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await page.getByRole('button', { name: 'Account override', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  const type = page.getByLabel('Override type');
+  const dialog = actionDialog(page, 'Account override');
+  const preview = dialog.getByRole('heading', { name: 'Preview' });
+  const type = dialog.getByLabel('Override type');
   await expect(type).toHaveValue('rate');
-  await page.getByRole('button', { name: 'Preview override' }).click();
+  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(preview).toBeVisible();
   await type.focus();
   await page.keyboard.press('c');
   await expect(type).toHaveValue('rule');
   await expect(preview).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 
   await page.getByRole('link', { name: 'All accounts' }).last().click();
   await page.getByRole('link', { name: 'Open Fixed Mortgage' }).click();

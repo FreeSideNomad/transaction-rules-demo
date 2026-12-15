@@ -1,12 +1,13 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import {
   AccountHttpError, AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountResource,
-  type PreviewResource,
+  type PreviewResource, type AccountTerms,
 } from '../account-api';
 import { formatMoney } from '../lib/account-money';
 import { dateSummary, dayEndsSummary, forecastSummary, postSummary, propertySummary, solveSummary } from '../lib/action-summary';
 import { formatUnitValue, labelOf, propertyLabel, transactionLabel, type Display } from '../lib/presentation';
 import { ActionFields, buildAction } from './account-actions';
+import { AccountOverrideForm, type OverrideBuilder } from './account-override-form';
 import { ActionDialog } from './action-dialog';
 import { Money } from './money';
 import { OverrideSchedule, PositionSummary, PostingTable } from './posting-table';
@@ -14,21 +15,24 @@ import { Button } from './ui/button';
 
 type DialogAction = Display['actions'][number];
 
-const primaryLabels: Record<Exclude<DialogAction['kind'], 'override'>, string> = {
-  post: 'Post', advance: 'Run', property: 'Apply', date: 'Apply', solve: 'Solve', forecast: 'Forecast',
+const primaryLabels: Record<DialogAction['kind'], string> = {
+  override: 'Apply', post: 'Post', advance: 'Run', property: 'Apply', date: 'Apply', solve: 'Solve', forecast: 'Forecast',
 };
 
 const amountText = (text: string, currency: string) =>
   /^-?\d+(\.\d+)?$/.test(text) ? formatMoney(text, currency) : text;
 
-/** Every account action except an override: its inputs, a line saying what it will do, a preview, and its apply. */
-export function AccountActionDialog({ action, account, api, asOf, onApplied, onClose }: {
+/** Every state-changing account action: its inputs, a line saying what it will do, a preview, and its apply. */
+export function AccountActionDialog({ action, account, api, asOf, overrideOptions, onApplied, onClose }: {
   action: DialogAction;
   account: AccountDetailResource;
   api: AccountApi;
   /** The Terms tab's as-of date. */
   asOf?: string;
-  onApplied: (record: AccountResource) => void;
+  /** The terms' override choices, loaded before an override dialog opens. */
+  overrideOptions?: AccountTerms['overrideOptions'];
+  /** `applied` is the request that was applied. */
+  onApplied: (record: AccountResource, applied?: AccountAction) => void;
   onClose: () => void;
 }) {
   const { record, product: { display } } = account;
@@ -36,6 +40,8 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const formId = useId();
   const form = useRef<HTMLFormElement | null>(null);
+  const builder = useRef<OverrideBuilder | null>(null);
+  const previewed = useRef<AccountAction | undefined>(undefined);
   const [values, setValues] = useState<FormData>();
   const [preview, setPreview] = useState<PreviewResource>();
   const [error, setError] = useState('');
@@ -75,7 +81,12 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
       case 'advance': return businessDate ? dayEndsSummary(businessDate, read('to')) : 'Runs day ends up to the target date.';
       case 'forecast': return forecastSummary(read('to') || '…');
       case 'solve': return solveSummary(read('from') || '…', fixed.length);
-      case 'override': return '';
+      case 'override': {
+        const from = read('from');
+        if (!from) return 'Choose when the override starts.';
+        const to = read('to');
+        return to ? `From ${from} to ${to} (exclusive).` : `From ${from} onward.`;
+      }
     }
   }
 
@@ -84,6 +95,11 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     const element = form.current;
     if (!element || !element.reportValidity()) return undefined;
     try {
+      if (action.kind === 'override') {
+        const override = builder.current?.(new FormData(element));
+        if (!override) throw new Error('Choose what to override.');
+        return override;
+      }
       const built = buildAction(action, new FormData(element));
       if (built.kind !== 'solve') return built;
       if (new Set(fixed.map(([date]) => date)).size !== fixed.length) throw new Error('Fix each instalment date only once.');
@@ -117,6 +133,7 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     try {
       const result = await api.previewAction(record.id, record.revision, built);
       if (made !== generation.current) return undefined;
+      previewed.current = built;
       setPreview(result);
       return result;
     } catch (failure) {
@@ -138,7 +155,7 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     setBusy(true);
     setError('');
     try {
-      onApplied(await api.applyAction(record.id, record.revision, current.id));
+      onApplied(await api.applyAction(record.id, record.revision, current.id), previewed.current);
       onClose();
     } catch (failure) {
       await failed(failure);
@@ -154,13 +171,17 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
     : preview?.snapshot.mode === 'live' ? preview.snapshot.postings : projected;
   const currency = snapshot.currency;
   const result = preview?.snapshot;
+  const formRef = (node: HTMLFormElement | null) => { form.current = node; if (node) setValues(current => current ?? new FormData(node)); };
 
   return <ActionDialog open onOpenChange={open => { if (!open) onClose(); }} title={action.label} summary={summary()}
     error={error} busy={busy}
     primary={{ label: primaryLabels[action.kind as keyof typeof primaryLabels], form: formId }}
     secondary={action.kind === 'forecast' ? undefined : { label: 'Preview', onClick: () => void previewOnly() }}>
     {/* onChange, not onInput: re-rendering between the two would put a select back to its old value. */}
-    <form id={formId} className="account-operation-form" ref={node => { form.current = node; if (node) setValues(current => current ?? new FormData(node)); }} onSubmit={event => void run(event)}
+    {action.kind === 'override' && overrideOptions ? <AccountOverrideForm options={overrideOptions} openedOn={snapshot.openedOn}
+      effectiveDate={asOf ?? snapshot.openedOn} formId={formId} formRef={formRef} build={builder}
+      onChange={() => { if (form.current) setValues(new FormData(form.current)); dropPreview(); }} onSubmit={() => void run()} />
+    : <form id={formId} className="account-operation-form" ref={formRef} onSubmit={event => void run(event)}
       onChange={event => { setValues(new FormData(event.currentTarget)); dropPreview(); }}>
       <div className="field-grid">
         <ActionFields action={action} display={display} currency={currency} busy={false}
@@ -182,14 +203,16 @@ export function AccountActionDialog({ action, account, api, asOf, onApplied, onC
             if (row) changeFixed(items => [...items, [row.date, row.amount]]);
           }}>Fix an instalment</Button>
       </>}
-    </form>
+    </form>}
     {result && <section className="dialog-preview">
       <div className="dialog-preview-head"><h3>Preview</h3>{result.mode === 'live' && <span className="date-text">{result.businessDate}</span>}</div>
       <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : result.positions} currency={currency} display={display} />
       {forecast && 'payment' in forecast && <p>Regular payment <Money amount={forecast.payment} currency={currency} /> · Final payment <Money amount={forecast.finalPayment} currency={currency} /> · Ending position <Money amount={forecast.endingPosition} currency={currency} /></p>}
       {projected.length > 0 && <PostingTable rows={projected} allRows={projectedAll} display={display} currency={currency}
         operations={result.mode === 'live' ? result.operations : []} />}
-      {action.kind === 'solve' && result.mode === 'forecast' && snapshot.mode === 'forecast' &&
+      {action.kind === 'override' && result.mode === 'live' && projected.length === 0 &&
+        <p>This effective period changes no posted transactions.</p>}
+      {(action.kind === 'solve' || action.kind === 'override') && result.mode === 'forecast' && snapshot.mode === 'forecast' &&
         <OverrideSchedule before={snapshot.instalments} after={result.instalments} currency={currency} />}
     </section>}
   </ActionDialog>;

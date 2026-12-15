@@ -35,7 +35,8 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
   const [opener] = useState(() => document.activeElement);
   const guarded = (action?: () => void) => () => { if (!busy) action?.(); };
 
-  return <Dialog open={open} onOpenChange={onOpenChange}>
+  // Escape must not close it while a request is in flight; its answer would have nowhere to go.
+  return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent
       // A click on the page behind must not throw away what has been typed. Escape and Cancel close.
       onInteractOutside={event => event.preventDefault()}

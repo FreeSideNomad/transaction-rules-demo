@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, test } from './fixtures';
+import { actionDialog, expect, panel, resetWorkspace, test } from './fixtures';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -52,13 +52,17 @@ test('an override period leaves its name readable on the Terms tab', async ({ pa
   await resetWorkspace(page);
   await page.goto('#/accounts/credit-card/terms');
   await page.getByRole('button', { name: 'Account override', exact: true }).click();
-  await page.getByLabel('Override type').selectOption({ label: 'Change posting rule' });
-  await page.locator('select').filter({ has: page.getByRole('option', { name: 'late_fee · Scheduled posting' }) }).selectOption({ label: 'late_fee · Scheduled posting' });
-  await page.getByLabel('Rule change').selectOption({ label: 'Suppress rule' });
-  await page.getByLabel('Effective from').fill('2027-02-10');
-  await page.getByLabel('Ends before (optional)').fill('2027-03-01');
-  await page.getByRole('button', { name: 'Preview override' }).click();
-  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  const dialog = actionDialog(page, 'Account override');
+  await dialog.getByLabel('Override type').selectOption({ label: 'Change posting rule' });
+  await dialog.locator('select').filter({ has: page.getByRole('option', { name: 'late_fee · Scheduled posting' }) }).selectOption({ label: 'late_fee · Scheduled posting' });
+  await dialog.getByLabel('Rule change').selectOption({ label: 'Suppress rule' });
+  await dialog.getByLabel('Effective from').fill('2027-02-10');
+  await dialog.getByLabel('Ends before (optional)').fill('2027-03-01');
+  await expect(dialog).toContainText('From 2027-02-10 to 2027-03-01 (exclusive).');
+  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(panel(page, 'Override applied')).toBeVisible();
   const overrides = panel(page, 'Account terms').locator('section.term-section').filter({ has: page.getByRole('heading', { name: /^Overrides/ }) });
   const name = overrides.locator('.term-row dt').first();

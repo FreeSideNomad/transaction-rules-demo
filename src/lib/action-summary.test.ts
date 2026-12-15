@@ -33,8 +33,8 @@ describe('dayEndsSummary', () => {
   test('crosses a month end', () => {
     expect(dayEndsSummary('2027-01-30', '2027-02-02')).toBe('Runs day ends from 2027-01-30 to 2027-02-01 (3 days)');
   });
-  test('says the business date is already reached while the target is empty', () => {
-    expect(dayEndsSummary('2027-02-10', '')).toBe('The business date is already 2027-02-10.');
+  test('asks for a target date while it is empty', () => {
+    expect(dayEndsSummary('2027-02-10', '')).toBe('Choose a target date.');
   });
   test('says the business date is already reached when the target is not after it', () => {
     expect(dayEndsSummary('2027-02-10', '2027-02-10')).toBe('The business date is already 2027-02-10.');

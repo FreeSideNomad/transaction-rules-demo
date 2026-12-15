@@ -32,8 +32,11 @@ test('the summary reads the prefilled inputs before anything is typed', async ({
   await expect(actionDialog(page, 'Payment')).toContainText('Posts Payment on 2027-02-10.');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
-  // Run through has no default, so the empty input says the business date stands.
-  await expect(actionDialog(page, 'Run day ends')).toContainText('The business date is already 2027-02-10.');
+  // The target has no default, so the empty input asks for one.
+  const run = actionDialog(page, 'Run day ends');
+  await expect(run).toContainText('Choose a target date.');
+  await run.getByLabel('Run through').fill('2027-02-10');
+  await expect(run).toContainText('The business date is already 2027-02-10.');
 });
 
 test('a rejected post shows its error inside the dialog', async ({ page }) => {
@@ -90,8 +93,6 @@ test('every account action opens a dialog', async ({ page }) => {
       ];
       expect(names.length, `${link}${tab}`).toBeGreaterThan(0);
       for (const name of names) {
-        // Task 4 moves the override into the dialog
-        if (name === 'Account override') continue;
         const button = page.getByRole('button', { name, exact: true }).first();
         await button.click();
         await expect(page.getByRole('dialog'), `${link}${tab} ${name}`).toBeVisible();

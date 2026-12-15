@@ -1,5 +1,4 @@
 import { CalendarBindingLinks } from './studio/calendar-binding-links';
-import { AccountOverrideForm } from './account-override-form';
 import { EffectiveTerms } from './effective-terms';
 import { Badge, TermGroup, TermList, TermRow, TermSection } from './term-list';
 import { DropdownMenu } from 'radix-ui';
@@ -13,7 +12,7 @@ import {
 import { displayModelName } from '../lib/model-name';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  AccountHttpError, AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountOpening,
+  AccountHttpError, type AccountApi, type AccountDetailResource, type AccountOpening,
   type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';
@@ -175,13 +174,9 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
 export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare'; other?: string }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editorId, setEditorId] = useState<string>();
-  const [previewResource, setPreview] = useState<PreviewResource>();
-  const preview = previewResource?.snapshot;
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const [appliedOverride, setAppliedOverride] = useState<{ previous: AccountDetailResource['record']['snapshot']; period: string }>();
-  const [overridePeriod, setOverridePeriod] = useState('');
   const [asOf, setAsOf] = useState('');
   const [terms, setTerms] = useState<AccountTerms>();
   const [trace, setTrace] = useState<string[]>();
@@ -210,57 +205,10 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
   function select(action: Display['actions'][number]) {
     setAppliedOverride(undefined);
     setEditorId(action.id);
-    setPreview(undefined);
     setError('');
   }
 
-  function closeEditor() {
-    setEditorId(undefined);
-    setPreview(undefined);
-  }
-
-  async function requestPreview(action: AccountAction) {
-    if (!loaded || busy) return;
-    if (action.kind === 'override') {
-      setOverridePeriod(action.from + (action.to ? ' to ' + action.to + ' (exclusive)' : ' onward'));
-    }
-    setBusy(true);
-    setError('');
-    setPreview(undefined);
-    try {
-      setPreview(await api.previewAction(id, loaded.record.revision, action));
-    } catch (failure) {
-      await actionFailed(failure);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function apply() {
-    if (!loaded || !previewResource || busy || !editor || editor.kind === 'forecast') return;
-    setBusy(true);
-    setError('');
-    try {
-      const updated = await api.applyAction(id, loaded.record.revision, previewResource.id);
-      if (editor.kind === 'override') {
-        setAppliedOverride({ previous: loaded.record.snapshot, period: overridePeriod });
-      }
-      setLoaded({ ...loaded, record: updated });
-      closeEditor();
-    } catch (failure) {
-      await actionFailed(failure);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function actionFailed(failure: unknown) {
-    setError(String(failure));
-    if (failure instanceof AccountRevisionConflict) {
-      setPreview(undefined);
-      try { setLoaded(await api.getAccount(id)); } catch (reloadFailure) { setError(String(reloadFailure)); }
-    }
-  }
+  function closeEditor() { setEditorId(undefined); }
 
   if (!loaded) return error ? <AccountAlert error={error} /> : <p role="status">Loading account…</p>;
   const { product, product: { display }, record: { snapshot, label } } = loaded;
@@ -284,18 +232,12 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
     return !traces.length || movesTrace;
   }, row => origins.includes(originOf(row))) : [];
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
-  const forecast = preview?.mode === 'forecast' ? preview.projection : undefined;
   const appliedRows = appliedOverride?.previous.mode === 'live' && snapshot.mode === 'live'
     ? snapshot.postings.slice(appliedOverride.previous.postings.length) : [];
-  const overrideComparison = overriding && preview?.mode === 'forecast' && snapshot.mode === 'forecast'
-    ? { before: snapshot.instalments, after: preview.instalments }
-    : appliedOverride?.previous.mode === 'forecast' && snapshot.mode === 'forecast'
-      ? { before: appliedOverride.previous.instalments, after: snapshot.instalments } : undefined;
-  const projectedRows = forecast && 'postings' in forecast ? forecast.postings :
-    preview?.mode === 'live' && snapshot.mode === 'live' ? preview.postings.slice(snapshot.postings.length) : [];
-  const projectedAll = forecast && 'postings' in forecast ? forecast.postings : preview?.mode === 'live' ? preview.postings : projectedRows;
+  const overrideComparison = appliedOverride?.previous.mode === 'forecast' && snapshot.mode === 'forecast'
+    ? { before: appliedOverride.previous.instalments, after: snapshot.instalments } : undefined;
   const actionButton = (action: Display['actions'][number]) =>
-    <Button key={action.id} variant="outline" disabled={busy}
+    <Button key={action.id} variant="outline"
       onClick={event => { event.currentTarget.focus(); select(action); }}>{action.label}</Button>;
   return <>
     <header className="page-title">
@@ -316,9 +258,9 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} />}
     {section === 'terms' && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
-        {/* The editors take their dates from this one, so a preview made before a change is dropped. */}
-        <label>As-of date<input type="date" min={snapshot.openedOn} value={termsDate ?? ''} disabled={busy}
-          onChange={event => { setTerms(undefined); setError(''); setPreview(undefined); setAsOf(event.target.value); }} /></label>
+        {/* The action dialogs take their dates from this one. */}
+        <label>As-of date<input type="date" min={snapshot.openedOn} value={termsDate ?? ''}
+          onChange={event => { setTerms(undefined); setError(''); setAsOf(event.target.value); }} /></label>
         {actionsFor(display, snapshot.mode, 'terms').filter(action => action.kind !== 'override' || terms).map(actionButton)}
       </div>
       {terms && <div className="panel-body terms-body">
@@ -351,28 +293,14 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
         <EffectiveTerms terms={terms} display={display} currency={snapshot.currency} />
       </div>}
     </section>}
-    {overriding && terms && <section className="panel">
-      <div className="panel-head"><h2>Account override</h2></div>
-      <AccountOverrideForm options={terms.overrideOptions} openedOn={snapshot.openedOn} effectiveDate={termsDate ?? snapshot.openedOn}
-        busy={busy} onPreview={action => void requestPreview(action)} onEdit={() => setPreview(undefined)}
-        onCancel={closeEditor} />
-    </section>}
-    {editor && !overriding && <AccountActionDialog key={editor.id} action={editor} account={loaded} api={api} asOf={termsDate}
-      onApplied={updated => setLoaded(current => current && { ...current, record: updated })} onClose={closeEditor} />}
-    {preview && overriding && <section className="panel">
-      <div className="panel-head"><h2>Preview</h2>
-        {overriding && <span>{overridePeriod}</span>}
-        {preview.mode === 'live' && !overriding && <span className="date-text">{preview.businessDate}</span>}</div>
-      <div className="panel-body">
-        <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : preview.positions} currency={snapshot.currency} display={display} />
-        {forecast && 'payment' in forecast && <p>Regular payment <Money amount={forecast.payment} currency={snapshot.currency} /> · Final payment <Money amount={forecast.finalPayment} currency={snapshot.currency} /> · Ending position <Money amount={forecast.endingPosition} currency={snapshot.currency} /></p>}
-      </div>
-      {projectedRows.length > 0 && <PostingTable rows={projectedRows} allRows={projectedAll} display={display} currency={snapshot.currency} operations={preview.mode === 'live' ? preview.operations : []} />}
-      {overriding && preview.mode === 'live' && projectedRows.length === 0 &&
-        <p className="panel-body">This effective period changes no posted transactions.</p>}
-      {overriding && overrideComparison && <OverrideSchedule {...overrideComparison} currency={snapshot.currency} />}
-      {editor?.kind !== 'forecast' && <div className="panel-footer"><Button onClick={() => void apply()} disabled={busy}>Apply preview</Button></div>}
-    </section>}
+    {editor && (!overriding || terms) && <AccountActionDialog key={editor.id} action={editor} account={loaded} api={api} asOf={termsDate}
+      overrideOptions={terms?.overrideOptions}
+      onApplied={(updated, applied) => {
+        if (applied?.kind === 'override') {
+          setAppliedOverride({ previous: loaded.record.snapshot, period: applied.from + (applied.to ? ' to ' + applied.to + ' (exclusive)' : ' onward') });
+        }
+        setLoaded(current => current && { ...current, record: updated });
+      }} onClose={closeEditor} />}
     {appliedOverride && <section className="panel">
       <div className="panel-head"><h2>Override applied</h2><span>{appliedOverride.period}</span></div>
       {snapshot.mode === 'live' && (appliedRows.length > 0
@@ -416,16 +344,13 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
       <div className="panel-head"><h2>Instalment schedule</h2></div>
       <PagedRows rows={snapshot.instalments} columns={<tr>
         {display.schedule.columns.map(column => <th key={column} className={column === 'amount' ? 'numeric' : undefined}>{scheduleHeadings[column]}</th>)}
-        {preview?.mode === 'forecast' && <th className="numeric">Preview</th>}
       </tr>}>
         {(row, index) => {
-          const proposed = preview?.mode === 'forecast' ? preview.instalments[index] : undefined;
-          const slot = proposed ?? row;
+          const slot = row;
           return <tr key={row.date}>
             {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{row.date}</td>
               : column === 'status' ? <td key={column}>{slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td>
                 : <td key={column} className="numeric">{formatMoney(row.amount, snapshot.currency)}</td>)}
-            {proposed && <td className="numeric">{formatMoney(proposed.amount, snapshot.currency)}</td>}
           </tr>;
         }}
       </PagedRows>
