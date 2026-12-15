@@ -17,8 +17,16 @@ export function useUnsavedGuard(dirty: boolean): () => void {
     if (!dirty) return;
     const drop = leaveGuard.hold();
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    // A page restored from the back-forward cache reloads itself (worker-fetch), so it must not warn
+    // then. It is never shown again without that reload, so there is nothing to add back.
+    const stow = (event: PageTransitionEvent) => { if (event.persisted) window.removeEventListener('beforeunload', warn); };
     window.addEventListener('beforeunload', warn);
-    release.current = () => { drop(); window.removeEventListener('beforeunload', warn); };
+    window.addEventListener('pagehide', stow);
+    release.current = () => {
+      drop();
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('pagehide', stow);
+    };
     return () => release.current();
   }, [dirty]);
   return useCallback(() => release.current(), []);

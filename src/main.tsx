@@ -184,9 +184,18 @@ function App() {
   const workspace = useWorkspaceStatus();
   useEffect(() => {
     // A declined question about unsaved edits keeps the route, while the guard restores the URL.
-    const sync = () => { if (leaveGuard.allow()) useNavigation.setState(currentRoute(), true); };
+    const sync = (event: HashChangeEvent) => {
+      // The URL has moved on since this event: a later one follows for where it is now.
+      if (new URL(event.newURL).hash !== window.location.hash) return;
+      if (leaveGuard.allow()) useNavigation.setState(currentRoute(), true);
+    };
+    const popped = () => leaveGuard.popped();
     window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
+    window.addEventListener('popstate', popped);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', popped);
+    };
   }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [page, id]);
   const studio = page === 'calendar' || page === 'calendar-revision' || studioTypePages.some(item => item === page);

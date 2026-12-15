@@ -6,19 +6,25 @@ function tab(first = '#/a') {
   const entries: { hash: string; state: unknown }[] = [{ hash: first, state: null }];
   const asked: string[] = [];
   const moves: number[] = [];
+  const queued: number[] = [];
   let index = 0;
   const host = {
     answer: false,
+    // A browser applies go() later. With `deferred`, a move waits for land().
+    deferred: false,
     hash: () => entries[index].hash,
     state: () => entries[index].state,
     replaceState: (state: unknown) => { entries[index].state = state; },
-    go: (delta: number) => { moves.push(delta); index += delta; },
+    go: (delta: number) => { moves.push(delta); if (host.deferred) queued.push(delta); else index += delta; },
     confirm: (message: string) => { asked.push(message); return host.answer; },
   };
   return {
     host, asked, moves, entries,
     push: (hash: string) => { entries.splice(++index, entries.length, { hash, state: null }); },
     at: () => host.hash(),
+    // The user's own traversal, which applies at once.
+    traverse: (delta: number) => { index += delta; },
+    land: () => { index += queued.shift()!; },
   };
 }
 
@@ -129,5 +135,96 @@ describe('leave guard', () => {
     page.host.go(-1);
     expect(reloaded.allow()).toBe(false);
     expect(page.moves).toEqual([-1, 1]);
+  });
+
+  test('a second allow() before go lands neither asks nor steps again', () => {
+    const { page, guard } = visited();
+    guard.hold();
+    page.host.deferred = true;
+    page.push('#/d');
+    expect(guard.allow()).toBe(false);
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(1);
+    expect(page.moves).toEqual([-1]);
+    page.land();
+    expect(guard.allow()).toBe(false);
+    expect(page.at()).toBe('#/c');
+    expect(page.asked.length).toBe(1);
+  });
+
+  test('another navigation before the revert lands is re-aimed without asking', () => {
+    const { page, guard } = visited();
+    guard.hold();
+    page.host.deferred = true;
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(1);
+    expect(page.moves).toEqual([1, 2]);
+    // Standing on the shown entry again, the guard asks about the next navigation.
+    page.traverse(2);
+    expect(guard.allow()).toBe(false);
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(2);
+  });
+
+  test('a new link before the revert lands is stepped back over without asking', () => {
+    const { page, guard } = visited();
+    guard.hold();
+    page.host.deferred = true;
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    page.push('#/d');
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(1);
+    expect(page.entries[2].state).toEqual({ leaveGuardPosition: 2 });
+  });
+
+  test('the revert has landed when the position matches, not the hash', () => {
+    const page = tab();
+    const guard = createLeaveGuard(page.host);
+    for (const hash of ['#/b', '#/a']) { page.push(hash); guard.allow(); }
+    guard.hold();
+    page.host.deferred = true;
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    // Another entry with the shown hash, two steps before the shown one.
+    page.traverse(-1);
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    expect(page.moves).toEqual([1, 2]);
+    expect(page.asked.length).toBe(1);
+  });
+
+  test('releasing while a revert is pending drops it and shows the navigation', () => {
+    const { page, guard } = visited();
+    const release = guard.hold();
+    page.host.deferred = true;
+    page.push('#/d');
+    expect(guard.allow()).toBe(false);
+    release();
+    page.push('#/e');
+    expect(guard.allow()).toBe(true);
+    // Nothing stale is left over for the next holder.
+    guard.hold();
+    page.push('#/f');
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(2);
+  });
+
+  test('a jump between entries with the same hash is followed, so the next step back is right', () => {
+    const page = tab();
+    const guard = createLeaveGuard(page.host);
+    for (const hash of ['#/b', '#/a']) { page.push(hash); guard.allow(); }
+    // No hashchange here, only popstate.
+    page.traverse(-2);
+    guard.popped();
+    guard.hold();
+    page.traverse(1);
+    expect(guard.allow()).toBe(false);
+    expect(page.moves).toEqual([-1]);
+    expect(page.at()).toBe('#/a');
   });
 });

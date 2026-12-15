@@ -135,3 +135,74 @@ test('reloading a dirty draft raises the browser warning', async ({ page }) => {
   await page.reload();
   await expect.poll(() => seen.asked).toEqual(['beforeunload']);
 });
+
+// Traversals that arrive while the guard's own step back has not landed yet.
+async function expectOneQuestionAndDraft(page: Page, seen: ReturnType<typeof dialogs>) {
+  await expect.poll(() => seen.asked).toEqual([message]);
+  // Long enough for a second question or an overshooting step to show.
+  await page.waitForTimeout(1000);
+  expect(seen.asked).toEqual([message]);
+  await expect(page).toHaveURL(/tiered-savings-v2\/edit$/);
+  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
+}
+
+test('two Backs at once ask once and keep the draft', async ({ page }) => {
+  const seen = dialogs(page);
+  await openEditor(page);
+  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
+  await page.evaluate(() => { history.back(); history.back(); });
+  await expectOneQuestionAndDraft(page, seen);
+  seen.answer = true;
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Tiered savings · revision 1');
+});
+
+test('two Backs at once, with entries ahead, ask once and keep the draft', async ({ page }) => {
+  const seen = dialogs(page);
+  await openEditor(page);
+  await nav(page, 'Calendars').click();
+  await page.getByRole('link', { name: 'Bank fixture' }).click();
+  await expect(heading(page)).toHaveText('Bank fixture · revision 1');
+  await page.goBack();
+  await expect(heading(page)).toHaveText('Calendars');
+  await page.goBack();
+  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
+  await page.evaluate(() => { history.back(); history.back(); });
+  await expectOneQuestionAndDraft(page, seen);
+});
+
+test('a link then Back straight away ends on the editor with the draft', async ({ page }) => {
+  const seen = dialogs(page);
+  await openEditor(page);
+  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
+  await page.evaluate(() => { location.hash = '#/accounts'; setTimeout(() => history.back(), 0); });
+  await expectOneQuestionAndDraft(page, seen);
+  await expect(heading(page)).toHaveText('Edit Account Type');
+});
+
+test('Forward asks: declined keeps the URL and the draft', async ({ page }) => {
+  const seen = dialogs(page);
+  await openEditor(page);
+  // Leaves an entry ahead of the editor.
+  await nav(page, 'Calendars').click();
+  await expect(heading(page)).toHaveText('Calendars');
+  await page.goBack();
+  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
+  await page.goForward();
+  await expectOneQuestionAndDraft(page, seen);
+  seen.answer = true;
+  await page.goForward();
+  await expect(heading(page)).toHaveText('Calendars');
+});
+
+test('a page going into the back-forward cache no longer warns, so restoring can reload it', async ({ page }) => {
+  const seen = dialogs(page);
+  await openEditor(page);
+  await page.getByRole('button', { name: 'Add position' }).click();
+  // Accepted, so that a warning fails the assertion rather than holding the reload forever.
+  seen.answer = true;
+  await page.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); });
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Account Type name' })).toBeVisible();
+  expect(seen.asked).toEqual([]);
+});
