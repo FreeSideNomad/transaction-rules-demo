@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
+import { actionDialog, expect, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -51,14 +51,12 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
   await traceAccrued();
   await expect(adjustments).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
-  await page.getByLabel('Amount', { exact: true }).fill('10000');
-  await page.getByLabel('Value date').fill('2027-01-02');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await expect(preview.getByRole('cell', { name: 'Adjustment', exact: true }).first()).toBeVisible();
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Deposit', 'Post', async dialog => {
+    await dialog.getByLabel('Amount', { exact: true }).fill('10000');
+    await dialog.getByLabel('Value date').fill('2027-01-02');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('cell', { name: 'Adjustment', exact: true }).first()).toBeVisible();
+  });
 
   await expect(adjustments.first()).toBeVisible();
   const count = await adjustments.count();
@@ -69,11 +67,11 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
   await traceAccrued();
   await expect(adjustments).toHaveCount(count);
 
-  await page.getByRole('button', { name: 'Run day ends' }).click();
-  await page.getByLabel('Run through').fill('2027-01-10');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(preview.getByText('2027-01-10', { exact: true })).toBeVisible();
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
+  await runInDialog(page, 'Run day ends', 'Run', async dialog => {
+    await dialog.getByLabel('Run through').fill('2027-01-10');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByText('2027-01-10', { exact: true })).toBeVisible();
+  });
   await expect(page.getByText('Business date 2027-01-10')).toBeVisible();
 
   await page.reload();
@@ -91,21 +89,23 @@ test('a saved mortgage scenario and an account override survive a reload', async
 
   // A forecast preview is read-only.
   await page.getByRole('button', { name: 'Run forecast' }).click();
-  await page.getByLabel('Forecast through').fill('2026-01-15');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  const forecast = actionDialog(page, 'Run forecast');
+  await forecast.getByLabel('Forecast through').fill('2026-01-15');
+  await forecast.getByRole('button', { name: 'Forecast', exact: true }).click();
+  await expect(forecast.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  await expect(forecast.getByRole('button', { name: /^Apply/ })).toHaveCount(0);
+  await forecast.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(forecast).toHaveCount(0);
   const preview = panel(page, 'Preview');
-  await expect(preview).toBeVisible();
-  await expect(preview.getByRole('button', { name: 'Apply preview' })).toHaveCount(0);
 
   // Save a scenario: a payment holiday on the first instalment.
-  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
-  await page.getByRole('button', { name: 'Fix an instalment' }).click();
-  await expect(page.getByLabel('Instalment 1')).toHaveValue('2025-02-15');
-  await page.getByLabel('Fixed amount 1').fill('0');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(preview).toBeVisible();
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Re-solve instalments', 'Solve', async dialog => {
+    await dialog.getByRole('button', { name: 'Fix an instalment' }).click();
+    await expect(dialog.getByLabel('Instalment 1')).toHaveValue('2025-02-15');
+    await dialog.getByLabel('Fixed amount 1').fill('0');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
   const fixedRow = schedule.getByRole('row').filter({ has: page.getByRole('cell', { name: '2025-02-15' }) });
   await expect(fixedRow.getByRole('cell', { name: 'Fixed', exact: true })).toBeVisible();
 

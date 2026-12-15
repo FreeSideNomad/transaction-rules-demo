@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, panel, resetWorkspace, test } from './fixtures';
+import { expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -15,14 +15,12 @@ test('the revolving card opens with its figures, takes a payment and keeps it af
     'Purchase', 'Cash advance', 'Balance transfer', 'Payment', 'Run day ends',
   ]);
 
-  await page.getByRole('button', { name: 'Payment', exact: true }).click();
-  const editor = panel(page, 'Payment');
-  await editor.getByLabel('Amount', { exact: true }).fill('100');
-  await editor.getByLabel('Value date').fill('2027-02-10');
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Payment', 'Post', async dialog => {
+    await dialog.getByLabel('Amount', { exact: true }).fill('100');
+    await dialog.getByLabel('Value date').fill('2027-02-10');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
   await expect(metric(page, 'Fees')).toHaveText('USD 0.00');
   await expect(metric(page, 'Cash advances')).toHaveText('USD 110.00');
 
@@ -33,12 +31,11 @@ test('the revolving card opens with its figures, takes a payment and keeps it af
 
 test('a payment lists the postings it triggered, and each of them names the payment', async ({ page }) => {
   await page.goto('#/accounts/credit-card');
-  await page.getByRole('button', { name: 'Payment', exact: true }).click();
-  const editor = panel(page, 'Payment');
-  await editor.getByLabel('Amount', { exact: true }).fill('100');
-  await editor.getByLabel('Value date').fill('2027-02-10');
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await runInDialog(page, 'Payment', 'Post', async dialog => {
+    await dialog.getByLabel('Amount', { exact: true }).fill('100');
+    await dialog.getByLabel('Value date').fill('2027-02-10');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+  });
 
   const history = panel(page, 'Posting history');
   await expect(history.locator('tbody tr').filter({ hasText: 'Triggered postings (5)' })).toHaveCount(1);
@@ -63,23 +60,21 @@ test('a payment lists the postings it triggered, and each of them names the paym
   await expect(history.locator('tbody tr').filter({ hasText: 'Triggered by Payment' }).first()).toContainText('Payment to fees');
 });
 
-async function applyAction(page: Page, button: string, fill: (editor: Locator) => Promise<void>, heading = button) {
-  await page.getByRole('button', { name: button, exact: true }).click();
-  const editor = panel(page, heading);
-  await fill(editor);
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+async function applyAction(page: Page, button: string, primary: string, fill: (dialog: Locator) => Promise<void>) {
+  await runInDialog(page, button, primary, async dialog => {
+    await fill(dialog);
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
 }
 
-const runDayEnds = (page: Page, through: string) => applyAction(page, 'Run day ends', async editor => {
-  await editor.getByLabel('Run through').fill(through);
+const runDayEnds = (page: Page, through: string) => applyAction(page, 'Run day ends', 'Run', async dialog => {
+  await dialog.getByLabel('Run through').fill(through);
 });
 
-const pay = (page: Page, amount: string, date: string) => applyAction(page, 'Payment', async editor => {
-  await editor.getByLabel('Amount', { exact: true }).fill(amount);
-  await editor.getByLabel('Value date').fill(date);
+const pay = (page: Page, amount: string, date: string) => applyAction(page, 'Payment', 'Post', async dialog => {
+  await dialog.getByLabel('Amount', { exact: true }).fill(amount);
+  await dialog.getByLabel('Value date').fill(date);
 });
 
 const ledgerRow = (page: Page, text: string | RegExp) => panel(page, 'Posting history').locator('tbody tr').filter({ hasText: text });

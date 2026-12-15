@@ -1,4 +1,4 @@
-import { expect, test as base, webkit, type Page } from '@playwright/test';
+import { expect, test as base, webkit, type Locator, type Page } from '@playwright/test';
 
 // WebKit's ephemeral (private) contexts refuse OPFS: `navigator.storage.getDirectory()` fails
 // with UnknownError. A persistent context supports it, as Safari does outside private mode.
@@ -33,4 +33,18 @@ export async function resetWorkspace(page: Page) {
   expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
   await page.reload();
   await expect(savingsLink(page)).toBeVisible();
+}
+
+/** The dialog of a state-changing action. Its title is the action's label. */
+export const actionDialog = (page: Page, title: string) => page.getByRole('dialog', { name: title });
+
+/** Opens an action from its button, fills its dialog, runs its primary button and expects focus to return. */
+export async function runInDialog(page: Page, button: string, primary: string, fill: (dialog: Locator) => Promise<void> = async () => {}) {
+  const opener = page.getByRole('button', { name: button, exact: true });
+  await opener.click();
+  const dialog = actionDialog(page, button);
+  await fill(dialog);
+  await dialog.getByRole('button', { name: primary, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
 }

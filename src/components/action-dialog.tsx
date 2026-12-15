@@ -1,0 +1,74 @@
+import { useRef, useState, type ReactNode } from 'react';
+import { Button } from './ui/button';
+import {
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from './ui/dialog';
+
+// Safari and Firefox on macOS do not focus a button when it is clicked, so the button that was pressed
+// last is remembered as well as the focused element.
+let pressed: Element | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', event => { pressed = event.target instanceof Element ? event.target.closest('button') : null; }, true);
+}
+
+const firstField = 'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)';
+
+/** The one shell every state-changing action opens in: a title, a line saying what will happen, its inputs and its buttons. */
+export function ActionDialog({ open, onOpenChange, title, summary, children, error, busy = false, primary, secondary, initialFocus = 'first-field' }: {
+  open: boolean;
+  /** False on Cancel and Escape. Callers also close on success. */
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  /** One line: what will happen, from the current inputs. */
+  summary: ReactNode;
+  /** Inputs and preview results. */
+  children?: ReactNode;
+  error?: string;
+  /** Disables every button. */
+  busy?: boolean;
+  /** Without one, the only button is Close. */
+  primary?: { label: string; form?: string; onClick?: () => void; variant?: 'default' | 'destructive' };
+  secondary?: { label: string; onClick: () => void };
+  initialFocus?: 'first-field' | 'primary';
+}) {
+  const body = useRef<HTMLDivElement>(null);
+  const primaryButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  // The dialog has no trigger of its own, so it hands focus back to whatever opened it.
+  const [opener] = useState(() => {
+    const focused = document.activeElement;
+    return focused instanceof HTMLElement && focused !== document.body ? focused : pressed;
+  });
+
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent
+      // A click on the page behind must not throw away what has been typed. Escape and Cancel close.
+      onInteractOutside={event => event.preventDefault()}
+      onCloseAutoFocus={event => {
+        event.preventDefault();
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      }}
+      onOpenAutoFocus={event => {
+        event.preventDefault();
+        const field = initialFocus === 'first-field' ? body.current?.querySelector<HTMLElement>(firstField) : null;
+        (field ?? primaryButton.current ?? cancelButton.current)?.focus();
+      }}>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{summary}</DialogDescription>
+      </DialogHeader>
+      <DialogBody ref={body}>
+        {children}
+        {error && <p className="notice error" role="alert">{error}</p>}
+      </DialogBody>
+      <DialogFooter>
+        <Button ref={cancelButton} type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+          {primary ? 'Cancel' : 'Close'}
+        </Button>
+        {secondary && <Button type="button" variant="outline" disabled={busy} onClick={secondary.onClick}>{secondary.label}</Button>}
+        {primary && <Button ref={primaryButton} variant={primary.variant ?? 'default'} disabled={busy}
+          type={primary.form ? 'submit' : 'button'} form={primary.form} onClick={primary.onClick}>{primary.label}</Button>}
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}

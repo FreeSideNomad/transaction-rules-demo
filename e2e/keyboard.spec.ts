@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
+import { actionDialog, expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
 
 // Safari on macOS tabs through form controls only; Option+Tab also reaches links and buttons.
@@ -37,12 +37,14 @@ test('an account flow works with the keyboard alone', async ({ page }) => {
   // 2027-12-04, Firefox on Linux 7010-02-02), so once Tab has reached it the value is set directly.
   await valueDate.fill('2027-01-02');
   await expect(valueDate).toHaveValue('2027-01-02');
-  await tabTo(page, page.getByRole('button', { name: 'Preview', exact: true }));
+  const dialog = actionDialog(page, 'Deposit');
+  await tabTo(page, dialog.getByRole('button', { name: 'Preview', exact: true }));
   await page.keyboard.press('Enter');
-  const preview = panel(page, 'Preview');
-  await tabTo(page, preview.getByRole('button', { name: 'Apply preview' }));
+  await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  await tabTo(page, dialog.getByRole('button', { name: 'Post', exact: true }));
   await page.keyboard.press('Enter');
-  await expect(preview).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Deposit', exact: true })).toBeFocused();
 
   const history = panel(page, 'Posting history');
   await expect(history.getByRole('cell', { name: '2027-01-02' }).first()).toBeVisible();

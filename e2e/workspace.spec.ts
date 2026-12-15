@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
+import { expect, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test('resetting the workspace restores the demo accounts', async ({ page }) => {
   await resetWorkspace(page);
@@ -8,13 +8,12 @@ test('resetting the workspace restores the demo accounts', async ({ page }) => {
   const main = page.locator('main');
   const before = await main.innerText();
 
-  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
-  await page.getByLabel('Amount', { exact: true }).fill('10000');
-  await page.getByLabel('Value date').fill('2027-01-02');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Deposit', 'Post', async dialog => {
+    await dialog.getByLabel('Amount', { exact: true }).fill('10000');
+    await dialog.getByLabel('Value date').fill('2027-01-02');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
   await expect.poll(() => main.innerText()).not.toBe(before);
 
   await page.getByRole('link', { name: 'Workspace' }).click();
@@ -55,13 +54,12 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   // Change the workspace, then import the export and check the change is gone.
   await page.getByRole('link', { name: 'All accounts' }).click();
   await savingsLink(page).click();
-  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
-  await page.getByLabel('Amount', { exact: true }).fill('10000');
-  await page.getByLabel('Value date').fill('2027-01-02');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Deposit', 'Post', async dialog => {
+    await dialog.getByLabel('Amount', { exact: true }).fill('10000');
+    await dialog.getByLabel('Value date').fill('2027-01-02');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
   await expect.poll(() => main.innerText()).not.toBe(before);
 
   await page.getByRole('link', { name: 'Workspace' }).click();

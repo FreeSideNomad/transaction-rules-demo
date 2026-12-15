@@ -315,3 +315,20 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
   .term-row { grid-template-columns: minmax(0, 1fr) auto; }
   .term-row .term-badges { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
 }
+
+/* Action dialogs */
+.dialog-overlay { position: fixed; inset: 0; background: #0f22364d; z-index: 50; }
+.dialog-content { position: fixed; z-index: 51; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); display: flex; flex-direction: column;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 18px 50px #0f223640; }
+.dialog-header { padding: 16px 18px 8px; }
+.dialog-title { font-size: 17px; font-weight: 760; margin: 0; }
+.dialog-description { color: var(--muted); margin: 4px 0 0; }
+.dialog-body { padding: 8px 18px 12px; overflow: auto; display: grid; gap: 12px; min-height: 0; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
+.dialog-body > .notice { margin-bottom: 0; }
+.dialog-preview { display: grid; gap: 10px; min-width: 0; }
+.dialog-preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dialog-preview h3 { margin: 0; }
+.dialog-preview .panel-body { padding: 0; }
+@media (max-width: 480px) { .dialog-footer { flex-wrap: wrap; } .dialog-footer > * { flex: 1 1 auto; } }

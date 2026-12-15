@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { expect, panel, resetWorkspace, test } from './fixtures';
+import { actionDialog, expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -134,21 +134,20 @@ test('tracing a position shows the accruals that move it', async ({ page }) => {
 
 test('a deposit posts through its own action and survives a reload', async ({ page }) => {
   await openSavings(page);
-  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
-  const editor = panel(page, 'Deposit');
-  await expect(editor.getByLabel('Transaction type')).toHaveCount(0);
-  await expect(editor.getByLabel('Value date')).toHaveValue('2027-01-04');
-  await editor.getByLabel('Amount', { exact: true }).fill('1234.56');
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await expect(preview.getByRole('cell', { name: 'Deposit', exact: true })).toBeVisible();
-  // A preview belongs to the inputs that made it.
-  await editor.getByLabel('Amount', { exact: true }).fill('1234.57');
-  await expect(preview).toHaveCount(0);
-  await editor.getByLabel('Amount', { exact: true }).fill('1234.56');
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Deposit', 'Post', async dialog => {
+    await expect(dialog.getByLabel('Transaction type')).toHaveCount(0);
+    await expect(dialog.getByLabel('Value date')).toHaveValue('2027-01-04');
+    await dialog.getByLabel('Amount', { exact: true }).fill('1234.56');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    const preview = dialog.getByRole('heading', { name: 'Preview' });
+    await expect(dialog.getByRole('cell', { name: 'Deposit', exact: true })).toBeVisible();
+    // A preview belongs to the inputs that made it.
+    await dialog.getByLabel('Amount', { exact: true }).fill('1234.57');
+    await expect(preview).toHaveCount(0);
+    await dialog.getByLabel('Amount', { exact: true }).fill('1234.56');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(preview).toBeVisible();
+  });
 
   const posted = history(page).getByRole('cell', { name: 'USD 1,234.56' });
   await expect(posted).toBeVisible();
@@ -160,24 +159,32 @@ test('a percentage is sent as a fraction and a changed as-of date drops the prev
   await openSavings(page);
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await page.getByRole('button', { name: 'Change margin' }).click();
-  const editor = panel(page, 'Change margin');
+  const editor = actionDialog(page, 'Change margin');
   await expect(editor.getByLabel('Property')).toHaveCount(0);
   await expect(editor.getByLabel('New margin')).toHaveAccessibleDescription('%');
   await editor.getByLabel('New margin').fill('1_25');
   await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('New margin must be a number');
+  await expect(editor.getByRole('alert')).toContainText('New margin must be a number');
 
   await editor.getByLabel('New margin').fill('1.25');
   await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
+  const preview = editor.getByRole('heading', { name: 'Preview' });
   await expect(preview).toBeVisible();
+  // The dialog is modal, so the as-of date changes behind it: the next one starts from the new date, with no preview.
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   const asOf = page.getByLabel('As-of date');
   await asOf.fill('2027-01-03');
+  await page.getByRole('button', { name: 'Change margin' }).click();
+  await expect(editor.getByLabel('Effective from')).toHaveValue('2027-01-03');
   await expect(preview).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await asOf.fill('2027-01-04');
-  await editor.getByLabel('Effective from').fill('2027-01-04');
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
+  await runInDialog(page, 'Change margin', 'Apply', async () => {
+    await editor.getByLabel('New margin').fill('1.25');
+    await expect(editor.getByLabel('Effective from')).toHaveValue('2027-01-04');
+    await editor.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(preview).toBeVisible();
+  });
   // Shown by the property's unit, as the opening preview does: a rate as a percentage, in its history too.
   const margin = panel(page, 'Account terms').locator('details').filter({ hasText: 'Bonus margin' });
   await expect(margin.locator('summary .term-value')).toContainText('1.25%');
@@ -203,15 +210,17 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   await page.getByRole('link', { name: 'All accounts' }).last().click();
   await page.getByRole('link', { name: 'Open Fixed Mortgage' }).click();
   await page.getByRole('button', { name: 'Re-solve instalments' }).click();
-  await page.getByRole('button', { name: 'Fix an instalment' }).click();
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(preview).toBeVisible();
-  const instalment = page.getByLabel('Instalment 1');
+  const solve = actionDialog(page, 'Re-solve instalments');
+  await solve.getByRole('button', { name: 'Fix an instalment' }).click();
+  await solve.getByRole('button', { name: 'Preview', exact: true }).click();
+  const solvePreview = solve.getByRole('heading', { name: 'Preview' });
+  await expect(solvePreview).toBeVisible();
+  const instalment = solve.getByLabel('Instalment 1');
   await instalment.focus();
   // One keystroke: after a first one had dropped the preview, later ones would stick anyway.
   await page.keyboard.press('2');
   await expect(instalment).toHaveValue('2025-03-15');
-  await expect(preview).toHaveCount(0);
+  await expect(solvePreview).toHaveCount(0);
 });
 
 test('a type without instalment fixing re-solves without the fixes an account already has', async ({ page }) => {
@@ -242,10 +251,11 @@ test('a type without instalment fixing re-solves without the fixes an account al
   const first = schedule.getByRole('row').filter({ hasText: '2027-04-15' });
   await expect(first).toContainText('Fixed');
 
-  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
-  await expect(page.getByRole('button', { name: 'Fix an instalment' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await runInDialog(page, 'Re-solve instalments', 'Solve', async dialog => {
+    await expect(dialog.getByRole('button', { name: 'Fix an instalment' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
   await expect(first).toContainText('Calculated');
 });
 
@@ -287,20 +297,24 @@ test('an Account Type without a document opens and works with engine names', asy
   await expect(ledger.getByRole('cell', { name: 'Receive grant' })).toBeVisible();
   await expect(ledger.getByLabel('Show accruals')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Post transaction' }).click();
-  await page.getByLabel('Transaction type').selectOption('receive_grant');
-  await page.getByLabel('Amount', { exact: true }).fill('5');
-  await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
+  await runInDialog(page, 'Post transaction', 'Post', async dialog => {
+    await dialog.getByLabel('Transaction type').selectOption('receive_grant');
+    await dialog.getByLabel('Amount', { exact: true }).fill('5');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
   await expect(ledger.getByRole('cell', { name: 'USD 130.00' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))
     .toHaveText(['Add account override', 'Set dated property', 'Set dated date']);
   await page.getByRole('button', { name: 'Set dated property' }).click();
-  await expect(page.getByLabel('Property')).toHaveValue('operating_allowance');
-  await expect(page.getByLabel('Value', { exact: true })).toBeVisible();
+  const property = actionDialog(page, 'Set dated property');
+  await expect(property.getByLabel('Property')).toHaveValue('operating_allowance');
+  await expect(property.getByLabel('Value', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Set dated date' }).click();
-  await expect(page.locator('select[name="date"]')).toHaveValue('review_date');
-  await expect(page.getByLabel('New date')).toBeVisible();
+  const date = actionDialog(page, 'Set dated date');
+  await expect(date.locator('select[name="date"]')).toHaveValue('review_date');
+  await expect(date.getByLabel('New date')).toBeVisible();
 });
