@@ -69,15 +69,15 @@ function describeStep(step: NonNullable<Opening['steps']>[number], context: Summ
     case 'solve': {
       const fixed = (step.fixed ?? []).map(entry => {
         const amount = describeSource(entry.amount, context);
-        return entry.at === 'last'
-          ? `fixing the last instalment at ${amount}`
-          : `fixing the first ${entry.count ? describeSource(entry.count, context) : '1'} instalments at ${amount}`;
+        const count = entry.count ? describeSource(entry.count, context) : '';
+        const what = entry.count && count !== '1' ? `${count} instalments` : 'instalment';
+        return `fixing the ${entry.at} ${what} at ${amount}`;
       });
       const adjust = step.adjust_final ? ', adjusting the final instalment' : '';
       return `solves instalments from ${describeSource(step.from, context)}${adjust}${fixed.map(text => `, ${text}`).join('')}`;
     }
     case 'advance': return `runs day ends to ${describeSource(step.to, context)}`;
-    case 'override': return `adds override ${step.id} from ${describeSource(step.from, context)}`;
+    case 'override': return `adds override ${step.id} from ${describeSource(step.from, context)}${step.to ? ` until ${describeSource(step.to, context)}` : ''}`;
   }
 }
 

@@ -504,8 +504,8 @@ impl<'a> Checker<'a> {
                             tier["rate"] = "0".into();
                         }
                     }
-                    if let Err(e) = serde_json::from_value::<crate::overrides::Override>(plain) {
-                        let message = format!("This is not an account override: {e}");
+                    if serde_json::from_value::<crate::overrides::Override>(plain).is_err() {
+                        let message = "This is not an account override. Check its type and the fields that type needs.";
                         self.push(format!("{path}/change"), "invalid_value", message);
                     }
                 }

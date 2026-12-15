@@ -46,13 +46,30 @@ export function defaultChange(type: ChangeType, names: OverrideNames): OverrideC
   }
 }
 
+/** The change after its type is switched: tiers and the amount formula are kept where both types have them. */
+export function switchChange(change: OverrideChange, type: ChangeType, names: OverrideNames): OverrideChange {
+  if (change.type === type) return change;
+  const next = defaultChange(type, names);
+  if ('tiers' in change && 'tiers' in next) return { ...next, tiers: change.tiers };
+  if ('amount_expression' in change && 'amount_expression' in next) return { ...next, amount_expression: change.amount_expression };
+  return next;
+}
+
+/** The first `override-N` that no override step uses yet. */
+export function nextOverrideId(steps: readonly Step[]): string {
+  const used = new Set(steps.flatMap(step => step.kind === 'override' ? [step.id] : []));
+  let n = 1;
+  while (used.has('override-' + n)) n++;
+  return 'override-' + n;
+}
+
 export const changeType = (change: OverrideChange): ChangeType => change.type;
 
 /** A tier's rate as a source: the literal text becomes a fixed value. */
 export const tierRateSource = (tier: TierRow): Source => typeof tier.rate === 'string' ? { source: 'fixed', value: tier.rate } : tier.rate;
 
-/** A fixed source is written back as the literal text, anything else stays a source. */
-export const setTierRate = (tier: TierRow, source: Source): TierRow => ({ ...tier, rate: source.source === 'fixed' ? source.value : source });
+/** A fixed source is written back as the literal text, anything else stays a source. Empty text stays a source, as the document drops empty strings. */
+export const setTierRate = (tier: TierRow, source: Source): TierRow => ({ ...tier, rate: source.source === 'fixed' && source.value !== '' ? source.value : source });
 
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const namesIn = (list: unknown): string[] =>

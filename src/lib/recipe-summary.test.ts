@@ -55,13 +55,19 @@ describe('recipe summary', () => {
       { kind: 'solve', from: { source: 'opened_on' }, adjust_final: false, fixed: [
         { at: 'last', amount: { source: 'field', field: 'loan_amount' } },
         { at: 'first', count: { source: 'field', field: 'term_years' }, amount: { source: 'fixed', value: '200' } },
+        { at: 'last', count: { source: 'fixed', value: '3' }, amount: { source: 'fixed', value: '5' } },
+        { at: 'first', amount: { source: 'fixed', value: '6' } },
+        { at: 'last', count: { source: 'fixed', value: '1' }, amount: { source: 'fixed', value: '7' } },
       ] },
       { kind: 'override', id: 'neg-drawn', from: { source: 'opened_on' },
         change: { type: 'suppress', kind: 'Trigger', name: 'x' } },
+      { kind: 'override', id: 'ranged', from: { source: 'opened_on' }, to: { source: 'field', field: 'term_years' },
+        change: { type: 'suppress', kind: 'Trigger', name: 'x' } },
     ] }, context);
     expect(summary.then).toEqual([
-      'solves instalments from opening date, fixing the last instalment at Loan amount, fixing the first Term instalments at 200',
+      'solves instalments from opening date, fixing the last instalment at Loan amount, fixing the first Term instalments at 200, fixing the last 3 instalments at 5, fixing the first instalment at 6, fixing the last instalment at 7',
       'adds override neg-drawn from opening date',
+      'adds override ranged from opening date until Term',
     ]);
   });
 

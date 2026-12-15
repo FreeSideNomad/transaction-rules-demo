@@ -1,7 +1,8 @@
+import { useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { displayModelName } from '../../lib/model-name';
 import {
-  defaultChange, editableChangeTypes, replaceKinds, setTierRate, suppressKinds, tierRateSource,
+  editableChangeTypes, replaceKinds, setTierRate, suppressKinds, switchChange, tierRateSource,
   type ChangeType, type OverrideChange, type OverrideNames, type TierRow,
 } from '../../lib/override-template';
 import type { Field } from '../../lib/presentation-doc';
@@ -42,13 +43,18 @@ function RuleSelect({ label, kind, name, kinds, names, onPick, disabled }: {
 function TierTable({ tiers, onChange, fields, pointer, step, disabled }: {
   tiers: TierRow[]; onChange: (next: TierRow[]) => void; fields: Field[]; pointer: string; step: number; disabled: boolean;
 }) {
+  // Stable keys, so a picker's local state stays with its tier.
+  const keys = useRef<number[]>([]);
+  const counter = useRef(0);
+  while (keys.current.length < tiers.length) keys.current.push(++counter.current);
+  keys.current.length = tiers.length;
   const edit = (index: number, next: TierRow) => onChange(tiers.map((tier, i) => i === index ? next : tier));
   return <>
     <div className="table-scroll"><table aria-label={`Rate tiers for step ${step}`}>
-      <thead><tr><th>Tier from</th><th>Tier to</th><th>Rate</th><th></th></tr></thead>
+      <thead><tr><th>Tier from</th><th>Tier to</th><th>Rate</th><th><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{tiers.map((tier, index) => {
         const t = index + 1;
-        return <tr key={index}>
+        return <tr key={keys.current[index]}>
           <td><input className="numeric-input" inputMode="decimal" aria-label={`Start of tier ${t} for step ${step}`} value={tier.from ?? ''} disabled={disabled}
             onChange={event => edit(index, { ...tier, from: event.target.value })} /></td>
           <td><input className="numeric-input" inputMode="decimal" aria-label={`End of tier ${t} for step ${step}`} value={tier.to ?? ''} disabled={disabled}
@@ -57,12 +63,12 @@ function TierTable({ tiers, onChange, fields, pointer, step, disabled }: {
             pointer={`${pointer}/tiers/${index}/rate`} value={tierRateSource(tier)}
             onChange={next => next && edit(index, setTierRate(tier, next))} /></td>
           <td><Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove tier ${t} of step ${step}`} disabled={disabled || tiers.length === 1}
-            onClick={() => onChange(tiers.filter((_, i) => i !== index))}><Trash2 /></Button></td>
+            onClick={() => { keys.current.splice(index, 1); onChange(tiers.filter((_, i) => i !== index)); }}><Trash2 /></Button></td>
         </tr>;
       })}</tbody>
     </table></div>
-    <div className="actions"><Button type="button" variant="outline" size="sm" disabled={disabled}
-      onClick={() => onChange([...tiers, { from: tiers.at(-1)?.to ?? '0', to: '', rate: '0' }])}><Plus /> Add tier</Button></div>
+    <div className="actions"><Button type="button" variant="outline" size="sm" disabled={disabled} aria-label={`Add tier for step ${step}`}
+      onClick={() => { keys.current.push(++counter.current); onChange([...tiers, { from: tiers.at(-1)?.to ?? '0', to: '', rate: '0' }]); }}><Plus /> Add tier</Button></div>
   </>;
 }
 
@@ -116,8 +122,8 @@ export function OverrideStepEditor({ change, onChange, names, fields, pointer, s
   })();
 
   return <div className="override-change">
-    {change.type === 'add_schedule' ? null : <label>Change <select aria-label={`Change type for step ${n}`} value={change.type} disabled={disabled}
-      onChange={event => onChange(defaultChange(event.target.value as ChangeType, names))}>
+    {change.type === 'add_schedule' || (change.type === 'add_scheduled_transaction' && change.new_schedule) ? null : <label>Change <select aria-label={`Change type for step ${n}`} value={change.type} disabled={disabled}
+      onChange={event => onChange(switchChange(change, event.target.value as ChangeType, names))}>
       {editableChangeTypes.map(item => <option key={item.type} value={item.type}>{item.label}</option>)}
     </select></label>}
     {body}

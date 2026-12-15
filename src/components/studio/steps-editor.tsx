@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { setSteps } from '../../lib/presentation-edit';
 import type { Field, Presentation, Step } from '../../lib/presentation-doc';
-import { defaultChange, type OverrideNames } from '../../lib/override-template';
+import { defaultChange, nextOverrideId, type OverrideNames } from '../../lib/override-template';
 import { Button } from '../ui/button';
 import { DiagnosticText } from './diagnostics-context';
 import { OverrideStepEditor } from './override-step-editor';
@@ -18,13 +18,18 @@ function FixedInstalments({ step, n, pointer, fields, disabled, onChange }: {
   step: Solve; n: number; pointer: string; fields: Field[]; disabled: boolean; onChange: (next: Solve) => void;
 }) {
   const rows = step.fixed ?? [];
+  // Stable keys, so a picker's local state stays with its row.
+  const keys = useRef<number[]>([]);
+  const counter = useRef(0);
+  while (keys.current.length < rows.length) keys.current.push(++counter.current);
+  keys.current.length = rows.length;
   const write = (next: Fixed[]) => onChange({ ...step, fixed: next.length ? next : undefined });
   const edit = (index: number, row: Fixed) => write(rows.map((item, i) => i === index ? row : item));
   return <div className="fixed-instalments">
     {rows.map((row, index) => {
       const j = index + 1;
       const at = `${pointer}/fixed/${index}`;
-      return <div key={index} className="actions">
+      return <div key={keys.current[index]} className="actions">
         <select aria-label={`Fixed instalment position ${j} for step ${n}`} value={row.at} disabled={disabled}
           onChange={event => edit(index, { ...row, at: event.target.value as Fixed['at'] })}>
           <option value="first">First</option><option value="last">Last</option>
@@ -34,12 +39,12 @@ function FixedInstalments({ step, n, pointer, fields, disabled, onChange }: {
         <SourcePicker want="decimal" fields={fields} disabled={disabled} label={`Amount for fixed instalment ${j} of step ${n}`}
           pointer={at + '/amount'} value={row.amount} onChange={next => next && edit(index, { ...row, amount: next })} />
         <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove fixed instalment ${j} of step ${n}`} disabled={disabled}
-          onClick={() => write(rows.filter((_, i) => i !== index))}><Trash2 /></Button>
+          onClick={() => { keys.current.splice(index, 1); write(rows.filter((_, i) => i !== index)); }}><Trash2 /></Button>
         <DiagnosticText pointer={at} />
       </div>;
     })}
     <Button type="button" variant="outline" size="sm" disabled={disabled} aria-label={`Add fixed instalment to step ${n}`}
-      onClick={() => write([...rows, { at: 'last', amount: { source: 'fixed', value: '0' } }])}><Plus /> Add fixed instalment</Button>
+      onClick={() => { keys.current.push(++counter.current); write([...rows, { at: 'last', amount: { source: 'fixed', value: '0' } }]); }}><Plus /> Add fixed instalment</Button>
   </div>;
 }
 
@@ -54,7 +59,7 @@ export function StepsEditor({ document, onChange, disabled, names = noNames }: {
   while (keys.current.length < steps.length) keys.current.push(++counter.current);
   keys.current.length = steps.length;
   const replace = (index: number, step: Step) => onChange(setSteps(document, steps.map((item, i) => i === index ? step : item)));
-  const newOverride = (index: number): Step => ({ kind: 'override', id: 'override-' + (index + 1), from: { source: 'opened_on' }, change: defaultChange('rate', names) });
+  const newOverride = (others: Step[]): Step => ({ kind: 'override', id: nextOverrideId(others), from: { source: 'opened_on' }, change: defaultChange('rate', names) });
   const add = (step: Step) => { keys.current.push(++counter.current); onChange(setSteps(document, [...steps, step])); };
 
   return <>
@@ -66,7 +71,7 @@ export function StepsEditor({ document, onChange, disabled, names = noNames }: {
         <div className="actions">
           <select aria-label={`Kind for step ${n}`} value={step.kind} disabled={disabled}
             onChange={event => replace(index, event.target.value === 'solve' ? newSolve()
-              : event.target.value === 'override' ? newOverride(index) : { kind: 'advance', to: { source: 'opened_on' } })}>
+              : event.target.value === 'override' ? newOverride(steps.filter((_, i) => i !== index)) : { kind: 'advance', to: { source: 'opened_on' } })}>
             <option value="solve">Solve instalments</option>
             <option value="advance">Run day ends</option>
             <option value="override">Add account override</option>
@@ -103,7 +108,7 @@ export function StepsEditor({ document, onChange, disabled, names = noNames }: {
       <Button type="button" variant="outline" size="sm" disabled={disabled}
         onClick={() => add({ kind: 'advance', to: { source: 'opened_on' } })}><Plus /> Add advance step</Button>
       <Button type="button" variant="outline" size="sm" disabled={disabled}
-        onClick={() => add({ kind: 'override', id: 'override-' + (steps.length + 1), from: { source: 'opened_on' }, change: defaultChange('rate', names) })}><Plus /> Add override step</Button>
+        onClick={() => add(newOverride(steps))}><Plus /> Add override step</Button>
     </div>
   </>;
 }

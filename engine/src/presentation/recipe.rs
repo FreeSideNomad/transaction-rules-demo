@@ -176,8 +176,8 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
             } => {
                 let from = context.value(from, &mut out);
                 let to = to.as_ref().and_then(|to| context.value(to, &mut out));
-                let change = context.override_change(id, change, &mut out);
                 if let Some(Value::Date(from)) = from {
+                    let change = context.override_change(id, change, &mut out);
                     steps.push(json!({
                         "kind": "override",
                         "id": id,
@@ -457,8 +457,11 @@ impl Context<'_> {
                     let path = ids
                         .first()
                         .map_or("/form".to_owned(), |id| pointer("/form/values", id));
-                    let message = format!("Enter the rate for override {id}.");
-                    out.push(Diagnostic::new(path, "required", message));
+                    // The field may already say what is wrong with it.
+                    if !out.iter().any(|d| d.path == path) {
+                        let message = format!("Enter the rate for override {id}.");
+                        out.push(Diagnostic::new(path, "required", message));
+                    }
                 }
             }
         }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changeType, defaultChange, overrideNames, setTierRate, tierRateSource, type OverrideNames } from './override-template';
+import { changeType, defaultChange, nextOverrideId, overrideNames, switchChange, setTierRate, tierRateSource, type OverrideNames } from './override-template';
 
 const names: OverrideNames = {
   rates: ['drawn_rate'], schedules: ['daily'], transactionTypes: ['Fee', 'Interest'],
@@ -70,5 +70,43 @@ describe('overrideNames', () => {
   test('tolerates a missing or malformed draft', () => {
     expect(overrideNames(undefined)).toEqual(none);
     expect(overrideNames({ rates: 3, schedule_types: [null, { name: 4 }] })).toEqual(none);
+  });
+});
+
+describe('switchChange', () => {
+  const tiers = [{ from: '0', to: '5', rate: { source: 'field' as const, field: 'r' } }];
+  test('keeps the tiers between rate and add_rate', () => {
+    const next = switchChange({ type: 'rate', name: 'drawn_rate', tiers }, 'add_rate', names);
+    expect(next).toEqual({ type: 'add_rate', name: '', tiers });
+    expect(switchChange(next, 'rate', names)).toEqual({ type: 'rate', name: 'drawn_rate', tiers });
+  });
+  test('keeps the amount formula between the formula types', () => {
+    const replace = defaultChange('replace_amount', names);
+    if (replace.type !== 'replace_amount') throw new Error('type');
+    const posting = switchChange({ ...replace, amount_expression: '1 + 2' }, 'add_scheduled_transaction', names);
+    expect(posting).toMatchObject({ type: 'add_scheduled_transaction', amount_expression: '1 + 2' });
+    expect(switchChange(posting, 'add_trigger', names)).toMatchObject({ type: 'add_trigger', amount_expression: '1 + 2' });
+  });
+  test('starts afresh when nothing matches, and leaves the same type alone', () => {
+    const rate = defaultChange('rate', names);
+    expect(switchChange(rate, 'suppress', names)).toEqual(defaultChange('suppress', names));
+    expect(switchChange(rate, 'rate', names)).toBe(rate);
+  });
+});
+
+describe('nextOverrideId', () => {
+  const step = (id: string) => ({ kind: 'override' as const, id, from: { source: 'opened_on' as const }, change: defaultChange('rate', names) });
+  test('is the first id not in use', () => {
+    expect(nextOverrideId([])).toBe('override-1');
+    expect(nextOverrideId([step('override-1'), step('override-3')])).toBe('override-2');
+    expect(nextOverrideId([{ kind: 'advance', to: { source: 'opened_on' } }, step('override-1')])).toBe('override-2');
+  });
+});
+
+describe('setTierRate', () => {
+  test('writes fixed text as text, but keeps empty text as a source', () => {
+    const tier = { from: '0', to: '1', rate: '0' };
+    expect(setTierRate(tier, { source: 'fixed', value: '0.05' }).rate).toBe('0.05');
+    expect(setTierRate(tier, { source: 'fixed', value: '' }).rate).toEqual({ source: 'fixed', value: '' });
   });
 });

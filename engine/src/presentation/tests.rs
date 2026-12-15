@@ -2003,6 +2003,29 @@ fn override_steps_with_a_date_range_and_a_missing_rate() {
 }
 
 #[test]
+fn an_override_with_an_empty_date_does_not_ask_for_its_rate() {
+    let d = override_display(field_source("start"), None);
+    let e = expand(
+        &d,
+        &form(Some(Mode::Live), "2027-01-01", &[("property:margin", "0")]),
+    )
+    .unwrap();
+    assert!(e.steps.is_empty());
+}
+
+#[test]
+fn a_required_override_rate_is_reported_once() {
+    let mut d = override_display(json!({ "source": "opened_on" }), None);
+    d.opening.fields[0].required = true;
+    let errs = expand(
+        &d,
+        &form(Some(Mode::Live), "2027-01-01", &[("property:margin", "0")]),
+    )
+    .unwrap_err();
+    assert_eq!(found_in(&errs), [("/form/values/r", "required")]);
+}
+
+#[test]
 fn an_override_step_with_an_empty_date_emits_nothing() {
     let d = override_display(field_source("start"), None);
     let e = expand(
@@ -2145,7 +2168,7 @@ fn override_steps_have_typed_sources_and_a_valid_change() {
     assert!(
         diagnostics[0]
             .message
-            .starts_with("This is not an account override: "),
+            .starts_with("This is not an account override."),
         "{}",
         diagnostics[0].message
     );
