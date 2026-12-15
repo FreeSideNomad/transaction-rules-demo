@@ -9,10 +9,11 @@ import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 import { NameCell, type Renamed } from './names-editor';
 import { Choice, TIMINGS } from './configuration-controls';
 import type { Presentation } from '../../lib/presentation-doc';
+import type { VocabularyFailure } from './use-vocabulary';
 
 type Change = (next: Configuration) => void;
 interface Renaming { document: Presentation | undefined; onRename: (next: Renamed) => string | void }
-interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
+interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure }
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
 type Kind = 'external' | 'frozen' | 'internal';
 const kindOf = (t: TransactionType): Kind => t.frozen ? 'frozen' : t.internal ? 'internal' : 'external';

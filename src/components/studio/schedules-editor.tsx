@@ -8,6 +8,7 @@ import { Choice } from './configuration-controls';
 import { NameCell, type Renamed } from './names-editor';
 import { DiagnosticText } from './diagnostics-context';
 import type { Presentation } from '../../lib/presentation-doc';
+import type { VocabularyFailure } from './use-vocabulary';
 
 const FREQUENCIES: { value: Frequency; label: string }[] = [
   { value: 'Daily', label: 'Daily' }, { value: 'Monthly', label: 'Monthly' }, { value: 'MonthEnd', label: 'Month end' },
@@ -24,7 +25,7 @@ const ADJUSTMENTS: { value: Adjustment | ''; label: string }[] = [
   { value: 'NextWorkingDayThisMonthOrPrevious', label: 'Next working day this month, otherwise previous' },
 ];
 
-interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
+interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure }
 
 function CalendarBox({ name, schedule, checked, disabled, onToggle }: {
   name: string; schedule: string; checked: boolean; disabled: boolean; onToggle: (on: boolean) => void;

@@ -1,4 +1,5 @@
 import { AccountHttpError, LineageConflict, type AccountApi, type Diagnostic } from '../../account-api';
+import { requestFailure } from '../../lib/request-failure';
 import { latestOf } from '../../lib/revisions';
 import { studioRevisionPath } from './studio-paths';
 
@@ -12,7 +13,7 @@ export function describePublishFailure(failure: unknown, subject = 'Account Type
   if (failure instanceof AccountHttpError && failure.diagnostics.length) {
     return { message: '', diagnostics: failure.diagnostics, conflict: false };
   }
-  return { message: failure instanceof Error ? failure.message : String(failure), diagnostics: [], conflict: false };
+  return { message: requestFailure(failure), diagnostics: [], conflict: false };
 }
 
 export async function latestRevisionOf(api: AccountApi, lineage: string): Promise<string> {

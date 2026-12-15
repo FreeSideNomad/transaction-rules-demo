@@ -6,8 +6,9 @@ import { Button } from '../ui/button';
 import { ExpressionEditor } from './expression-editor';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 import { Choice, TIMINGS } from './configuration-controls';
+import type { VocabularyFailure } from './use-vocabulary';
 
-interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string }
+interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure }
 type Change = (next: Configuration) => void;
 
 function InstalmentSection({ c, disabled, onChange }: { c: Configuration; disabled: boolean; onChange: Change }) {

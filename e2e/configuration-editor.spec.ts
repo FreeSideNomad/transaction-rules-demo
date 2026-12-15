@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -73,7 +74,7 @@ test('an expression is built from the palette, validated, broken and highlighted
   await expect(result.locator('mark')).not.toHaveText('');
 });
 
-test('the palette says when it is unavailable because the names are invalid', async ({ page }) => {
+test('the palette and validation show why the server rejected the names', async ({ page }) => {
   await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
   const config = page.getByRole('tablist', { name: 'Configuration sections' });
   await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
@@ -85,7 +86,46 @@ test('the palette says when it is unavailable because the names are invalid', as
   const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
   const row = page.getByRole('row').filter({ has: amount });
   await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
-  await expect(row.getByText('The palette is unavailable until the names are valid.')).toBeVisible();
+  const reason = `Another property is named ${broken.properties[0]}.`;
+  await expect(row.getByText(`The palette is unavailable. ${reason}`)).toBeVisible();
+  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
+  await expect(row.getByRole('status')).toContainText(`Could not validate the expression. ${reason}`);
+  await expect(page.getByText("Couldn't reach the server")).toHaveCount(0);
+});
+
+// The account API is a worker, so a transport failure is a post to it that throws.
+const dropRequests = (page: Page, path: string) => page.evaluate(path => {
+  const holder = window as unknown as { __drop?: string; __patched?: boolean };
+  holder.__drop = path;
+  if (holder.__patched) return;
+  holder.__patched = true;
+  const post = Worker.prototype.postMessage;
+  Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+    const message = args[0] as { path?: string };
+    if (holder.__drop && message.path?.includes(holder.__drop)) throw new Error('dropped');
+    return (post as (...a: unknown[]) => void).apply(this, args);
+  } as typeof post;
+}, path);
+const restoreRequests = (page: Page) => page.evaluate(() => { delete (window as unknown as { __drop?: string }).__drop; });
+
+test('an unreachable server is named as such, and the palette can be retried', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await config.waitFor();
+  await dropRequests(page, '/expression-');
+  // A new name makes the palette be asked for again, now that requests are dropped.
+  await page.getByRole('button', { name: 'Add position' }).click();
+  await config.getByRole('tab', { name: 'Transactions' }).click();
+  const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
+  const row = page.getByRole('row').filter({ has: amount });
+  await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
+  await expect(row.getByText("The palette is unavailable. Couldn't reach the server. Try again.")).toBeVisible();
+  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
+  await expect(row.getByRole('status')).toContainText("Could not validate the expression. Couldn't reach the server. Try again.");
+  await restoreRequests(page);
+  await row.getByRole('button', { name: 'Retry the palette' }).click();
+  await expect(row.getByRole('group', { name: 'Account', exact: true })).toBeVisible();
+  await expect(row.getByText(/The palette is unavailable/)).toHaveCount(0);
 });
 
 test('renaming a position follows its rules, expressions and labels, publishes and opens an account', async ({ page }) => {

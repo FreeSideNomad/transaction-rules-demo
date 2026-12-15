@@ -72,7 +72,7 @@ export function PresentationEditor({ document, onChange, jsonError, onJsonError,
           <section aria-label="Opening form preview" className={described.current ? undefined : 'stale'}>
             <h3>Preview</h3>
             {!described.current && <p className="hint">Fix the problems to update the preview.</p>}
-            {described.failure && <p className="hint">The preview could not be updated.</p>}
+            {described.failure && <p className="hint">The preview could not be updated. {described.failure}</p>}
             {described.display && <OpeningForm key={JSON.stringify(described.display.opening)} display={described.display}
               busy={false} errors={{}} onEdit={() => undefined} onSubmit={() => undefined} nameless preview />}
           </section>

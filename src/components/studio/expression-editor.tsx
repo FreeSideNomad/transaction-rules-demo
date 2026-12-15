@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { AccountApi, ExpressionPlace, ExpressionValidation, ExpressionVocabulary, PaletteItem } from '../../account-api';
 import { insertAt, utf16Span } from '../../lib/expression-text';
+import { requestFailure } from '../../lib/request-failure';
 import { Button } from '../ui/button';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
+import type { VocabularyFailure } from './use-vocabulary';
 
-type Outcome = { kind: 'valid'; type: string } | { kind: 'invalid'; message: string; expression: string; span: [number, number] } | { kind: 'failed' };
+type Outcome = { kind: 'valid'; type: string } | { kind: 'invalid'; message: string; expression: string; span: [number, number] } | { kind: 'failed'; message: string };
 
 const forPlace = (items: PaletteItem[], place: ExpressionPlace) => items.filter(item => !item.places || item.places.includes(place));
 
@@ -21,7 +23,7 @@ function outcomeOf(result: ExpressionValidation, expression: string): Outcome {
 
 export function ExpressionEditor({ label, value, onChange, place, pointer, configuration, api, vocabulary, vocabularyFailure, disabled }: {
   label: string; value: string; onChange: (next: string) => void; place: ExpressionPlace; pointer: string;
-  configuration: Record<string, unknown>; api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: string; disabled?: boolean;
+  configuration: Record<string, unknown>; api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure; disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const paletteId = useId();
@@ -38,7 +40,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
     const { configuration: config, value: text, place: where } = latest.current;
     api.validateExpression(config, text, where).then(
       result => { if (id === request.current) setOutcome(outcomeOf(result, text)); },
-      () => { if (id === request.current) setOutcome({ kind: 'failed' }); },
+      failure => { if (id === request.current) setOutcome({ kind: 'failed', message: requestFailure(failure) }); },
     );
   };
 
@@ -102,7 +104,8 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
         onClick={() => setOpen(!open)}>Palette</Button>
       <Button type="button" variant="outline" size="xs" aria-label={`Validate ${label}`} disabled={disabled} onClick={validate}>Validate expression</Button>
     </div>
-    {open && vocabularyFailure && <p className="hint">The palette is unavailable until the names are valid.</p>}
+    {open && vocabularyFailure && <p className="hint">The palette is unavailable. {vocabularyFailure.message}{' '}
+      <Button type="button" variant="outline" size="xs" onClick={vocabularyFailure.retry}>Retry the palette</Button></p>}
     {open && <div className="expression-palette" id={paletteId}>{groups.map(group => group.items.length > 0 &&
       <div key={group.name} role="group" aria-label={group.name} className="palette-group">
         {group.items.map((item, index) => <button type="button" key={item.label + ':' + index} className="palette-chip" title={item.detail}
@@ -112,7 +115,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
       {outcome?.kind === 'valid' && <span className="expression-valid">{`Valid · ${outcome.type}`}</span>}
       {outcome?.kind === 'invalid' && <><span className="field-error">{outcome.message}</span>{' '}
         <code>{outcome.expression.slice(0, outcome.span[0])}<mark>{outcome.expression.slice(...outcome.span)}</mark>{outcome.expression.slice(outcome.span[1])}</code></>}
-      {outcome?.kind === 'failed' && <span className="hint">Could not validate the expression.</span>}
+      {outcome?.kind === 'failed' && <span className="hint">Could not validate the expression. {outcome.message}</span>}
     </div>
     <DiagnosticText pointer={pointer} />
   </div>;
