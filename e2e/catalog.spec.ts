@@ -16,7 +16,7 @@ export const catalogAccounts: { label: string; product: string; figure: string; 
   { label: 'Deferred-Interest Financing', product: 'Deferred-interest financing', figure: 'USD 200.00', instalment: 'First payment' },
   { label: 'Student Loan', product: 'Student loan', figure: 'USD 590.06', instalment: 'First payment' },
   { label: 'Overdraft', product: 'Overdraft facility', figure: 'USD -879.42' },
-  { label: 'Revolving Credit Facility', product: 'Revolving credit facility', figure: 'USD 2,500.00' },
+  { label: 'Revolving Credit Facility', product: 'Revolving credit facility', figure: 'USD 14,644.00' },
   { label: 'Invoice Factoring', product: 'Invoice factoring', figure: 'USD 18,500.00' },
   { label: 'Escrow Account', product: 'Escrow account', figure: 'USD 100,000.00' },
   { label: 'Treasury Bond', product: 'Treasury bond', figure: 'USD 100,000.00' },

@@ -1422,27 +1422,27 @@
   "instalments": null,
   "positions": [
    {
-    "amount": "400000",
+    "amount": "350000",
     "fullPrecision": false,
     "name": "drawn"
    },
    {
-    "amount": "132.00000",
+    "amount": "1193.50000",
     "fullPrecision": true,
     "name": "accrued_interest"
    },
    {
-    "amount": "36.0000",
+    "amount": "403.0000",
     "fullPrecision": true,
     "name": "accrued_commitment"
    },
    {
-    "amount": "2500.00",
+    "amount": "14644.00",
     "fullPrecision": false,
     "name": "billed_interest"
    },
    {
-    "amount": "672.00",
+    "amount": "3984.00",
     "fullPrecision": false,
     "name": "billed_commitment"
    }

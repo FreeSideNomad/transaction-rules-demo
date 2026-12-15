@@ -94,7 +94,13 @@ fn opened_deferred_interest_financing_matches_the_baseline() {
 
 #[test]
 fn opened_revolving_credit_facility_matches_the_baseline() {
-    let got = fresh("15-revolving-credit-facility.seed.json", vec![advance("2027-03-01")]);
+    let got = fresh("15-revolving-credit-facility.seed.json", vec![
+            advance("2026-03-02"),
+            post("draw", "100000", "2026-03-02"),
+            advance("2026-06-01"),
+            post("repay", "150000", "2026-06-01"),
+            advance("2026-12-31"),
+        ]);
     assert_eq!(got, expected("revolving-credit-facility"));
 }
 

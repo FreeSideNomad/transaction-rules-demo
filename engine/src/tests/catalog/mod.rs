@@ -98,7 +98,8 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("student-loan", "principal", "0"),
     // opened 2026-01-02, five overdrawn months, still overdrawn at year end (was 2027-01-01, USD -1,016.66)
     ("overdraft", "balance", "-879.42"),
-    ("revolving-credit-facility", "billed_interest", "2500.00"),
+    // opened 2026-01-02 (was 2027-01-01, 2500.00): 100,000 drawn 2026-03-02, 150,000 repaid 2026-06-01, four quarterly bills (the p15 builder's quarterly_bill now starts 2026-02-28, was 2027-02-28)
+    ("revolving-credit-facility", "billed_interest", "14644.00"),
     // opened 2026-02-02, settlement Thu 2026-02-12 (was 2027-02-01 and 2027-02-12): the same figure, a year of discount accrual after it
     ("invoice-factoring", "reserve_released", "18500.00"),
     // opened 2026-05-01, release Fri 2026-05-29 (was 2027-05-01; the 2027 release slid to Tue 2027-06-01, after the month-end capitalisation that added 285.00)

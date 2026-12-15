@@ -271,7 +271,6 @@ fn report(coverages: &[Coverage]) -> String {
 }
 
 #[test]
-#[ignore = "seeds not yet extended to 2026"]
 fn report_is_current() {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/seed-coverage.md");
     let fresh = report(&all());
@@ -283,19 +282,6 @@ fn report_is_current() {
     assert_eq!(stored, fresh, "docs/seed-coverage.md is stale; rerun with UPDATE_COVERAGE=1");
 }
 
-macro_rules! seed_tests {
-    ($($test:ident => $id:literal),+ $(,)?) => {
-        $(
-            #[test]
-            #[ignore = "seed not yet extended to 2026"]
-            fn $test() {
-                covered($id);
-            }
-        )+
-    };
-}
-
-/// The same tests for seeds that are done: they run by default.
 macro_rules! covered_tests {
     ($($test:ident => $id:literal),+ $(,)?) => {
         $(
@@ -326,13 +312,10 @@ covered_tests! {
     deferred_interest_financing => "deferred-interest-financing",
     deferred_interest_financing_carried => "deferred-interest-financing-carried",
     student_loan => "student-loan",
+    revolving_credit_facility => "revolving-credit-facility",
     invoice_factoring => "invoice-factoring",
     escrow => "escrow",
     treasury_bond => "treasury-bond",
     brokerage_margin => "brokerage-margin",
     treasury_sweep => "treasury-sweep",
-}
-
-seed_tests! {
-    revolving_credit_facility => "revolving-credit-facility",
 }

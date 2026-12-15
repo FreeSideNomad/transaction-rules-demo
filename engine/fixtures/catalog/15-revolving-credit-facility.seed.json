@@ -2,8 +2,12 @@
   "id": "revolving-credit-facility",
   "label": "Revolving Credit Facility",
   "product_revision": "revolving-credit-facility-v1",
-  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "facility_limit": "1000000", "initial_draw": "400000" } },
+  "form": { "mode": "live", "opened_on": "2026-01-02", "currency": "USD", "values": { "facility_limit": "1000000", "initial_draw": "400000" } },
   "actions": [
-    { "kind": "advance", "to": "2027-03-01" }
+    { "kind": "advance", "to": "2026-03-02" },
+    { "kind": "post", "transaction_type": "draw", "amount": "100000", "value_date": "2026-03-02" },
+    { "kind": "advance", "to": "2026-06-01" },
+    { "kind": "post", "transaction_type": "repay", "amount": "150000", "value_date": "2026-06-01" },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }
