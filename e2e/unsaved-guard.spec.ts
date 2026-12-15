@@ -94,7 +94,7 @@ test('a dirty calendar asks, and publishing it does not', async ({ page }) => {
   const seen = dialogs(page);
   await page.goto('#/studio/calendars');
   await page.getByRole('link', { name: 'Bank fixture' }).click();
-  await page.getByLabel('Year').selectOption('2025');
+  await page.getByLabel('Year', { exact: true }).selectOption('2025');
   await page.getByRole('button', { name: /January 2nd, 2025/ }).click();
   await nav(page, 'Account types').click();
   await expect.poll(() => seen.asked).toEqual([message]);

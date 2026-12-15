@@ -155,15 +155,30 @@ tfoot th, tfoot td { border-top: 1px solid var(--line); border-bottom: 0; backgr
 .sheet-footer { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 15px; border-top: 1px solid var(--line); }
 .code-field { padding: 10px; }
 .code-field textarea { display: block; min-height: 260px; background: #182f46; color: #edf5fd; border-color: #182f46; font: 13px/1.6 ui-monospace, monospace; }
-.calendar-layout { display: grid; grid-template-columns: minmax(310px, 1.3fr) minmax(175px, .7fr); gap: 14px; align-items: start; }
-.calendar-body { display: grid; place-items: center; padding: 12px; }
-.calendar-body [data-slot="calendar"] { --cell-size: clamp(34px, 4vw, 47px); }
-.calendar-holiday button { font-weight: 800; box-shadow: inset 0 -2px #2782ad; }
+/* The panels sit side by side only when the content area fits both; otherwise the Holidays
+   panel wraps below the month, whatever the viewport (the sidebar takes part of it). */
+.calendar-layout { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.calendar-layout > .panel { flex: 13 1 360px; min-width: 0; }
+.calendar-layout > .calendar-details { flex: 7 1 400px; }
+.calendar-body { display: grid; justify-items: center; gap: 10px; padding: 12px; }
+/* Seven cells and the picker's own padding: the month never grows past them or under the next panel. */
+.calendar-body { overflow-x: auto; }
+.calendar-body [data-slot="calendar"] { --cell-size: clamp(34px, 4vw, 47px); max-width: calc(var(--cell-size) * 7 + 24px); }
+/* The page's data-table styles are not for the month grid. */
+.calendar-body [data-slot="calendar"] table { width: auto; min-width: 0; }
+.calendar-body [data-slot="calendar"] :is(thead, th, td) { padding: 0; border: 0; background: none; white-space: normal; text-align: center; }
+.calendar-body [data-slot="calendar"] tbody tr:hover { background: none; }
 .calendar-weekend { color: var(--muted); }
+.calendar-holiday button, .calendar-key.holiday { background: #fde4df; color: #9b2c1f; }
+.calendar-holiday button { font-weight: 800; box-shadow: inset 0 0 0 1px #e9a497; }
+.calendar-holiday button::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 4px; border-radius: 50%; background: currentColor; transform: translateX(-50%); }
+.calendar-legend { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12px; }
+.calendar-legend li { display: flex; align-items: center; gap: 6px; }
+.calendar-key { width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px #e9a497; }
+.calendar-key.weekend { background: #edf3f8; box-shadow: inset 0 0 0 1px var(--line); }
 .selected-date { margin-bottom: 8px; color: var(--ink); font-weight: 650; }
 @media (max-width: 800px) {
   .shell { grid-template-columns: 210px minmax(0, 1fr); }
-  .calendar-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   .shell { display: block; }

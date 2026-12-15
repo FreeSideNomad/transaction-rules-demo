@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { labelDayButton } from 'react-day-picker';
 import { Trash2 } from 'lucide-react';
 import type { AccountApi, Diagnostic, HolidaySetSummary, CalendarRevision as CalendarRevisionResource, PublishedAccountType } from '../../account-api';
 import { HOLIDAYS_THROUGH_AT_LEAST, dayOf, holidayThrough, holidayYears, isoDay, mergeHolidays, toggleHoliday, weekendDays, type Holiday } from '../../lib/calendar-days';
@@ -120,7 +121,17 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
             onMonthChange={next => { setMonth(next); setYear(next.getFullYear()); }} weekStartsOn={1} fixedWeeks showOutsideDays
             onDayClick={day => setHolidays(current => toggleHoliday(current, isoDay(day)))}
             modifiers={{ holiday: holidays.map(item => dayOf(item.value)), weekend: { dayOfWeek: weekend } }}
-            modifiersClassNames={{ holiday: 'calendar-holiday', weekend: 'calendar-weekend' }} />
+            modifiersClassNames={{ holiday: 'calendar-holiday', weekend: 'calendar-weekend' }}
+            labels={{ labelDayButton: (date, modifiers, options, dateLib) => {
+              const label = labelDayButton(date, modifiers, options, dateLib);
+              if (!modifiers.holiday) return label;
+              const name = holidays.find(item => item.value === isoDay(date))?.description;
+              return label + ', holiday' + (name ? ': ' + name : '');
+            } }} />
+          <ul className="calendar-legend" aria-label="Legend">
+            <li><span className="calendar-key holiday" aria-hidden="true" />Holiday</li>
+            <li><span className="calendar-key weekend" aria-hidden="true" />Weekend</li>
+          </ul>
         </div>
       </section>
       <section className="panel calendar-details">

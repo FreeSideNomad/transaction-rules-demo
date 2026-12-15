@@ -68,7 +68,7 @@ test('a rate change publishes a new savings revision with a rates note', async (
 });
 
 async function chooseYear(page: Page, year: number) {
-  const select = page.getByLabel('Year');
+  const select = page.getByLabel('Year', { exact: true });
   const label = (await select.locator('option', { hasText: new RegExp('^' + year) }).textContent())!;
   await select.selectOption({ label });
 }
@@ -117,7 +117,7 @@ test('a new calendar is filled with holidays through 2066', async ({ page }) => 
 test('a seeded calendar has holidays through 2066', async ({ page }) => {
   await page.goto('#/studio/calendars');
   await page.getByRole('link', { name: 'Bank fixture' }).click();
-  await expect(page.getByLabel('Year').locator('option', { hasText: /^2066/ })).toHaveCount(1);
+  await expect(page.getByLabel('Year', { exact: true }).locator('option', { hasText: /^2066/ })).toHaveCount(1);
 });
 
 test('a rate revision is compared on the same inputs and opens a new account while the old one keeps its bindings', async ({ page }) => {
