@@ -392,3 +392,27 @@ const confirmLeave = () => !dirty || window.confirm('This Account Type has unsav
 - [ ] Whole-branch review; fix findings.
 - [ ] `cargo test`, `bun test src`, `bun run build`, API check (`bun run lint:api && bun run generate:api && git diff --exit-code`), `bunx playwright test --project chromium`.
 - [ ] `git pull --rebase origin main`, `git push origin HEAD:main`, both workflows green, spot-check the live site, close the tab.
+
+---
+
+### Task 6 (follow-up to M11): one unsaved-edits guard for every Product Studio editor
+
+Every Studio editor with a dirty draft asks before it is left by any hash-route change (sidebar, breadcrumb, in-page links, Back, Forward) and on reload or tab close. One shared guard replaces the per-link check of Task 5.
+
+**Files:**
+- Create: `src/lib/leave-guard.ts`, `src/lib/leave-guard.test.ts`, `src/components/use-unsaved-guard.ts`
+- Modify: `src/main.tsx`, `src/components/studio/{account-type-editor,rate-editor,calendar-revision,configuration-editor,names-editor}.tsx`
+- Test: `e2e/unsaved-guard.spec.ts`; adjust the two "Edit rate tiers" tests in `e2e/configuration-editor.spec.ts`
+
+**Design**
+- Message, exactly: `You have unsaved edits. Leave and discard them?`
+- `hashchange` fires after the URL has changed, so a declined navigation is undone with `history.go`. Each visited entry is stamped with its position in `history.state` (`replaceState`), so the step back can be computed for Back and Forward as well as for a new link (an unstamped entry, one step back). Never rewrite an entry's URL to restore the page: that corrupts history.
+- `leave-guard.ts` is pure: a factory taking `{ hash(), state(), replaceState(state), go(delta), confirm(message) }` and returning `{ hold(): () => void /* release */, dirty(): boolean, allow(): boolean }`. `allow()` is called on every `hashchange` and says whether the app should show the new route. It answers false without asking when the hash equals the one already shown (the revert landing), and false after a declined question (having called `go`). Bun tests cover: push declined and accepted, Back declined (`go(+1)`) and accepted, Forward declined (`go(-1)`), the revert landing not asking again, released holder not asking, state stamped on start and kept across a reload.
+- `use-unsaved-guard.ts`: `useUnsavedGuard(dirty: boolean): () => void`. While `dirty`, holds the app's guard and listens for `beforeunload` (`event.preventDefault(); event.returnValue = ''`). The returned function releases at once; call it just before an editor sets `location.hash` itself after a successful publish.
+- `main.tsx`: the `hashchange` listener syncs the route only when `allow()` is true. Create the app's guard at module level so the first entry is stamped before any navigation.
+- Dirty: Account Type editor — the existing `dirty` (configuration, presentation and recipe, JSON errors, note, calendar picks); also for a new Account Type (no `base`), where `loaded` starts as the template with no picks. Rate grid — `!same(tables, toRateTables(base.configuration.rates))` or an edited note. Calendar revision — `holidaysDiffer(holidays, stored)` once loaded (call the hook before the early return).
+- Remove `confirmLeave` from the configuration and names editors.
+
+**E2E** (`e2e/unsaved-guard.spec.ts`, using `./fixtures`): with a dirty Account Type draft, (a) sidebar link `Account types` declined keeps the URL and the draft, accepted leaves; (b) `page.goBack()` declined keeps the URL and the draft, accepted goes back — reach the editor by clicking links so there is an in-app entry behind it. Also: a clean editor asks nothing; a dirty calendar draft and a dirty rate grid each ask on a sidebar link; publishing does not ask; `page.reload()` on a dirty draft raises a `beforeunload` dialog. Dialogs arrive asynchronously: use `expect.poll`.
+
+Other E2E tests that edit and then navigate away may now be asked; give those tests an accepting dialog handler rather than weakening the guard.
