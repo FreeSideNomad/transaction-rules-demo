@@ -260,7 +260,29 @@ pub(crate) enum AccountAction {
         from: Date,
         fixed: BTreeMap<Date, Decimal>,
         adjust_final: bool,
+        #[serde(default)]
+        fixed_instalments: Vec<FixedInstalments>,
     },
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum InstalmentEnd {
+    First,
+    Last,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FixedInstalments {
+    at: InstalmentEnd,
+    #[serde(default = "one")]
+    count: usize,
+    amount: Decimal,
+}
+
+fn one() -> usize {
+    1
 }
 
 #[derive(Deserialize, Serialize)]
@@ -712,7 +734,38 @@ pub(crate) fn preview(
                     from,
                     fixed,
                     adjust_final,
+                    fixed_instalments,
                 } => {
+                    let mut fixed = fixed;
+                    if !fixed_instalments.is_empty() {
+                        let slots: Vec<Date> = runtime
+                            .instalments(&account)
+                            .into_iter()
+                            .map(|(date, _)| date)
+                            .filter(|date| *date >= from)
+                            .collect();
+                        for entry in fixed_instalments {
+                            if entry.count > slots.len() {
+                                return Err(format!(
+                                    "There are only {} instalments on or after {from}.",
+                                    slots.len()
+                                )
+                                .into());
+                            }
+                            let picked = match entry.at {
+                                InstalmentEnd::First => &slots[..entry.count],
+                                InstalmentEnd::Last => &slots[slots.len() - entry.count..],
+                            };
+                            for &date in picked {
+                                if fixed.insert(date, entry.amount).is_some() {
+                                    return Err(format!(
+                                        "The instalment on {date} is fixed twice."
+                                    )
+                                    .into());
+                                }
+                            }
+                        }
+                    }
                     for &date in fixed_dates.iter().filter(|date| !fixed.contains_key(date)) {
                         runtime.unfix_instalment(&mut account, date)?;
                     }

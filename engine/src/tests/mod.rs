@@ -3,6 +3,7 @@ mod conformance;
 #[cfg(not(target_family = "wasm"))]
 mod catalog;
 mod credit_card;
+mod fixed_positions;
 mod regression;
 mod router;
 mod service;

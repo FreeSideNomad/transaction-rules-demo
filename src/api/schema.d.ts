@@ -992,6 +992,14 @@ export interface components {
                 [key: string]: string;
             };
             adjust_final: boolean;
+            /** @description Instalments to keep, by position among those on or after from. */
+            fixed_instalments?: {
+                /** @enum {string} */
+                at: "first" | "last";
+                /** @default 1 */
+                count: number;
+                amount: string;
+            }[];
         };
         AccountAction: components["schemas"]["OverrideAction"] | components["schemas"]["PropertyAction"] | components["schemas"]["DateAction"] | components["schemas"]["PostAction"] | components["schemas"]["AdvanceAction"] | components["schemas"]["SolveAction"];
         AccountResource: {

@@ -3384,6 +3384,35 @@
           },
           "adjust_final": {
             "type": "boolean"
+          },
+          "fixed_instalments": {
+            "type": "array",
+            "description": "Instalments to keep, by position among those on or after from.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "amount"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "enum": [
+                    "first",
+                    "last"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 1
+                },
+                "amount": {
+                  "type": "string"
+                }
+              }
+            }
           }
         }
       },
