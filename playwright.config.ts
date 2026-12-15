@@ -11,7 +11,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 90_000,
   // Playwright's WebKit keeps OPFS in one store per origin for every persistent profile, so
-  // parallel WebKit tests would share (and race on) one database. Chromium takes ~10 s anyway.
+  // parallel WebKit tests would share (and race on) one database. Chromium isolates each
+  // context's OPFS, so the Pages workflow passes `--workers 4` for its Chromium-only run.
   workers: 1,
   reporter: 'list',
   expect: { timeout: 15_000 },

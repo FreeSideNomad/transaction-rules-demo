@@ -16,6 +16,9 @@ const bundles = [...readFileSync('engine/src/seed.rs', 'utf8')
   .matchAll(/bundle!\("([^"]+)", \["([^"]+)"[^\]]*\], "([^"]+)"\)/g)]
   .map(([, configuration, seed, presentation]) => ({ configuration, seed, presentation }));
 
+// Each case starts from a reset workspace, so they can run on separate workers.
+test.describe.configure({ mode: 'parallel' });
+
 test('every bundled Account Type is covered', () => {
   expect(bundles.length).toBeGreaterThanOrEqual(21);
 });

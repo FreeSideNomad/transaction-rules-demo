@@ -48,6 +48,12 @@ jobs:
           echo "CC_wasm32_unknown_unknown=clang" >> "$GITHUB_ENV"
           echo "AR_wasm32_unknown_unknown=llvm-ar" >> "$GITHUB_ENV"
 
+      - name: Cache the Rust build
+        # Keyed on the toolchain and Cargo.lock; saves the engine's dependencies between runs.
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: engine -> target
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
