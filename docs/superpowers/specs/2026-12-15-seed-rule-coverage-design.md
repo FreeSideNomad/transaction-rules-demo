@@ -1,0 +1,133 @@
+# Seeded accounts that exercise every rule: design
+
+Date: 2026-12-15. Status: approved by the coordinating session's brief (autonomous delivery).
+
+## Goal
+
+Every sample (seeded demo) account gets a one-year history from 2026-01-01 to 2026-12-31. The history fires every rule of its Account Type at least once inside that year, so that someone who opens the account sees each rule at work. A test proves it. The rules are:
+
+- every transaction type, with at least one posting;
+- every scheduled transaction;
+- every triggered transaction;
+- the instalment rule, where the type has one.
+
+## What exists today
+
+- `engine/src/seed.rs` `BUNDLES`: 21 bundles that seed 22 accounts. Each seed opens a `form` through the type's opening recipe, then runs servicing `actions`.
+- Most seeds cover a few weeks in 2027. The three mortgages and the student loan open in 2025.
+- Forecast accounts do not persist a ledger. A `forecast` action is a projection, and the stored view keeps only positions and instalments. A forecast seed's `forecast` action therefore only checks that the scenario runs.
+- An engine `Transaction` does not name the rule that produced it. It carries the transaction type, `system_generated` and `parent`, which is the triggering posting, on live accounts.
+- Pinned figures:
+  - `engine/src/tests/catalog/mod.rs` `SEEDED` and `SEEDED_INSTALMENTS`;
+  - `engine/src/tests/catalog/opening_baseline.json` with `opening.rs`;
+  - the service tests in `engine/src/tests/service.rs`;
+  - the e2e specs that act on seeded accounts: smoke, workspace, keyboard, presentation, terms, credit-card, currency-display and studio.
+- The PRODUCTS.md replays in `p*.rs` build their own runtimes from the fixtures and do not read seeds. Moving seeds does not change them.
+
+## Approaches considered
+
+1. **Move every scenario into 2026 (chosen).** Each seed opens in early 2026 and runs to 2026-12-31: live accounts advance there, and forecast accounts are checked by forecasting there. This is the only way that rules firing on the opening date can fire inside the year. Those rules are the mortgage `advance`, the loan `disburse`, the bond `issue`, the lease `fund` and the recipe opening transactions. The cost is re-pinning seeded figures and the e2e steps that act on seeded accounts.
+2. **Keep today's accounts and add a 2026 account per type.** This keeps every pin but doubles the Accounts list to about 43 rows, half of them near-duplicates. The task asks for the *sample account itself* to show the rules, so this was rejected.
+3. **Extend the current 2027 scenarios over 2027.** This does not meet the 2026 window and was rejected.
+
+**Second seed accounts are added only where one account cannot fire every rule.** That is the case for deferred-interest financing (#11). `cap_def` posts when principal is above zero on `promo_end`, and `waive_def` posts when it is zero or below. Both run on the single `promo_check` date. A new seed `deferred-interest-financing-carried` on the same revision leaves a balance at promotion end. It fires `cap_def` and then `post_promo_cap` monthly. The existing seed keeps the paid-off path, which fires `waive_def`.
+
+The interest-only mortgage (#7) recipe takes whole years (`io_years` ≥ 1), so an account opened in 2026 would not amortise until 2027. The seed opens on 2026-01-15 and uses a `date` action that moves `io_end` to 2026-07-15. That is a borrower agreeing a shorter interest-only period, and the instalment re-solves. Then `io_payout`, `cap` and `redemption` all fire in 2026. No second account is needed.
+
+## Coverage report: definition and test
+
+A new Rust test module, `engine/src/tests/coverage.rs`, is driven only by `BUNDLES` and the engine's own ledger:
+
+1. **Seed the workspace.** Seed an in-memory workspace with `Service::ensure_seeded`.
+2. **Read each seed account's rules.** Take the Account Type's configuration and list:
+   - transaction types;
+   - scheduled transactions, as (name, transaction type, schedule);
+   - triggered transactions, as (name, trigger type, generated type);
+   - the instalment, as (transaction type, schedule), if any.
+3. **Get the account's 2026 ledger.**
+   - Live: every posting, from `Service::postings`.
+   - Forecast: the projection's postings from `Service::preview_action` with `{"kind":"forecast","to":"2026-12-31"}`. The preview is not applied.
+   - Keep postings with `valueDate` from 2026-01-01 to 2026-12-31 and a non-zero amount.
+4. **Attribute each posting to rules.**
+   - **Transaction type:** the posting's `type`.
+   - **Triggered transaction:** a system-generated posting whose type is a trigger rule's generated type. On live accounts the parent posting's type must also equal the rule's trigger type. Forecast postings carry no parent, so the generated type alone decides. No two trigger rules in the catalog share a generated type.
+   - **Scheduled transaction:** a system-generated posting whose type is the rule's transaction type and that has no parent. When several scheduled rules generate the same type, the rule's schedule decides: the posting's value date must be one of that schedule's due dates. Due dates come from `AccountTypeRuntime::is_schedule_due` on the stored account. Today this happens in #11 (`cap_def` and `post_promo_cap`) and #12 (`grace_cap` and `repay_cap`).
+   - **Instalment rule:** a system-generated posting of the instalment's transaction type, with no parent and not claimed by a scheduled rule of that type.
+5. **Check and report.**
+   - The test fails, naming the account and each rule, when any rule has zero attributed postings.
+   - It also builds a markdown coverage report: one table per seed account with rule kind, name, generated type and the 2026 posting count.
+   - The report is checked into `docs/seed-coverage.md`. The test compares it, and `UPDATE_COVERAGE=1` rewrites it, as `UPDATE_CATALOG` does for fixtures. The report therefore cannot drift from the seeds.
+
+Account-level rules added by overrides, such as the checking account's `rent` standing order, are listed in the report as "account rule" rows. They are not required.
+
+A first commit adds the test against today's seeds, marked `#[ignore]` with the reason "seeds not yet extended". That records the red baseline. The commit that completes the last seed removes the `#[ignore]`.
+
+## Scenario per account
+
+All live accounts end at business date 2026-12-31. All forecast accounts are checked through 2026-12-31. Calendars blocks are not touched.
+
+| Seed account | Mode | 2026 scenario (what makes the rarer rules fire) |
+|---|---|---|
+| tiered-savings | live | Open on 2026-01-02. Deposits and withdrawals across the year cross the rate tiers. Daily interest. |
+| fixed-mortgage | forecast | Open on 2026-01-15 (was 2025-01-15). |
+| calendar-mortgage | forecast | Open on 2026-01-15 (was 2025-01-15). |
+| credit-card | live | Open on 2026-01-01. Twelve cycles: purchases every month, a cash advance (`cash_fee`), a balance transfer, at least one cycle paid in full (`waive_purch`) and others part-paid (`cap_purch`, `cap_cash`, `cap_bt`). Payments big enough to reach every allocation bucket (`alloc_1`…`alloc_5`) and one missed due date (`late_fee`). |
+| credit-card-twin | live | The same opening. It follows the card's spending but makes different payment choices: it misses a different due date and never pays in full in one cycle. The comparison page then has differences to show. |
+| everyday-checking | live | Open on 2026-01-01. Salary deposits, withdrawals and monthly `rent` standing order. The monthly fee is waived for one month by the existing suppression override. |
+| certificate-of-deposit | live | Open on 2026-01-02 with maturity 2026-12-01. An early withdrawal in the spring fires `early_pen`. Maturity extended by a `date` action as today. |
+| balloon-mortgage | forecast | Open on 2026-01-30. The balloon on maturity stays as the recipe sets it. |
+| goal-saver | live | Open on 2026-01-02. Monthly deposits. A withdrawal in some months fires `flag_wd` and forfeits that month's bonus; the other months earn `bonus_payout`. |
+| interest-only-mortgage | forecast | Open on 2026-01-15. A `date` action sets `io_end` to 2026-07-15. |
+| tracker-mortgage | forecast | Open on 2026-01-30. The margin `property` change moves to 2026-07-31. |
+| personal-loan | forecast | Open on 2026-01-15 with maturity 2027-01-15. The payment holiday override moves to 2026-04-15 to 2026-06-15. |
+| equipment-lease | forecast | Open on 2026-01-02 with maturity 2029-01-02. |
+| deferred-interest-financing | forecast | Open on 2026-01-02. Promotion end 2026-07-06 and maturity 2027-01-04. Paid off within the promotion, so `waive_def` fires. |
+| deferred-interest-financing-carried *(new)* | forecast | The same opening, with fewer promotional instalments, so a balance remains on promotion end. `cap_def` fires, then `post_promo_cap` monthly. |
+| student-loan | forecast | Open on 2026-01-02 with repayment start 2026-07-01. `grace_cap` fires before repayment and `repay_cap` after. The existing repayment-start `date` action plus re-solve is kept, inside 2026. |
+| overdraft | live | Open on 2026-01-02. Withdrawals into the overdraft on several months, each firing `usage_fee_trig`. Deposits bring it back. Monthly `cap_od`. |
+| revolving-credit-facility | live | Open on 2026-01-02. Draws and repayments; four quarterly bills. |
+| invoice-factoring | live | Open on 2026-02-02 with settlement in mid-February, which fires `reserve_trig`, `comm_trig`, discount accrual and release. Then it advances to year end. |
+| escrow | live | Open on 2026-05-01 with release on 2026-05-29, as today but in 2026. Then it advances to year end. |
+| treasury-bond | live | Open on 2026-01-15. Maturity extended by a `date` action to 2026-12-15. Coupon on 2026-07-15. Redeems on 2026-12-15. |
+| brokerage-margin | live | Open on 2026-01-02. Cash deposit, margin borrow and a repayment; the custody units change. Monthly settlements. |
+| treasury-sweep | live | Open on 2026-01-02. Cash in and out around the target, so both `sweep_excess` and `pull_shortfall` fire. |
+
+The table is the intent. The implementer may change amounts or dates when a product's expressions need it. The coverage test is the arbiter. Every change in opening date or scenario is listed per account in this spec's "Re-pinned figures" section, which is filled in during implementation.
+
+## Pinned figures
+
+- `SEEDED`, `SEEDED_INSTALMENTS` and `opening_baseline.json` are re-pinned from the new seeds. Each changed row keeps or gains a one-line reason comment ("moved into 2026", for example). Each account's reason is also recorded below.
+- The PRODUCTS.md replays (`p*.rs`) must not change. If one does, that is a bug.
+- E2E specs that act on seeded accounts move their dates after 2026-12-31: posts on 2027-01-04 and day ends to 2027-01-xx. Their figures are re-pinned from what the app shows, and each re-pin is listed in the plan's task.
+- Count assertions change by the one extra account.
+
+## Chromium test
+
+`e2e/seed-coverage.spec.ts`, Chromium only like the other ledger checks, opens two sample accounts:
+
+- **credit-card:** the ledger, including the "Triggered postings" disclosure, shows a row for each transaction type's presentation label. Rows include "Late fee", "Cash advance fee", and each payment allocation.
+- **everyday-checking:** the ledger shows each transaction type, the standing order included.
+
+The expected labels come from the presentation JSON at test time, not from a hand-written list, so a new type fails the test until the seed covers it.
+
+## Startup cost
+
+Seeding now runs a year of day ends for 15 live accounts in the browser on first load. The plan measures first-load seeding time in Chromium before and after the change.
+
+The budget is 3 s more than today on the CI runner. If seeding goes over it, the fix is in the seeding path: advancing in one step rather than one action per month. Fewer histories is not the fix.
+
+## Returning browsers
+
+`ensure_seeded` seeds only bundles that are absent, so a browser that has already seeded keeps its 2027 accounts. "Reset to demo data" on `#/workspace` loads the new histories. Replacing untouched seed accounts automatically is out of scope and is offered as a follow-up.
+
+## Done
+
+- The coverage test passes for every seed account, unignored.
+- `docs/seed-coverage.md` is current.
+- All Rust tests, `bun test src`, `bunx tsc --noEmit` and the Chromium suite pass.
+- The change is on `main`, and the Pages and browsers workflows are green.
+- The live site, after "Reset to demo data", shows the new histories.
+
+## Re-pinned figures
+
+Filled in during implementation, one line per changed pin with its reason.
