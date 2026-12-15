@@ -26,6 +26,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
   configuration: Record<string, unknown>; api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure; disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const paletteId = useId();
   const selection = useRef<[number, number] | null>(null);
   const [open, setOpen] = useState(false);
@@ -100,12 +101,16 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
       <input ref={input} className="expression-input" aria-label={label} spellCheck={false} value={value} disabled={disabled} {...diagnostic.props}
         onChange={event => { selection.current = [event.target.selectionStart ?? 0, event.target.selectionEnd ?? 0]; onChange(event.target.value); }}
         onSelect={remember} onKeyUp={remember} onClick={remember} onBlur={() => { if (!disabled) validate(); }} />
-      <Button type="button" variant="outline" size="xs" aria-expanded={open} aria-controls={open ? paletteId : undefined} aria-label={`Show palette for ${label}`} disabled={disabled}
+      <Button ref={toggle} type="button" variant="outline" size="xs" aria-expanded={open} aria-controls={open ? paletteId : undefined} aria-label={`Show palette for ${label}`} disabled={disabled}
         onClick={() => setOpen(!open)}>Palette</Button>
       <Button type="button" variant="outline" size="xs" aria-label={`Validate ${label}`} disabled={disabled} onClick={validate}>Validate expression</Button>
     </div>
     {open && vocabularyFailure && <p className="hint">The palette is unavailable. {vocabularyFailure.message}{' '}
-      <Button type="button" variant="outline" size="xs" onClick={vocabularyFailure.retry}>Retry the palette</Button></p>}
+      <Button type="button" variant="outline" size="xs" onClick={() => {
+        // This button goes with the failure, so focus moves on before it does.
+        toggle.current?.focus();
+        vocabularyFailure.retry();
+      }}>Retry the palette</Button></p>}
     {open && <div className="expression-palette" id={paletteId}>{groups.map(group => group.items.length > 0 &&
       <div key={group.name} role="group" aria-label={group.name} className="palette-group">
         {group.items.map((item, index) => <button type="button" key={item.label + ':' + index} className="palette-chip" title={item.detail}

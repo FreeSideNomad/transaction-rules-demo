@@ -52,7 +52,10 @@ const list = (v: unknown): unknown[] => Array.isArray(v) ? v : [];
 const texts = (v: unknown[]) => [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== ''))];
 const members = (v: unknown, key: string) => list(v).map(item => isObject(item) ? item[key] : undefined);
 
-/** The names of a draft, as the engine would describe them, for while it cannot. */
+/**
+ * The names of a draft, as the engine would describe them, for while it cannot.
+ * The external-type rule copies `is_external` in engine/src/accounts.rs.
+ */
 export function draftNames(configuration: Record<string, unknown>): EngineNames {
   const instalment = isObject(configuration.instalment) ? configuration.instalment : undefined;
   const generated = new Set([

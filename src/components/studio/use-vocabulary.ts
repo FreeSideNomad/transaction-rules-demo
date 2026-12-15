@@ -29,8 +29,13 @@ export function useVocabulary(
     }, delay);
     return () => clearTimeout(timer);
   }, [api, key, delay, attempt]);
+  // The failure goes at once, so that the same failure coming back is seen to be a new one.
+  const retry = () => {
+    setState(({ vocabulary }) => ({ vocabulary }));
+    setAttempt(n => n + 1);
+  };
   return {
     vocabulary: state.vocabulary,
-    failure: state.failure === undefined ? undefined : { message: state.failure, retry: () => setAttempt(n => n + 1) },
+    failure: state.failure === undefined ? undefined : { message: state.failure, retry },
   };
 }

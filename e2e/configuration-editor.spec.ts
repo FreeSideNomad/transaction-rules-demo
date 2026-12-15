@@ -122,8 +122,14 @@ test('an unreachable server is named as such, and the palette can be retried', a
   await expect(row.getByText("The palette is unavailable. Couldn't reach the server. Try again.")).toBeVisible();
   await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
   await expect(row.getByRole('status')).toContainText("Could not validate the expression. Couldn't reach the server. Try again.");
+  // While requests are still dropped, the retry fails again and the message comes back.
+  const toggle = row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' });
+  await row.getByRole('button', { name: 'Retry the palette' }).click();
+  await expect(toggle).toBeFocused();
+  await expect(row.getByText("The palette is unavailable. Couldn't reach the server. Try again.")).toBeVisible();
   await restoreRequests(page);
   await row.getByRole('button', { name: 'Retry the palette' }).click();
+  await expect(toggle).toBeFocused();
   await expect(row.getByRole('group', { name: 'Account', exact: true })).toBeVisible();
   await expect(row.getByText(/The palette is unavailable/)).toHaveCount(0);
 });
