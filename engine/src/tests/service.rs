@@ -1916,13 +1916,10 @@ fn mortgage_configuration() -> Value {
 
 #[test]
 fn the_bundled_configurations_have_no_problems() {
-    for text in [
-        include_str!("../../fixtures/mortgage.json"),
-        include_str!("../../fixtures/tiered-savings-v2.json"),
-        include_str!("../../fixtures/credit-card.json"),
-        include_str!("../../fixtures/calendar-mortgage.json"),
-    ] {
-        assert_eq!(found(&fixture(text)), vec![]);
+    for bundle in crate::seed::BUNDLES.iter() {
+        let configuration = fixture(bundle.configuration);
+        let name = &configuration["name"];
+        assert_eq!(found(&configuration), vec![], "{name}");
     }
 }
 

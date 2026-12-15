@@ -60,11 +60,24 @@ impl ValueType {
     }
 }
 
+/// Inputs the type of an expression is judged on: a start date, the first property's
+/// value and the first date's distance from the start. Zero alone hides `x / 12`;
+/// the others are small, prime, large and month-end or leap-day values, and one
+/// falls on an even day of the month, as the rest are all on odd days.
+const SAMPLES: [(i16, i8, i8, i64, i64); 6] = [
+    (2027, 1, 1, 0, 0),
+    (2027, 1, 1, 1, 1),
+    (2027, 1, 31, 7, 31),
+    (2028, 2, 29, 13, 365),
+    (2027, 12, 31, 1_000_003, 10_007),
+    (2027, 6, 30, 100, 1_000),
+];
+
 /// Compiles in the scope of a product's names and rates. Built once per configuration.
 pub struct Scope {
     env: Environment<AccountCore>,
     runtime: AccountTypeRuntime,
-    sample: OnceCell<Option<transaction_rules::ForecastAccount>>,
+    sample: OnceCell<Vec<(Date, transaction_rules::ForecastAccount)>>,
 }
 
 impl Scope {
@@ -95,21 +108,30 @@ impl Scope {
         })
     }
 
-    fn sample(&self) -> Option<&transaction_rules::ForecastAccount> {
-        self.sample
-            .get_or_init(|| {
-                let start = Date::constant(2027, 1, 1);
-                let product = self.runtime.product();
-                let mut params = OpenParams::new(start);
-                for name in &product.properties {
-                    params = params.with_property(name, rust_decimal::Decimal::ZERO);
-                }
-                for name in &product.dates {
-                    params = params.with_date(name, start);
-                }
-                self.runtime.open(params).ok()
-            })
-            .as_ref()
+    /// An account for each of `SAMPLES` that opens, with its start date.
+    /// Each further property and date is moved on from the first so they differ.
+    fn samples(&self) -> &[(Date, transaction_rules::ForecastAccount)] {
+        self.sample.get_or_init(|| {
+            let product = self.runtime.product();
+            SAMPLES
+                .iter()
+                .filter_map(|&(year, month, day, base, offset)| {
+                    let start = Date::constant(year, month, day);
+                    // The first sample stays all zero.
+                    let zero = base == 0 && offset == 0;
+                    let mut params = OpenParams::new(start);
+                    for (i, name) in (0_i64..).zip(&product.properties) {
+                        let value = if zero { 0 } else { base + i };
+                        params = params.with_property(name, rust_decimal::Decimal::from(value));
+                    }
+                    for (i, name) in (1_i64..).zip(&product.dates) {
+                        let days = jiff::Span::new().try_days(offset * i).ok()?;
+                        params = params.with_date(name, start.checked_add(days).ok()?);
+                    }
+                    Some((start, self.runtime.open(params).ok()?))
+                })
+                .collect()
+        })
     }
 
     /// Problems with `source` at `place`; empty when valid.
@@ -141,8 +163,11 @@ impl Scope {
         while let Some((start, end)) = lexer::find_path(&sampled, "transaction.amount") {
             sampled.replace_range(start..end, "(100)");
         }
-        match self.type_of(&sampled) {
-            Some(actual) if !compatible(actual, expected) => vec![
+        match self
+            .types_of(&sampled)
+            .find(|actual| !compatible(*actual, expected))
+        {
+            Some(actual) => vec![
                 Diagnostic::new(
                     path,
                     "expression_type",
@@ -154,7 +179,7 @@ impl Scope {
                 )
                 .with_span(whole.0, whole.1),
             ],
-            _ => Vec::new(),
+            None => Vec::new(),
         }
     }
 
@@ -173,19 +198,22 @@ impl Scope {
 
     /// The type `source` evaluates to on a sample account, when that can be found.
     pub fn type_of(&self, source: &str) -> Option<ValueType> {
-        let account = self.sample()?;
-        let value = self
-            .runtime
-            .evaluate(account, source, Date::constant(2027, 1, 1))
-            .ok()?;
-        Some(match value {
-            Value::Num(n) if n.fract().is_zero() => ValueType::WholeNumber,
-            Value::Num(_) => ValueType::Number,
-            Value::Bool(_) => ValueType::Bool,
-            Value::Date(_) => ValueType::Date,
-            Value::Period { .. } => ValueType::Period,
-            Value::Str(_) => ValueType::String,
-            _ => return None,
+        self.types_of(source).next()
+    }
+
+    /// The types `source` evaluates to, one per sample account it can be evaluated on.
+    fn types_of<'a>(&'a self, source: &'a str) -> impl Iterator<Item = ValueType> + 'a {
+        self.samples().iter().filter_map(move |(start, account)| {
+            let value = self.runtime.evaluate(account, source, *start).ok()?;
+            Some(match value {
+                Value::Num(n) if n.fract().is_zero() => ValueType::WholeNumber,
+                Value::Num(_) => ValueType::Number,
+                Value::Bool(_) => ValueType::Bool,
+                Value::Date(_) => ValueType::Date,
+                Value::Period { .. } => ValueType::Period,
+                Value::Str(_) => ValueType::String,
+                _ => return None,
+            })
         })
     }
 }
@@ -363,5 +391,46 @@ mod tests {
             v.variables[1].places,
             Some(vec![Place::TriggeredAmount, Place::Validation])
         );
+    }
+
+    #[test]
+    fn a_whole_number_setting_is_judged_beyond_the_all_zero_sample() {
+        let scope = Scope::new(&mortgage()).unwrap();
+        let property = &mortgage().properties[0];
+        let date = &mortgage().dates[0];
+        for source in [
+            format!("account.{property} / 12"),
+            format!("12 / (account.{property} + 1)"),
+            format!("account.{property} > 12 ? account.{property} / 12 : 1"),
+            format!("days_between(account.start_date, account.{date}) / 30"),
+            "day(account.start_date) / 2 + 0.5".to_string(),
+        ] {
+            for place in [Place::ScheduleInterval, Place::ScheduleRepeats] {
+                let found = scope.check(&source, place, "/p");
+                assert_eq!(
+                    found.first().map(|d| d.code.as_str()),
+                    Some("expression_type"),
+                    "{source}: {found:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn whole_results_on_every_sample_are_accepted() {
+        let scope = Scope::new(&mortgage()).unwrap();
+        let property = &mortgage().properties[0];
+        for source in [
+            format!("account.{property} * 12"),
+            format!("floor(account.{property} / 12)"),
+            format!("max(1, account.{property})"),
+        ] {
+            assert!(
+                scope
+                    .check(&source, Place::ScheduleRepeats, "/p")
+                    .is_empty(),
+                "{source}"
+            );
+        }
     }
 }
