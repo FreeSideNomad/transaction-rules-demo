@@ -44,10 +44,10 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await expect(opening.locator('dl div').filter({ hasText: 'Maturity date' }).locator('dd')).toHaveText('2052-03-15');
   // The solve replaces the recipe's placeholder payment, so the review shows the solved schedule instead.
   await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
-  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^\$[1-9][\d,]*\.\d\d$/);
+  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
   await expect(opening.locator('dl div').filter({ hasText: 'Instalments' }).locator('dd').last()).toHaveText('300, from 2027-04-15 to 2052-03-15');
   await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
-  await expect(opening.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('$0.00');
+  await expect(opening.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('USD 0.00');
   await page.getByRole('button', { name: 'Open account' }).click();
 
   await expect(page.getByRole('heading', { name: 'Presented mortgage', level: 1 })).toBeVisible();
@@ -67,7 +67,7 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await expect(row).toContainText('Fixed-rate mortgage');
   // A forecast account lists its first instalment: its principal stays at the opening value.
   await expect(row).toContainText('Monthly payment');
-  await expect(row).toContainText('$1,798.70');
+  await expect(row).toContainText('USD 1,798.70');
   const total = (await page.getByText(/^\d+ of \d+ accounts$/).innerText()).split(' of ')[1];
   await page.getByLabel('Search accounts').fill('presented');
   await expect(page.getByText(`1 of ${total}`)).toBeVisible();
@@ -150,7 +150,7 @@ test('a deposit posts through its own action and survives a reload', async ({ pa
   await preview.getByRole('button', { name: 'Apply preview' }).click();
   await expect(preview).toHaveCount(0);
 
-  const posted = history(page).getByRole('cell', { name: '$1,234.56' });
+  const posted = history(page).getByRole('cell', { name: 'USD 1,234.56' });
   await expect(posted).toBeVisible();
   await page.reload();
   await expect(posted).toBeVisible();
@@ -292,7 +292,7 @@ test('an Account Type without a document opens and works with engine names', asy
   await page.getByLabel('Amount', { exact: true }).fill('5');
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await panel(page, 'Preview').getByRole('button', { name: 'Apply preview' }).click();
-  await expect(ledger.getByRole('cell', { name: '$130.00' })).toBeVisible();
+  await expect(ledger.getByRole('cell', { name: 'USD 130.00' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))

@@ -9,8 +9,8 @@ test('the revolving card opens with its figures, takes a payment and keeps it af
   await page.goto('#/accounts/credit-card');
   await expect(page.getByRole('heading', { name: 'Revolving card', level: 1, exact: true })).toBeVisible();
   await expect(page.getByText('Revolving credit card · USD · Business date 2027-02-10')).toBeVisible();
-  await expect(metric(page, 'Fees')).toHaveText('$10.00');
-  await expect(metric(page, 'Cash advances')).toHaveText('$200.00');
+  await expect(metric(page, 'Fees')).toHaveText('USD 10.00');
+  await expect(metric(page, 'Cash advances')).toHaveText('USD 200.00');
   await expect(page.locator('header.page-title').getByRole('button')).toHaveText([
     'Purchase', 'Cash advance', 'Balance transfer', 'Payment', 'Run day ends',
   ]);
@@ -23,12 +23,12 @@ test('the revolving card opens with its figures, takes a payment and keeps it af
   const preview = panel(page, 'Preview');
   await preview.getByRole('button', { name: 'Apply preview' }).click();
   await expect(preview).toHaveCount(0);
-  await expect(metric(page, 'Fees')).toHaveText('$0.00');
-  await expect(metric(page, 'Cash advances')).toHaveText('$110.00');
+  await expect(metric(page, 'Fees')).toHaveText('USD 0.00');
+  await expect(metric(page, 'Cash advances')).toHaveText('USD 110.00');
 
   await page.reload();
-  await expect(metric(page, 'Fees')).toHaveText('$0.00');
-  await expect(metric(page, 'Cash advances')).toHaveText('$110.00');
+  await expect(metric(page, 'Fees')).toHaveText('USD 0.00');
+  await expect(metric(page, 'Cash advances')).toHaveText('USD 110.00');
 });
 
 test('a payment lists the postings it triggered, and each of them names the payment', async ({ page }) => {
@@ -54,11 +54,11 @@ test('a payment lists the postings it triggered, and each of them names the paym
   const payment = history.locator('tbody tr').filter({ hasText: 'Triggered postings (5)' });
   await payment.getByText('Triggered postings (5)').click();
   await expect(payment.locator('li')).toHaveText([
-    'Payment to billed interest $0.00',
-    'Payment to fees $10.00 · Fees, Payment to allocate',
-    'Payment to cash advances $90.00 · Cash advances, Payment to allocate',
-    'Payment to purchases $0.00',
-    'Payment to balance transfers $0.00',
+    'Payment to billed interest USD 0.00',
+    'Payment to fees USD 10.00 · Fees, Payment to allocate',
+    'Payment to cash advances USD 90.00 · Cash advances, Payment to allocate',
+    'Payment to purchases USD 0.00',
+    'Payment to balance transfers USD 0.00',
   ]);
   await expect(history.locator('tbody tr').filter({ hasText: 'Triggered by Payment' }).first()).toContainText('Payment to fees');
 });
@@ -115,16 +115,16 @@ test('a late-fee waiver on one card shows up when it is compared with its twin',
   await page.goto('#/accounts/credit-card');
   await ledgerRow(page, 'Triggered postings (5)').getByText('Triggered postings (5)').click();
   const cardPayment = ledgerRow(page, 'Triggered postings (5)');
-  await expect(cardPayment.locator('li').filter({ hasText: 'Payment to fees' })).toContainText('$10.00');
-  await expect(cardPayment.locator('li').filter({ hasText: 'Payment to cash advances' })).toContainText('$90.00');
+  await expect(cardPayment.locator('li').filter({ hasText: 'Payment to fees' })).toContainText('USD 10.00');
+  await expect(cardPayment.locator('li').filter({ hasText: 'Payment to cash advances' })).toContainText('USD 90.00');
 
   // The twin charged a $35.00 late fee on 2027-02-16, so its payment clears $45.00 of fees and $55.00 of cash advances.
   await page.goto('#/accounts/credit-card-twin');
-  await expect(ledgerRow(page, 'Late fee').filter({ hasText: '2027-02-16' }).first()).toContainText('$35.00');
+  await expect(ledgerRow(page, 'Late fee').filter({ hasText: '2027-02-16' }).first()).toContainText('USD 35.00');
   await ledgerRow(page, 'Triggered postings (5)').getByText('Triggered postings (5)').click();
   const twinPayment = ledgerRow(page, 'Triggered postings (5)');
-  await expect(twinPayment.locator('li').filter({ hasText: 'Payment to fees' })).toContainText('$45.00');
-  await expect(twinPayment.locator('li').filter({ hasText: 'Payment to cash advances' })).toContainText('$55.00');
+  await expect(twinPayment.locator('li').filter({ hasText: 'Payment to fees' })).toContainText('USD 45.00');
+  await expect(twinPayment.locator('li').filter({ hasText: 'Payment to cash advances' })).toContainText('USD 55.00');
 
   // 4. Run the card on to 2027-03-01 and read the interest it billed.
   await page.goto('#/accounts/credit-card');
@@ -147,7 +147,7 @@ test('a late-fee waiver on one card shows up when it is compared with its twin',
   await expect(ledgerRow(page, 'Cash interest accrual').first()).toBeVisible();
   // The ledger shows 20 rows a page, and the billing row is on the second.
   await panel(page, 'Posting history').getByRole('button', { name: 'Next' }).click();
-  await expect(ledgerRow(page, 'Cash interest billed').filter({ hasText: '2027-02-28' })).toContainText('$3.16');
+  await expect(ledgerRow(page, 'Cash interest billed').filter({ hasText: '2027-02-28' })).toContainText('USD 3.16');
 
   // The twin runs on to 2027-03-01 as well, so both cards sit on one business date and the page has no warning.
   await page.goto('#/accounts/credit-card-twin');
@@ -178,9 +178,9 @@ async function expectComparison(page: Page) {
   const positions = compare.getByRole('table', { name: /^Positions on/ });
   await expect(positions.getByRole('columnheader')).toHaveText(['Position', 'Revolving card', 'Revolving card · twin', 'Difference']);
   await expect(positions.getByRole('row').filter({ hasText: 'Cash advances' }).getByRole('cell'))
-    .toHaveText(['$110.00', '$145.00', '+$35.00 more on Revolving card · twin']);
+    .toHaveText(['USD 110.00', 'USD 145.00', 'USD +35.00 more on Revolving card · twin']);
   await expect(positions.getByRole('row').filter({ hasText: 'Fees' }).getByRole('cell'))
-    .toHaveText(['$0.00', '$0.00', '$0.00 no difference']);
+    .toHaveText(['USD 0.00', 'USD 0.00', 'USD 0.00 no difference']);
 
   // The waiver is the card's only override.
   const overrides = compare.getByRole('table', { name: 'Account overrides by account' });
@@ -192,6 +192,6 @@ async function expectComparison(page: Page) {
   // Only the twin charged a late fee, on 2027-02-16.
   const postings = compare.getByRole('table', { name: 'Postings that only one account has' });
   await expect(postings.getByRole('row').filter({ hasText: 'Late fee' }).getByRole('cell'))
-    .toHaveText(['2027-02-16', 'Late fee', '$35.00', 'Revolving card · twin']);
+    .toHaveText(['2027-02-16', 'Late fee', 'USD 35.00', 'Revolving card · twin']);
   await expect(postings.getByRole('row').filter({ hasText: 'Late fee' })).toHaveCount(1);
 }

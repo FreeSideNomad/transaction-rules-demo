@@ -5,23 +5,23 @@ import { expect, resetWorkspace, test } from './fixtures';
 // instalment label, then the exact first instalment, and never a zero amount. Every figure keeps
 // its currency sign so a substring cannot match the wrong amount. One row per line.
 export const catalogAccounts: { label: string; product: string; figure: string; instalment?: string }[] = [
-  { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: '$1.28' },
-  { label: 'Certificate of Deposit', product: 'Certificate of deposit', figure: '$8,996.67' },
-  { label: 'Goal Saver', product: 'Goal saver', figure: '$10,047.11' },
-  { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: '$3,454.91', instalment: 'Repayment after interest-only' },
-  { label: 'Balloon Mortgage', product: 'Balloon mortgage', figure: '$6,944.66', instalment: 'Monthly payment' },
-  { label: 'Tracker Mortgage', product: 'Tracker mortgage', figure: '$2,209.05', instalment: 'Monthly payment' },
-  { label: 'Personal Loan', product: 'Personal loan', figure: '$900.91', instalment: 'Monthly payment' },
-  { label: 'Equipment Lease', product: 'Equipment lease', figure: '$1,027.13', instalment: 'Lease payment' },
-  { label: 'Deferred-Interest Financing', product: 'Deferred-interest financing', figure: '$200.00', instalment: 'First payment' },
-  { label: 'Student Loan', product: 'Student loan', figure: '$583.98', instalment: 'First payment' },
-  { label: 'Overdraft', product: 'Overdraft facility', figure: '-$1,016.66' },
-  { label: 'Revolving Credit Facility', product: 'Revolving credit facility', figure: '$2,500.00' },
-  { label: 'Invoice Factoring', product: 'Invoice factoring', figure: '$18,500.00' },
-  { label: 'Escrow Account', product: 'Escrow account', figure: '$100,285.00' },
-  { label: 'Treasury Bond', product: 'Treasury bond', figure: '$100,000.00' },
-  { label: 'Brokerage Margin', product: 'Brokerage margin', figure: '$370.00' },
-  { label: 'Treasury Sweep', product: 'Treasury sweep', figure: '$42,000.00' },
+  { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: 'USD 1.28' },
+  { label: 'Certificate of Deposit', product: 'Certificate of deposit', figure: 'USD 8,996.67' },
+  { label: 'Goal Saver', product: 'Goal saver', figure: 'USD 10,047.11' },
+  { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: 'USD 3,454.91', instalment: 'Repayment after interest-only' },
+  { label: 'Balloon Mortgage', product: 'Balloon mortgage', figure: 'USD 6,944.66', instalment: 'Monthly payment' },
+  { label: 'Tracker Mortgage', product: 'Tracker mortgage', figure: 'USD 2,209.05', instalment: 'Monthly payment' },
+  { label: 'Personal Loan', product: 'Personal loan', figure: 'USD 900.91', instalment: 'Monthly payment' },
+  { label: 'Equipment Lease', product: 'Equipment lease', figure: 'USD 1,027.13', instalment: 'Lease payment' },
+  { label: 'Deferred-Interest Financing', product: 'Deferred-interest financing', figure: 'USD 200.00', instalment: 'First payment' },
+  { label: 'Student Loan', product: 'Student loan', figure: 'USD 583.98', instalment: 'First payment' },
+  { label: 'Overdraft', product: 'Overdraft facility', figure: 'USD -1,016.66' },
+  { label: 'Revolving Credit Facility', product: 'Revolving credit facility', figure: 'USD 2,500.00' },
+  { label: 'Invoice Factoring', product: 'Invoice factoring', figure: 'USD 18,500.00' },
+  { label: 'Escrow Account', product: 'Escrow account', figure: 'USD 100,285.00' },
+  { label: 'Treasury Bond', product: 'Treasury bond', figure: 'USD 100,000.00' },
+  { label: 'Brokerage Margin', product: 'Brokerage margin', figure: 'USD 370.00' },
+  { label: 'Treasury Sweep', product: 'Treasury sweep', figure: 'USD 42,000.00' },
 ];
 
 test('each catalog account opens on its catalog outcome', async ({ page }) => {
@@ -33,7 +33,7 @@ test('each catalog account opens on its catalog outcome', async ({ page }) => {
       const row = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Open ' + account.label, exact: true }) });
       await expect(row).toContainText(account.instalment);
       await expect(row).toContainText(account.figure);
-      await expect(row).not.toContainText('$0.00');
+      await expect(row).not.toContainText('USD 0.00');
     }
     await page.getByRole('link', { name: 'Open ' + account.label }).click();
     await expect(page.getByRole('heading', { name: account.label, level: 1 })).toBeVisible();

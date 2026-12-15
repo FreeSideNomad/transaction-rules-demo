@@ -15,7 +15,7 @@ test('the workspace keeps working offline after it loads', async ({ page, contex
     const preview = panel(page, 'Preview');
     await preview.getByRole('button', { name: 'Apply preview' }).click();
     await expect(preview).toHaveCount(0);
-    await expect(panel(page, 'Posting history').getByRole('cell', { name: '$321.09' })).toBeVisible();
+    await expect(panel(page, 'Posting history').getByRole('cell', { name: 'USD 321.09' })).toBeVisible();
 
     await page.goto('#/studio/account-types');
     await expect(page.getByRole('heading', { name: 'Account types', level: 1 })).toBeVisible();
