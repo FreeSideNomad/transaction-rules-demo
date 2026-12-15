@@ -6,6 +6,7 @@ import { displayModelName } from '../../lib/model-name';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { Calendar } from '../ui/calendar';
+import { useUnsavedGuard } from '../use-unsaved-guard';
 import { latestByLineage, latestOf } from '../../lib/revisions';
 import { describePublishFailure, PublishErrors } from './publish-failure';
 import { studioCalendarPath, studioEditPath } from './studio-paths';
@@ -45,20 +46,22 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
   }, [api, id]);
   const body = revision?.calendar;
   const weekend = useMemo(() => body ? weekendDays(body) : [], [body]);
+  const stored = useMemo(() => body ? holidaysOf(body) : [], [body]);
+  const changed = Boolean(body) && holidaysDiffer(holidays, stored);
+  const release = useUnsavedGuard(changed);
   if (!revision || !body) return <>
     <Notice text={error} error />
     {!error && <p role="status">Loading revision…</p>}
   </>;
   const latest = history.length ? latestOf(history) : revision;
   const isLatest = latest.revision === id;
-  const stored = holidaysOf(body);
-  const changed = holidaysDiffer(holidays, stored);
   const name = displayModelName(revision.lineage);
   const first = holidays[0]?.value;
   const publish = async () => {
     setBusy(true); setError(''); setDiagnostics([]); setConflict(false);
     try {
       const created = await api.publishCalendar({ ...body, holidays }, id);
+      release();
       window.location.hash = studioCalendarPath(created.revision);
     } catch (failure) {
       const failed = describePublishFailure(failure, 'calendar');

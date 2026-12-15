@@ -18,6 +18,7 @@ import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
+import { leaveGuard } from './components/use-unsaved-guard';
 import { browserAccountApi } from './account-browser-api';
 import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
@@ -182,7 +183,8 @@ function App() {
   const { page, id, section, bind, right, other } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
-    const sync = () => useNavigation.setState(currentRoute(), true);
+    // A declined question about unsaved edits keeps the route, while the guard restores the URL.
+    const sync = () => { if (leaveGuard.allow()) useNavigation.setState(currentRoute(), true); };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);

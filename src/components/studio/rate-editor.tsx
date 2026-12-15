@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { AccountApi, Diagnostic, PublishedAccountType } from '../../account-api';
+import { same } from '../../lib/presentation-doc';
 import { changedTables, fromRateTables, isRealDate, rateProblems, toRateTables, type RateTable, type RateVersion, type TierRow } from '../../lib/rate-tables';
 import { displayModelName } from '../../lib/model-name';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
+import { useUnsavedGuard } from '../use-unsaved-guard';
 import { studioRevisionPath } from './studio-paths';
 import { describePublishFailure, latestRevisionOf, PublishErrors } from './publish-failure';
 
@@ -36,6 +38,9 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
   // Derived while rendering, so a publish right after typing already sees it.
   const note = noteEdited ? userNote : (changed.length ? suggested : '');
 
+  // Compared as typed, so a value that is not yet valid counts as an edit too.
+  const release = useUnsavedGuard(Boolean(base) && (noteEdited || !same(tables, toRateTables(base!.configuration.rates))));
+
   if (!base) return <>
     <Notice text={loadError} error />
     {!loadError && <p role="status">Loading revision…</p>}
@@ -66,6 +71,7 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
         ...(base.calendars?.length && { calendars: base.calendars.map(binding => binding.revision) }),
         ...(note.trim() && { note: note.trim() }),
       });
+      release();
       window.location.hash = studioRevisionPath(published.product_revision);
     } catch (failure) {
       const failed = describePublishFailure(failure);

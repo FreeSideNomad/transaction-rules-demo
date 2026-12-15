@@ -11,6 +11,7 @@ import { calendarsKeyProblem, withBoundCalendars, withoutCalendars } from '../..
 import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
+import { useUnsavedGuard } from '../use-unsaved-guard';
 import { studioRevisionPath } from './studio-paths';
 import { ConfigurationEditor } from './configuration-editor';
 import { PresentationEditor } from './presentation-editor';
@@ -46,7 +47,9 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const [options, setOptions] = useState<Record<string, CalendarRevision[]>>({});
   const [chosen, setChosen] = useState<Record<string, string>>({});
   // What the editor opened with, to tell whether leaving would lose anything.
-  const [loaded, setLoaded] = useState<{ text: string; chosen: Record<string, string> }>();
+  // A new Account Type opens as the template, with no calendar picks.
+  const [loaded, setLoaded] = useState<{ text: string; chosen: Record<string, string> } | undefined>(
+    base ? undefined : { text: template, chosen: {} });
   const [loading, setLoading] = useState(Boolean(base));
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -103,7 +106,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setFailureCode(undefined); setLatest(undefined); };
   const dirty = Boolean(loaded) && (configuration !== loaded!.text || !same(document, baseDocument)
     || Boolean(jsonError) || noteEdited || !same(chosen, loaded!.chosen));
-  const confirmLeave = () => !dirty || window.confirm('This Account Type has unsaved edits. Leave and discard them?');
+  const release = useUnsavedGuard(dirty);
 
   async function run(event: FormEvent | undefined, publish: boolean) {
     event?.preventDefault();
@@ -124,6 +127,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
           ...(document && { presentation: prune(document) }), ...(base && { base_revision: base }),
           ...(bindings.length > 0 && { calendars: bindings.map(binding => chosen[binding.name]) }), ...(note.trim() && { note: note.trim() }),
         });
+        release();
         window.location.hash = studioRevisionPath(published.product_revision);
         return;
       }
@@ -158,7 +162,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <div className="panel-body">
         <ConfigurationEditor api={api} text={configuration} onText={text => { setConfiguration(text); reset(); }} diagnostics={split.configuration}
-          busy={busy || loading} loading={loading} document={document} base={base} bound={bindings.map(binding => binding.name)} jsonError={jsonError} confirmLeave={confirmLeave}
+          busy={busy || loading} loading={loading} document={document} base={base} bound={bindings.map(binding => binding.name)} jsonError={jsonError}
           onPresentationChange={next => { setDocument(next); reset(); }} hint={bindings.length > 0 ? 'Calendars are chosen above; edit holidays on the Calendars page.' : undefined} />
       </div>
     </section>

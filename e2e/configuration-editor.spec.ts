@@ -225,19 +225,19 @@ test('Edit rate tiers asks before discarding unsaved edits', async ({ page }) =>
   await page.goto(edit);
   await page.getByRole('button', { name: 'Add position' }).click();
   await link.click();
-  expect(asked).toBe(1);
+  await expect.poll(() => asked).toBe(1);
   await expect(page).toHaveURL(/\/edit$/);
   await expect(page.getByRole('button', { name: 'Rename position position1' })).toBeVisible();
   answer = true;
   await link.click();
   await expect(page).toHaveURL(/rates/);
-  expect(asked).toBe(2);
+  await expect.poll(() => asked).toBe(2);
   // The note alone is an unsaved edit too.
   answer = false;
   await page.goto(edit);
   await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
   await link.click();
-  expect(asked).toBe(3);
+  await expect.poll(() => asked).toBe(3);
   await expect(page).toHaveURL(/\/edit$/);
   await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
 });
@@ -263,7 +263,7 @@ test('a calendar preselected by bind is not an unsaved edit, but choosing anothe
   await page.goto(bound);
   await select.selectOption({ label: 'revision 1' });
   await link.click();
-  expect(asked).toBe(1);
+  await expect.poll(() => asked).toBe(1);
   await expect(page).toHaveURL(/\/edit\?bind=/);
 });
 
@@ -318,6 +318,8 @@ test('a month-end interest schedule and a savings constraint publish and read ba
 });
 
 test('a new Account Type is named in the Names tab and an existing one is read-only', async ({ page }) => {
+  // Leaving the named draft asks first; this test is not about that.
+  page.on('dialog', dialog => void dialog.accept());
   await page.goto('#/studio/account-types/new');
   await page.getByRole('textbox', { name: 'Account Type name' }).fill('gold-saver');
   const config = page.getByRole('tablist', { name: 'Configuration sections' });
