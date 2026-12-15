@@ -9,10 +9,10 @@ export function isPositiveAmount(amount: string) {
   return !amount.startsWith('-') && /[1-9]/.test(amount);
 }
 
-/** The server's difference, shown with a leading + when positive. */
-export function signedDifference(difference: string | null, format: (amount: string) => string) {
+/** The server's difference; the formatter adds the sign. */
+export function signedDifference(difference: string | null, format: (amount: string, signed: boolean) => string) {
   if (difference === null) return '—';
-  return (isPositiveAmount(difference) ? '+' : '') + format(difference);
+  return format(difference, true);
 }
 
 export function compactJson(value: unknown, limit = 80) {

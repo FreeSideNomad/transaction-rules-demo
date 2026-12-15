@@ -1,5 +1,5 @@
 import type { AccountMode, AccountPosting, AccountTypeDisplay } from '../account-api';
-import { formatAccountAmount, normalizeDecimal } from './account-money';
+import { formatDecimal, formatMoney, normalizeDecimal } from './account-money';
 import { displayModelName } from './model-name';
 
 export type Display = AccountTypeDisplay;
@@ -44,18 +44,21 @@ export function fromPercent(value: string) {
   return normalizeDecimal((sign === '-' ? sign : '') + units + '.' + digits.slice(-2) + fraction);
 }
 
+const DECIMAL = /^-?\d+(\.\d+)?$/;
+const decimalOrSame = (value: string) => DECIMAL.test(value) ? formatDecimal(value) : value;
+
 export function formatUnitValue(value: string, unit: string | undefined, currency: string): string {
   switch (unit) {
-    case 'currency': return formatAccountAmount(value, currency);
+    case 'currency': return formatMoney(value, currency);
     case 'rate': {
       const percent = hundredfold(value);
-      return percent === undefined ? value : percent + '%';
+      return percent === undefined ? decimalOrSame(value) : decimalOrSame(percent) + '%';
     }
-    case 'percent': return value + '%';
+    case 'percent': return decimalOrSame(value) + '%';
     case 'years':
     case 'months':
     case 'days': return value + ' ' + unit;
-    default: return value;
+    default: return decimalOrSame(value);
   }
 }
 

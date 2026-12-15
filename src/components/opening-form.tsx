@@ -47,7 +47,7 @@ function RecipeField({ field, currency, emptyLabel, required, busy, error, onCho
         {!field.required && field.fixed === undefined && <option value="">{emptyLabel}</option>}
         {field.options?.filter(option => field.fixed === undefined || option.value === field.fixed)
           .map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select> : <input {...shared} type={field.type === 'date' ? 'date' : 'text'}
+      </select> : <input {...shared} className={field.unit === 'currency' ? 'numeric-input' : undefined} type={field.type === 'date' ? 'date' : 'text'}
         inputMode={field.type === 'decimal' ? 'decimal' : field.type === 'integer' ? 'numeric' : undefined}
         readOnly={field.fixed !== undefined} defaultValue={field.fixed ?? field.default} />}
       {unit && <span id={id + '-unit'} className="field-unit">{unit}</span>}

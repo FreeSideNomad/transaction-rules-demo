@@ -4,7 +4,8 @@ import { EffectiveTerms } from './effective-terms';
 import { Badge, TermGroup, TermList, TermRow, TermSection } from './term-list';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
-import { formatAccountAmount, normalizeDecimal } from '../lib/account-money';
+import { formatMoney, normalizeDecimal } from '../lib/account-money';
+import { Money } from './money';
 import { formatPositionAmount } from '../lib/position-amount';
 import {
   formatUnitValue, groupRules, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, ruleKindLabel, ruleLabel, sourceLabel, transactionLabel,
@@ -45,9 +46,9 @@ function PositionSummary({ positions, currency, display, featured = false, insta
   const money = (position: AccountView['positions'][number]) =>
     formatPositionAmount(display, position.name, position.amount, currency, position.fullPrecision);
   return <div className="metrics">{instalment && <section>
-    <span>{instalment.label}</span><strong>{formatAccountAmount(instalment.amount, currency)}</strong>
+    <span>{instalment.label}</span><strong className="money">{formatMoney(instalment.amount, currency)}</strong>
   </section>}{shown.map(position => <section key={position.name}>
-    <span>{positionLabel(display, position.name)}</span><strong>{money(position)}</strong>
+    <span>{positionLabel(display, position.name)}</span><strong className="money">{money(position)}</strong>
   </section>)}</div>;
 }
 
@@ -113,7 +114,7 @@ function PostingTable({ rows, allRows = rows, display, operations = [], traces =
     const position = running(column);
     if (position) {
       const amount = row.positions?.[position.name];
-      return amount === undefined ? '—' : formatAccountAmount(amount, currency, position.fullPrecision);
+      return amount === undefined ? '—' : formatPositionAmount(display, position.name, amount, currency, position.fullPrecision);
     }
     switch (column) {
       case 'value_date': return row.valueDate;
@@ -127,13 +128,13 @@ function PostingTable({ rows, allRows = rows, display, operations = [], traces =
         </details>}{triggered.length > 0 && <details>
           <summary>Triggered postings ({triggered.length})</summary>
           <ul>{triggered.map(child => <li key={child.sequence}>
-            {[transactionLabel(display, child.type) + ' ' + formatAccountAmount(child.amount, currency, child.fullPrecision),
+            {[transactionLabel(display, child.type) + ' ' + formatMoney(child.amount, currency, { precision: child.fullPrecision ? 'full' : 'standard' }),
               movedPositions(allRows, child).map(name => positionLabel(display, name)).join(', ')].filter(Boolean).join(' · ')}
           </li>)}</ul>
         </details>}{parent && <span className="posting-parent">Triggered by {transactionLabel(display, parent.type)}</span>}</>;
       }
       case 'origin': return originLabels[originOf(row)];
-      default: return formatAccountAmount(row.amount, currency, row.fullPrecision);
+      default: return formatMoney(row.amount, currency, { precision: row.fullPrecision ? 'full' : 'standard' });
     }
   }
 
@@ -167,7 +168,7 @@ function DerivedTerms({ display, opening, currency }: {
   ];
   const posting = inputs.opening_posting;
   if (posting) {
-    terms.push({ label: transactionLabel(display, posting.transaction_type), value: formatAccountAmount(posting.amount, currency) });
+    terms.push({ label: transactionLabel(display, posting.transaction_type), value: formatMoney(posting.amount, currency) });
   }
   if (inputs.calendars?.length) {
     terms.push({ label: 'Account calendars', value: inputs.calendars.map(name => labelOf(display.opening.calendars.available, name)).join(', ') });
@@ -187,13 +188,13 @@ function OpeningSchedule({ instalments, currency }: { instalments: Instalment[];
   return <>
     <h3>Schedule preview</h3>
     <dl className="posting-facts">
-      <div><dt>First instalment</dt><dd>{formatAccountAmount(first.amount, currency)}</dd></div>
+      <div><dt>First instalment</dt><dd><Money amount={first.amount} currency={currency} /></dd></div>
       <div><dt>Instalments</dt><dd>{instalments.length}, from {first.date} to {last.date}</dd></div>
     </dl>
     <div className="table-scroll"><table>
       <thead><tr><th>Due date</th><th className="numeric">Amount</th></tr></thead>
       <tbody>{instalments.slice(0, 3).map(row => <tr key={row.date}>
-        <td className="date-text">{row.date}</td><td className="numeric">{formatAccountAmount(row.amount, currency)}</td>
+        <td className="date-text">{row.date}</td><td className="numeric">{formatMoney(row.amount, currency)}</td>
       </tr>)}</tbody>
     </table></div>
   </>;
@@ -518,7 +519,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
         {preview.mode === 'live' && !overriding && <span className="date-text">{preview.businessDate}</span>}</div>
       <div className="panel-body">
         <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : preview.positions} currency={snapshot.currency} display={display} />
-        {forecast && 'payment' in forecast && <p>Regular payment {formatAccountAmount(forecast.payment, snapshot.currency)} · Final payment {formatAccountAmount(forecast.finalPayment, snapshot.currency)} · Ending position {formatAccountAmount(forecast.endingPosition, snapshot.currency)}</p>}
+        {forecast && 'payment' in forecast && <p>Regular payment <Money amount={forecast.payment} currency={snapshot.currency} /> · Final payment <Money amount={forecast.finalPayment} currency={snapshot.currency} /> · Ending position <Money amount={forecast.endingPosition} currency={snapshot.currency} /></p>}
       </div>
       {projectedRows.length > 0 && <PostingTable rows={projectedRows} allRows={projectedAll} display={display} currency={snapshot.currency} operations={preview.mode === 'live' ? preview.operations : []} />}
       {overriding && preview.mode === 'live' && projectedRows.length === 0 &&
@@ -577,8 +578,8 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
           return <tr key={row.date}>
             {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{row.date}</td>
               : column === 'status' ? <td key={column}>{slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td>
-                : <td key={column} className="numeric">{formatAccountAmount(row.amount, snapshot.currency)}</td>)}
-            {proposed && <td className="numeric">{formatAccountAmount(proposed.amount, snapshot.currency)}</td>}
+                : <td key={column} className="numeric">{formatMoney(row.amount, snapshot.currency)}</td>)}
+            {proposed && <td className="numeric">{formatMoney(proposed.amount, snapshot.currency)}</td>}
           </tr>;
         }}
       </PagedRows>
@@ -607,7 +608,7 @@ function OverrideSchedule({ before, after, currency }: { before: Instalment[]; a
       columns={<tr><th>Due date</th><th className="numeric">Previous</th><th className="numeric">Revised</th></tr>}>
       {date => <tr key={date}><td className="date-text">{date}</td>
         {[previous.get(date), revised.get(date)].map((amount, index) => <td key={index} className="numeric">
-          {amount === undefined ? '—' : formatAccountAmount(amount, currency)}
+          {amount === undefined ? '—' : formatMoney(amount, currency)}
         </td>)}
       </tr>}
     </PagedRows>}

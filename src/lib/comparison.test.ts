@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { compactJson, collidingLineages, differenceNote, isPositiveAmount, measureLabel, signedDifference } from './comparison';
+import { formatMoney } from './account-money';
 
 describe('measureLabel', () => {
   const position = (name: string) => 'Label of ' + name;
@@ -11,11 +12,12 @@ describe('measureLabel', () => {
 });
 
 describe('signedDifference', () => {
-  const money = (amount: string) => '$' + amount;
-  test('marks positive differences', () => expect(signedDifference('12.5', money)).toBe('+$12.5'));
+  const nb = '\u00a0';
+  const money = (amount: string, signed: boolean) => formatMoney(amount, 'USD', { signed });
+  test('marks positive differences', () => expect(signedDifference('12.5', money)).toBe(`USD${nb}+12.50`));
   test('leaves negative and zero differences unmarked', () => {
-    expect(signedDifference('-3', money)).toBe('$-3');
-    expect(signedDifference('0.00', money)).toBe('$0.00');
+    expect(signedDifference('-3', money)).toBe(`USD${nb}-3.00`);
+    expect(signedDifference('0.00', money)).toBe(`USD${nb}0.00`);
   });
   test('shows a dash when there is none', () => expect(signedDifference(null, money)).toBe('—'));
   test('isPositiveAmount reads the decimal string', () => {

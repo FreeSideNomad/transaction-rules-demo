@@ -1,5 +1,5 @@
 import { bindParam } from './lib/calendar-bindings';
-import { formatAccountAmount } from './lib/account-money';
+import { formatMoney } from './lib/account-money';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -119,8 +119,8 @@ function Accounts() {
       path: configuredAccountPath(account.id), label: account.label, id: account.id.slice(0, 8),
       type: display?.account_type.label ?? 'Account',
       mode: modeLabels[account.snapshot.mode],
-      amount: instalment ? formatAccountAmount(instalment.amount, account.snapshot.currency)
-        : position && formatAccountAmount(position.amount, account.snapshot.currency, position.fullPrecision),
+      amount: instalment ? formatMoney(instalment.amount, account.snapshot.currency)
+        : position && formatMoney(position.amount, account.snapshot.currency, { precision: position.fullPrecision ? 'full' : 'standard' }),
       position: instalment ? summaryInstalment?.label : position && display && positionLabel(display, position.name),
       icon: Landmark,
     };

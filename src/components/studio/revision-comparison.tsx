@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AccountHttpError, type AccountApi, type Comparison, type OpeningForm as OpeningFormValues, type PublishedAccountType,
 } from '../../account-api';
-import { formatAccountAmount } from '../../lib/account-money';
+import { formatMoney } from '../../lib/account-money';
 import { compactJson, measureLabel, signedDifference } from '../../lib/comparison';
 import { formatPositionAmount } from '../../lib/position-amount';
 import { positionLabel } from '../../lib/presentation';
@@ -124,9 +124,9 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
   const currency = snapshot?.currency;
   const fullPrecision = (name: string) =>
     [left.snapshot, right.snapshot].some(side => side?.positions.some(item => item.name === name && item.fullPrecision));
-  const money = (amount: string | null, name: string, kind: string) => amount === null ? '—'
-    : kind === 'position' ? formatPositionAmount(display, name, amount, currency ?? 'USD', fullPrecision(name))
-      : formatAccountAmount(amount, currency);
+  const money = (amount: string | null, name: string, kind: string, signed = false) => amount === null ? '—'
+    : kind === 'position' ? formatPositionAmount(display, name, amount, currency ?? 'USD', fullPrecision(name), signed)
+      : formatMoney(amount, currency, { signed });
   return <>
     <section className="panel" aria-labelledby="comparison-outcome">
       <div className="panel-head"><h2 id="comparison-outcome">Outcome</h2></div>
@@ -143,7 +143,7 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
           <th scope="row">{measureLabel(row.kind, row.name, name => positionLabel(display, name))}</th>
           <td className="numeric">{money(row.left, row.name, row.kind)}</td>
           <td className="numeric">{money(row.right, row.name, row.kind)}</td>
-          <td className="numeric">{signedDifference(row.difference, amount => money(amount, row.name, row.kind))}</td>
+          <td className="numeric">{signedDifference(row.difference, (amount, signed) => money(amount, row.name, row.kind, signed))}</td>
         </tr>)}</tbody>
       </table></div>}
       <div className="panel-body actions"><SideLink side={left} /><SideLink side={right} /></div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AccountApi, AccountComparison, AccountSummaryResource, AccountView } from '../account-api';
 import { differenceNote, signedDifference } from '../lib/comparison';
-import { formatAccountAmount } from '../lib/account-money';
+import { formatMoney } from '../lib/account-money';
 import { formatPositionAmount } from '../lib/position-amount';
 import { AccountAlert } from './configured-accounts';
 import { ruleKindLabel } from './account-override-form';
@@ -37,8 +37,8 @@ export function AccountComparisonSection({ id, revision, display, currency, posi
   const result = comparison?.other === other ? comparison?.result : undefined;
   const rejected = failure?.other === other ? failure?.message ?? '' : '';
   const sideName = (side: 'left' | 'right' | 'both') => side === 'both' ? 'Both accounts' : result![side].label;
-  const money = (name: string, amount: string) => formatPositionAmount(
-    display, name, amount, currency, positions.find(position => position.name === name)?.fullPrecision ?? false);
+  const money = (name: string, amount: string, signed = false) => formatPositionAmount(
+    display, name, amount, currency, positions.find(position => position.name === name)?.fullPrecision ?? false, signed);
 
   return <section className="panel">
     <div className="panel-head"><h2>Compare</h2>
@@ -68,7 +68,7 @@ export function AccountComparisonSection({ id, revision, display, currency, posi
           <th scope="row">{positionLabel(display, row.name)}</th>
           <td className="numeric">{row.left === null ? '—' : money(row.name, row.left)}</td>
           <td className="numeric">{row.right === null ? '—' : money(row.name, row.right)}</td>
-          <td className="numeric">{signedDifference(row.difference, amount => money(row.name, amount))}{' '}
+          <td className="numeric">{signedDifference(row.difference, (amount, signed) => money(row.name, amount, signed))}{' '}
             <small>{differenceNote(row.difference, result.right.label)}</small></td>
         </tr>)}</tbody>
       </table></div>
@@ -88,7 +88,7 @@ export function AccountComparisonSection({ id, revision, display, currency, posi
         <thead><tr><th scope="col">Value date</th><th scope="col">Posting</th><th scope="col" className="numeric">Amount</th><th scope="col">Account</th></tr></thead>
         <tbody>{result.postings.map((row, index) => <tr key={index}>
           <td>{row.valueDate}</td><td>{transactionLabel(display, row.type)}</td>
-          <td className="numeric">{formatAccountAmount(row.amount, currency)}</td><td>{sideName(row.side)}</td>
+          <td className="numeric">{formatMoney(row.amount, currency)}</td><td>{sideName(row.side)}</td>
         </tr>)}</tbody>
       </table></div> : <p className="empty">Every posting appears on both accounts.</p>}
     </div>}
