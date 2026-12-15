@@ -27,8 +27,8 @@ function ErrorText({ id, error }: { id: string; error?: string }) {
 const invalid = (id: string, error?: string) =>
   ({ 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? id + '-error' : undefined });
 
-function RecipeField({ field, currency, emptyLabel, required, busy, error, onChoose }: {
-  field: Field; currency: string; emptyLabel: string; required: boolean; busy: boolean; error?: string;
+function RecipeField({ field, isAmount = false, currency, emptyLabel, required, busy, error, onChoose }: {
+  field: Field; isAmount?: boolean; currency: string; emptyLabel: string; required: boolean; busy: boolean; error?: string;
   onChoose?: (value: string) => void;
 }) {
   const id = 'opening-' + field.id;
@@ -47,7 +47,7 @@ function RecipeField({ field, currency, emptyLabel, required, busy, error, onCho
         {!field.required && field.fixed === undefined && <option value="">{emptyLabel}</option>}
         {field.options?.filter(option => field.fixed === undefined || option.value === field.fixed)
           .map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-      </select> : <input {...shared} className={field.unit === 'currency' ? 'numeric-input' : undefined} type={field.type === 'date' ? 'date' : 'text'}
+      </select> : <input {...shared} className={field.unit === 'currency' || isAmount ? 'numeric-input' : undefined} type={field.type === 'date' ? 'date' : 'text'}
         inputMode={field.type === 'decimal' ? 'decimal' : field.type === 'integer' ? 'numeric' : undefined}
         readOnly={field.fixed !== undefined} defaultValue={field.fixed ?? field.default} />}
       {unit && <span id={id + '-unit'} className="field-unit">{unit}</span>}
@@ -166,7 +166,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
     {groups.map(group => <fieldset key={mode + ':' + group.index}>
       {group.title && <legend>{group.title}</legend>}
       <div className="field-grid">
-        {group.fields.map(field => <RecipeField key={field.id} field={field} currency={currency} busy={busy}
+        {group.fields.map(field => <RecipeField key={field.id} field={field} isAmount={field.id === transaction.amount?.id} currency={currency} busy={busy}
           error={errors['/form/values/' + field.id]}
           emptyLabel={field.id === transaction.type?.id ? 'No opening transaction' : 'None'}
           required={!!field.required || (field.id === transaction.amount?.id && !!chosenType)}

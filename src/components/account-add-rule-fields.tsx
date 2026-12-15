@@ -115,8 +115,8 @@ export function AccountAddRuleFields({ options, busy, onEdit }: {
       <div className="table-scroll"><table>
         <thead><tr><th>Tier from</th><th>Tier to</th><th>Rate (decimal)</th><th></th></tr></thead>
         <tbody>{tiers.map((id, index) => <tr key={id}>
-          <td><input name="tier-from" aria-label={'Start of tier ' + (index + 1)} defaultValue={id === 0 ? '0' : ''} inputMode="decimal" required disabled={busy} /></td>
-          <td><input name="tier-to" aria-label={'End of tier ' + (index + 1)} defaultValue={id === 0 ? '1000000000000' : ''} inputMode="decimal" required disabled={busy} /></td>
+          <td><input name="tier-from" className="numeric-input" aria-label={'Start of tier ' + (index + 1)} defaultValue={id === 0 ? '0' : ''} inputMode="decimal" required disabled={busy} /></td>
+          <td><input name="tier-to" className="numeric-input" aria-label={'End of tier ' + (index + 1)} defaultValue={id === 0 ? '1000000000000' : ''} inputMode="decimal" required disabled={busy} /></td>
           <td><input name="tier-rate" aria-label={'Rate for tier ' + (index + 1)} inputMode="decimal" required disabled={busy} /></td>
           <td><Button type="button" variant="outline" size="sm" disabled={busy || tiers.length === 1}
             onClick={() => { setTiers(tiers.filter(item => item !== id)); onEdit(); }}>Remove tier</Button></td>

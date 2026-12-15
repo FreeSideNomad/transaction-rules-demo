@@ -1,11 +1,12 @@
 import type { AccountTerms } from '../account-api';
 import { displayModelName } from '../lib/model-name';
-import { ruleLabel, sourceLabel, type Display } from '../lib/presentation';
+import { formatUnitValue, ruleLabel, sourceLabel, type Display } from '../lib/presentation';
+import { Money } from './money';
 import { Badge, TermList, TermRow, TermSection } from './term-list';
 
 const calendarList = (names: string[]) => names.length ? names.map(displayModelName).join(', ') : '—';
 
-export function EffectiveTerms({ terms, display }: { terms: AccountTerms; display: Display }) {
+export function EffectiveTerms({ terms, display, currency }: { terms: AccountTerms; display: Display; currency: string }) {
   const { effectiveRates, calendars } = terms;
   const adjusted = calendars.registered.length > 0 || calendars.schedules.some(row => row.adjustment !== 'NoAdjustment');
   return <>
@@ -15,7 +16,9 @@ export function EffectiveTerms({ terms, display }: { terms: AccountTerms; displa
         {rate.tiers.length === 0 ? <p>No tiers apply on this date.</p> : <div className="table-scroll"><table>
           <thead><tr><th className="numeric">From</th><th className="numeric">To</th><th className="numeric">Rate</th></tr></thead>
           <tbody>{rate.tiers.map(tier => <tr key={tier.from}>
-            <td className="numeric">{tier.from}</td><td className="numeric">{tier.to}</td><td className="numeric">{tier.rate}</td>
+            <td className="numeric"><Money amount={tier.from} currency={currency} /></td>
+            <td className="numeric"><Money amount={tier.to} currency={currency} /></td>
+            <td className="numeric">{formatUnitValue(tier.rate, 'rate', currency)}</td>
           </tr>)}</tbody>
         </table></div>}
       </div>)}

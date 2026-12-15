@@ -107,8 +107,8 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
                   editVersion(t, v, tiers => ({ tiers: tiers.map((item, i) => i === r ? { ...item, [key]: event.target.value } : item) }));
                 const where = ', ' + version.date + ', ' + table.name;
                 return <tr key={r}>
-                  <td><input type="text" inputMode="decimal" aria-label={'From tier ' + (r + 1) + where} value={row.from} onChange={set('from')} /></td>
-                  <td><input type="text" inputMode="decimal" aria-label={'To tier ' + (r + 1) + where} value={row.to} onChange={set('to')} /></td>
+                  <td><input type="text" className="numeric-input" inputMode="decimal" aria-label={'From tier ' + (r + 1) + where} value={row.from} onChange={set('from')} /></td>
+                  <td><input type="text" className="numeric-input" inputMode="decimal" aria-label={'To tier ' + (r + 1) + where} value={row.to} onChange={set('to')} /></td>
                   <td><input type="text" inputMode="decimal" aria-label={'Rate (%) tier ' + (r + 1) + where} value={row.percent} onChange={set('percent')} /></td>
                   <td><Button type="button" variant="outline" aria-label={'Remove tier ' + (r + 1)} onClick={() =>
                     editVersion(t, v, tiers => ({ tiers: tiers.filter((_, i) => i !== r) }))}><Trash2 /></Button></td>

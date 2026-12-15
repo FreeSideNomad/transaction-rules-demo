@@ -481,7 +481,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
               name={ruleLabel(display, rule.name)} badges={<Badge>{sourceLabel(rule.source)}</Badge>} />)}</TermList>
           </TermGroup>)}
         </TermSection>
-        <EffectiveTerms terms={terms} display={display} />
+        <EffectiveTerms terms={terms} display={display} currency={snapshot.currency} />
       </div>}
     </section>}
     {overriding && terms && <section className="panel">

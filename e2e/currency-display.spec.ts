@@ -68,3 +68,30 @@ test('the credit-card history right-aligns amounts and shows no dollar sign', as
   expect(await cells.first().evaluate((el) => getComputedStyle(el).textAlign)).toBe('right');
   await expect(page.locator('body')).not.toContainText(/\$\d/);
 });
+
+test('a 15-digit amount in the opening preview facts reflows instead of overflowing, also on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('#/accounts/new/fixed-mortgage-v1');
+  await page.getByLabel('Account name').fill('Wide amounts');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Loan amount').fill('300000');
+  await page.getByLabel('Term').fill('25');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  const facts = page.locator('.posting-facts');
+  await expect(facts.first()).toBeVisible();
+  const amounts = page.locator('.posting-facts dd .money');
+  const count = await amounts.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    await amounts.nth(i).evaluate((el) => { el.textContent = 'USD -999,999,999,999,999.00'; });
+    const box = await amounts.nth(i).evaluate((el) => {
+      const dd = el.closest('dd')!;
+      const cell = dd.getBoundingClientRect();
+      const grid = dd.closest('.posting-facts')!.getBoundingClientRect();
+      return { scroll: dd.scrollWidth, client: dd.clientWidth, right: cell.right, gridRight: grid.right, moneyRight: el.getBoundingClientRect().right };
+    });
+    expect(box.scroll).toBeLessThanOrEqual(box.client);
+    expect(box.right).toBeLessThanOrEqual(box.gridRight + 0.5);
+    expect(box.moneyRight).toBeLessThanOrEqual(box.right + 0.5);
+  }
+});
