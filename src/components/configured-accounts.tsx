@@ -124,7 +124,7 @@ function PostingTable({ rows, allRows = rows, display, operations = [], traces =
         const parent = parentOf(allRows, row);
         return <>{transactionLabel(display, row.type)}{adjusted && <details>
           <summary>Adjustment details</summary>
-          Previously {adjusted.previousAmount} · Recalculated {adjusted.recalculatedAmount}
+          Previously {formatMoney(adjusted.previousAmount, currency, { precision: row.fullPrecision ? 'full' : 'standard' })} · Recalculated {formatMoney(adjusted.recalculatedAmount, currency, { precision: row.fullPrecision ? 'full' : 'standard' })}
         </details>}{triggered.length > 0 && <details>
           <summary>Triggered postings ({triggered.length})</summary>
           <ul>{triggered.map(child => <li key={child.sequence}>
@@ -149,17 +149,22 @@ function PostingTable({ rows, allRows = rows, display, operations = [], traces =
   </PagedRows>;
 }
 
+/** A unit value, with money wrapped so it stays on one line in tabular figures. */
+function UnitValue({ value, unit, currency }: { value: string; unit: string | undefined; currency: string }) {
+  return unit === 'currency' ? <Money amount={value} currency={currency} /> : <>{formatUnitValue(value, unit, currency)}</>;
+}
+
 function DerivedTerms({ display, opening, currency }: {
   display: Display; opening: NonNullable<PreviewResource['opening']>; currency: string;
 }) {
   const { inputs, steps } = opening;
   const solved = steps.some(step => step.kind === 'solve');
-  const terms = [
+  const terms: { label: string; value: ReactNode }[] = [
     ...display.properties.flatMap(({ name, label, unit }) => {
       const value = inputs.properties?.[name];
       // A zero the recipe fixes ahead of a solve is a placeholder for the solved instalment, not a term.
       const placeholder = solved && display.opening.properties[name]?.source === 'fixed' && value !== undefined && /^0*(\.0*)?$/.test(value);
-      return value === undefined || placeholder ? [] : [{ label, value: formatUnitValue(value, unit, currency) }];
+      return value === undefined || placeholder ? [] : [{ label, value: <UnitValue value={value} unit={unit} currency={currency} /> }];
     }),
     ...display.dates.flatMap(({ name, label }) => {
       const value = inputs.dates?.[name];
@@ -168,7 +173,7 @@ function DerivedTerms({ display, opening, currency }: {
   ];
   const posting = inputs.opening_posting;
   if (posting) {
-    terms.push({ label: transactionLabel(display, posting.transaction_type), value: formatMoney(posting.amount, currency) });
+    terms.push({ label: transactionLabel(display, posting.transaction_type), value: <Money amount={posting.amount} currency={currency} /> });
   }
   if (inputs.calendars?.length) {
     terms.push({ label: 'Account calendars', value: inputs.calendars.map(name => labelOf(display.opening.calendars.available, name)).join(', ') });
@@ -453,7 +458,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
         <TermSection title="Account properties">
           <div className="term-details">{terms.properties.map(property => {
             const unit = display.properties.find(item => item.name === property.name)?.unit;
-            const shown = (value: string) => formatUnitValue(value, unit, snapshot.currency);
+            const shown = (value: string) => <UnitValue value={value} unit={unit} currency={snapshot.currency} />;
             return <details key={property.name} className="term-detail">
               <summary><span className="term-name">{propertyLabel(display, property.name)}</span>
                 <span className="term-value numeric">{property.active ? shown(property.active.value) : '—'}</span></summary>

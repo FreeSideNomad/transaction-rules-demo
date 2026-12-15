@@ -89,7 +89,7 @@ h2 { font-size: 16px; font-weight: 730; letter-spacing: -.018em; }
 .metrics section, .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 2px #1b3d5510; }
 .metrics section { min-width: 0; padding: 14px 17px; container-type: inline-size; }
 .metrics span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
-.metrics strong { display: block; text-align: right; white-space: nowrap; font: 600 clamp(14px, 6.5cqi, 30px)/1.25 ui-monospace, monospace; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.metrics strong { display: block; text-align: right; white-space: nowrap; font: 600 clamp(14px, 6cqi, 30px)/1.25 ui-monospace, monospace; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .panel { margin-bottom: 14px; min-width: 0; }
 .panel-head, .panel-footer, .directory-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; padding: 13px 16px; }
 .panel-head, .directory-toolbar { border-bottom: 1px solid var(--line); }
