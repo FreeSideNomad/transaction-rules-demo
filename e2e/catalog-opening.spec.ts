@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, test } from './fixtures';
+import { expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -40,13 +40,9 @@ test('a new revolving credit facility bills its negotiated interest and commitme
   await page.getByRole('button', { name: 'Open account' }).click();
   await expect(page.getByRole('heading', { name: 'Opened facility', level: 1 })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
-  const editor = panel(page, 'Run day ends');
-  await editor.getByLabel('Run through').fill('2027-03-01');
-  await editor.getByRole('button', { name: 'Preview', exact: true }).click();
-  const preview = panel(page, 'Preview');
-  await preview.getByRole('button', { name: 'Apply preview' }).click();
-  await expect(preview).toHaveCount(0);
+  await runInDialog(page, 'Run day ends', 'Run', async dialog => {
+    await dialog.getByLabel('Run through').fill('2027-03-01');
+  });
 
   const metrics = page.locator('.metrics').first();
   const figure = (label: string) => metrics.locator('section').filter({ hasText: label });
