@@ -52,17 +52,17 @@ test('a rate change publishes a new savings revision with a rates note', async (
   await page.getByRole('link', { name: 'Edit rates' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rates · Tiered savings revision 1');
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
-  const rate = page.getByLabel('Rate (%) tier 2, 2027-01-01, interest');
+  const rate = page.getByLabel('Rate (%) tier 2, 2026-01-01, interest');
   await expect(rate).toHaveValue('3.65');
   await rate.fill('4');
   await expect(page.getByLabel('Note')).toHaveValue('Rates: interest');
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');
   await expect(page.getByRole('definition').filter({ hasText: 'Rates: interest' })).toBeVisible();
-  await expect(page.getByText('2027-01-01: 10000–1000000 at 4%')).toBeVisible();
+  await expect(page.getByText('2026-01-01: 10000–1000000 at 4%')).toBeVisible();
   // A bad bound blocks publishing.
   await page.getByRole('link', { name: 'Edit rates' }).click();
-  await page.getByLabel('Rate (%) tier 1, 2027-01-01, interest').fill('x');
+  await page.getByLabel('Rate (%) tier 1, 2026-01-01, interest').fill('x');
   await expect(page.getByRole('alert')).toContainText('Enter a number.');
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
 });
@@ -123,7 +123,7 @@ test('a seeded calendar has holidays through 2066', async ({ page }) => {
 test('a rate revision is compared on the same inputs and opens a new account while the old one keeps its bindings', async ({ page }) => {
   // Publish revision 2 with a higher top tier.
   await page.goto('#/studio/account-types/tiered-savings-v2/rates');
-  await page.getByLabel('Rate (%) tier 2, 2027-01-01, interest').fill('4.65');
+  await page.getByLabel('Rate (%) tier 2, 2026-01-01, interest').fill('4.65');
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');
 
@@ -135,7 +135,7 @@ test('a rate revision is compared on the same inputs and opens a new account whi
   await page.getByRole('button', { name: 'Run comparison' }).click();
   const outcome = page.getByRole('table', { name: 'Outcome' });
   await expect(outcome.getByRole('row', { name: /Interest earned/ })).toContainText('+');
-  await expect(page.getByRole('table', { name: 'Configuration changes' })).toContainText('/configuration/rates/0/tiers/2027-01-01/1/rate');
+  await expect(page.getByRole('table', { name: 'Configuration changes' })).toContainText('/configuration/rates/0/tiers/2026-01-01/1/rate');
 
   await page.getByRole('link', { name: 'Open account on revision 2' }).click();
   await page.getByLabel('Account name').fill('Higher rate savings');
@@ -146,7 +146,7 @@ test('a rate revision is compared on the same inputs and opens a new account whi
   await expect(page.getByRole('link', { name: 'Tiered savings · revision 2' })).toBeVisible();
 
   await page.goto('#/accounts');
-  await page.getByRole('link', { name: 'Open Tiered Savings' }).click();
+  await page.getByRole('link', { name: 'Open Tiered Savings', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Tiered savings · revision 1' })).toBeVisible();
 });

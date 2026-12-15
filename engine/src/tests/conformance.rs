@@ -717,11 +717,10 @@ fn live_savings_views_and_terms_conform() {
     api.act(id, json!({ "kind": "advance", "to": "2027-01-01" }));
 
     let (from, to) = ("2026-12-29", Some("2026-12-31"));
-    // The seed's own rate override covers 2026, so this one starts at the 2027 table.
     api.change(
         id,
-        "2027-01-01",
-        Some("2027-01-04"),
+        from,
+        to,
         json!({ "type": "rate", "name": "interest", "tiers": flat_rate("0.0365") }),
     );
     api.change(

@@ -30,40 +30,6 @@
       }
     },
     {
-      "kind": "override",
-      "id": "base-2026",
-      "from": "2026-02-01",
-      "to": "2027-01-01",
-      "change": {
-        "type": "rate",
-        "name": "base_rate",
-        "tiers": [
-          {
-            "from": "0",
-            "to": "1000000",
-            "rate": "0.01825"
-          }
-        ]
-      }
-    },
-    {
-      "kind": "override",
-      "id": "bonus-2026",
-      "from": "2026-01-02",
-      "to": "2027-01-01",
-      "change": {
-        "type": "rate",
-        "name": "bonus_rate",
-        "tiers": [
-          {
-            "from": "0",
-            "to": "1000000",
-            "rate": "0.01825"
-          }
-        ]
-      }
-    },
-    {
       "kind": "advance",
       "to": "2026-02-05"
     },

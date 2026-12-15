@@ -15,7 +15,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         p.add_position_type(pos);
     }
     p.add_date_type("release_date");
-    p.add_rate_type("escrow_yield").add_tier(d(2027, 1, 1), dec!(100_000_000), dec!(0.0365));
+    p.add_rate_type("escrow_yield").add_tier(d(2026, 1, 1), dec!(100_000_000), dec!(0.0365));
 
     p.add_transaction_type("deposit", false).credit("escrow_balance");
     p.add_transaction_type("accrual", true).credit("accrued");

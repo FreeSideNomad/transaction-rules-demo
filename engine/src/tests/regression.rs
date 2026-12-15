@@ -785,11 +785,11 @@ fn engine_regression() {
         "account"
     );
     let before_tiers = open_savings(
-        json!({ "mode": "forecast", "opened_on": "2026-12-01", "properties": { "margin": "0" }, "dates": {} }),
+        json!({ "mode": "forecast", "opened_on": "2025-12-01", "properties": { "margin": "0" }, "dates": {} }),
     )
     .unwrap();
     assert_eq!(
-        terms_of(&before_tiers, "2026-12-15")["effectiveRates"][0]["tiers"],
+        terms_of(&before_tiers, "2025-12-15")["effectiveRates"][0]["tiers"],
         json!([])
     );
 }

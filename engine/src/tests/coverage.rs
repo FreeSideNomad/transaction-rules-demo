@@ -275,6 +275,7 @@ macro_rules! covered_tests {
 }
 
 covered_tests! {
+    certificate_of_deposit => "certificate-of-deposit",
     tiered_savings => "tiered-savings",
     tiered_savings_forecast => "tiered-savings-forecast",
     everyday_checking => "everyday-checking",
@@ -283,7 +284,6 @@ covered_tests! {
 }
 
 seed_tests! {
-    certificate_of_deposit => "certificate-of-deposit",
     fixed_mortgage => "fixed-mortgage",
     calendar_mortgage => "calendar-mortgage",
     credit_card => "credit-card",

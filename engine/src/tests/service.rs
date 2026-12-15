@@ -381,10 +381,8 @@ fn overrides_are_named_after_the_revision_they_change() {
     .unwrap();
     block_on(service.apply_action("tiered-savings", 1, text(&preview["id"]))).unwrap();
     let terms = block_on(service.terms("tiered-savings", "2026-12-31")).unwrap();
-    // The seed's own 2026 rate card comes first; the applied override is named for its revision.
-    assert_eq!(terms["overrides"][0]["id"], "rates-2026");
-    assert_eq!(terms["overrides"][1]["id"], "override-r1");
-    assert_eq!(terms["overrides"].as_array().unwrap().len(), 2);
+    assert_eq!(terms["overrides"][0]["id"], "override-r1");
+    assert_eq!(terms["overrides"].as_array().unwrap().len(), 1);
 }
 
 #[test]
@@ -1352,7 +1350,7 @@ fn comparing_two_savings_rates_shows_the_interest_difference() {
     let service = seeded();
     let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
     let mut configuration = base["configuration"].clone();
-    configuration["rates"][0]["tiers"]["2027-01-01"][1]["rate"] = json!("0.0465");
+    configuration["rates"][0]["tiers"]["2026-01-01"][1]["rate"] = json!("0.0465");
     let mut next = publication(configuration, Some(base["presentation"].clone()));
     next.base_revision = Some("tiered-savings-v2".into());
     let right = block_on(service.publish_type(next)).unwrap();
@@ -1387,7 +1385,7 @@ fn comparing_two_savings_rates_shows_the_interest_difference() {
         .collect();
     assert_eq!(
         paths,
-        vec!["/configuration/rates/0/tiers/2027-01-01/1/rate"]
+        vec!["/configuration/rates/0/tiers/2026-01-01/1/rate"]
     );
 }
 

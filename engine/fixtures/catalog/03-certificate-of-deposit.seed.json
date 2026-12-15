@@ -2,12 +2,33 @@
   "id": "certificate-of-deposit",
   "label": "Certificate of Deposit",
   "product_revision": "certificate-of-deposit-v1",
-  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "deposit": "10000", "maturity_date": "2027-01-11" } },
+  "form": {
+    "mode": "live",
+    "opened_on": "2026-01-02",
+    "currency": "USD",
+    "values": {
+      "deposit": "10000",
+      "maturity_date": "2026-12-01"
+    }
+  },
   "actions": [
-    { "kind": "advance", "to": "2027-01-06" },
-    { "kind": "post", "transaction_type": "early_withdrawal", "amount": "1000", "value_date": "2027-01-06" },
-    { "kind": "date", "name": "maturity", "from": "2027-01-06", "value": "2027-01-16" },
-    { "kind": "advance", "to": "2027-01-12" },
-    { "kind": "advance", "to": "2027-01-20" }
+    {
+      "kind": "advance",
+      "to": "2026-04-15"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "early_withdrawal",
+      "amount": "1000",
+      "value_date": "2026-04-15"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-02"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-31"
+    }
   ]
 }

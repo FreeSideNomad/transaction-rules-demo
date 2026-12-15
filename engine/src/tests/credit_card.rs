@@ -33,13 +33,13 @@ fn blueprint() -> AccountType {
     p.add_property_type("credit_limit");
     p.add_property_type("min_due_floor");
     p.add_rate_type("purchase_apr")
-        .add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.1825)); // 0.05%/day
+        .add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.1825)); // 0.05%/day
     p.add_rate_type("cash_apr")
-        .add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.2555)); // 0.07%/day
+        .add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.2555)); // 0.07%/day
     p.add_rate_type("bt_apr")
-        .add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.1460)); // 0.04%/day
+        .add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.1460)); // 0.04%/day
     p.add_rate_type("cash_advance_fee")
-        .add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.03));
+        .add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.03));
 
     p.add_transaction_type("purchase", false)
         .credit("purchases")

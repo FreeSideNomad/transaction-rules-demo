@@ -16,7 +16,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_property_type("advance_rate");
     p.add_property_type("commission_rate");
     p.add_date_type("settlement_date");
-    p.add_rate_type("discount_rate").add_tier(d(2027, 1, 1), dec!(10_000_000), dec!(0.073)); // 0.02%/day
+    p.add_rate_type("discount_rate").add_tier(d(2026, 1, 1), dec!(10_000_000), dec!(0.073)); // 0.02%/day
 
     p.add_transaction_type("fund_invoice", false).credit("advance");
     p.add_transaction_type("hold_reserve", false).credit("reserve");

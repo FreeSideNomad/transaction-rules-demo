@@ -6,7 +6,7 @@ import { expect, resetWorkspace, test } from './fixtures';
 // its currency sign so a substring cannot match the wrong amount. One row per line.
 export const catalogAccounts: { label: string; product: string; figure: string; instalment?: string }[] = [
   { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: 'USD 13,865.62' },
-  { label: 'Certificate of Deposit', product: 'Certificate of deposit', figure: 'USD 8,996.67' },
+  { label: 'Certificate of Deposit', product: 'Certificate of deposit', figure: 'USD 9,289.54' },
   { label: 'Goal Saver', product: 'Goal saver', figure: 'USD 14,399.54' },
   { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: 'USD 3,454.94', instalment: 'Repayment after interest-only' },
   { label: 'Balloon Mortgage', product: 'Balloon mortgage', figure: 'USD 6,944.60', instalment: 'Monthly payment' },

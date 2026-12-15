@@ -12,8 +12,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         p.add_position_type(pos);
     }
     p.add_date_type("maturity");
-    p.add_rate_type("cd_rate").add_tier(d(2027, 1, 1), dec!(10_000_000), dec!(0.0365));
-    p.add_rate_type("early_penalty").add_tier(d(2027, 1, 1), dec!(10_000_000), dec!(0.02));
+    p.add_rate_type("cd_rate").add_tier(d(2026, 1, 1), dec!(10_000_000), dec!(0.0365));
+    p.add_rate_type("early_penalty").add_tier(d(2026, 1, 1), dec!(10_000_000), dec!(0.02));
 
     p.add_transaction_type("fund", false).credit("principal");
     p.add_transaction_type("early_withdrawal", false).debit("principal")

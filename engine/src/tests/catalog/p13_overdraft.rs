@@ -12,10 +12,10 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         p.add_position_type(pos);
     }
     p.add_property_type("overdraft_limit");
-    p.add_rate_type("overdraft_apr").add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.146));
+    p.add_rate_type("overdraft_apr").add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.146));
     let ufee = p.add_rate_type("usage_fee");
-    ufee.add_tier(d(2027, 1, 1), dec!(500), dec!(0));
-    ufee.add_tier(d(2027, 1, 1), dec!(50_000), dec!(0.01));
+    ufee.add_tier(d(2026, 1, 1), dec!(500), dec!(0));
+    ufee.add_tier(d(2026, 1, 1), dec!(50_000), dec!(0.01));
 
     p.add_transaction_type("deposit", false).credit("balance");
     p.add_transaction_type("withdrawal", false).debit("balance");

@@ -11,8 +11,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_position_type("balance");
     p.add_position_type("accrued");
     let rate = p.add_rate_type("credit_interest");
-    rate.add_tier(d(2027, 1, 1), dec!(5_000), dec!(0.0073));
-    rate.add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.0146));
+    rate.add_tier(d(2026, 1, 1), dec!(5_000), dec!(0.0073));
+    rate.add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.0146));
 
     p.add_transaction_type("deposit", false).credit("balance")
         .validate("transaction.amount > 0", "positive_amount");

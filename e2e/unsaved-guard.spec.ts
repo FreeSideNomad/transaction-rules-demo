@@ -108,7 +108,7 @@ test('a dirty calendar asks, and publishing it does not', async ({ page }) => {
 test('a dirty rate grid asks, and publishing it does not', async ({ page }) => {
   const seen = dialogs(page);
   await page.goto('#/studio/account-types/tiered-savings-v2/rates');
-  const rate = page.getByLabel('Rate (%) tier 2, 2027-01-01, interest');
+  const rate = page.getByLabel('Rate (%) tier 2, 2026-01-01, interest');
   await rate.fill('4');
   await nav(page, 'Account types').click();
   await expect.poll(() => seen.asked).toEqual([message]);

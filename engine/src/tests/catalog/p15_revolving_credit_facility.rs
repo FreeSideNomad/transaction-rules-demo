@@ -13,8 +13,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         p.add_position_type(pos);
     }
     p.add_property_type("facility_limit");
-    p.add_rate_type("drawn_rate").add_tier(d(2027, 1, 1), dec!(100_000_000), dec!(0.073));
-    p.add_rate_type("commitment_rate").add_tier(d(2027, 1, 1), dec!(100_000_000), dec!(0.0073));
+    p.add_rate_type("drawn_rate").add_tier(d(2026, 1, 1), dec!(100_000_000), dec!(0.073));
+    p.add_rate_type("commitment_rate").add_tier(d(2026, 1, 1), dec!(100_000_000), dec!(0.0073));
 
     p.add_transaction_type("draw", false).credit("drawn");
     p.add_transaction_type("repay", false).debit("drawn");

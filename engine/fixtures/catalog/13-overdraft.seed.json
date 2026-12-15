@@ -12,45 +12,6 @@
   },
   "actions": [
     {
-      "kind": "override",
-      "id": "apr-2026",
-      "from": "2026-01-02",
-      "to": "2027-01-01",
-      "change": {
-        "type": "rate",
-        "name": "overdraft_apr",
-        "tiers": [
-          {
-            "from": "0",
-            "to": "1000000",
-            "rate": "0.146"
-          }
-        ]
-      }
-    },
-    {
-      "kind": "override",
-      "id": "fee-2026",
-      "from": "2026-01-02",
-      "to": "2027-01-01",
-      "change": {
-        "type": "rate",
-        "name": "usage_fee",
-        "tiers": [
-          {
-            "from": "0",
-            "to": "500",
-            "rate": "0"
-          },
-          {
-            "from": "500",
-            "to": "50000",
-            "rate": "0.01"
-          }
-        ]
-      }
-    },
-    {
       "kind": "property",
       "name": "overdraft_limit",
       "from": "2026-01-02",

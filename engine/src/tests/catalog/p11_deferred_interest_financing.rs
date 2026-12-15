@@ -15,7 +15,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_property_type("purchase_amount");
     p.add_date_type("promo_end");
     p.add_date_type("maturity");
-    p.add_rate_type("promo_apr").add_tier(d(2027, 1, 1), rust_decimal::Decimal::MAX, dec!(0.219)); // 0.06%/day
+    p.add_rate_type("promo_apr").add_tier(d(2026, 1, 1), rust_decimal::Decimal::MAX, dec!(0.219)); // 0.06%/day
 
     p.add_transaction_type("purchase", false).credit("principal");
     p.add_transaction_type("accrual", true).credit("deferred_interest");

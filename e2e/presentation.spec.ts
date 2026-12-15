@@ -97,7 +97,7 @@ test('savings shows its actions, ledger columns and filters without changing the
   await expect(metrics).toHaveText(totals, { useInnerText: true });
   await ledger.getByLabel('External').check();
   await ledger.getByLabel('Show accruals').uncheck();
-  // A year of accruals spreads over many pages, so the first page no longer holds every ordinary row.
+  expect(await ordinaryRows(ledger)).toEqual(rows);
   for (const origin of ['External', 'Engine', 'Adjustment']) await ledger.getByLabel(origin).uncheck();
   await expect(ledger.getByText('No postings match the filters.')).toBeVisible();
 
@@ -201,8 +201,6 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   const preview = dialog.getByRole('heading', { name: 'Preview' });
   const type = dialog.getByLabel('Override type');
   await expect(type).toHaveValue('rate');
-  // The seed's own 2026 rate override runs to 2027-01-01; a rate override may not overlap it.
-  await dialog.getByLabel('Effective from').fill('2027-01-01');
   await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(preview).toBeVisible();
   await type.focus();

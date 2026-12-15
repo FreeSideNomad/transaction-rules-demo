@@ -15,7 +15,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         p.add_position_type(pos);
     }
     p.add_property_type("target_balance");
-    p.add_rate_type("reserve_yield").add_tier(d(2027, 1, 1), dec!(100_000_000), dec!(0.0365));
+    p.add_rate_type("reserve_yield").add_tier(d(2026, 1, 1), dec!(100_000_000), dec!(0.0365));
 
     p.add_transaction_type("cash_in", false).credit("operating");
     p.add_transaction_type("cash_out", false).debit("operating");

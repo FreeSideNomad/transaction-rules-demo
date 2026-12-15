@@ -86,7 +86,8 @@ pub(super) fn runtime(file: &str) -> AccountTypeRuntime {
 const SEEDED: &[(&str, &str, &str)] = &[
     // opened 2026-01-01 with a year of salary, rent and fees (was 2027-01-01, USD 1.28)
     ("everyday-checking", "balance", "13865.62"),
-    ("certificate-of-deposit", "payouts", "8996.67"),
+    // opened 2026-01-02, maturity 2026-12-01 (was 2027-01-01 to 2027-01-11, 8996.67): 1,000 out in April, then eleven months of interest
+    ("certificate-of-deposit", "payouts", "9289.54"),
     ("balloon-mortgage", "principal", "0"),
     // opened 2026-01-02 with monthly deposits and three withdrawal months (was 2027-01-01, USD 10,047.11)
     ("goal-saver", "balance", "14399.54"),

@@ -14,8 +14,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     for pos in ["balance", "accrued", "withdrew_this_month"] {
         p.add_position_type(pos);
     }
-    p.add_rate_type("base_rate").add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.01825));
-    p.add_rate_type("bonus_rate").add_tier(d(2027, 1, 1), dec!(1_000_000), dec!(0.01825));
+    p.add_rate_type("base_rate").add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.01825));
+    p.add_rate_type("bonus_rate").add_tier(d(2026, 1, 1), dec!(1_000_000), dec!(0.01825));
 
     p.add_transaction_type("deposit", false).credit("balance");
     p.add_transaction_type("withdrawal", false).debit("balance");

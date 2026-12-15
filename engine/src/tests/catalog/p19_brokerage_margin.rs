@@ -19,10 +19,10 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         p.add_position_type(pos);
     }
     p.add_property_type("custody_units"); // e.g., $10k AUM blocks
-    p.add_rate_type("margin_rate").add_tier(d(2027, 1, 1), dec!(10_000_000), dec!(0.073)); // 0.02%/day
+    p.add_rate_type("margin_rate").add_tier(d(2026, 1, 1), dec!(10_000_000), dec!(0.073)); // 0.02%/day
     let custody = p.add_rate_type("custody_fee");
-    custody.add_tier(d(2027, 1, 1), dec!(10), dec!(28));
-    custody.add_tier(d(2027, 1, 1), dec!(1000), dec!(14));
+    custody.add_tier(d(2026, 1, 1), dec!(10), dec!(28));
+    custody.add_tier(d(2026, 1, 1), dec!(1000), dec!(14));
 
     p.add_transaction_type("deposit_cash", false).credit("cash");
     p.add_transaction_type("margin_borrow", false).credit("margin_loan").credit("cash");
