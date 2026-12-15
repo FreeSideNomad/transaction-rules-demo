@@ -231,100 +231,21 @@ Note the property timeline changes from `<ul><li>` to `<dl>` rows: update the St
 
 ---
 
-### Task 3: Dialog primitive and the posting modal
+
+> Tasks 3–6 replace the original Tasks 3–4 after the spec addendum (section 3): every state-changing
+> action opens the shared `ActionDialog`.
+
+### Task 3: Dialog primitive, ActionDialog, and every non-override account action in it
 
 **Files:**
-- Create: `src/components/ui/dialog.tsx`
-- Create: `src/components/posting-dialog.tsx`
-- Modify: `src/components/configured-accounts.tsx` (`select`, the inline editor and Preview panels for `kind === 'post'`)
+- Create: `src/components/ui/dialog.tsx`, `src/components/action-dialog.tsx`, `src/components/account-action-dialog.tsx`, `src/components/posting-table.tsx`
+- Create: `src/lib/action-summary.ts`, `src/lib/action-summary.test.ts`
+- Modify: `src/components/configured-accounts.tsx` (move `PagedRows` + `PostingTable` to `posting-table.tsx` and import them; remove the inline editor `<section>` for non-override actions and the inline Preview `<section>` for them; render `AccountActionDialog` instead)
 - Modify: `src/styles.css` (dialog styles)
-- Modify: `e2e/fixtures.ts` (add helper)
-- Create: `e2e/posting-modal.spec.ts`
-- Modify: every e2e that posts through the inline editor: `grep -rln "Apply preview" e2e` → `credit-card`, `smoke`, `workspace`, `keyboard`, `offline`, `presentation` (only the post-kind flows; property/advance/solve/override flows keep "Preview"/"Apply preview").
+- Modify: `e2e/fixtures.ts` (helpers), every e2e that uses an inline editor for post/advance/forecast/solve/property/date (`grep -rln "Apply preview\|panel(page, 'Preview')" e2e`), Create: `e2e/action-dialog.spec.ts`
 
 **Interfaces:**
-- `ui/dialog.tsx` exports `Dialog` (= `Dialog.Root`), `DialogContent({ className, children, ...props })` (Portal + `Dialog.Overlay className="dialog-overlay"` + `Dialog.Content className="dialog-content"`), `DialogHeader`, `DialogTitle` (= `Dialog.Title`, `className="dialog-title"`), `DialogDescription`, `DialogBody` (`div.dialog-body`, scrolls), `DialogFooter` (`div.dialog-footer`), `DialogClose` (= `Dialog.Close`).
-- `posting-dialog.tsx`:
-  ```ts
-  export function PostingDialog(props: {
-    action: Display['actions'][number];       // kind === 'post'
-    accountId: string; accountLabel: string; revision: number;
-    display: Display; currency: string; businessDate?: string; openedOn: string;
-    api: AccountApi;
-    onPosted: (record: AccountResource) => void;   // parent stores the new record
-    onOpenChange: (open: boolean) => void;         // false on Cancel / Escape / success
-  }): JSX.Element
-  ```
-  It reuses `ActionFields` and `buildAction` from `./account-actions`, and needs `PostingTable` — export `PostingTable` from `configured-accounts.tsx` (or move it with `PagedRows` into `src/components/posting-table.tsx` and import it in both; prefer the move to avoid a circular import).
-- e2e helper in `e2e/fixtures.ts`:
-  ```ts
-  export async function postThroughDialog(page: Page, button: string, fill: (dialog: Locator) => Promise<void>) {
-    const opener = page.getByRole('button', { name: button, exact: true });
-    await opener.click();
-    const dialog = page.getByRole('dialog', { name: button });
-    await fill(dialog);
-    await dialog.getByRole('button', { name: 'Post', exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(opener).toBeFocused();
-  }
-  ```
-
-- [ ] **Step 1: Write the failing e2e** `e2e/posting-modal.spec.ts`:
-
-```ts
-import { expect, panel, postThroughDialog, resetWorkspace, test } from './fixtures';
-
-test.beforeEach(({ page }) => resetWorkspace(page));
-
-test('a payment posts through a modal that traps focus and hands it back', async ({ page }) => {
-  await page.goto('#/accounts/credit-card');
-  const opener = page.getByRole('button', { name: 'Payment', exact: true });
-  await opener.click();
-  const dialog = page.getByRole('dialog', { name: 'Payment' });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel('Amount', { exact: true })).toBeFocused();
-  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  // Focus stays inside while tabbing.
-  for (let i = 0; i < 8; i++) {
-    await page.keyboard.press('Tab');
-    expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
-  }
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect(opener).toBeFocused();
-
-  await opener.click();
-  await dialog.getByLabel('Amount', { exact: true }).fill('abc');
-  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toHaveCount(0);
-
-  await postThroughDialog(page, 'Payment', async form => {
-    await form.getByLabel('Amount', { exact: true }).fill('100');
-    await form.getByLabel('Value date').fill('2027-02-10');
-  });
-  await expect(panel(page, 'Posting history').locator('tbody tr').filter({ hasText: 'Triggered postings (5)' })).toHaveCount(1);
-});
-
-test('the dialog previews before posting, and an edit drops the preview', async ({ page }) => {
-  await page.goto('#/accounts/tiered-savings');
-  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Deposit' });
-  await dialog.getByLabel('Amount', { exact: true }).fill('250');
-  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(dialog.getByRole('cell', { name: 'Deposit', exact: true })).toBeVisible();
-  await dialog.getByLabel('Amount', { exact: true }).fill('251');
-  await expect(dialog.getByRole('table')).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Deposit', exact: true })).toBeFocused();
-});
-```
-Check that "abc" really yields a client or server error for amount (it is a text input with `inputMode="decimal"`, `required`); if the browser's native validation blocks submit instead, use a value the server rejects (e.g. `-1` or an amount over the limit) and assert the alert text appears inside the dialog. Native `required` stops submit with an empty field — that is fine; do not add `noValidate`.
-
-- [ ] **Step 2:** Run it → FAIL (no dialog).
-- [ ] **Step 3: `ui/dialog.tsx`:**
+- `ui/dialog.tsx` exports `Dialog` (= Radix `Dialog.Root`), `DialogClose`, `DialogContent` (Portal + `Overlay.dialog-overlay` + `Content.dialog-content`), `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogFooter`:
 
 ```tsx
 import * as React from 'react';
@@ -333,7 +254,6 @@ import { cn } from '../../lib/utils';
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogClose = DialogPrimitive.Close;
-
 export function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay className="dialog-overlay" />
@@ -348,47 +268,216 @@ export const DialogTitle = ({ className, ...props }: React.ComponentProps<typeof
 export const DialogDescription = ({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) =>
   <DialogPrimitive.Description className={cn('dialog-description', className)} {...props} />;
 ```
-(Verify `src/lib/utils.ts` exports `cn`; `button.tsx` already imports it.)
 
-- [ ] **Step 4: `posting-dialog.tsx`.** State: `preview?: PreviewResource`, `error: string`, `busy: boolean`. A `<form id="posting-form" onSubmit={post} onChange={() => setPreview(undefined)}>` wraps `ActionFields` with defaults `{ business_date: businessDate, opened_on: openedOn }`.
-  - `request(form)`: `buildAction(action, new FormData(form))` (catch → `setError(String(e))`, return), then `api.previewAction(accountId, revision, built)`.
-  - Preview button (`type="button"`): `form.reportValidity()` first; then `setPreview(await request(form))`.
-  - `post(event)`: `preventDefault`; `const current = preview ?? await request(form)`; then `const record = await api.applyAction(accountId, revision, current.id)`; `setBusy(false)`; `onPosted(record)`; `onOpenChange(false)`.
-  - Errors: `AccountHttpError` with diagnostics → join messages; `AccountRevisionConflict` → its message; anything else `String(failure)`. Show `<p className="notice error" role="alert">` inside `DialogBody`. Keep the dialog open.
-  - Content: `<DialogContent aria-describedby={descId} onOpenAutoFocus={e => { e.preventDefault(); firstField.current?.focus(); }}>` — focus the first input of the form (query `form.querySelector('input, select')`). Header: `DialogTitle` = `action.label`; `DialogDescription` = `'Post to ' + accountLabel + (businessDate ? '. Business date ' + businessDate + '.' : '.')`. Body: form `field-grid`, then error, then, when `preview?.snapshot.mode === 'live'`, `<h3>Preview</h3>` and `PostingTable` with `rows = preview.snapshot.postings.slice(currentPostingCount)` (pass `currentPostingCount` as a prop, i.e. `snapshot.postings.length` of the live account). Footer: `<DialogClose asChild><Button variant="outline" type="button">Cancel</Button></DialogClose>`, `<Button variant="outline" type="button" onClick={previewNow}>Preview</Button>`, `<Button type="submit" form="posting-form">Post</Button>`; all `disabled={busy}`.
-- [ ] **Step 5: Wire it in `configured-accounts.tsx`.**
-  - `editor.kind === 'post'` → render `<Dialog open onOpenChange={open => { if (!open) closeEditor(); }}><PostingDialog …/></Dialog>`, and exclude `post` from the inline editor (`editor && !overriding && editor.kind !== 'post'`) and from the inline Preview panel (`preview && editor?.kind !== 'post'`).
-  - `onPosted={record => setLoaded(current => current && { ...current, record })}`.
-  - Focus return: Radix returns focus to the element focused when the dialog opened (the action button). The header action buttons use `disabled={busy}` with the page's `busy`; the dialog has its own `busy`, so the page's buttons stay enabled and focus can return. Verify with the e2e; if focus does not return, store the opener in a ref in `select` (`document.activeElement`) and call `.focus()` in `onCloseAutoFocus` (`event.preventDefault(); opener.current?.focus()`).
-- [ ] **Step 6: Dialog CSS** appended to `src/styles.css`:
+- `action-dialog.tsx` — the one shell every state-changing action uses (Tasks 4–5 reuse it):
+
+```tsx
+export function ActionDialog(props: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;    // false on Cancel / Escape; callers also close on success
+  title: string;
+  summary: ReactNode;                       // one line: what will happen, from the current inputs
+  children?: ReactNode;                     // inputs, preview results
+  error?: string;                           // shown as <p className="notice error" role="alert"> inside the body
+  busy?: boolean;                           // disables every button
+  primary?: { label: string; form?: string; onClick?: () => void; variant?: 'default' | 'destructive' };  // omitted → only a Close button
+  secondary?: { label: string; onClick: () => void };   // e.g. Preview
+  initialFocus?: 'first-field' | 'primary'; // default 'first-field' (first input/select in the body, else primary)
+}): JSX.Element
+```
+  Footer order: Cancel (outline; label "Close" when there is no primary), secondary (outline), primary (submit when `form` given). Summary renders as `DialogDescription` (`aria-describedby`). Implement initial focus in `onOpenAutoFocus` (preventDefault, then focus the first `input, select, textarea` inside the body, else the primary button).
+
+- `src/lib/action-summary.ts` (pure, unit-tested):
+
+```ts
+/** Calendar days from `from` (exclusive) to `to` (inclusive); 0 when to <= from. Dates are YYYY-MM-DD. */
+export function daysBetween(from: string, to: string): number;
+export function dayEndsSummary(businessDate: string, to: string): string;
+// e.g. dayEndsSummary('2027-01-01', '2027-01-31') -> one of the two forms below, decided in Step 2.
+```
+  Decide the day-end semantics from evidence before writing the test: in the app, open `#/accounts/credit-card`, preview "Run day ends" from business date 2027-02-10 to 2027-02-12 and read which value dates the accrual postings carry (the inline form still exists at that point; or read the backend `advance` handling under `src/api/`). If day ends run for `businessDate .. to-1` the summary is `Runs day ends from ${businessDate} to ${to - 1 day} (${n} days)`; if for `businessDate+1 .. to`, it is `Runs day ends from ${businessDate + 1 day} to ${to} (${n} days)`. `n` is the count of days processed; `n === 1` says `1 day`; `n <= 0` returns `'The business date is already ' + businessDate + '.'`. Record the evidence in the report.
+
+  Other summaries (in `action-summary.ts`, unit-tested, plain strings; callers pass already-formatted labels/amounts):
+  - `postSummary(typeLabel, amountText, valueDate)` → `Posts ${typeLabel} of ${amountText} on ${valueDate}.` (when amount is empty: `Posts ${typeLabel} on ${valueDate}.`)
+  - `propertySummary(label, valueText, from)` → `Sets ${label} to ${valueText} from ${from}.`
+  - `dateSummary(label, value, from)` → `Moves ${label} to ${value} from ${from}.`
+  - `forecastSummary(to)` → `Projects the account through ${to}.`
+  - `solveSummary(from, fixedCount)` → `Solves instalments from ${from}` + (fixedCount ? `, keeping ${fixedCount} fixed` : '') + `.`
+
+- `account-action-dialog.tsx`:
+
+```tsx
+export function AccountActionDialog(props: {
+  action: Display['actions'][number];          // any kind except 'override'
+  account: AccountDetailResource;              // loaded.record + loaded.product
+  api: AccountApi;
+  asOf?: string;                               // the Terms tab as-of date
+  onApplied: (record: AccountResource) => void;
+  onClose: () => void;
+}): JSX.Element
+```
+  It owns: form state (controlled values for the summary — keep `ActionFields` uncontrolled but read `new FormData(form)` in the form's `onChange` into a `values` state used for the summary), `preview?: PreviewResource`, `error`, `busy`, and for `solve` the `fixed` instalment rows and the "Adjust final instalment" checkbox (moved verbatim from `configured-accounts.tsx` lines ~483–499, with the duplicate-date check from `propose`). Primary labels by kind: post → `Post`, advance → `Run`, property/date → `Apply`, solve → `Solve`, forecast → `Forecast` (forecast never applies: primary runs the preview and the results show in the dialog; after a result, the primary stays so a changed date can be re-run). Secondary `Preview` for every kind but forecast. Primary for applying kinds: `form.reportValidity()`, build the action (`buildAction`; errors → `error`), preview if there is no current preview, then `api.applyAction(id, revision, preview.id)`, then `onApplied(record)` and `onClose()`. Errors: `AccountHttpError` with diagnostics → messages joined; `AccountRevisionConflict` → its message, drop the preview and ask the parent to reload by calling `onApplied` with a fresh `api.getAccount(id)` record (keep the dialog open). Preview content in the body: `<h3>Preview</h3>`, `PositionSummary`-like metrics are optional — show the `PostingTable` of new rows (`preview.snapshot.postings.slice(currentCount)` for live; for forecast the projection postings, plus the "Regular payment / Final payment / Ending position" line and, for solve, the changed instalments using the existing `OverrideSchedule`-style before/after table if simple; otherwise the instalment count). Keep whatever the existing preview panel showed for each kind — the e2e tests that inspect preview content must still find it, now inside the dialog.
+- In `configured-accounts.tsx`: `select(action)` stores the action id (as now). Render `{editor && editor.kind !== 'override' && <AccountActionDialog key={editor.id} … onApplied={record => setLoaded(l => l && { ...l, record })} onClose={closeEditor} />}`. Delete the inline editor `<section>` and make the inline Preview `<section>` render only for `overriding` (Task 4 removes it). Remove state that only the moved code used (`fixed`, `propose`). Header/terms action buttons must not be disabled while a dialog is open, so focus can return to them.
+- e2e helper in `e2e/fixtures.ts`:
+
+```ts
+export const actionDialog = (page: Page, title: string) => page.getByRole('dialog', { name: title });
+export async function runInDialog(page: Page, button: string, primary: string, fill: (dialog: Locator) => Promise<void> = async () => {}) {
+  const opener = page.getByRole('button', { name: button, exact: true });
+  await opener.click();
+  const dialog = actionDialog(page, button);
+  await fill(dialog);
+  await dialog.getByRole('button', { name: primary, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+}
+```
+  (Dialog titles equal the action labels, so `getByRole('dialog', { name: label })` works.)
+
+- [ ] **Step 1: Unit tests first** `src/lib/action-summary.test.ts` covering every function above, including `daysBetween('2027-01-31','2027-02-01') === 1`, month/leap boundaries (`daysBetween('2028-02-28','2028-03-01') === 2`), `n === 1` singular, `n <= 0`. Run `bun test src/lib/action-summary.test.ts` → FAIL; implement; → PASS. (Use UTC date arithmetic: `Date.UTC(y, m-1, d)`; never local time.)
+- [ ] **Step 2: Failing e2e** `e2e/action-dialog.spec.ts`:
+
+```ts
+import type { Page } from '@playwright/test';
+import { actionDialog, expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
+
+test.beforeEach(({ page }) => resetWorkspace(page));
+
+test('a payment posts through a dialog that traps focus and hands it back', async ({ page }) => {
+  await page.goto('#/accounts/credit-card');
+  const opener = page.getByRole('button', { name: 'Payment', exact: true });
+  await opener.click();
+  const dialog = actionDialog(page, 'Payment');
+  await expect(dialog.getByLabel('Amount', { exact: true })).toBeFocused();
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+
+  await opener.click();
+  await dialog.getByLabel('Amount', { exact: true }).fill('100');
+  await dialog.getByLabel('Value date').fill('2027-02-10');
+  await expect(dialog).toContainText('Posts Payment of');
+  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect(panel(page, 'Posting history').locator('tbody tr').filter({ hasText: 'Triggered postings (5)' })).toHaveCount(1);
+});
+
+test('a rejected post shows its error inside the dialog', async ({ page }) => {
+  await page.goto('#/accounts/credit-card');
+  await page.getByRole('button', { name: 'Payment', exact: true }).click();
+  const dialog = actionDialog(page, 'Payment');
+  await dialog.getByLabel('Amount', { exact: true }).fill('100');
+  await dialog.getByLabel('Value date').fill('2020-01-01');   // before the account opened: the server refuses it
+  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog).toBeVisible();
+});
+
+test('run day ends goes through a dialog that says what it will run', async ({ page }) => {
+  await page.goto('#/accounts/credit-card');
+  await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
+  const dialog = actionDialog(page, 'Run day ends');
+  await dialog.getByLabel('Run through').fill('2027-02-12');
+  await expect(dialog).toContainText(/Runs day ends from \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} \(2 days\)/);
+  await dialog.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(/Business date 2027-02-12/)).toBeVisible();
+});
+
+test('a deposit previews inside the dialog and an edit drops the preview', async ({ page }) => {
+  await page.goto('#/accounts/tiered-savings');
+  await page.getByRole('button', { name: 'Deposit', exact: true }).click();
+  const dialog = actionDialog(page, 'Deposit');
+  await dialog.getByLabel('Amount', { exact: true }).fill('250');
+  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(dialog.getByRole('cell', { name: 'Deposit', exact: true })).toBeVisible();
+  await dialog.getByLabel('Amount', { exact: true }).fill('251');
+  await expect(dialog.getByRole('table')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+/** Every action button on every seeded account opens a dialog; none acts inline. */
+test('every account action opens a dialog', async ({ page }) => {
+  await page.goto('#/accounts');
+  const links = await page.locator('main a[href*="#/accounts/"]').evaluateAll(nodes =>
+    [...new Set(nodes.map(node => (node as HTMLAnchorElement).hash).filter(hash => /^#\/accounts\/(?!new\/)[^/]+$/.test(hash)))]);
+  expect(links.length).toBeGreaterThan(2);
+  for (const link of links) {
+    for (const tab of ['', '/terms']) {
+      await page.goto(link + tab);
+      await expect(page.locator('header.page-title h1')).toBeVisible();
+      const buttons = page.locator('header.page-title .actions button, section.panel .panel-head > button');
+      if (tab) await expect(panel(page, 'Account terms')).toBeVisible();
+      const names = await buttons.allTextContents();
+      for (const name of names) {
+        const button = page.getByRole('button', { name, exact: true }).first();
+        await button.click();
+        await expect(page.getByRole('dialog'), `${link}${tab} ${name}`).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(button).toBeFocused();
+      }
+    }
+  }
+});
+```
+  Adjust selectors to the real markup (e.g. how the accounts list links to accounts, and whether the "Trace positions" menu button lives in a panel-head — exclude non-action controls such as `Trace positions`, `Previous`, `Next` by limiting to `header.page-title .actions` and the Terms panel-head action buttons). Fix the "Run through" label and the rejected-date literal to whatever the real form and server use. Run `bunx playwright test --project chromium e2e/action-dialog.spec.ts` → FAIL.
+- [ ] **Step 3:** Implement `ui/dialog.tsx`, `action-dialog.tsx`, `posting-table.tsx` (move), `account-action-dialog.tsx`, wire into `configured-accounts.tsx`. Dialog CSS appended to `src/styles.css`:
 
 ```css
 .dialog-overlay { position: fixed; inset: 0; background: #0f22364d; z-index: 50; }
 .dialog-content { position: fixed; z-index: 51; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); display: flex; flex-direction: column;
+  width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); display: flex; flex-direction: column;
   background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 18px 50px #0f223640; }
 .dialog-header { padding: 16px 18px 8px; }
 .dialog-title { font-size: 17px; font-weight: 760; margin: 0; }
 .dialog-description { color: var(--muted); margin: 4px 0 0; }
-.dialog-body { padding: 8px 18px 12px; overflow: auto; display: grid; gap: 12px; }
+.dialog-body { padding: 8px 18px 12px; overflow: auto; display: grid; gap: 12px; min-height: 0; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
 @media (max-width: 480px) { .dialog-footer { flex-wrap: wrap; } .dialog-footer > * { flex: 1 1 auto; } }
 ```
-- [ ] **Step 7: Migrate existing e2e.** For each post-kind flow (Payment, Purchase, Cash advance, Balance transfer, Deposit, Withdrawal, "Post transaction", etc.) replace `panel(page, X)` + Preview + Apply preview with `postThroughDialog` or with `page.getByRole('dialog', { name: X })` where the test inspects the preview (e.g. `presentation.spec.ts` "a deposit posts through its own action…": preview table inside the dialog; editing the amount drops it). `credit-card.spec.ts`'s `applyAction` helper: keep it for "Run day ends" (advance kind, still inline) and make `pay` use `postThroughDialog`. `keyboard.spec.ts`: the keyboard flow must reach Post inside the dialog by Tab and press Enter. Do not weaken assertions; keep each test's intent.
-- [ ] **Step 8:** `bunx tsc --noEmit`, `bun test src`, then the full Chromium suite `bunx playwright test --project chromium` (run in background; ~10+ min). All PASS.
-- [ ] **Step 9:** Commit "Post transactions through an accessible modal dialog".
+  The inventory test will still fail for `Account override` (Task 4) — mark that one with a `test.fixme`-free approach: temporarily skip names equal to `'Account override'` with a comment `// Task 4 moves the override into the dialog` and Task 4 removes the skip.
+- [ ] **Step 4: Migrate existing e2e** that drive post/advance/forecast/solve/property/date through the inline editor (`credit-card`, `smoke`, `workspace`, `keyboard`, `offline`, `presentation`, `narrow`, and any other `grep` hit). Use `runInDialog` or `actionDialog(page, label)`; where a test inspects the preview, do it inside the dialog. Keep every assertion's intent; do not delete assertions. `keyboard.spec.ts` must still drive the flow by keyboard (Tab to the primary, Enter).
+- [ ] **Step 5:** `bunx tsc --noEmit`, `bun test src`, then the full Chromium suite `bunx playwright test --project chromium` → all PASS.
+- [ ] **Step 6:** Commit "Open every account action in one accessible dialog".
 
 ---
 
-### Task 4: Studio readable configuration lists, and 375 px
+### Task 4: Account overrides in the dialog
 
-**Files:**
-- Modify: `src/components/studio/configuration-summary.tsx` (the `list(...)` helper, Rates, Schedules)
-- Modify: `e2e/narrow.spec.ts` (a 375 px check of the posting dialog), any studio e2e asserting the old `Label (name)` list text (`grep -rn "summary-list\|(credit_limit)\|) (" e2e/studio.spec.ts e2e/configuration-editor.spec.ts`).
+**Files:** Modify `src/components/configured-accounts.tsx`, `src/components/account-override-form.tsx`; e2e that use `Preview override` / `Apply preview` for overrides (`credit-card`, `presentation`, …); remove the Task 3 skip in `e2e/action-dialog.spec.ts`.
+
+**Interfaces:** Consumes `ActionDialog` (Task 3).
+
+- [ ] **Step 1:** Change the override e2e flows to the dialog first: `Account override` opens `actionDialog(page, 'Account override')`; inside it the existing fields (`Override type`, rule selects, `Effective from`, `Ends before (optional)`), a `Preview` secondary button (was "Preview override") and an `Apply` primary. The summary line is the override period, e.g. `From 2027-02-10 to 2027-03-01 (exclusive).` / `From 2027-02-10 onward.` After Apply the dialog closes and the page shows the existing `Override applied` panel and the Terms `Overrides` section. Remove the skip in the inventory test. Run → FAIL.
+- [ ] **Step 2:** Implement: render the override editor inside `ActionDialog` (the `AccountOverrideForm` body without its own Preview/Cancel buttons — add a `formId` prop and expose submit through `<form id>` so `ActionDialog`'s secondary/primary drive it; primary previews if needed, then applies, as in Task 3). The preview (posting table, "This effective period changes no posted transactions.", `OverrideSchedule`) renders inside the dialog. Delete the page-level Preview `<section>` entirely; `ConfiguredAccountDetail` keeps only the `Override applied` result panel. The `selects keep what is chosen at the keyboard while a preview is open` test in `presentation.spec.ts` must still pass inside the dialog.
+- [ ] **Step 3:** `bunx tsc --noEmit`, `bun test src`, full Chromium suite → PASS. Commit "Open account overrides in the action dialog".
+
+---
+
+### Task 5: Opening an account and workspace reset/import through ActionDialog
+
+**Files:** Modify `src/components/configured-accounts.tsx` (`OpenConfiguredAccount`), `src/components/workspace-page.tsx`; e2e that open accounts (`grep -rn "'Open account'" e2e`) and reset/import (`workspace.spec.ts`).
+
+- [ ] **Step 1: e2e first.** Opening: after the opening preview, `Open account` opens `actionDialog(page, 'Open account')` with summary `Opens "<label>" as <account type label>.` (add `, opened <date>` when the preview has an opened-on date) and primary `Open account`; success navigates to the account as today. Workspace: `Reset to demo data` opens a dialog titled `Reset to demo data` with primary `Reset` (destructive variant), summary `Deletes every account and revision in this browser and restores the demo data.`; Import: choosing a file then `Import…` opens a dialog titled `Import workspace` with summary `Replaces everything in this browser with <file name>.` and primary `Import` (destructive). Errors show inside the dialog (`role="alert"`); success closes it and shows the existing page message. Add these buttons to a second inventory test (`every state-changing workspace and opening action opens a dialog`). Update the existing e2e that click `Confirm reset` / `Confirm import`. Run → FAIL.
+- [ ] **Step 2:** Implement with `ActionDialog`. Remove the inline confirm rows.
+- [ ] **Step 3:** tsc, unit, full Chromium → PASS. Commit "Confirm opening, reset and import in the action dialog".
+
+---
+
+### Task 6: Studio readable configuration lists, and 375 px
+
+**Files:** Modify `src/components/studio/configuration-summary.tsx`, `src/styles.css`, `e2e/studio.spec.ts`, `e2e/narrow.spec.ts`.
 
 **Interfaces:** Consumes `TermSection`, `TermList`, `TermRow` from Task 2.
 
-- [ ] **Step 1: Failing e2e** — add to `e2e/studio.spec.ts` (find the test that opens a revision's readable "Engine configuration" panel and reuse its navigation):
+- [ ] **Step 1: Failing e2e.** In `e2e/studio.spec.ts`, in the test that opens a revision's readable "Engine configuration" panel (reuse its navigation):
 
 ```ts
 const config = panel(page, 'Engine configuration');
@@ -396,10 +485,10 @@ await expect(config.getByRole('heading', { name: /^Positions \(\d+\)$/, level: 3
 await expect(config.getByRole('heading', { name: /^Transaction types \(\d+\)$/, level: 3 })).toBeVisible();
 await expect(config.locator('.term-row dt').first()).not.toContainText('(');
 ```
-And to `e2e/narrow.spec.ts`:
+  In `e2e/narrow.spec.ts` (375 × 812):
 
 ```ts
-test('the posting dialog fits a narrow screen', async ({ page }) => {
+test('the action dialog fits a narrow screen', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts/tiered-savings');
   await page.getByRole('button', { name: 'Deposit', exact: true }).click();
@@ -410,14 +499,12 @@ test('the posting dialog fits a narrow screen', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: 'Post', exact: true })).toBeInViewport();
 });
 ```
-- [ ] **Step 2:** Run → studio check FAILS.
-- [ ] **Step 3: Implement.** `list(title, items)` becomes:
+- [ ] **Step 2: Implement.** `list(title, items)` becomes:
 
 ```tsx
 const list = (title: string, items: { name: string; label: string }[]) =>
   <TermSection title={title} count={items.length}><TermList>{items.map(item =>
     <TermRow key={item.name} name={item.label} badges={item.label !== item.name ? <code className="term-id">{item.name}</code> : undefined} />)}</TermList></TermSection>;
 ```
-Rates: `TermSection title="Rates"` with one `TermRow` per table (`name={displayModelName(table.name)}`, badge `<code className="term-id">{table.name}</code>`). Schedules: `TermSection title="Schedules" count=…` keeping `<Coded text={describeSchedule(schedule)} />` in a `TermRow` value (not numeric). Wrap the panel body in `className="panel-body terms-body"` for section spacing. Tables stay. CSS: `.term-id { font-size: 12px; color: var(--muted); }`.
-- [ ] **Step 4:** Update any studio e2e that matched the old `Label (name)` text. Run `bunx tsc --noEmit`, `bun test src`, `bunx playwright test --project chromium e2e/studio.spec.ts e2e/narrow.spec.ts e2e/configuration-editor.spec.ts` → PASS.
-- [ ] **Step 5:** Commit "Give the readable configuration headed lists with counts".
+  Rates: `TermSection title="Rates" count=…` with a `TermRow` per table (`name={displayModelName(table.name)}`, badge `<code className="term-id">{table.name}</code>`). Schedules: `TermSection title="Schedules" count=…`, one `TermRow` each with `name={displayModelName(schedule.name)}` and `value={<Coded text={describeSchedule(schedule)} />}` (not numeric; let the value wrap: add `.term-value.term-text { text-align: left; }` and use that class). Panel body gets `className="panel-body terms-body"`. Tables stay. CSS: `.term-id { font-size: 12px; color: var(--muted); background: none; }`. Update any studio e2e that matched the old `Label (name)` text.
+- [ ] **Step 3:** tsc, unit, `bunx playwright test --project chromium e2e/studio.spec.ts e2e/narrow.spec.ts e2e/configuration-editor.spec.ts` → PASS. Commit "Give the readable configuration headed lists with counts".

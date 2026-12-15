@@ -92,3 +92,45 @@ Dates / Transaction types / Rates / Schedules lists get the same `TermSection` h
 - Existing e2e tests that post inline (`credit-card`, `smoke`, `workspace`, `keyboard`, `offline`,
   `presentation`, `narrow`) move to the dialog flow through a shared helper in `e2e/fixtures.ts`.
 - 375 px check in `narrow.spec.ts`: no horizontal overflow on the Terms tab; the dialog fits.
+
+## 3. Addendum (2026-12-14): every state-changing action is a modal
+
+The user added: "run day ends and similar should be mandatory pop up". Section 1 is widened from
+`post` actions to every action that changes state; it supersedes section 1 where they differ.
+
+**Rule.** A state-changing action button never shows an inline form or acts on one click. It opens one
+shared `ActionDialog`, which shows what will happen: the inputs (prefilled), a one-line summary computed
+from them, then Cancel and a primary verb. Results and errors show in the dialog, or on the page after
+it closes.
+
+**Inventory** (seeded presentation documents and the pages that act on state):
+
+| Where | Action (kind) | Primary | Summary line |
+|---|---|---|---|
+| Account header | Purchase, Cash advance, Balance transfer, Payment, Deposit, Withdraw (`post`) | Post | Posts a Payment of <amount> on <value date>. |
+| Account header | Run day ends (`advance`) | Run | Runs day ends from <first day> to <to> (<n> days). |
+| Account header | Run forecast (`forecast`) | Forecast | Projects the account through <to>. (Preview only; results in the dialog, button becomes Close.) |
+| Account header | Re-solve instalments (`solve`) | Solve | Solves instalments from <from>, keeping <n> fixed. |
+| Terms tab | Change credit limit, Change margin (`property`), date changes (`date`) | Apply | Sets <property> to <value> from <date>. |
+| Terms tab | Account override (`override`: add, change or suppress a rule, end an override) | Apply | <override period>. |
+| Open account page | Open account (after the opening preview) | Open account | Opens "<label>" as <account type>, opened <date>. |
+| Workspace page | Reset to demo data | Reset | Deletes every account and revision in this browser… |
+| Workspace page | Import (after choosing a file) | Import | Replaces everything in this browser with <file name>. |
+
+Catalog Account Types use the same kinds, so they are covered by kind, not by name.
+
+**Structure.**
+- `src/components/ui/dialog.tsx`: shadcn-style wrapper over Radix `Dialog` (from `radix-ui`).
+- `src/components/action-dialog.tsx`: `ActionDialog` — title, summary, body, error (`role="alert"`),
+  busy state, Cancel, optional Preview, primary. Every action listed above renders through it; it is the
+  only place their primary buttons exist.
+- `ConfiguredAccountDetail` no longer has an inline editor panel or an inline Preview panel: the selected
+  action renders only as an `AccountActionDialog` (built on `ActionDialog`). The "Override applied"
+  page panel stays, as the result after the dialog closes.
+- Preview stays available inside the dialog (Preview button); the primary previews if needed, then
+  applies. Editing an input drops the preview.
+- Focus returns to the opening button on close (Escape, Cancel, success).
+
+**Tests.** An inventory e2e walks every seeded account (History and Terms tabs) and every
+`header`/`terms` action button, and checks each opens a `dialog` and Escape closes it with focus back on
+the button. Chromium e2e for run day ends through the dialog (summary text, Run, history updated).
