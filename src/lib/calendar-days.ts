@@ -29,3 +29,27 @@ export function weekendDays(calendar: Record<string, unknown>): number[] {
   for (let bit = 0; bit < 7; bit++) if (mask & (1 << bit)) days.push((bit + 1) % 7);
   return days.sort((a, b) => a - b);
 }
+
+export const HOLIDAYS_THROUGH_AT_LEAST = 2066;
+
+/** Years that have holidays, ascending, with counts. */
+export function holidayYears(holidays: Holiday[]): { year: number; count: number }[] {
+  const counts = new Map<number, number>();
+  for (const holiday of holidays) {
+    const year = Number(holiday.value.slice(0, 4));
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([year, count]) => ({ year, count }));
+}
+
+/** `current` plus each date of `added` it lacks; existing dates keep their descriptions. Sorted by date. */
+export function mergeHolidays(current: Holiday[], added: Holiday[]): Holiday[] {
+  const known = new Set(current.map(holiday => holiday.value));
+  return [...current, ...added.filter(holiday => !known.has(holiday.value))]
+    .sort((a, b) => a.value.localeCompare(b.value));
+}
+
+/** The last year to fill: max(2066, this year + 40), at most 2099. */
+export function holidayThrough(today: Date = new Date()): number {
+  return Math.min(2099, Math.max(HOLIDAYS_THROUGH_AT_LEAST, today.getFullYear() + 40));
+}

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { confirmOpening, expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -66,13 +67,20 @@ test('a rate change publishes a new savings revision with a rates note', async (
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
 });
 
+async function chooseYear(page: Page, year: number) {
+  const select = page.getByLabel('Year');
+  const label = (await select.locator('option', { hasText: new RegExp('^' + year) }).textContent())!;
+  await select.selectOption({ label });
+}
+
 test('a new calendar revision reaches a new Account Type revision and leaves the seeded account alone', async ({ page }) => {
   await page.goto('#/studio/calendars');
   await page.getByRole('link', { name: 'Bank fixture' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank fixture · revision 1');
-  // The picker opens on the first holiday (January 2025); go to June 2026 and mark the 15th.
+  // Holidays are grouped by year; pick 2026, go to June and mark the 15th.
+  await chooseYear(page, 2026);
   const next = page.getByRole('button', { name: /next month/i });
-  for (let i = 0; i < 17; i++) await next.click();
+  for (let i = 0; i < 5; i++) await next.click();
   await page.getByRole('button', { name: /June 15th, 2026/ }).click();
   await page.getByLabel('Description for 2026-06-15').fill('Studio holiday');
   await page.getByRole('button', { name: 'Publish revision' }).click();
@@ -93,6 +101,23 @@ test('a new calendar revision reaches a new Account Type revision and leaves the
   await page.getByRole('link', { name: 'Open Calendar Mortgage', exact: true }).click();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Bank fixture · revision 1' })).toBeVisible();
+});
+
+test('a new calendar is filled with holidays through 2066', async ({ page }) => {
+  await page.goto('#/studio/calendars');
+  await page.getByLabel('Calendar name').fill('studio_us');
+  await page.getByLabel('Holiday set').selectOption({ label: 'United States — Federal Reserve' });
+  await page.getByRole('button', { name: 'Create calendar' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Studio us · revision 1');
+  await chooseYear(page, 2066);
+  await expect(page.getByRole('table')).toContainText('2066-12-25');
+  await expect(page.locator('.facts')).toContainText('2025–');
+});
+
+test('a seeded calendar has holidays through 2066', async ({ page }) => {
+  await page.goto('#/studio/calendars');
+  await page.getByRole('link', { name: 'Bank fixture' }).click();
+  await expect(page.getByLabel('Year').locator('option', { hasText: /^2066/ })).toHaveCount(1);
 });
 
 test('a rate revision is compared on the same inputs and opens a new account while the old one keeps its bindings', async ({ page }) => {

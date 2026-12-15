@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import type { AccountApi, Diagnostic, CalendarRevision as CalendarRevisionResource, PublishedAccountType } from '../../account-api';
-import { dayOf, isoDay, toggleHoliday, weekendDays, type Holiday } from '../../lib/calendar-days';
+import type { AccountApi, Diagnostic, HolidaySetSummary, CalendarRevision as CalendarRevisionResource, PublishedAccountType } from '../../account-api';
+import { HOLIDAYS_THROUGH_AT_LEAST, dayOf, holidayThrough, holidayYears, isoDay, mergeHolidays, toggleHoliday, weekendDays, type Holiday } from '../../lib/calendar-days';
 import { displayModelName } from '../../lib/model-name';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -31,6 +31,10 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
   const [conflict, setConflict] = useState(false);
   const [diagnostics, setDiagnostics] = useState<Diagnostic[]>([]);
   const [busy, setBusy] = useState(false);
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), 0, 1));
+  const [sets, setSets] = useState<HolidaySetSummary[]>([]);
+  const [setId, setSetId] = useState('');
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -40,10 +44,25 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
       setRevision(found);
       setHistory([...lineage].sort((a, b) => a.number - b.number));
       setTypes(published);
-      setHolidays(holidaysOf(found.calendar));
+      const loaded = holidaysOf(found.calendar);
+      const years = holidayYears(loaded);
+      const thisYear = new Date().getFullYear();
+      const initial = years.some(entry => entry.year === thisYear) ? thisYear : years[0]?.year ?? thisYear;
+      setHolidays(loaded);
+      setYear(initial);
+      setMonth(new Date(initial, 0, 1));
     })().catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, [api, id]);
+  useEffect(() => {
+    let active = true;
+    api.listHolidaySets().then(list => {
+      if (!active) return;
+      setSets(list);
+      setSetId(current => current || list[0]?.id || '');
+    }).catch(failure => { if (active) setError(String(failure)); });
+    return () => { active = false; };
+  }, [api]);
   const body = revision?.calendar;
   const weekend = useMemo(() => body ? weekendDays(body) : [], [body]);
   const stored = useMemo(() => body ? holidaysOf(body) : [], [body]);
@@ -56,7 +75,20 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
   const latest = history.length ? latestOf(history) : revision;
   const isLatest = latest.revision === id;
   const name = displayModelName(revision.lineage);
-  const first = holidays[0]?.value;
+  const years = holidayYears(holidays);
+  const yearOptions = years.some(entry => entry.year === year) ? years : [...years, { year, count: 0 }].sort((a, b) => a.year - b.year);
+  const shown = holidays.filter(item => item.value.startsWith(year + '-'));
+  const lastYear = years.length ? years[years.length - 1].year : undefined;
+  const chooseYear = (next: number) => { setYear(next); setMonth(new Date(next, 0, 1)); };
+  const addFromSet = async () => {
+    setBusy(true); setError('');
+    try {
+      const set = await api.getHolidaySet(setId, holidayThrough());
+      setHolidays(current => mergeHolidays(current, set.holidays));
+    } catch (failure) {
+      setError(describePublishFailure(failure, 'calendar').message);
+    } finally { setBusy(false); }
+  };
   const publish = async () => {
     setBusy(true); setError(''); setDiagnostics([]); setConflict(false);
     try {
@@ -84,17 +116,22 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
       <section className="panel">
         <div className="panel-head"><h2>Business calendar</h2></div>
         <div className="calendar-body">
-          <Calendar mode="single" defaultMonth={first ? dayOf(first) : new Date()} weekStartsOn={1} fixedWeeks showOutsideDays
+          <Calendar mode="single" month={month}
+            onMonthChange={next => { setMonth(next); setYear(next.getFullYear()); }} weekStartsOn={1} fixedWeeks showOutsideDays
             onDayClick={day => setHolidays(current => toggleHoliday(current, isoDay(day)))}
             modifiers={{ holiday: holidays.map(item => dayOf(item.value)), weekend: { dayOfWeek: weekend } }}
             modifiersClassNames={{ holiday: 'calendar-holiday', weekend: 'calendar-weekend' }} />
         </div>
       </section>
       <section className="panel calendar-details">
-        <div className="panel-head"><h2>Holidays</h2></div>
-        {holidays.length ? <div className="table-scroll"><table>
+        <div className="panel-head"><h2>Holidays</h2>
+          <label>Year <select aria-label="Year" value={year} onChange={event => chooseYear(Number(event.target.value))}>
+            {yearOptions.map(entry => <option key={entry.year} value={entry.year}>{entry.year} ({entry.count})</option>)}
+          </select></label>
+        </div>
+        {shown.length ? <div className="table-scroll"><table>
           <thead><tr><th>Description</th><th>Date</th><th><span className="sr-only">Remove</span></th></tr></thead>
-          <tbody>{holidays.map(item => <tr key={item.value}>
+          <tbody>{shown.map(item => <tr key={item.value}>
             <td><input value={item.description} aria-label={'Description for ' + item.value}
               onChange={event => setHolidays(current => current.map(entry =>
                 entry.value === item.value ? { ...entry, description: event.target.value } : entry))} /></td>
@@ -106,7 +143,16 @@ export function CalendarRevision({ id, api }: { id: string; api: AccountApi }) {
         </table></div> : <p className="empty">No holidays. Click a day to add one.</p>}
         <dl className="panel-body facts">
           <dt>Default calendar</dt><dd>{body.is_default ? 'Yes' : 'No'}</dd>
+          <dt>Holidays</dt><dd>{holidays.length}{years.length ? ', ' + years[0].year + '–' + lastYear : ''}</dd>
         </dl>
+        {lastYear !== undefined && lastYear < HOLIDAYS_THROUGH_AT_LEAST &&
+          <p className="panel-body empty">Holidays end in {lastYear}. Add a holiday set to extend them.</p>}
+        <div className="panel-body">
+          <label>Add holidays from a set <select aria-label="Holiday set" value={setId} onChange={event => setSetId(event.target.value)}>
+            {sets.map(set => <option key={set.id} value={set.id}>{set.label}</option>)}
+          </select></label>{' '}
+          <Button type="button" variant="outline" onClick={() => void addFromSet()} disabled={!setId || busy}>Add holidays</Button>
+        </div>
       </section>
     </div>
     {isLatest && <section className="panel">

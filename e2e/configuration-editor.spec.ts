@@ -247,6 +247,7 @@ test('a calendar preselected by bind is not an unsaved edit, but choosing anothe
   page.on('dialog', dialog => { asked++; void dialog.dismiss(); });
   await page.goto('#/studio/calendars');
   await page.getByRole('link', { name: 'Bank fixture' }).click();
+  await page.getByLabel('Year').selectOption('2025');
   await page.getByRole('button', { name: /January 2nd, 2025/ }).click();
   await page.getByLabel('Description for 2025-01-02').fill('Studio holiday');
   await page.getByRole('button', { name: 'Publish revision' }).click();
