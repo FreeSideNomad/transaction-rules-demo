@@ -82,7 +82,8 @@ fn a_dated_margin_change_re_solves_a_forecast_account_from_its_date() {
     let at = |rows: &serde_json::Value, date: &str| {
         rows.as_array().unwrap().iter().find(|row| row["date"] == date).unwrap()["amount"].clone()
     };
-    assert_eq!(at(&before, "2025-02-28"), at(after, "2025-02-28"));
+    // The seeded tracker opens on 2026-01-30, so its first instalment falls on 2026-02-27.
+    assert_eq!(at(&before, "2026-02-27"), at(after, "2026-02-27"));
     assert_eq!(at(&before, "2029-12-31"), at(after, "2029-12-31"));
     assert_ne!(at(&before, "2030-01-31"), at(after, "2030-01-31"));
 }
