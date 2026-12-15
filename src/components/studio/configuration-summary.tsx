@@ -4,7 +4,9 @@ import { asConfiguration } from '../../lib/configuration-doc';
 import {
   describeInstalment, describeRules, describeSchedule, describeSettings, type NameLabel,
 } from '../../lib/configuration-summary';
+import { displayModelName } from '../../lib/model-name';
 import { toRateTables } from '../../lib/rate-tables';
+import { TermList, TermRow, TermSection } from '../term-list';
 
 /** Renders text between backticks as <code>. */
 function Coded({ text }: { text: string }) {
@@ -32,30 +34,26 @@ export function ConfigurationSummary({ revision }: { revision: PublishedAccountT
     const found = lists[kind].find(item => item.name === name)?.label;
     return found && found !== name ? `${found} (${name})` : name;
   };
-  const list = (title: string, items: { name: string; label: string }[]) => <div>
-    <h3>{title}</h3>
-    <ul className="summary-list">{items.map(item => <li key={item.name}>{item.label} ({item.name})</li>)}</ul>
-  </div>;
+  const list = (title: string, items: { name: string; label: string }[]) =>
+    <TermSection title={title} count={items.length}><TermList>{items.map(item =>
+      <TermRow key={item.name} name={item.label}
+        badges={item.label !== item.name ? <code className="term-id">{item.name}</code> : undefined} />)}</TermList></TermSection>;
   const rateTables = toRateTables(revision.configuration.rates);
   const instalment = configuration.instalment;
   const constraints = configuration.constraints ?? [];
   const settings = describeSettings(configuration);
   return <section className="panel">
     <div className="panel-head"><h2>Engine configuration</h2></div>
-    <div className="panel-body">
+    <div className="panel-body terms-body">
       {list('Positions', display.positions)}
       {list('Properties', display.properties)}
       {list('Dates', display.dates)}
       {list('Transaction types', display.transaction_types)}
-      {rateTables.length > 0 && <div>
-        <h3>Rates</h3>
-        <ul className="summary-list">{rateTables.map(table => <li key={table.name}>{table.name}</li>)}</ul>
-      </div>}
-      {configuration.schedule_types.length > 0 && <>
-        <h3>Schedules</h3>
-        <ul className="summary-list">{configuration.schedule_types.map(schedule =>
-          <li key={schedule.name}><Coded text={describeSchedule(schedule)} /></li>)}</ul>
-      </>}
+      {rateTables.length > 0 && <TermSection title="Rates" count={rateTables.length}><TermList>{rateTables.map(table =>
+        <TermRow key={table.name} name={displayModelName(table.name)} badges={<code className="term-id">{table.name}</code>} />)}</TermList></TermSection>}
+      {configuration.schedule_types.length > 0 && <TermSection title="Schedules" count={configuration.schedule_types.length}><TermList>{configuration.schedule_types.map(schedule =>
+        <TermRow key={schedule.name} name={displayModelName(schedule.name)}
+          value={<span className="term-text"><Coded text={describeSchedule(schedule)} /></span>} />)}</TermList></TermSection>}
       <Table caption="Transaction type rules" head={['Name', 'Rules', 'Precision', 'Kind', 'Validations']}
         rows={configuration.transaction_types.map(type => [
           <>{display.transaction_types.find(item => item.name === type.name)?.label ?? type.name} <code>{type.name}</code></>,

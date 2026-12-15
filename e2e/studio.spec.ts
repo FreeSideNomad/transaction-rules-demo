@@ -1,4 +1,4 @@
-import { confirmOpening, expect, resetWorkspace, savingsLink, test } from './fixtures';
+import { confirmOpening, expect, panel, resetWorkspace, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -151,4 +151,13 @@ test('a bound calendar is ticked on the schedule that uses it', async ({ page })
   await box.first().uncheck();
   await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
   await expect(page.getByLabel('Account Type configuration JSON')).not.toContainText('calendar_names');
+});
+
+test('the readable configuration uses headed lists with counts', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1');
+  const config = panel(page, 'Engine configuration');
+  await expect(config.getByRole('heading', { name: /^Positions \(\d+\)$/, level: 3 })).toBeVisible();
+  await expect(config.getByRole('heading', { name: /^Transaction types \(\d+\)$/, level: 3 })).toBeVisible();
+  await expect(config.getByRole('heading', { name: /^Schedules \(\d+\)$/, level: 3 })).toBeVisible();
+  await expect(config.locator('.term-row dt').first()).not.toContainText('(');
 });
