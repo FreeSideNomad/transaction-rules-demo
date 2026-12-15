@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
+import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
