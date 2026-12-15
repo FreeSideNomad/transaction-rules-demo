@@ -326,13 +326,13 @@ covered_tests! {
     deferred_interest_financing => "deferred-interest-financing",
     deferred_interest_financing_carried => "deferred-interest-financing-carried",
     student_loan => "student-loan",
-}
-
-seed_tests! {
-    revolving_credit_facility => "revolving-credit-facility",
     invoice_factoring => "invoice-factoring",
     escrow => "escrow",
     treasury_bond => "treasury-bond",
     brokerage_margin => "brokerage-margin",
     treasury_sweep => "treasury-sweep",
+}
+
+seed_tests! {
+    revolving_credit_facility => "revolving-credit-facility",
 }

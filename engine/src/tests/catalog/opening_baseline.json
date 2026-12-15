@@ -347,27 +347,27 @@
     "name": "cash"
    },
    {
-    "amount": "50000",
+    "amount": "30000",
     "fullPrecision": false,
     "name": "margin_loan"
    },
    {
-    "amount": "5.0000",
+    "amount": "3.0000",
     "fullPrecision": true,
     "name": "accrued_margin_interest"
    },
    {
-    "amount": "13.548387096774193548387096774",
+    "amount": "13.549354838709677419354838134",
     "fullPrecision": true,
     "name": "accrued_custody_fee"
    },
    {
-    "amount": "140.00",
+    "amount": "1414.00",
     "fullPrecision": false,
     "name": "settled_margin_interest"
    },
    {
-    "amount": "370",
+    "amount": "4813.87",
     "fullPrecision": false,
     "name": "settled_custody_fee"
    }
@@ -1457,12 +1457,12 @@
     "name": "operating"
    },
    {
-    "amount": "42000",
+    "amount": "45000",
     "fullPrecision": false,
     "name": "sweep_reserve"
    },
    {
-    "amount": "18.4000",
+    "amount": "3402.6000",
     "fullPrecision": true,
     "name": "accrued"
    }

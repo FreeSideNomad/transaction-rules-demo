@@ -2,10 +2,11 @@
   "id": "invoice-factoring",
   "label": "Invoice Factoring",
   "product_revision": "invoice-factoring-v1",
-  "form": { "mode": "live", "opened_on": "2027-02-01", "currency": "USD", "values": { "funded_advance": "80000", "advance_rate_percent": "80", "commission_rate_percent": "1.5", "settlement_date": "2027-02-12" } },
+  "form": { "mode": "live", "opened_on": "2026-02-02", "currency": "USD", "values": { "funded_advance": "80000", "advance_rate_percent": "80", "commission_rate_percent": "1.5", "settlement_date": "2026-02-12" } },
   "actions": [
-    { "kind": "advance", "to": "2027-02-11" },
-    { "kind": "post", "transaction_type": "settle_invoice", "amount": "80000", "value_date": "2027-02-11" },
-    { "kind": "advance", "to": "2027-02-16" }
+    { "kind": "advance", "to": "2026-02-11" },
+    { "kind": "post", "transaction_type": "settle_invoice", "amount": "80000", "value_date": "2026-02-11" },
+    { "kind": "advance", "to": "2026-02-16" },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }

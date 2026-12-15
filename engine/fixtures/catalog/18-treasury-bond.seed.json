@@ -2,12 +2,12 @@
   "id": "treasury-bond",
   "label": "Treasury Bond",
   "product_revision": "treasury-bond-v1",
-  "form": { "mode": "live", "opened_on": "2027-01-15", "currency": "USD", "values": { "par_value": "100000", "coupon_percent": "5", "maturity_date": "2028-01-15" } },
+  "form": { "mode": "live", "opened_on": "2026-01-15", "currency": "USD", "values": { "par_value": "100000", "coupon_percent": "5", "maturity_date": "2026-07-15" } },
   "actions": [
-    { "kind": "advance", "to": "2027-01-25" },
-    { "kind": "date", "name": "maturity", "from": "2027-01-25", "value": "2028-07-15" },
-    { "kind": "advance", "to": "2028-01-18" },
-    { "kind": "advance", "to": "2028-01-19" },
-    { "kind": "advance", "to": "2028-07-18" }
+    { "kind": "advance", "to": "2026-01-25" },
+    { "kind": "date", "name": "maturity", "from": "2026-01-25", "value": "2026-12-15" },
+    { "kind": "advance", "to": "2026-07-16" },
+    { "kind": "advance", "to": "2026-12-16" },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }

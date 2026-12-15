@@ -2,10 +2,15 @@
   "id": "treasury-sweep",
   "label": "Treasury Sweep",
   "product_revision": "treasury-sweep-v1",
-  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "60000", "target_balance": "10000" } },
+  "form": { "mode": "live", "opened_on": "2026-01-02", "currency": "USD", "values": { "initial_deposit": "60000", "target_balance": "10000" } },
   "actions": [
-    { "kind": "advance", "to": "2027-01-05" },
-    { "kind": "post", "transaction_type": "cash_out", "amount": "8000", "value_date": "2027-01-05" },
-    { "kind": "advance", "to": "2027-01-06" }
+    { "kind": "advance", "to": "2026-01-05" },
+    { "kind": "post", "transaction_type": "cash_out", "amount": "8000", "value_date": "2026-01-05" },
+    { "kind": "advance", "to": "2026-01-06" },
+    { "kind": "advance", "to": "2026-06-01" },
+    { "kind": "post", "transaction_type": "cash_in", "amount": "15000", "value_date": "2026-06-01" },
+    { "kind": "advance", "to": "2026-09-01" },
+    { "kind": "post", "transaction_type": "cash_out", "amount": "12000", "value_date": "2026-09-01" },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }

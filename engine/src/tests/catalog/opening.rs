@@ -103,10 +103,13 @@ fn opened_brokerage_margin_matches_the_baseline() {
     let got = fresh(
         "19-brokerage-margin.seed.json",
         vec![
-            post("margin_borrow", "50000", "2027-02-01"),
-            advance("2027-02-15"),
-            json!({ "kind": "property", "name": "custody_units", "from": "2027-02-11", "value": "20" }),
-            advance("2027-03-02"),
+            post("deposit_cash", "20000", "2026-01-02"),
+            post("margin_borrow", "50000", "2026-01-02"),
+            advance("2026-02-15"),
+            json!({ "kind": "property", "name": "custody_units", "from": "2026-02-11", "value": "20" }),
+            advance("2026-06-15"),
+            post("margin_repay", "20000", "2026-06-15"),
+            advance("2026-12-31"),
         ],
     );
     assert_eq!(got, expected("brokerage-margin"));
@@ -117,9 +120,14 @@ fn opened_treasury_sweep_matches_the_baseline() {
     let got = fresh(
         "20-treasury-sweep.seed.json",
         vec![
-            advance("2027-01-05"),
-            post("cash_out", "8000", "2027-01-05"),
-            advance("2027-01-06"),
+            advance("2026-01-05"),
+            post("cash_out", "8000", "2026-01-05"),
+            advance("2026-01-06"),
+            advance("2026-06-01"),
+            post("cash_in", "15000", "2026-06-01"),
+            advance("2026-09-01"),
+            post("cash_out", "12000", "2026-09-01"),
+            advance("2026-12-31"),
         ],
     );
     assert_eq!(got, expected("treasury-sweep"));

@@ -2,11 +2,14 @@
   "id": "brokerage-margin",
   "label": "Brokerage Margin",
   "product_revision": "brokerage-margin-v1",
-  "form": { "mode": "live", "opened_on": "2027-02-01", "currency": "USD", "values": { "custody_units": "10" } },
+  "form": { "mode": "live", "opened_on": "2026-01-02", "currency": "USD", "values": { "custody_units": "10" } },
   "actions": [
-    { "kind": "post", "transaction_type": "margin_borrow", "amount": "50000", "value_date": "2027-02-01" },
-    { "kind": "advance", "to": "2027-02-15" },
-    { "kind": "property", "name": "custody_units", "from": "2027-02-11", "value": "20" },
-    { "kind": "advance", "to": "2027-03-02" }
+    { "kind": "post", "transaction_type": "deposit_cash", "amount": "20000", "value_date": "2026-01-02" },
+    { "kind": "post", "transaction_type": "margin_borrow", "amount": "50000", "value_date": "2026-01-02" },
+    { "kind": "advance", "to": "2026-02-15" },
+    { "kind": "property", "name": "custody_units", "from": "2026-02-11", "value": "20" },
+    { "kind": "advance", "to": "2026-06-15" },
+    { "kind": "post", "transaction_type": "margin_repay", "amount": "20000", "value_date": "2026-06-15" },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }

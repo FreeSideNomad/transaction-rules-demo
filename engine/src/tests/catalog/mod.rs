@@ -99,11 +99,16 @@ const SEEDED: &[(&str, &str, &str)] = &[
     // opened 2026-01-02, five overdrawn months, still overdrawn at year end (was 2027-01-01, USD -1,016.66)
     ("overdraft", "balance", "-879.42"),
     ("revolving-credit-facility", "billed_interest", "2500.00"),
+    // opened 2026-02-02, settlement Thu 2026-02-12 (was 2027-02-01 and 2027-02-12): the same figure, a year of discount accrual after it
     ("invoice-factoring", "reserve_released", "18500.00"),
-    ("escrow", "disbursed", "100285.00"),
+    // opened 2026-05-01, release Fri 2026-05-29 (was 2027-05-01; the 2027 release slid to Tue 2027-06-01, after the month-end capitalisation that added 285.00)
+    ("escrow", "disbursed", "100000"),
+    // opened 2026-01-15, maturity moved to 2026-12-15 (was 2027-01-15, moved to 2028-07-15): coupon 2026-07-15, redeemed 2026-12-15
     ("treasury-bond", "redemption_paid", "100000"),
-    ("brokerage-margin", "settled_custody_fee", "370"),
-    ("treasury-sweep", "sweep_reserve", "42000"),
+    // opened 2026-01-02 with a year of monthly settlements (was 2027-02-01 to 2027-03-02, 370); custody units 20 from 2026-02-11, 20,000 of the margin loan repaid 2026-06-15
+    ("brokerage-margin", "settled_custody_fee", "4813.87"),
+    // opened 2026-01-02 (was 2027-01-01, 42000): swept 50,000, pulled 8,000 back, swept 15,000, pulled 12,000 back
+    ("treasury-sweep", "sweep_reserve", "45000"),
 ];
 
 #[test]
