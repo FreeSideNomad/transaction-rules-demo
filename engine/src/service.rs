@@ -1288,6 +1288,12 @@ impl Service {
         Ok(kind.ok_or(RepoError::NotFound(Missing::AccountType))?)
     }
 
+    /// The stored engine state of an account, for tests that inspect its schedules.
+    #[cfg(test)]
+    pub(crate) async fn stored_state(&self, id: &str) -> ApiResult<String> {
+        Ok(self.account(id).await?.state)
+    }
+
     async fn account(&self, id: &str) -> ApiResult<AccountRecord> {
         let account = self.store.account(id).await?;
         Ok(account.ok_or(RepoError::NotFound(Missing::Account))?)

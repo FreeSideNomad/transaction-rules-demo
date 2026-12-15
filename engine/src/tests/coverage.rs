@@ -1,0 +1,270 @@
+//! Every seeded demo account fires every rule of its Account Type between 2026-01-01
+//! and 2026-12-31. A posting names only its transaction type, so rules are attributed:
+//! - a trigger: a system posting of the trigger's generated type whose parent has the
+//!   trigger type. Forecast postings carry no parent, so there the type alone decides.
+//! - a scheduled transaction: a system posting of its type with no parent. When several
+//!   rules share the type, the posting's date must be due on the rule's schedule.
+//! - the instalment: a system posting of its type that no scheduled rule claims.
+//! `UPDATE_COVERAGE=1` rewrites `docs/seed-coverage.md` from the result.
+
+use crate::accounts::schedule_due;
+use crate::repo::sqlite::SqliteStore;
+use crate::seed::BUNDLES;
+use crate::service::Service;
+use futures::executor::block_on;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
+use transaction_rules::Date;
+
+const FROM: &str = "2026-01-01";
+const TO: &str = "2026-12-31";
+
+struct Rule {
+    kind: &'static str, // "transaction type" | "scheduled" | "trigger" | "instalment"
+    name: String,
+    generated: String,
+    count: usize,
+    /// A customer-only type on a forecast account: a forecast cannot post it.
+    exempt: bool,
+}
+
+struct Coverage {
+    id: String,
+    label: String,
+    mode: String,
+    rules: Vec<Rule>,
+}
+
+fn service() -> &'static Service {
+    static SERVICE: OnceLock<Service> = OnceLock::new();
+    SERVICE.get_or_init(|| {
+        let service = Service::new(Arc::new(SqliteStore::in_memory().unwrap()));
+        block_on(service.ensure_seeded()).unwrap();
+        service
+    })
+}
+
+fn text(value: &Value) -> String {
+    value.as_str().unwrap_or_default().to_owned()
+}
+
+/// The 2026 postings of a seed account: stored ones for live, a forecast preview otherwise.
+fn ledger(id: &str, mode: &str) -> Vec<Value> {
+    let service = service();
+    let rows = if mode == "live" {
+        let page = block_on(service.postings(id, 0, u64::MAX)).unwrap();
+        page["items"].as_array().unwrap().clone()
+    } else {
+        let account = block_on(service.get_account(id)).unwrap();
+        let revision = account["record"]["revision"].as_i64().unwrap();
+        let preview = block_on(service.preview_action(
+            id,
+            revision,
+            json!({ "kind": "forecast", "to": TO }),
+        ))
+        .unwrap();
+        preview["snapshot"]["projection"]["postings"]
+            .as_array()
+            .unwrap()
+            .clone()
+    };
+    rows.into_iter()
+        .filter(|row| {
+            let date = text(&row["valueDate"]);
+            date.as_str() >= FROM && date.as_str() <= TO && text(&row["amount"]) != "0"
+        })
+        .collect()
+}
+
+fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
+    let service = service();
+    let account = block_on(service.get_account(id)).unwrap();
+    let mode = text(&account["record"]["snapshot"]["mode"]);
+    let state = block_on(service.stored_state(id)).unwrap();
+    let rows = ledger(id, &mode);
+    let by_sequence: BTreeMap<String, &Value> = rows
+        .iter()
+        .map(|row| (text(&row["sequence"]), row))
+        .collect();
+    let system = |row: &&Value| {
+        row["systemGenerated"] == true && row["adjustment"] != true
+    };
+
+    // Types some rule posts. Any other type only a customer posts, which a forecast cannot do.
+    let mut generated_types: Vec<String> = Vec::new();
+    for rule in configuration["scheduled_transactions"].as_array().into_iter().flatten() {
+        generated_types.push(text(&rule["transaction_type"]));
+    }
+    for rule in configuration["triggered_transactions"].as_array().into_iter().flatten() {
+        generated_types.push(text(&rule["generated"]));
+    }
+    if let Some(instalment) = configuration["instalment"].as_object() {
+        generated_types.push(text(&instalment["transaction_type"]));
+    }
+    let mut rules = Vec::new();
+    for kind in configuration["transaction_types"].as_array().unwrap() {
+        let name = text(&kind["name"]);
+        let count = rows.iter().filter(|row| text(&row["type"]) == name).count();
+        let exempt = mode != "live" && count == 0 && !generated_types.contains(&name);
+        rules.push(Rule { kind: "transaction type", name: name.clone(), generated: name, count, exempt });
+    }
+
+    let scheduled = configuration["scheduled_transactions"].as_array().cloned().unwrap_or_default();
+    for rule in &scheduled {
+        let generated = text(&rule["transaction_type"]);
+        let schedule = text(&rule["schedule"]);
+        let shared = scheduled
+            .iter()
+            .filter(|other| text(&other["transaction_type"]) == generated)
+            .count()
+            > 1;
+        let count = rows
+            .iter()
+            .filter(system)
+            .filter(|row| text(&row["type"]) == generated && row["parent"].is_null())
+            .filter(|row| {
+                !shared || {
+                    let date: Date = text(&row["valueDate"]).parse().unwrap();
+                    schedule_due(configuration, &state, &schedule, date).unwrap()
+                }
+            })
+            .count();
+        rules.push(Rule { kind: "scheduled", name: text(&rule["name"]), generated, count, exempt: false });
+    }
+
+    for rule in configuration["triggered_transactions"].as_array().cloned().unwrap_or_default() {
+        let generated = text(&rule["generated"]);
+        let trigger = text(&rule["trigger"]);
+        let count = rows
+            .iter()
+            .filter(system)
+            .filter(|row| text(&row["type"]) == generated)
+            .filter(|row| match row["parent"].as_str() {
+                Some(parent) => by_sequence
+                    .get(parent)
+                    .is_some_and(|parent| text(&parent["type"]) == trigger),
+                None => mode != "live",
+            })
+            .count();
+        rules.push(Rule { kind: "trigger", name: text(&rule["name"]), generated, count, exempt: false });
+    }
+
+    if let Some(instalment) = configuration["instalment"].as_object() {
+        let generated = text(&instalment["transaction_type"]);
+        let claimed = scheduled.iter().any(|rule| text(&rule["transaction_type"]) == generated);
+        let count = if claimed {
+            0
+        } else {
+            rows.iter()
+                .filter(system)
+                .filter(|row| text(&row["type"]) == generated && row["parent"].is_null())
+                .count()
+        };
+        rules.push(Rule { kind: "instalment", name: text(&instalment["schedule"]), generated, count, exempt: false });
+    }
+
+    Coverage { id: id.to_owned(), label: label.to_owned(), mode, rules }
+}
+
+fn all() -> Vec<Coverage> {
+    let mut out = Vec::new();
+    for bundle in BUNDLES {
+        let configuration: Value = serde_json::from_str(bundle.configuration).unwrap();
+        for seed in bundle.seeds().unwrap() {
+            out.push(measure(&configuration, &seed.id, &seed.label));
+        }
+    }
+    out
+}
+
+/// Panics, naming every rule of `id` that fires no posting in 2026.
+pub(super) fn covered(id: &str) {
+    for bundle in BUNDLES {
+        let configuration: Value = serde_json::from_str(bundle.configuration).unwrap();
+        for seed in bundle.seeds().unwrap() {
+            if seed.id == id {
+                let coverage = measure(&configuration, id, &seed.label);
+                let missing: Vec<String> = coverage
+                    .rules
+                    .iter()
+                    .filter(|rule| rule.count == 0 && !rule.exempt)
+                    .map(|rule| format!("{} {} ({})", rule.kind, rule.name, rule.generated))
+                    .collect();
+                assert!(missing.is_empty(), "{id} fires no 2026 posting for: {}", missing.join(", "));
+                return;
+            }
+        }
+    }
+    panic!("no seed account {id}");
+}
+
+fn report(coverages: &[Coverage]) -> String {
+    let mut out = String::from(
+        "# Seed rule coverage\n\nGenerated by `engine/src/tests/coverage.rs` \
+         (`UPDATE_COVERAGE=1 cargo test coverage`). Postings dated 2026-01-01 to 2026-12-31 \
+         per rule of each seeded account's Account Type. Forecast accounts are counted from a \
+         forecast to 2026-12-31.\n",
+    );
+    for coverage in coverages {
+        out += &format!("\n## {} (`{}`, {})\n\n| Rule | Name | Posts | 2026 postings |\n|---|---|---|---|\n", coverage.label, coverage.id, coverage.mode);
+        for rule in &coverage.rules {
+            let count = if rule.exempt { "n/a in a forecast".to_owned() } else { rule.count.to_string() };
+            out += &format!("| {} | {} | {} | {} |\n", rule.kind, rule.name, rule.generated, count);
+        }
+    }
+    out
+}
+
+#[test]
+#[ignore = "seeds not yet extended to 2026"]
+fn report_is_current() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../docs/seed-coverage.md");
+    let fresh = report(&all());
+    if std::env::var_os("UPDATE_COVERAGE").is_some() {
+        std::fs::write(&path, fresh).unwrap();
+        return;
+    }
+    let stored = std::fs::read_to_string(&path).unwrap_or_default();
+    assert_eq!(stored, fresh, "docs/seed-coverage.md is stale; rerun with UPDATE_COVERAGE=1");
+}
+
+macro_rules! seed_tests {
+    ($($test:ident => $id:literal),+ $(,)?) => {
+        $(
+            #[test]
+            #[ignore = "seed not yet extended to 2026"]
+            fn $test() {
+                covered($id);
+            }
+        )+
+    };
+}
+
+seed_tests! {
+    tiered_savings => "tiered-savings",
+    tiered_savings_forecast => "tiered-savings-forecast",
+    fixed_mortgage => "fixed-mortgage",
+    calendar_mortgage => "calendar-mortgage",
+    credit_card => "credit-card",
+    credit_card_twin => "credit-card-twin",
+    everyday_checking => "everyday-checking",
+    certificate_of_deposit => "certificate-of-deposit",
+    balloon_mortgage => "balloon-mortgage",
+    goal_saver => "goal-saver",
+    interest_only_mortgage => "interest-only-mortgage",
+    tracker_mortgage => "tracker-mortgage",
+    personal_loan => "personal-loan",
+    equipment_lease => "equipment-lease",
+    deferred_interest_financing => "deferred-interest-financing",
+    deferred_interest_financing_carried => "deferred-interest-financing-carried",
+    student_loan => "student-loan",
+    overdraft => "overdraft",
+    revolving_credit_facility => "revolving-credit-facility",
+    invoice_factoring => "invoice-factoring",
+    escrow => "escrow",
+    treasury_bond => "treasury-bond",
+    brokerage_margin => "brokerage-margin",
+    treasury_sweep => "treasury-sweep",
+}

@@ -849,6 +849,29 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
     Ok(result)
 }
 
+/// Whether the schedule `name` is due on `date` for the stored account `state`.
+#[cfg(test)]
+pub(crate) fn schedule_due(
+    configuration: &Value,
+    state: &str,
+    name: &str,
+    date: Date,
+) -> EngineResult<bool> {
+    let (product, calendars) = configuration_parts(configuration)?;
+    let runtime = build_runtime(product, &calendars)?;
+    let stored: StoredAccount = serde_json::from_str(state)?;
+    Ok(match stored.account {
+        StoredMode::Live { snapshot, .. } => {
+            let account = runtime.load_state(*snapshot)?;
+            runtime.is_schedule_due(&account, name, date)?
+        }
+        StoredMode::Forecast { snapshot, .. } => {
+            let account = runtime.reopen(*snapshot)?;
+            runtime.is_schedule_due(&account, name, date)?
+        }
+    })
+}
+
 fn positions(runtime: &AccountTypeRuntime, account: &AccountCore) -> Vec<Value> {
     runtime
         .product()

@@ -2,6 +2,7 @@
 mod conformance;
 #[cfg(not(target_family = "wasm"))]
 mod catalog;
+mod coverage;
 mod credit_card;
 mod fixed_positions;
 #[cfg(not(target_family = "wasm"))]
