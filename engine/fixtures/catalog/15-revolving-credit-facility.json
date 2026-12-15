@@ -3528,7 +3528,7 @@
       "interval_expression": "3",
       "name": "quarterly_bill",
       "number_of_repeats_expression": null,
-      "start_date_expression": "date(2027, 2, 28)"
+      "start_date_expression": "date(2026, 2, 28)"
     }
   ],
   "scheduled_transactions": [
