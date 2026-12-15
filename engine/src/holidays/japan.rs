@@ -10,6 +10,7 @@ fn equinox(year: i16, base: f64) -> i8 {
     ((base + 0.242194 * n).floor() - (n / 4.0).floor()) as i8
 }
 
+// Source: https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html
 pub(super) fn japan(y: i16) -> Vec<(Date, String)> {
     let mut national = vec![
         h(ymd(y, 1, 1), "New Year's Day"),

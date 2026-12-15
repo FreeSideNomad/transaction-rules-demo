@@ -56,6 +56,7 @@ fn h(rd: i64, name: &str) -> (Date, String) { (date(rd), name.to_owned()) }
 
 // Source: https://www.boi.org.il/media/bqqloeu2/zahav-holidays-2027-eng.pdf (ZAHAV RTGS business days, Bank of Israel)
 /// The days the Bank of Israel's ZAHAV RTGS system is closed.
+// Source: https://www.boi.org.il/media/1x1a4n3r/zahav-holidays-2026-eng.pdf (ZAHAV RTGS business days)
 pub(super) fn israel(g: i16) -> Vec<(Date, String)> {
     let am = i64::from(g) + 3760;
     let purim_month = if is_leap(am) { 13 } else { 12 };

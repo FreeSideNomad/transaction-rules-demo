@@ -4,6 +4,7 @@ use transaction_rules::Date;
 
 fn h(date: Date, name: &str) -> (Date, String) { (date, name.to_owned()) }
 
+// Source: https://www.federalreserve.gov/aboutthefed/k8.htm (rules: 5 U.S.C. 6103, https://www.law.cornell.edu/uscode/text/5/6103)
 pub(super) fn us_federal_reserve(y: i16) -> Vec<(Date, String)> {
     observe_sundays(vec![
         h(ymd(y, 1, 1), "New Year's Day"),
@@ -20,12 +21,14 @@ pub(super) fn us_federal_reserve(y: i16) -> Vec<(Date, String)> {
     ])
 }
 
+// Source: https://www.ecb.europa.eu/press/pr/date/2000/html/pr001214_4.en.html
 pub(super) fn target2(y: i16) -> Vec<(Date, String)> {
     let e = easter(y);
     vec![h(ymd(y, 1, 1), "New Year's Day"), h(add_days(e, -2), "Good Friday"), h(add_days(e, 1), "Easter Monday"),
          h(ymd(y, 5, 1), "Labour Day"), h(ymd(y, 12, 25), "Christmas Day"), h(ymd(y, 12, 26), "Boxing Day")]
 }
 
+// Source: https://www.gesetze-im-internet.de/einigvtr/art_2.html and https://www.bmi.bund.de/DE/themen/verfassung/staatliche-symbole/nationale-feiertage/nationale-feiertage-node.html
 pub(super) fn germany(y: i16) -> Vec<(Date, String)> {
     let e = easter(y);
     vec![h(ymd(y, 1, 1), "Neujahr"), h(add_days(e, -2), "Karfreitag"), h(add_days(e, 1), "Ostermontag"),
@@ -40,10 +43,12 @@ fn england_wales_actual(y: i16) -> Vec<(Date, String)> {
          h(last(y, 8, Monday), "Summer bank holiday"), h(ymd(y, 12, 25), "Christmas Day"), h(ymd(y, 12, 26), "Boxing Day")]
 }
 
+// Source: https://www.gov.uk/bank-holidays
 pub(super) fn england_wales(y: i16) -> Vec<(Date, String)> {
     observe_weekends(england_wales_actual(y), "substitute day")
 }
 
+// Source: https://www.gov.uk/bank-holidays
 pub(super) fn northern_ireland(y: i16) -> Vec<(Date, String)> {
     let mut days = england_wales_actual(y);
     days.push(h(ymd(y, 3, 17), "St Patrick's Day"));
@@ -51,6 +56,7 @@ pub(super) fn northern_ireland(y: i16) -> Vec<(Date, String)> {
     observe_weekends(days, "substitute day")
 }
 
+// Source: https://www.payments.ca/system-closure-schedule (plus Ontario Family Day)
 pub(super) fn ontario(y: i16) -> Vec<(Date, String)> {
     let e = easter(y);
     // Victoria Day: the last Monday on or before May 24.
@@ -58,7 +64,7 @@ pub(super) fn ontario(y: i16) -> Vec<(Date, String)> {
     while victoria.weekday() != Monday { victoria = add_days(victoria, -1); }
     observe_weekends(vec![
         h(ymd(y, 1, 1), "New Year's Day"), h(nth(y, 2, 3, Monday), "Family Day"), h(add_days(e, -2), "Good Friday"),
-        h(victoria, "Victoria Day"), h(ymd(y, 7, 1), "Canada Day"), h(nth(y, 8, 1, Monday), "Civic Holiday"),
+        h(victoria, "Victoria Day"), h(ymd(y, 7, 1), "Canada Day"),
         h(nth(y, 9, 1, Monday), "Labour Day"), h(ymd(y, 9, 30), "National Day for Truth and Reconciliation"),
         h(nth(y, 10, 2, Monday), "Thanksgiving"), h(ymd(y, 11, 11), "Remembrance Day"),
         h(ymd(y, 12, 25), "Christmas Day"), h(ymd(y, 12, 26), "Boxing Day"),
