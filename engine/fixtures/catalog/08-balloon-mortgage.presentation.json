@@ -2,7 +2,7 @@
   "presentation_version": 1,
   "account_type": {
     "label": "Balloon mortgage",
-    "description": "Commercial mortgage with level monthly instalments and a large final balloon payment on maturity, which falls on the last working day on or before month end in both the US and the UK. The seeded account fixes the 150,000 balloon on the adjusted maturity date; a newly opened account can fix instalments in the schedule."
+    "description": "Commercial mortgage with level monthly instalments and a large final balloon payment on maturity, which falls on the last working day on or before month end in both the US and the UK. The balloon is an opening field (150,000 in the catalog example), fixed as the final instalment on the adjusted maturity date."
   },
   "positions": {
     "principal": { "label": "Outstanding principal", "unit": "currency" },
@@ -27,9 +27,11 @@
       { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
         "help": "Advanced to the borrower on the opening date." },
       { "id": "maturity", "label": "Maturity date", "type": "date", "required": true,
-        "help": "A weekend or holiday maturity moves to the last working day before it in both calendars." }
+        "help": "A weekend or holiday maturity moves to the last working day before it in both calendars." },
+      { "id": "balloon", "label": "Balloon payment", "type": "decimal", "unit": "currency", "default": "150000", "min": "0",
+        "help": "Fixed as the final instalment on the adjusted maturity date; the level instalments are solved around it. The catalog example uses 150,000." }
     ],
-    "layout": [{ "title": "Loan", "fields": ["loan_amount", "maturity"] }],
+    "layout": [{ "title": "Loan", "fields": ["loan_amount", "maturity", "balloon"] }],
     "properties": {
       "advance": { "source": "field", "field": "loan_amount" },
       "payment": { "source": "fixed", "value": "0" }
@@ -37,7 +39,8 @@
     "dates": {
       "end_date": { "source": "field", "field": "maturity" }
     },
-    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }],
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true,
+      "fixed": [{ "at": "last", "amount": { "source": "field", "field": "balloon" } }] }],
     "calendars": { "default": ["US", "GB"] }
   },
   "overview": {

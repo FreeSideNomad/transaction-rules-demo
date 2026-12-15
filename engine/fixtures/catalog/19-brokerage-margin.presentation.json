@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": { "label": "Brokerage margin",
-    "description": "A securities margin account that tracks cash and a margin loan, accrues daily margin interest and a tiered custody fee on the value-dated custody units, and settles both monthly on the closest business day shared by the US and Japan; a newly opened account starts without the negotiated margin rebate the seeded account carries (add it in Terms), and a back-dated change to custody units replays the fees." },
+    "description": "A securities margin account that tracks cash and a margin loan, accrues daily margin interest and a tiered custody fee on the value-dated custody units, and settles both monthly on the closest business day shared by the US and Japan; the negotiated margin rebate is an opening field (3.65% in the catalog example) accrued daily on the margin loan, and a back-dated change to custody units replays the fees." },
   "positions": {
     "cash": { "label": "Cash", "unit": "currency" },
     "margin_loan": { "label": "Margin loan", "unit": "currency" },
@@ -24,9 +24,20 @@
     "modes": ["live"],
     "fields": [
       { "id": "custody_units", "label": "Custody units", "type": "decimal", "unit": "number", "default": "10", "min": "0",
-        "help": "Portfolio value in blocks (for example $10k each) that the tiered custody fee is charged on." }
+        "help": "Portfolio value in blocks (for example $10k each) that the tiered custody fee is charged on." },
+      { "id": "margin_rebate_percent", "label": "Margin rebate", "type": "decimal", "unit": "percent", "default": "3.65", "min": "0",
+        "help": "Yearly rebate credited daily on the margin loan from opening. The catalog example uses 3.65%; 0 credits nothing." }
     ],
-    "properties": { "custody_units": { "source": "field", "field": "custody_units" } }
+    "properties": { "custody_units": { "source": "field", "field": "custody_units" } },
+    "steps": [
+      { "kind": "override", "id": "vip-rebate-tbl", "from": { "source": "opened_on" },
+        "change": { "type": "add_rate", "name": "vip_rebate",
+          "tiers": [{ "from": "0", "to": "10000000", "rate": { "source": "percent", "of": { "source": "field", "field": "margin_rebate_percent" } } }] } },
+      { "kind": "override", "id": "vip-rebate-tx", "from": { "source": "opened_on" },
+        "change": { "type": "add_scheduled_transaction", "name": "vip_margin_rebate", "schedule": "daily",
+          "timing": "EndOfDay", "transaction_type": "margin_accrual",
+          "amount_expression": "-(max(0, account.margin_loan) * accountRate.vip_rebate.get_rate(value_date, account.margin_loan) / 365)" } }
+    ]
   },
   "overview": {
     "featured_positions": ["cash", "margin_loan", "accrued_margin_interest", "accrued_custody_fee", "settled_margin_interest", "settled_custody_fee"],

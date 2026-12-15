@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": { "label": "Treasury sweep",
-    "description": "A corporate cash-management account that sweeps cash above a target balance into a yield-bearing reserve at the end of each shared US and German business day, pulls funds back when operating cash falls short, and accrues reserve yield every calendar day with an optional negotiated bonus rate added per account. A newly opened account has no bonus rate; the seeded account adds one in Terms." },
+    "description": "A corporate cash-management account that sweeps cash above a target balance into a yield-bearing reserve at the end of each shared US and German business day, pulls funds back when operating cash falls short, and accrues reserve yield every calendar day with a negotiated bonus rate added per account, an opening field (3.65% in the catalog example; 0 adds nothing)." },
   "positions": {
     "operating": { "label": "Operating balance", "unit": "currency" },
     "sweep_reserve": { "label": "Sweep reserve", "unit": "currency" },
@@ -18,10 +18,21 @@
     "fields": [
       { "id": "initial_deposit", "label": "Initial cash in", "type": "decimal", "unit": "currency", "required": true, "min": "0.01" },
       { "id": "target_balance", "label": "Target balance", "type": "decimal", "unit": "currency", "required": true, "min": "0",
-        "help": "Operating cash above this is swept to the reserve at the end of each business day." }
+        "help": "Operating cash above this is swept to the reserve at the end of each business day." },
+      { "id": "bonus_rate_percent", "label": "Negotiated bonus rate", "type": "decimal", "unit": "percent", "default": "3.65", "min": "0",
+        "help": "Yearly bonus added to the reserve yield from opening. The catalog example uses 3.65%; 0 adds nothing." }
     ],
     "properties": { "target_balance": { "source": "field", "field": "target_balance" } },
-    "opening_transaction": { "transaction_type": "cash_in", "amount": { "source": "field", "field": "initial_deposit" } }
+    "opening_transaction": { "transaction_type": "cash_in", "amount": { "source": "field", "field": "initial_deposit" } },
+    "steps": [
+      { "kind": "override", "id": "bonus-tbl", "from": { "source": "opened_on" },
+        "change": { "type": "add_rate", "name": "sweep_bonus",
+          "tiers": [{ "from": "0", "to": "100000000", "rate": { "source": "percent", "of": { "source": "field", "field": "bonus_rate_percent" } } }] } },
+      { "kind": "override", "id": "bonus-accr", "from": { "source": "opened_on" },
+        "change": { "type": "add_scheduled_transaction", "name": "bonus_accrual", "schedule": "daily",
+          "timing": "EndOfDay", "transaction_type": "accrual",
+          "amount_expression": "account.sweep_reserve * accountRate.sweep_bonus.get_rate(value_date, account.sweep_reserve) / 365" } }
+    ]
   },
   "overview": { "featured_positions": ["operating", "sweep_reserve", "accrued"], "summary_position": "sweep_reserve" },
   "actions": [

@@ -4,12 +4,6 @@
   "product_revision": "treasury-sweep-v1",
   "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "60000", "target_balance": "10000" } },
   "actions": [
-    { "kind": "override", "id": "bonus-tbl", "from": "2027-01-01", "to": null, "change": {
-      "type": "add_rate", "name": "sweep_bonus", "tiers": [{ "from": "0", "to": "100000000", "rate": "0.0365" }] } },
-    { "kind": "override", "id": "bonus-accr", "from": "2027-01-01", "to": null, "change": {
-      "type": "add_scheduled_transaction", "name": "bonus_accrual", "schedule": "daily", "new_schedule": null,
-      "timing": "EndOfDay", "transaction_type": "accrual",
-      "amount_expression": "account.sweep_reserve * accountRate.sweep_bonus.get_rate(value_date, account.sweep_reserve) / 365" } },
     { "kind": "advance", "to": "2027-01-05" },
     { "kind": "post", "transaction_type": "cash_out", "amount": "8000", "value_date": "2027-01-05" },
     { "kind": "advance", "to": "2027-01-06" }

@@ -11,6 +11,7 @@ use futures::executor::block_on;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
+mod opening;
 mod p01_everyday_checking;
 mod p03_certificate_of_deposit;
 mod p08_balloon_mortgage;
@@ -131,6 +132,8 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
     ("interest-only-mortgage", "2026-02-17", "3454.91"),
     // regression: first balloon mortgage payment
     ("balloon-mortgage", "2025-02-28", "6944.66"),
+    // catalog: the balloon fixed as the final instalment on the adjusted maturity
+    ("balloon-mortgage", "2030-06-28", "150000"),
     // regression: first personal loan payment
     ("personal-loan", "2027-02-15", "900.91"),
     // regression: first lease payment

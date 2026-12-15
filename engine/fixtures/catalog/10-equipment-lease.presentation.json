@@ -2,7 +2,7 @@
   "presentation_version": 1,
   "account_type": {
     "label": "Equipment lease",
-    "description": "German closed-end vehicle or equipment finance lease funded at cost less down payment, with daily lease interest, a monthly servicing fee added to the rental and a guaranteed residual buyout on the adjusted maturity business day. The seeded account fixes the 15,000 residual on that date; a newly opened account can fix it in the schedule."
+    "description": "German closed-end vehicle or equipment finance lease funded at cost less down payment, with daily lease interest, a monthly servicing fee added to the rental and a guaranteed residual buyout on the adjusted maturity business day. The residual is an opening field (15,000 in the catalog example), fixed as the final instalment on that date."
   },
   "positions": {
     "lease_receivable": { "label": "Lease balance", "unit": "currency" },
@@ -32,9 +32,11 @@
         "help": "The lease is funded at the equipment cost less this amount." },
       { "id": "admin_fee", "label": "Monthly servicing fee", "type": "decimal", "unit": "currency", "default": "0", "min": "0" },
       { "id": "maturity", "label": "Lease maturity", "type": "date", "required": true,
-        "help": "A German holiday or weekend maturity moves to the next working day." }
+        "help": "A German holiday or weekend maturity moves to the next working day." },
+      { "id": "residual", "label": "Guaranteed residual", "type": "decimal", "unit": "currency", "default": "15000", "min": "0",
+        "help": "The buyout fixed as the final instalment on the adjusted maturity date; the rentals are solved around it. The catalog example uses 15,000." }
     ],
-    "layout": [{ "title": "Lease", "fields": ["equipment_cost", "down_payment", "admin_fee", "maturity"] }],
+    "layout": [{ "title": "Lease", "fields": ["equipment_cost", "down_payment", "admin_fee", "maturity", "residual"] }],
     "properties": {
       "capex": { "source": "field", "field": "equipment_cost" },
       "down_payment": { "source": "field", "field": "down_payment" },
@@ -43,7 +45,8 @@
     "dates": {
       "maturity": { "source": "field", "field": "maturity" }
     },
-    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }]
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true,
+      "fixed": [{ "at": "last", "amount": { "source": "field", "field": "residual" } }] }]
   },
   "overview": {
     "featured_positions": ["lease_receivable", "accrued", "fees_billed"],

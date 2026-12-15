@@ -2,7 +2,7 @@
   "presentation_version": 1,
   "account_type": {
     "label": "Deferred-interest financing",
-    "description": "Retail promotional financing where interest accrues daily during the promotional window and is waived if the purchase is repaid in full by the promotion end, or charged to the balance if anything remains. The seeded account follows the waived path with six fixed instalments of 200; a newly opened account can fix instalments in the schedule."
+    "description": "Retail promotional financing where interest accrues daily during the promotional window and is waived if the purchase is repaid in full by the promotion end, or charged to the balance if anything remains. The catalog example follows the waived path: the first six instalments are fixed at 200, set by the promotional instalment fields."
   },
   "positions": {
     "principal": { "label": "Outstanding principal", "unit": "currency" },
@@ -33,9 +33,13 @@
       { "id": "promo_end", "label": "Promotion end date", "type": "date", "required": true,
         "help": "Paid in full by the next working day on or after this date, the deferred interest is waived." },
       { "id": "maturity", "label": "Maturity date", "type": "date", "required": true,
-        "help": "The last monthly instalment falls on this date, moved to a working day." }
+        "help": "The last monthly instalment falls on this date, moved to a working day." },
+      { "id": "promo_instalments", "label": "Promotional instalments", "type": "integer", "default": "6", "min": "0",
+        "help": "How many of the first instalments are fixed at the promotional amount. The catalog example uses 6; 0 fixes none." },
+      { "id": "promo_instalment", "label": "Promotional instalment", "type": "decimal", "unit": "currency", "default": "200", "min": "0",
+        "help": "The fixed amount of each promotional instalment. The catalog example uses 200." }
     ],
-    "layout": [{ "title": "Financing", "fields": ["purchase_amount", "promo_end", "maturity"] }],
+    "layout": [{ "title": "Financing", "fields": ["purchase_amount", "promo_end", "maturity", "promo_instalments", "promo_instalment"] }],
     "properties": {
       "purchase_amount": { "source": "field", "field": "purchase_amount" }
     },
@@ -43,7 +47,9 @@
       "promo_end": { "source": "field", "field": "promo_end" },
       "maturity": { "source": "field", "field": "maturity" }
     },
-    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": false }]
+    "steps": [{ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": false,
+      "fixed": [{ "at": "first", "count": { "source": "field", "field": "promo_instalments" },
+        "amount": { "source": "field", "field": "promo_instalment" } }] }]
   },
   "overview": {
     "featured_positions": ["principal", "deferred_interest", "interest_charged", "interest_waived"],

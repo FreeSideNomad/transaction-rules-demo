@@ -4,9 +4,6 @@
   "product_revision": "interest-only-mortgage-v1",
   "form": { "opened_on": "2025-01-15", "currency": "USD", "values": { "loan_amount": "300000", "io_years": "1", "term_years": "10" } },
   "actions": [
-    { "kind": "override", "id": "io-phase", "from": "2025-01-15", "to": "2026-01-16",
-      "change": { "type": "suppress", "kind": "Schedule", "name": "redemption" } },
-    { "kind": "solve", "from": "2026-02-17", "fixed": {}, "adjust_final": true },
     { "kind": "forecast", "to": "2035-01-15" }
   ]
 }

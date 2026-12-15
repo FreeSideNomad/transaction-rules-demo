@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": { "label": "Revolving credit facility",
-    "description": "A corporate revolving credit facility where the borrower draws and repays up to a limit, paying drawn interest plus an undrawn commitment fee, both accrued daily and billed quarterly on joint US and UK business days. The seeded account carries a negotiated drawn rate and an account-local utilisation fee table; newly opened accounts start on the standard rates, and you can add the same overrides in Terms." },
+    "description": "A corporate revolving credit facility where the borrower draws and repays up to a limit, paying drawn interest plus an undrawn commitment fee, both accrued daily and billed quarterly on joint US and UK business days. Opening sets a negotiated drawn rate and an account-local utilisation fee, both opening fields (3.65% and 0.365% in the catalog example), applying from the day after opening." },
   "positions": {
     "drawn": { "label": "Drawn balance", "unit": "currency" },
     "accrued_interest": { "label": "Interest accrued", "unit": "currency" },
@@ -26,12 +26,28 @@
     "fields": [
       { "id": "facility_limit", "label": "Facility limit", "type": "decimal", "unit": "currency", "required": true, "min": "1", "default": "1000000",
         "help": "The most the borrower can have drawn at any time." },
-      { "id": "initial_draw", "label": "Initial drawdown", "type": "decimal", "unit": "currency", "required": true, "min": "0.01", "default": "400000" }
+      { "id": "initial_draw", "label": "Initial drawdown", "type": "decimal", "unit": "currency", "required": true, "min": "0.01", "default": "400000" },
+      { "id": "drawn_rate_percent", "label": "Negotiated drawn rate", "type": "decimal", "unit": "percent", "default": "3.65", "min": "0",
+        "help": "Replaces the standard drawn rate from the day after opening. The catalog example uses 3.65%." },
+      { "id": "utilisation_fee_percent", "label": "Utilisation fee", "type": "decimal", "unit": "percent", "default": "0.365", "min": "0",
+        "help": "Extra yearly rate on the drawn balance, accrued daily from the day after opening. The catalog example uses 0.365%; 0 charges nothing." }
     ],
     "properties": {
       "facility_limit": { "source": "field", "field": "facility_limit" }
     },
     "opening_transaction": { "transaction_type": "draw", "amount": { "source": "field", "field": "initial_draw" } },
+    "steps": [
+      { "kind": "override", "id": "neg-drawn", "from": { "source": "date_offset", "from": { "source": "opened_on" }, "days": { "source": "fixed", "value": "1" } },
+        "change": { "type": "rate", "name": "drawn_rate",
+          "tiers": [{ "from": "0", "to": "100000000", "rate": { "source": "percent", "of": { "source": "field", "field": "drawn_rate_percent" } } }] } },
+      { "kind": "override", "id": "util-tbl", "from": { "source": "date_offset", "from": { "source": "opened_on" }, "days": { "source": "fixed", "value": "1" } },
+        "change": { "type": "add_rate", "name": "util_fee",
+          "tiers": [{ "from": "0", "to": "100000000", "rate": { "source": "percent", "of": { "source": "field", "field": "utilisation_fee_percent" } } }] } },
+      { "kind": "override", "id": "util-tx", "from": { "source": "date_offset", "from": { "source": "opened_on" }, "days": { "source": "fixed", "value": "1" } },
+        "change": { "type": "add_scheduled_transaction", "name": "util_surcharge", "schedule": "daily",
+          "timing": "EndOfDay", "transaction_type": "accrue_int",
+          "amount_expression": "account.drawn * accountRate.util_fee.get_rate(value_date, account.drawn) / 365" } }
+    ],
     "calendars": { "default": ["US", "GB"] }
   },
   "overview": { "featured_positions": ["drawn", "accrued_interest", "accrued_commitment", "billed_interest", "billed_commitment"], "summary_position": "billed_interest" },

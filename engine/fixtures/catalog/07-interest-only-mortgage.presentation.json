@@ -2,7 +2,7 @@
   "presentation_version": 1,
   "account_type": {
     "label": "Interest-only mortgage",
-    "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; the seeded account fixes the amortisation start, and a newly opened account solves its instalments in the schedule."
+    "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; the interest-only phase is suppressed from opening and the instalments are solved from the amortisation start, both set when the account opens."
   },
   "positions": {
     "principal": { "label": "Outstanding principal", "unit": "currency" },
@@ -41,8 +41,13 @@
       "io_end": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "io_years" } },
       "end_date": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "term_years" } }
     },
-    "steps": [{ "kind": "solve", "from": { "source": "date_offset", "from": { "source": "opened_on" },
-      "years": { "source": "field", "field": "io_years" }, "months": { "source": "fixed", "value": "1" } }, "adjust_final": true }]
+    "steps": [
+      { "kind": "override", "id": "io-phase", "from": { "source": "opened_on" },
+        "to": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "io_years" }, "days": { "source": "fixed", "value": "1" } },
+        "change": { "type": "suppress", "kind": "Schedule", "name": "redemption" } },
+      { "kind": "solve", "from": { "source": "date_offset", "from": { "source": "opened_on" },
+      "years": { "source": "field", "field": "io_years" }, "months": { "source": "fixed", "value": "1" } }, "adjust_final": true }
+    ]
   },
   "overview": {
     "featured_positions": ["principal", "io_paid", "interest_capitalized"],
