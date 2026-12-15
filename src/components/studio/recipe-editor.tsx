@@ -9,11 +9,12 @@ import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 import { FieldTable } from './field-table';
 import { LayoutEditor } from './layout-editor';
 import { SourcePicker } from './source-picker';
+import { overrideNames, type OverrideNames } from '../../lib/override-template';
 import { StepsEditor } from './steps-editor';
 
 interface Props {
   document: Presentation; names: EngineNames | undefined; display: AccountTypeDisplay | undefined;
-  onChange: (next: Presentation) => void; disabled: boolean;
+  onChange: (next: Presentation) => void; disabled: boolean; overrides?: OverrideNames;
 }
 
 const loading = <p className="hint">Loading engine names…</p>;
@@ -154,6 +155,6 @@ export function RecipeEditor(props: Props) {
       ? <SourceRows document={document} onChange={onChange} disabled={disabled} kind="dates" names={names.dates} labels={[]} />
       : loading}</fieldset>
     <fieldset><legend>Opening transaction</legend>{names ? <OpeningTransactionEditor {...props} /> : loading}</fieldset>
-    <fieldset><legend>Steps</legend><StepsEditor document={document} onChange={onChange} disabled={disabled} /></fieldset>
+    <fieldset><legend>Steps</legend><StepsEditor document={document} onChange={onChange} disabled={disabled} names={props.overrides} /></fieldset>
   </div>;
 }

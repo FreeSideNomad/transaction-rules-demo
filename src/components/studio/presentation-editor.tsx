@@ -7,6 +7,7 @@ import { OpeningForm } from '../opening-form';
 import { Button } from '../ui/button';
 import { DiagnosticsProvider } from './diagnostics-context';
 import { LabelsEditor } from './labels-editor';
+import { overrideNames } from '../../lib/override-template';
 import { RecipeEditor } from './recipe-editor';
 import { useDescribe } from './use-describe';
 
@@ -67,7 +68,7 @@ export function PresentationEditor({ document, onChange, jsonError, onJsonError,
           if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
         }}>
           <div>
-            <RecipeEditor document={document} names={described.names} display={described.display} onChange={onChange} disabled={busy} />
+            <RecipeEditor document={document} names={described.names} display={described.display} onChange={onChange} disabled={busy} overrides={overrideNames(configuration)} />
           </div>
           <section aria-label="Opening form preview" className={described.current ? undefined : 'stale'}>
             <h3>Preview</h3>

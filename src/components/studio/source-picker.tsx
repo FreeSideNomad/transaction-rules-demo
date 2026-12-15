@@ -3,7 +3,7 @@ import type { Field, Source } from '../../lib/presentation-doc';
 import { describeSource } from '../../lib/recipe-summary';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 
-type Want = 'decimal' | 'date';
+type Want = 'decimal' | 'integer' | 'date';
 type Kind = 'unset' | 'field' | 'fixed' | 'percent' | 'opened_on' | 'offset';
 type Unit = 'years' | 'months' | 'days';
 const units: Unit[] = ['years', 'months', 'days'];
@@ -14,9 +14,10 @@ const kindLabels: Record<Kind, string> = {
 };
 const kindsFor = (want: Want, allowUnset: boolean): Kind[] => [
   ...(allowUnset ? ['unset' as const] : []),
-  ...(want === 'decimal' ? ['field', 'fixed', 'percent'] as const : ['field', 'fixed', 'opened_on', 'offset'] as const),
+  ...(want === 'decimal' ? ['field', 'fixed', 'percent'] as const : want === 'integer' ? ['field', 'fixed'] as const
+    : ['field', 'fixed', 'opened_on', 'offset'] as const),
 ];
-const fixedLabels: Record<Want, string> = { decimal: 'Fixed value', date: 'Fixed date' };
+const fixedLabels: Record<Want, string> = { decimal: 'Fixed value', integer: 'Fixed value', date: 'Fixed date' };
 
 const isSimpleOffset = (source: Source | undefined) => source === undefined || source.source === 'fixed' || source.source === 'field';
 
@@ -79,7 +80,7 @@ export function SourcePicker({ value, onChange, want, fields, pointer, label, di
     else if (picked === 'opened_on') write({ source: 'opened_on' });
     else write({ source: 'date_offset', from: { source: 'opened_on' } });
   };
-  const fieldTypes: Field['type'][] = want === 'decimal' ? ['decimal', 'integer'] : ['date'];
+  const fieldTypes: Field['type'][] = want === 'decimal' ? ['decimal', 'integer'] : want === 'integer' ? ['integer'] : ['date'];
   const options = kindsFor(want, allowUnset === true || !value);
   const context = { currency: '', fieldLabel: (id: string) => fields.find(field => field.id === id)?.label ?? id, transactionLabel: (name: string) => name };
 
@@ -93,7 +94,7 @@ export function SourcePicker({ value, onChange, want, fields, pointer, label, di
       {kind === 'field' && <FieldSelect label={label + ' field'} fields={fields} types={fieldTypes} disabled={disabled}
         value={value?.source === 'field' ? value.field : ''}
         onPick={id => id && write({ source: 'field', field: id })} />}
-      {kind === 'fixed' && <input aria-label={label + ' value'} type={want === 'date' ? 'date' : 'text'} inputMode={want === 'date' ? undefined : 'decimal'}
+      {kind === 'fixed' && <input aria-label={label + ' value'} type={want === 'date' ? 'date' : 'text'} inputMode={want === 'date' ? undefined : want === 'integer' ? 'numeric' : 'decimal'}
         disabled={disabled} value={value?.source === 'fixed' ? value.value : ''}
         onChange={event => write({ source: 'fixed', value: event.target.value })} />}
       {kind === 'percent' && <FieldSelect label={label + ' field'} fields={fields} types={fieldTypes} disabled={disabled}
