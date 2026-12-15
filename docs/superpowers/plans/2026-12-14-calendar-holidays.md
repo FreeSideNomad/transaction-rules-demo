@@ -517,9 +517,9 @@ fn fixed(year: i64, month: i64, day: i64) -> i64 {
 fn date(rd: i64) -> Date { add_days(ymd(1970, 1, 1), (rd - UNIX_EPOCH_RD) as i32) }
 ```
 
-`israel(g)`: with `am = g as i64 + 3760` for spring holidays and `am + 1` for Tishrei holidays:
-- Tishrei (`am + 1`): Rosh Hashanah 1 and 2 Tishrei ("Rosh Hashanah"), Yom Kippur 10, Sukkot 15, Simchat Torah 22.
-- Spring (`am`): Pesach 15 Nisan ("Pesach"), Seventh day of Pesach 21 Nisan, Shavuot 6 Sivan, Independence Day 5 Iyar moved: Friday → 4 Iyar (Thursday), Saturday → 3 Iyar (Thursday), Monday → 6 Iyar (Tuesday).
+`israel(g)`: the days the Bank of Israel's ZAHAV RTGS system is closed. With `am = g as i64 + 3760` for the spring and summer days and `am + 1` for the Tishrei days:
+- Spring/summer (`am`): Purim 14 Adar ("Purim"; in a leap year 14 Adar II, month 13); Pesach 15 Nisan ("Pesach"); 21 Nisan ("Last day of Pesach"); Independence Day 5 Iyar moved: Friday → 4 Iyar, Saturday → 3 Iyar, Monday → 6 Iyar ("Independence Day"); Shavuot 6 Sivan; Ninth of Av 9 Av (month 5), or 10 Av when 9 Av is a Saturday ("Ninth of Av").
+- Tishrei (`am + 1`): Rosh Hashanah 1 and 2 Tishrei ("Rosh Hashanah", "Rosh Hashanah (second day)"), Eve of Yom Kippur 9 Tishrei, Yom Kippur 10, Sukkot 15, Simchat Torah 22.
 
 - [ ] **Step 1: Failing tests** in `hebrew.rs`:
 
@@ -537,6 +537,16 @@ mod tests {
     #[test]
     fn yom_kippur_and_sukkot() { for d in ["2025-10-02", "2025-10-07", "2025-10-14"] { assert!(has(d), "{d}"); } }
     #[test]
+    fn zahav_2026_closures() {
+        // Bank of Israel, "ZAHAV RTGS System, Business Days during 2026".
+        let all: Vec<String> = set("il-bank-of-israel").unwrap().holidays(DEFAULT_THROUGH).into_iter()
+            .filter(|h| h.value.year() == 2026).map(|h| h.value.to_string()).collect();
+        assert_eq!(all, ["2026-03-03", "2026-04-02", "2026-04-08", "2026-04-22", "2026-05-22", "2026-07-23",
+            "2026-09-12", "2026-09-13", "2026-09-20", "2026-09-21", "2026-09-26", "2026-10-03"]);
+    }
+    #[test]
+    fn ninth_of_av_moves_off_the_sabbath() { assert!(has("2025-08-03")); }
+    #[test]
     fn independence_day_moves_off_the_sabbath() {
         assert!(has("2025-05-01")); // 5 Iyar 5785 is Saturday May 3 -> Thursday May 1
         assert!(!has("2025-05-03"));
@@ -553,6 +563,45 @@ mod tests {
 - [ ] **Step 3: Implement** as above.
 - [ ] **Step 4: Run** all `holidays` tests; all pass.
 - [ ] **Step 5: Commit** — "Generate Israeli bank holidays from the Hebrew calendar".
+
+---
+
+### Task 3b: Checked against published sources
+
+**Why:** the user asked that the rules rest on official published sources and be checked against the dates those sources list. The research is in `/private/tmp/claude-501/s/866586951375/scratchpad/sources-us-eu.md`, `sources-uk-ca.md` and `sources-jp-il.md` (read them; they quote URLs and dates by year). The spec's "Sources" section is the authoritative list of URLs.
+
+**Files:**
+- Modify: `engine/src/holidays/western.rs` (Ontario: remove the Civic Holiday; the set is the Payments Canada closures plus Family Day)
+- Create: `engine/src/holidays/SOURCES.md` (the spec's Sources table, as a short note beside the code, with the retrieval date 2026-12-14 and the "Future years" paragraph)
+- Create: `engine/src/holidays/published.json` and a test `published_dates_match` in `engine/src/holidays/mod.rs` (`include_str!("published.json")`)
+- Add a one-line `// Source: <URL>` comment above each set's year function (western.rs, japan.rs, hebrew.rs).
+
+`published.json` shape (dates are **weekday closures** exactly as each source lists them; for the Fed, the listed holiday dates on weekdays plus the following Monday for Sunday holidays, as K.8 states):
+```json
+{
+  "us-federal-reserve": { "source": "https://www.federalreserve.gov/aboutthefed/k8.htm", "retrieved": "2026-12-14",
+    "years": { "2026": ["2026-01-01", "..."], "2027": [], "2028": [], "2029": [], "2030": [] } },
+  "us-opm": { "source": "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/", "retrieved": "2026-12-14",
+    "years": { "2025": [], "2026": [], "...": [] } },
+  "gb-england-wales": { "source": "https://www.gov.uk/bank-holidays", "retrieved": "2026-12-14", "years": { "2025": [], "...": [] } },
+  "gb-northern-ireland": { "...": "2025–2029" },
+  "ca-payments-canada": { "source": "https://www.payments.ca/system-closure-schedule", "retrieved": "2026-12-14", "years": { "2026": [], "2027": [] } },
+  "jp-national": { "source": "https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html", "retrieved": "2026-12-14", "years": { "2025": [], "2026": [], "2027": [] } },
+  "il-bank-of-israel": { "source": "ZAHAV RTGS business days 2025–2027 (Bank of Israel)", "retrieved": "2026-12-14", "years": { "2025": [], "2026": [], "2027": [] } }
+}
+```
+Record **every** date the source lists for that year, Saturdays and Sundays included where the source lists them; the test drops weekend dates on both sides.
+
+The test, per entry and year (`weekdays(set, year)` = the set's dates in that year that are not weekend days under the set's weekend mask; `published` = the file's dates for that year minus weekend days):
+- `us-federal-reserve`, `gb-england-wales`, `gb-northern-ireland`, `il-bank-of-israel`: `weekdays == published`.
+- `jp-national`: `weekdays == published ∪ {Dec 31, Jan 2, Jan 3 of that year that are weekdays}` (bank closures, Banking Act Enforcement Order Art. 5).
+- `ca-payments-canada` against set `ca-ontario`: `weekdays == published ∪ {Family Day}`.
+- `us-opm` against `us-federal-reserve`: every OPM date is either in the set or is a Friday whose next day is a Saturday holiday in the set (the Fed stays open on those Fridays); and every set weekday is in OPM's list.
+When a comparison fails, find out whether the source data or the rule is wrong (reread the source page with WebFetch if needed). Fix the rule if the rule is wrong; fix the transcription if the transcription is wrong; never special-case a date in the test. Report every such finding.
+
+- [ ] Step 1: write `published.json` from the research files and the test; run it (`CARGO_BUILD_JOBS=4 cargo test --manifest-path engine/Cargo.toml published -- --test-threads=4`); expect the Canada comparison to fail on the Civic Holiday.
+- [ ] Step 2: remove the Civic Holiday from `ontario`, add the source comments and `SOURCES.md`; rerun the `holidays` tests until green, then the full engine suite.
+- [ ] Step 3: commit — "Check holiday rules against the dates official sources publish".
 
 ---
 
