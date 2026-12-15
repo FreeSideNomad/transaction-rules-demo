@@ -70,6 +70,7 @@ function TypeBlock({ c, index, onChange, disabled, document, onRename, api, voca
   const type = c.transaction_types[index];
   const base = `/configuration/transaction_types/${index}`;
   const validations = type.validations ?? [];
+  const dKind = useDiagnostics(base + '/internal');
   const patch = (change: Partial<TransactionType>) => onChange(updateItem(c, 'transaction_types', index, change));
   const setKind = (kind: Kind) => patch({ frozen: kind === 'frozen' ? true : undefined, internal: kind === 'internal' ? true : undefined });
   return <fieldset className="panel-body" aria-label={`Transaction type ${type.name}`}>
@@ -86,9 +87,9 @@ function TypeBlock({ c, index, onChange, disabled, document, onRename, api, voca
       onClick={() => onChange(setRules(c, index, [...type.rules, ['Credit', c.positions[0] ?? '']]))}><Plus />Add rule</Button>
     <span><input type="checkbox" checked={Boolean(type.maximum_precision)} disabled={disabled} aria-label={`Full precision for ${type.name}`}
       onChange={event => patch({ maximum_precision: event.target.checked })} /> Full precision</span>
-    <span>Kind <select aria-label={`Kind of ${type.name}`} value={kindOf(type)} disabled={disabled} onChange={event => setKind(event.target.value as Kind)}>
+    <span>Kind <select aria-label={`Kind of ${type.name}`} value={kindOf(type)} disabled={disabled} {...dKind.props} onChange={event => setKind(event.target.value as Kind)}>
       <option value="external">External</option><option value="frozen">Frozen</option><option value="internal">Internal</option>
-    </select></span>
+    </select></span><DiagnosticText pointer={base + '/internal'} />
     <h4>Validations</h4>
     {validations.length > 0 && <div className="table-scroll"><table aria-label={`Validations of ${type.name}`}>
       <thead><tr><th>Name</th><th>Reason</th><th>Expression</th><th><span className="sr-only">Actions</span></th></tr></thead>
@@ -129,12 +130,17 @@ function TriggeredRow({ c, index, onChange, disabled, document, onRename, api, v
   const base = `/configuration/triggered_transactions/${index}`;
   const patch = (change: Partial<typeof item>) => onChange(updateItem(c, 'triggered_transactions', index, change));
   const types = c.transaction_types.map(t => ({ value: t.name }));
+  // A cycle is reported on the row as a whole; a field's own problem takes precedence.
+  const cycle = useDiagnostics(base);
+  const trigger = useDiagnostics(base + '/trigger');
+  const generated = useDiagnostics(base + '/generated');
   return <tr>
     <td><NameCell kind="triggered_transaction" noun="triggered transaction" name={item.name} pointer={base + '/name'} c={c} document={document} disabled={disabled} onRename={onRename} /></td>
     <td><Choice label={`When of ${item.name}`} value={item.trigger} options={types} disabled={disabled}
-      onChange={value => patch({ trigger: value })} /><DiagnosticText pointer={base + '/trigger'} /></td>
+      props={trigger.messages.length ? trigger.props : cycle.props} onChange={value => patch({ trigger: value })} />
+      <DiagnosticText pointer={base + '/trigger'} /><DiagnosticText pointer={base} /></td>
     <td><Choice label={`Posts of ${item.name}`} value={item.generated} options={types} disabled={disabled}
-      onChange={value => patch({ generated: value })} /><DiagnosticText pointer={base + '/generated'} /></td>
+      props={generated.messages.length ? generated.props : cycle.props} onChange={value => patch({ generated: value })} /><DiagnosticText pointer={base + '/generated'} /></td>
     <td><ExpressionEditor label={`Amount of triggered transaction ${item.name}`} value={item.amount_expression} disabled={disabled}
       place="triggered_amount" pointer={base + '/amount_expression'} configuration={c} api={api} vocabulary={vocabulary} vocabularyFailure={vocabularyFailure}
       onChange={amount_expression => patch({ amount_expression })} /></td>

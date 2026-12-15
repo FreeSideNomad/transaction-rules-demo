@@ -295,3 +295,29 @@ test('a rename is refused while the presentation JSON has an error and nothing c
   await expect(page.getByRole('button', { name: 'Rename position accrued' })).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'New name for position accrued' })).toBeVisible();
 });
+
+test('a trigger cycle and a frozen and internal type show at their rows', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  const config = page.getByRole('tablist', { name: 'Configuration sections' });
+  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
+  const broken = JSON.parse(await json.inputValue());
+  const [first, second] = broken.transaction_types.map((type: { name: string }) => type.name);
+  Object.assign(broken.transaction_types[0], { frozen: true, internal: true });
+  broken.triggered_transactions = [
+    { name: 'loopA', trigger: first, generated: second, amount_expression: '1' },
+    { name: 'loopB', trigger: second, generated: first, amount_expression: '1' },
+  ];
+  await json.fill(JSON.stringify(broken));
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await config.getByRole('tab', { name: 'Transactions' }).click();
+  const type = page.getByRole('group', { name: `Transaction type ${first}`, exact: true });
+  await expect(type.locator('.field-error')).toContainText('cannot be both frozen and internal');
+  await expect(type.getByRole('combobox', { name: `Kind of ${first}` })).toHaveAttribute('aria-invalid', 'true');
+  // loopA is the first row; loopB's selects are not marked, so the row is picked by its own select.
+  const row = page.getByRole('table', { name: 'Triggered transactions' }).getByRole('row')
+    .filter({ has: page.getByRole('combobox', { name: 'When of loopA' }) });
+  await expect(row.locator('.field-error')).toContainText('form a cycle');
+  await expect(row.getByRole('combobox', { name: 'When of loopA' })).toHaveAttribute('aria-invalid', 'true');
+  await expect(row.getByRole('combobox', { name: 'Posts of loopA' })).toHaveAttribute('aria-invalid', 'true');
+});
