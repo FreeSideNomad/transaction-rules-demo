@@ -1154,21 +1154,26 @@ fn a_comparison_with_differences_conforms() {
     api.act(
         "credit-card",
         json!({
-            "kind": "override", "from": "2027-02-10", "to": "2027-03-01",
+            "kind": "override", "from": "2026-12-31", "to": "2027-02-01",
             "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
         }),
     );
     for id in ["credit-card", "credit-card-twin"] {
-        api.act(id, json!({ "kind": "advance", "to": "2027-02-17" }));
+        api.act(id, json!({ "kind": "advance", "to": "2027-01-18" }));
     }
     let uri = "/accounts/credit-card/comparison?with=credit-card-twin";
     let report = api.get(COMPARISON, uri);
     assert_eq!(report["overrides"][0]["side"], "left");
-    assert_eq!(report["postings"][0]["side"], "right");
+    // The cards' 2026 histories differ, so the last posting only the twin has is the January late fee.
+    let postings = report["postings"].as_array().unwrap();
+    let january = postings.iter().find(|p| p["valueDate"] == "2027-01-15" && p["type"] == "late_fee").unwrap();
+    assert_eq!(january["side"], "right");
     let mirrored = api.get(
         COMPARISON,
         "/accounts/credit-card-twin/comparison?with=credit-card",
     );
     assert_eq!(mirrored["overrides"][0]["side"], "right");
-    assert_eq!(mirrored["postings"][0]["side"], "left");
+    let january = mirrored["postings"].as_array().unwrap().iter()
+        .find(|p| p["valueDate"] == "2027-01-15" && p["type"] == "late_fee").unwrap();
+    assert_eq!(january["side"], "left");
 }

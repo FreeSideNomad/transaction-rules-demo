@@ -1670,24 +1670,33 @@ fn changes_include_presentation_and_calendar_paths() {
 }
 
 #[test]
-fn the_two_cards_share_one_revision_and_one_state() {
+fn the_two_cards_share_one_revision_and_spend_alike_but_pay_differently() {
     let service = seeded();
     let card = block_on(service.get_account("credit-card")).unwrap();
     let twin = block_on(service.get_account("credit-card-twin")).unwrap();
     assert_eq!(card["product"]["product_revision"], "credit-card-v1");
     assert_eq!(twin["product"]["product_revision"], "credit-card-v1");
     let (card, twin) = (&card["record"]["snapshot"], &twin["record"]["snapshot"]);
-    assert_eq!(card["positions"], twin["positions"]);
-    assert_eq!(card["businessDate"], "2027-02-10");
-    let position = |name: &str| {
-        let found = card["positions"].as_array().unwrap().iter();
+    assert_eq!(card["businessDate"], "2026-12-31");
+    assert_eq!(twin["businessDate"], "2026-12-31");
+    let position = |snapshot: &Value, name: &str| {
+        let found = snapshot["positions"].as_array().unwrap().iter();
         let found = found.into_iter().find(|p| p["name"] == name).unwrap();
         Decimal::from_str(found["amount"].as_str().unwrap()).unwrap()
     };
-    assert_eq!(position("statement_balance"), Decimal::from(1000));
-    assert_eq!(position("fees"), Decimal::from(10));
-    assert_eq!(position("cash_advances"), Decimal::from(200));
-    assert_eq!(position("balance_transfers"), Decimal::from(1000));
+    // A year of payments: the card paid two cycles in full and carries only purchases, the twin
+    // always paid part and still carries a balance transfer.
+    let dec = |text: &str| Decimal::from_str(text).unwrap();
+    assert_eq!(position(card, "purchases"), dec("842.46"));
+    assert_eq!(position(card, "statement_balance"), dec("792.46"));
+    assert_eq!(position(card, "balance_transfers"), Decimal::ZERO);
+    assert_eq!(position(twin, "purchases"), dec("1236.01"));
+    assert_eq!(position(twin, "statement_balance"), dec("1229.38"));
+    assert_eq!(position(twin, "balance_transfers"), dec("43.37"));
+    for snapshot in [card, twin] {
+        assert_eq!(position(snapshot, "fees"), Decimal::ZERO);
+        assert_eq!(position(snapshot, "cash_advances"), Decimal::ZERO);
+    }
 }
 
 #[test]
@@ -1708,63 +1717,71 @@ fn act_on(service: &Service, id: &str, action: Value) {
 }
 
 #[test]
-fn identical_cards_compare_without_differences() {
+fn the_seeded_cards_compare_with_their_payment_differences() {
     let service = seeded();
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
     assert_eq!(report["left"]["id"], "credit-card");
     assert_eq!(report["left"]["label"], "Revolving card");
     assert_eq!(report["right"]["label"], "Revolving card · twin");
     assert_eq!(report["right"]["productRevision"], "credit-card-v1");
-    assert_eq!(report["left"]["businessDate"], "2027-02-10");
+    assert_eq!(report["left"]["businessDate"], "2026-12-31");
     let positions = report["positions"].as_array().unwrap();
-    assert!(positions.iter().any(|row| row["name"] == "fees"));
-    assert!(positions.iter().any(|row| row["name"] == "cash_advances"));
-    for row in positions {
-        assert_eq!(text(&row["difference"]), "0", "{row}");
-    }
+    let row = |name: &str| positions.iter().find(|row| row["name"] == name).unwrap();
+    // Difference is the twin minus the card.
+    assert_eq!(decimal(&row("purchases")["difference"]), Decimal::from_str("393.55").unwrap());
+    assert_eq!(decimal(&row("balance_transfers")["difference"]), Decimal::from_str("43.37").unwrap());
+    assert_eq!(decimal(&row("fees")["difference"]), Decimal::ZERO);
     assert_eq!(report["overrides"], json!([]));
-    assert_eq!(report["postings"], json!([]));
+    // Each card missed a different due date.
+    let late = |side: &str| {
+        report["postings"].as_array().unwrap().iter()
+            .filter(|p| p["type"] == "late_fee" && p["side"] == side)
+            .map(|p| text(&p["valueDate"]))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(late("left"), ["2026-03-16", "2026-09-15"]);
+    assert_eq!(late("right"), ["2026-05-15", "2026-11-16"]);
 }
 
 #[test]
 fn a_suppressed_late_fee_shows_as_an_override_and_a_posting() {
     let service = seeded();
+    // Both cards reach 2027-01-15 with nothing paid in January, so both are due a late fee.
+    // The override starts on the business date, which the engine requires.
     let suppress = json!({
-        "kind": "override", "from": "2027-02-10", "to": "2027-03-01",
+        "kind": "override", "from": "2026-12-31", "to": "2027-02-01",
         "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
     });
     act_on(&service, "credit-card", suppress);
     for id in ["credit-card", "credit-card-twin"] {
-        act_on(
-            &service,
-            id,
-            json!({ "kind": "advance", "to": "2027-02-17" }),
-        );
+        act_on(&service, id, json!({ "kind": "advance", "to": "2027-01-18" }));
     }
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
-    assert_eq!(report["left"]["businessDate"], "2027-02-17");
+    assert_eq!(report["left"]["businessDate"], "2027-01-18");
     let fees = report["positions"]
         .as_array()
         .unwrap()
         .iter()
         .find(|row| row["name"] == "fees")
         .unwrap();
-    assert_eq!(decimal(&fees["left"]), Decimal::from(10));
-    assert_eq!(decimal(&fees["right"]), Decimal::from(45));
+    assert_eq!(decimal(&fees["left"]), Decimal::ZERO);
+    assert_eq!(decimal(&fees["right"]), Decimal::from(35));
     assert_eq!(decimal(&fees["difference"]), Decimal::from(35));
     let overrides = report["overrides"].as_array().unwrap();
     assert_eq!(overrides.len(), 1);
     assert_eq!(overrides[0]["name"], "late_fee");
     assert_eq!(overrides[0]["kind"], "ScheduledTransaction");
-    assert_eq!(overrides[0]["from"], "2027-02-10");
-    assert_eq!(overrides[0]["to"], "2027-03-01");
+    assert_eq!(overrides[0]["from"], "2026-12-31");
+    assert_eq!(overrides[0]["to"], "2027-02-01");
     assert_eq!(overrides[0]["side"], "left");
     let postings = report["postings"].as_array().unwrap();
-    assert_eq!(postings.len(), 1, "{postings:?}");
-    assert_eq!(postings[0]["type"], "late_fee");
-    assert_eq!(postings[0]["valueDate"], "2027-02-16");
-    assert_eq!(decimal(&postings[0]["amount"]), Decimal::from(35));
-    assert_eq!(postings[0]["side"], "right");
+    let january: Vec<_> = postings
+        .iter()
+        .filter(|p| text(&p["valueDate"]).starts_with("2027-01-15") && p["type"] == "late_fee")
+        .collect();
+    assert_eq!(january.len(), 1, "{postings:?}");
+    assert_eq!(decimal(&january[0]["amount"]), Decimal::from(35));
+    assert_eq!(january[0]["side"], "right");
 }
 
 #[test]

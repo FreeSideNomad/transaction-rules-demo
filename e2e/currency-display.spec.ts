@@ -34,7 +34,7 @@ test('credit-card overview tiles show ISO-code amounts on one right-aligned line
     expect(text).toMatch(/^USD -?[\d,]+\.\d{2,6}$/);
     await expectOneLineTile(page, i);
   }
-  await expect(page.locator('.metrics section').filter({ hasText: 'Purchases' }).locator('strong')).toHaveText('USD 1,000.00');
+  await expect(page.locator('.metrics section').filter({ hasText: 'Purchases' }).locator('strong')).toHaveText('USD 842.46');
 });
 
 test('a 15-digit negative amount stays on one line, also on a phone', async ({ page }) => {

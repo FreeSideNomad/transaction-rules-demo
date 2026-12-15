@@ -2,12 +2,241 @@
   "id": "credit-card-twin",
   "label": "Revolving card · twin",
   "product_revision": "credit-card-v1",
-  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "credit_limit": "5000", "min_due_floor": "25" } },
+  "form": {
+    "mode": "live",
+    "opened_on": "2026-01-01",
+    "currency": "USD",
+    "values": {
+      "credit_limit": "5000",
+      "min_due_floor": "25"
+    }
+  },
   "actions": [
-    { "kind": "post", "transaction_type": "purchase", "amount": "1000", "value_date": "2027-01-01" },
-    { "kind": "advance", "to": "2027-02-01" },
-    { "kind": "post", "transaction_type": "balance_transfer", "amount": "1000", "value_date": "2027-02-01" },
-    { "kind": "post", "transaction_type": "cash_advance", "amount": "200", "value_date": "2027-02-01" },
-    { "kind": "advance", "to": "2027-02-10" }
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "600",
+      "value_date": "2026-01-01"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-01-12"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "400",
+      "value_date": "2026-01-12"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-02-01"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "cash_advance",
+      "amount": "500",
+      "value_date": "2026-02-01"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "balance_transfer",
+      "amount": "1000",
+      "value_date": "2026-02-01"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-02-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "100",
+      "value_date": "2026-02-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-02-20"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "250",
+      "value_date": "2026-02-20"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-03-08"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "300",
+      "value_date": "2026-03-08"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-03-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "100",
+      "value_date": "2026-03-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-04-08"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "2900",
+      "value_date": "2026-04-08"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-04-20"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "700",
+      "value_date": "2026-04-20"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-05-25"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "350",
+      "value_date": "2026-05-25"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-06-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "400",
+      "value_date": "2026-06-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-07-01"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "cash_advance",
+      "amount": "300",
+      "value_date": "2026-07-01"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-07-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "300",
+      "value_date": "2026-07-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-08-03"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "450",
+      "value_date": "2026-08-03"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-08-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "500",
+      "value_date": "2026-08-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-09-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "600",
+      "value_date": "2026-09-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-09-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "300",
+      "value_date": "2026-09-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-10-12"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "600",
+      "value_date": "2026-10-12"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-10-20"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "200",
+      "value_date": "2026-10-20"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-11-22"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "500",
+      "value_date": "2026-11-22"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "payment",
+      "amount": "300",
+      "value_date": "2026-12-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-15"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "purchase",
+      "amount": "350",
+      "value_date": "2026-12-15"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-31"
+    }
   ]
 }

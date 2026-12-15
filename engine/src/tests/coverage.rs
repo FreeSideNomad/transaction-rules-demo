@@ -281,13 +281,13 @@ covered_tests! {
     everyday_checking => "everyday-checking",
     goal_saver => "goal-saver",
     overdraft => "overdraft",
+    credit_card => "credit-card",
+    credit_card_twin => "credit-card-twin",
 }
 
 seed_tests! {
     fixed_mortgage => "fixed-mortgage",
     calendar_mortgage => "calendar-mortgage",
-    credit_card => "credit-card",
-    credit_card_twin => "credit-card-twin",
     balloon_mortgage => "balloon-mortgage",
     interest_only_mortgage => "interest-only-mortgage",
     tracker_mortgage => "tracker-mortgage",

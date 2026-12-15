@@ -156,3 +156,10 @@ Filled in during implementation, one line per changed pin with its reason.
 - `certificate-of-deposit`: opened 2026-01-02 with maturity 2026-12-01 (was 2027-01-01, 2027-01-11). Early withdrawal of 1,000 on 2026-04-15. The `date` action is dropped: maturity stays 2026-12-01 and both payouts post on 2026-12-01. Payouts 9,289.54 (was 8,996.67). Reason: eleven months of interest instead of ten days.
 - `goal-saver`: opened 2026-01-02 (was 2027-01-01). Balance 14,399.54 (was 10,047.11). `promo-jan` re-dated to 2026-01-02 to 2026-02-01. Monthly 500 deposits from February, withdrawals in March, July and October (no bonus those months).
 - `overdraft`: opened 2026-01-02 (was 2027-01-01). Balance -879.42 (was -1,016.66). Five overdrawn months, limit raised to 2,000 on the opening date, year ends overdrawn.
+
+### Credit cards (Task 3)
+
+- `credit-card`: opened 2026-01-01 as before (was 2027-01-01), business date 2026-12-31 (was 2027-02-10). Purchases 842.46 (was 1,000.00), statement balance 792.46 (was 1,000), fees 0 (was 10), cash advances 0 (was 200), balance transfers 0 (was 1,000). Reason: a year of eleven purchases, a cash advance and a balance transfer in February, nine payments. The February and July payments cover the prior statement, so no purchase interest is billed for those two cycles (the waiver). Late fees on 2026-03-16 and 2026-09-15.
+- `credit-card-twin`: same spending, nine different payments, never a cycle paid in full after January. Purchases 1,236.01, balance transfers 43.37, statement balance 1,229.38. Late fees on 2026-05-15 and 2026-11-16. The two cards no longer share one state, so the service tests that assumed identical cards compare their differences instead (`the_seeded_cards_compare_with_their_payment_differences`).
+- Late-fee waiver tests (`service.rs`, `conformance.rs`, `credit-card.spec.ts`): the override now runs 2026-12-31 to 2027-02-01 and both cards advance to 2027-01-18 (e2e: 2027-02-01); the twin's January late fee (2027-01-15, USD 35.00) is the difference.
+- `terms.spec.ts`: credit-limit timeline row now shows 2026-; `currency-display.spec.ts`: Purchases tile USD 842.46.

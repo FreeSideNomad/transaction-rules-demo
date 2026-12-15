@@ -25,5 +25,5 @@ test('the Terms tab has headed sections and rules grouped by kind with counts', 
   const marker = await limit.locator('summary').evaluate(el => getComputedStyle(el, '::before').content);
   expect(marker).not.toBe('none');
   await limit.locator('summary').click();
-  await expect(limit.locator('.term-row').first()).toContainText('2027-');
+  await expect(limit.locator('.term-row').first()).toContainText('2026-');
 });
