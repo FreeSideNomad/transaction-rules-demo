@@ -2,9 +2,8 @@
   "id": "interest-only-mortgage",
   "label": "Interest-Only Mortgage",
   "product_revision": "interest-only-mortgage-v1",
-  "form": { "opened_on": "2026-01-15", "currency": "USD", "values": { "loan_amount": "300000", "io_years": "1", "term_years": "10" } },
+  "form": { "opened_on": "2026-01-15", "currency": "USD", "values": { "loan_amount": "300000", "io_months": "6", "term_years": "10" } },
   "actions": [
-    { "kind": "date", "name": "io_end", "from": "2026-01-15", "value": "2026-07-15" },
     { "kind": "forecast", "to": "2036-01-15" }
   ]
 }

@@ -284,6 +284,7 @@ covered_tests! {
     credit_card => "credit-card",
     credit_card_twin => "credit-card-twin",
     tracker_mortgage => "tracker-mortgage",
+    interest_only_mortgage => "interest-only-mortgage",
     balloon_mortgage => "balloon-mortgage",
     calendar_mortgage => "calendar-mortgage",
     fixed_mortgage => "fixed-mortgage",
@@ -301,14 +302,4 @@ seed_tests! {
     treasury_bond => "treasury-bond",
     brokerage_margin => "brokerage-margin",
     treasury_sweep => "treasury-sweep",
-}
-
-/// The recipe's `io-phase` override suppresses the `redemption` schedule until
-/// `opened_on + io_years + 1 day`, with `io_years >= 1`. No servicing action can close or
-/// replace it (the engine exposes no `Close`), so an account opened in 2026 posts no
-/// `redemption` instalment before 2027-01-16, whatever `io_end` is moved to.
-#[test]
-#[ignore = "the recipe suppresses redemption for io_years >= 1 whole years; unfixable in a seed"]
-fn interest_only_mortgage() {
-    covered("interest-only-mortgage");
 }

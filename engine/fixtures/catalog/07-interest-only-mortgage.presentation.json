@@ -30,23 +30,25 @@
     "fields": [
       { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
         "help": "Advanced to the borrower on the opening date." },
-      { "id": "io_years", "label": "Interest-only term", "type": "integer", "unit": "years", "default": "1", "min": "1", "max": "10" },
+      { "id": "io_months", "label": "Interest-only term", "type": "integer", "unit": "months", "default": "12", "min": "1", "max": "120",
+        "help": "Months of interest-only repayments before the loan starts to amortise." },
       { "id": "term_years", "label": "Term", "type": "integer", "unit": "years", "default": "10", "min": "2", "max": "40" }
     ],
-    "layout": [{ "title": "Loan", "fields": ["loan_amount", "io_years", "term_years"] }],
+    "layout": [{ "title": "Loan", "fields": ["loan_amount", "io_months", "term_years"] }],
     "properties": {
       "advance": { "source": "field", "field": "loan_amount" }
     },
     "dates": {
-      "io_end": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "io_years" } },
+      "io_end": { "source": "date_offset", "from": { "source": "opened_on" }, "months": { "source": "field", "field": "io_months" } },
       "end_date": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "term_years" } }
     },
     "steps": [
       { "kind": "override", "id": "io-phase", "from": { "source": "opened_on" },
-        "to": { "source": "date_offset", "from": { "source": "opened_on" }, "years": { "source": "field", "field": "io_years" }, "days": { "source": "fixed", "value": "1" } },
+        "to": { "source": "date_offset", "from": { "source": "opened_on" }, "months": { "source": "field", "field": "io_months" }, "days": { "source": "fixed", "value": "1" } },
         "change": { "type": "suppress", "kind": "Schedule", "name": "redemption" } },
-      { "kind": "solve", "from": { "source": "date_offset", "from": { "source": "opened_on" },
-      "years": { "source": "field", "field": "io_years" }, "months": { "source": "fixed", "value": "1" } }, "adjust_final": true }
+      { "kind": "solve", "from": { "source": "date_offset",
+        "from": { "source": "date_offset", "from": { "source": "opened_on" }, "months": { "source": "field", "field": "io_months" } },
+        "months": { "source": "fixed", "value": "1" } }, "adjust_final": true }
     ]
   },
   "overview": {

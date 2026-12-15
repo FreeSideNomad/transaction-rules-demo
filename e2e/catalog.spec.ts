@@ -8,7 +8,7 @@ export const catalogAccounts: { label: string; product: string; figure: string; 
   { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: 'USD 13,865.62' },
   { label: 'Certificate of Deposit', product: 'Certificate of deposit', figure: 'USD 9,289.54' },
   { label: 'Goal Saver', product: 'Goal saver', figure: 'USD 14,399.54' },
-  { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: 'USD 3,543.03', instalment: 'Repayment after interest-only' },
+  { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: 'USD 3,311.76', instalment: 'Repayment after interest-only' },
   { label: 'Balloon Mortgage', product: 'Balloon mortgage', figure: 'USD 8,206.28', instalment: 'Monthly payment' },
   { label: 'Tracker Mortgage', product: 'Tracker mortgage', figure: 'USD 2,211.97', instalment: 'Monthly payment' },
   { label: 'Personal Loan', product: 'Personal loan', figure: 'USD 900.93', instalment: 'Monthly payment' },
