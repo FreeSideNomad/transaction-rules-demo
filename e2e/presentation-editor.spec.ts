@@ -118,3 +118,15 @@ test('the mortgage configuration reads without JSON', async ({ page }) => {
     .toContainText('Debit Accrued interest (accrued)');
   await expect(engine).toContainText('reaches zero on');
 });
+
+test('the pickers follow the draft while the configuration has problems', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
+  const configuration = JSON.parse(await json.inputValue());
+  configuration.transaction_types[0].rules[0][1] = 'nope';
+  configuration.properties.push('extra_prop');
+  await json.fill(JSON.stringify(configuration, null, 2));
+  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
+  await expect(page.getByRole('textbox', { name: 'Label for property extra_prop' })).toBeVisible();
+});

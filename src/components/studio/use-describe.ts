@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccountHttpError, type AccountApi, type AccountTypeDisplay, type Diagnostic } from '../../account-api';
-import { engineNamesOf, prune, same, type EngineNames, type Presentation } from '../../lib/presentation-doc';
+import { draftNames, engineNamesOf, prune, same, type EngineNames, type Presentation } from '../../lib/presentation-doc';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { describePublishFailure } from './publish-failure';
 
@@ -36,7 +36,7 @@ export function useDescribe(
         const failed = describePublishFailure(failure);
         const diagnostics = splitDiagnostics(failure instanceof AccountHttpError ? failure.code : undefined, failed.diagnostics).presentation;
         setState(previous => ({
-          ...previous, diagnostics, pending: false, current: false,
+          ...previous, diagnostics, pending: false, current: false, names: draftNames(config),
           failure: diagnostics.length ? undefined
             : failed.message || 'The configuration has problems; validate it to see them.',
         }));
@@ -44,7 +44,7 @@ export function useDescribe(
         try {
           const bare = await api.describeType(config);
           if (live()) setState(previous => ({ ...previous, names: engineNamesOf(bare.descriptor, bare.display) }));
-        } catch { /* the names stay as they were */ }
+        } catch { /* the draft's own names stay */ }
       });
     }, delay);
     return () => clearTimeout(timer);

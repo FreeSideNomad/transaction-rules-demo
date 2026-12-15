@@ -48,6 +48,32 @@ type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isEmptyObject = (v: unknown) => isObject(v) && Object.keys(v).length === 0;
 
+const list = (v: unknown): unknown[] => Array.isArray(v) ? v : [];
+const texts = (v: unknown[]) => [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== ''))];
+const members = (v: unknown, key: string) => list(v).map(item => isObject(item) ? item[key] : undefined);
+
+/** The names of a draft, as the engine would describe them, for while it cannot. */
+export function draftNames(configuration: Record<string, unknown>): EngineNames {
+  const instalment = isObject(configuration.instalment) ? configuration.instalment : undefined;
+  const generated = new Set([
+    ...members(configuration.scheduled_transactions, 'transaction_type'),
+    ...members(configuration.triggered_transactions, 'generated'),
+    instalment?.transaction_type,
+  ]);
+  const types = list(configuration.transaction_types).filter(isObject);
+  return {
+    name: typeof configuration.name === 'string' ? configuration.name : '',
+    positions: texts(list(configuration.positions)),
+    properties: texts(list(configuration.properties)),
+    dates: texts(list(configuration.dates)),
+    transactionTypes: texts(types.map(t => t.name)),
+    externalTypes: texts(types.filter(t => !t.internal && !generated.has(t.name)).map(t => t.name)),
+    calendars: texts(members(configuration.calendars, 'name')).sort(),
+    modes: instalment ? ['forecast'] : ['live', 'forecast'],
+    instalments: Boolean(instalment),
+  };
+}
+
 // Drops '' and undefined everywhere; a fixed source keeps its value.
 function strip(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(strip);

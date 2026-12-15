@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { engineNamesOf, jsonPointer, prune, same } from './presentation-doc';
+import { draftNames, engineNamesOf, jsonPointer, prune, same } from './presentation-doc';
 
 describe('presentation document helpers', () => {
   test('jsonPointer escapes ~ and /', () => {
@@ -26,5 +26,19 @@ describe('presentation document helpers', () => {
         { name: 'interest', label: 'Interest', accrual: true, external: false }] } as never);
     expect(names).toEqual({ name: 'm', positions: ['p'], properties: ['x'], dates: ['d'], transactionTypes: ['deposit', 'interest'],
       externalTypes: ['deposit'], calendars: ['uk'], modes: ['live'], instalments: false });
+  });
+  test('reads the names off a draft the engine would refuse', () => {
+    const names = draftNames({
+      name: 'Loan', positions: ['principal', 'principal', '', 7], properties: ['rate'], dates: ['maturity'],
+      transaction_types: [{ name: 'advance' }, { name: 'interest' }, { name: 'fee', internal: true }, { name: 'tax' }, { name: 'repayment', frozen: true }, null],
+      scheduled_transactions: [{ transaction_type: 'interest' }], triggered_transactions: [{ generated: 'tax' }],
+      instalment: { transaction_type: 'advance' }, calendars: [{ name: 'ZA' }, { name: 'UK' }, { name: 'ZA' }],
+    });
+    expect(names).toEqual({
+      name: 'Loan', positions: ['principal'], properties: ['rate'], dates: ['maturity'],
+      transactionTypes: ['advance', 'interest', 'fee', 'tax', 'repayment'], externalTypes: ['repayment'],
+      calendars: ['UK', 'ZA'], modes: ['forecast'], instalments: true,
+    });
+    expect(draftNames({ positions: 'no' })).toMatchObject({ name: '', positions: [], modes: ['live', 'forecast'], instalments: false });
   });
 });
