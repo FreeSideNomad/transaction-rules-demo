@@ -1,6 +1,7 @@
 //! Holiday sets: rules that produce the engine's dated holiday lists. See
 //! docs/superpowers/specs/2026-12-14-calendar-holidays-design.md.
 pub(crate) mod rules;
+mod japan;
 mod western;
 
 use std::collections::BTreeMap;
@@ -25,6 +26,7 @@ const SETS: &[HolidaySet] = &[
     HolidaySet { id: "gb-england-wales", label: "United Kingdom — England and Wales", weekends: None, year: western::england_wales },
     HolidaySet { id: "gb-northern-ireland", label: "United Kingdom — Northern Ireland", weekends: None, year: western::northern_ireland },
     HolidaySet { id: "ca-ontario", label: "Canada — Ontario banks", weekends: None, year: western::ontario },
+    HolidaySet { id: "jp-national", label: "Japan — national and bank holidays", weekends: None, year: japan::japan },
 ];
 
 pub fn sets() -> &'static [HolidaySet] { SETS }
