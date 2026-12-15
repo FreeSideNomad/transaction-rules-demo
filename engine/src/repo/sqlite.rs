@@ -295,7 +295,9 @@ impl AccountTypes for SqliteStore {
             let Some((stored_configuration, stored_presentation)) = stored else {
                 return Ok(false);
             };
-            if parse(stored_configuration)? != *configuration {
+            if without_calendars(parse(stored_configuration)?)
+                != without_calendars(configuration.clone())
+            {
                 return Ok(false);
             }
             if let Some(text) = stored_presentation
@@ -371,6 +373,13 @@ fn insert_calendar_in(db: &Connection, new: NewCalendar) -> RepoResult<CalendarR
     })
 }
 
+fn without_calendars(mut value: Value) -> Value {
+    if let Some(object) = value.as_object_mut() {
+        object.remove("calendars");
+    }
+    value
+}
+
 /// The revision id a reference names, storing a new calendar revision when the body is new.
 fn resolve_calendar(db: &Connection, calendar: &CalendarRef) -> RepoResult<String> {
     match calendar {
@@ -426,6 +435,16 @@ impl Calendars for SqliteStore {
             let record = insert_calendar_in(&tx, new)?;
             tx.commit().map_err(storage)?;
             Ok(record)
+        })
+    }
+    async fn ensure_calendar(&self, body: Value) -> RepoResult<String> {
+        self.with(|db| {
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let revision = resolve_calendar(&tx, &CalendarRef::Body(body))?;
+            tx.commit().map_err(storage)?;
+            Ok(revision)
         })
     }
     async fn calendar(&self, revision: &str) -> RepoResult<Option<CalendarRecord>> {

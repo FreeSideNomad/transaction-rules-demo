@@ -50,12 +50,12 @@ fn on_type(operation: &str, kind: &AccountTypeRecord, arguments: Value) -> Resul
 
 const WORKSPACE_FORMAT: &str = "transaction-rules-demo.workspace";
 
-fn describe(configuration: &Value) -> Result<Value, String> {
+pub(crate) fn describe(configuration: &Value) -> Result<Value, String> {
     engine_call(json!({ "operation": "describe_account_type", "configuration": configuration }))
 }
 
 /// The lineage of a configuration is its engine name.
-fn lineage_of(configuration: &Value) -> String {
+pub(crate) fn lineage_of(configuration: &Value) -> String {
     configuration["name"]
         .as_str()
         .unwrap_or_default()
@@ -83,7 +83,7 @@ fn display_of(kind: &AccountTypeRecord, descriptor: &Value) -> ApiResult<Display
 }
 
 /// The engine's form of a calendar, or why it is not one.
-fn normalised(body: &Value) -> Result<Value, String> {
+pub(crate) fn normalised(body: &Value) -> Result<Value, String> {
     let calendar: transaction_rules::Calendar =
         serde_json::from_value(body.clone()).map_err(|e| e.to_string())?;
     serde_json::to_value(calendar).map_err(|e| e.to_string())
@@ -314,7 +314,7 @@ fn resource(account: &AccountRecord, snapshot: Value) -> Value {
 /// The configuration's own calendars as the references a new revision binds: the
 /// ones that are calendars. The engine rejects the rest when the type is checked.
 /// A calendar without a name is refused here as it is by `publish_calendar`.
-fn embedded_calendars(configuration: &Value) -> ApiResult<Vec<CalendarRef>> {
+pub(crate) fn embedded_calendars(configuration: &Value) -> ApiResult<Vec<CalendarRef>> {
     let mut refs = Vec::new();
     let bodies = configuration["calendars"].as_array().into_iter().flatten();
     for (index, body) in bodies.enumerate() {
@@ -498,6 +498,7 @@ impl Service {
                 .backfill_calendar_bindings(&|body| normalised(body).ok())
                 .await?;
             self.refresh_presentations().await?;
+            self.top_up_calendars().await?;
             return self.top_up().await;
         }
         self.reset().await?;
@@ -526,6 +527,21 @@ impl Service {
             }
             if absent {
                 self.seed(bundle).await?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds each bundled calendar body to its lineage when no revision has that body, so a
+    /// workspace seeded by an older release sees the bundled holidays. Bound revisions and
+    /// their accounts are left alone: an account refuses calendars it was not opened with.
+    async fn top_up_calendars(&self) -> ApiResult<()> {
+        for bundle in seed::BUNDLES {
+            let configuration: Value =
+                serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
+            for body in configuration["calendars"].as_array().into_iter().flatten() {
+                let body = normalised(body).map_err(|_| ApiError::internal())?;
+                self.store.ensure_calendar(body).await?;
             }
         }
         Ok(())
@@ -1215,7 +1231,7 @@ impl Service {
 }
 
 /// Every seed of a bundle opens on the bundle's one revision.
-fn revision_of(seeds: &[seed::Seed]) -> ApiResult<String> {
+pub(crate) fn revision_of(seeds: &[seed::Seed]) -> ApiResult<String> {
     let first = seeds.first().ok_or_else(ApiError::internal)?;
     if seeds
         .iter()

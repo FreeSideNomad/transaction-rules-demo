@@ -19,6 +19,7 @@ pub async fn run_all(store: &dyn Store) {
     calendars_are_numbered_and_refuse_a_stale_base(store).await;
     account_types_bind_calendars_by_revision_or_body(store).await;
     an_equal_body_binds_the_highest_numbered_revision(store).await;
+    ensuring_a_calendar_adds_a_revision_only_for_a_new_body(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -974,6 +975,38 @@ async fn an_equal_body_binds_the_highest_numbered_revision(store: &dyn Store) {
     let bound = store.insert_account_type(new).await.unwrap();
     assert_eq!(bound.calendar_bindings, vec![last]);
     assert_eq!(store.calendars().await.unwrap().len(), 3);
+}
+
+async fn ensuring_a_calendar_adds_a_revision_only_for_a_new_body(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let first = store
+        .insert_calendar(NewCalendar {
+            lineage: "US".into(),
+            base_revision: None,
+            body: calendar("US", &["2027-05-31"]),
+        })
+        .await
+        .unwrap();
+    let second = store
+        .ensure_calendar(calendar("US", &["2027-05-31", "2027-07-05"]))
+        .await
+        .unwrap();
+    assert_ne!(second, first.revision);
+    let record = store.calendar(&second).await.unwrap().unwrap();
+    assert_eq!(record.number, 2);
+    assert_eq!(record.base_revision, Some(first.revision.clone()));
+    let again = store
+        .ensure_calendar(calendar("US", &["2027-05-31", "2027-07-05"]))
+        .await
+        .unwrap();
+    assert_eq!(again, second);
+    assert_eq!(store.calendars().await.unwrap().len(), 2);
+    let earlier = store
+        .ensure_calendar(calendar("US", &["2027-05-31"]))
+        .await
+        .unwrap();
+    assert_eq!(earlier, first.revision);
+    assert_eq!(store.calendars().await.unwrap().len(), 2);
 }
 
 /// The import's refusals, each of which leaves the workspace as it was.

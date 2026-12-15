@@ -2195,3 +2195,56 @@ fn importing_clears_the_stored_previews() {
         .unwrap_err();
     assert_eq!(error.status.as_u16(), 404, "{}", error.detail);
 }
+
+#[test]
+fn a_returning_workspace_gets_the_bundled_calendars_as_new_revisions_and_keeps_its_revisions() {
+    use crate::repo::{AccountTypes, Calendars, NewAccountType, Workspace};
+    use crate::service::{describe, embedded_calendars, lineage_of, normalised, revision_of};
+    let store = Arc::new(SqliteStore::in_memory().unwrap());
+    let service = Service::new(store.clone());
+    let bundle = crate::seed::BUNDLES
+        .iter()
+        .find(|b| {
+            b.configuration == include_str!("../../fixtures/catalog/01-everyday-checking.json")
+        })
+        .unwrap();
+    let bundled: Value = serde_json::from_str(bundle.configuration).unwrap();
+    assert_eq!(bundled["calendars"][0]["name"], "US");
+    let expected = normalised(&bundled["calendars"][0]).unwrap();
+    // An older release stored this revision with a calendar of its own.
+    let old = json!({ "name": "US", "is_default": true,
+        "holidays": [{ "description": "Older release holiday", "value": "2020-01-01" }] });
+    assert_ne!(normalised(&old).unwrap(), expected);
+    let mut configuration = bundled.clone();
+    configuration["calendars"] = json!([old]);
+    let revision = revision_of(&bundle.seeds().unwrap()).unwrap();
+    block_on(store.insert_account_type(NewAccountType {
+        revision: Some(revision.clone()),
+        descriptor: describe(&configuration).unwrap(),
+        lineage: lineage_of(&configuration),
+        calendars: embedded_calendars(&configuration).unwrap(),
+        configuration,
+        presentation: Some(json!({})),
+        base_revision: None,
+        note: None,
+    }))
+    .unwrap();
+    block_on(store.mark_seeded()).unwrap();
+    let before = block_on(store.account_type(&revision)).unwrap().unwrap();
+    assert_eq!(before.calendar_bindings.len(), 1);
+
+    block_on(service.ensure_seeded()).unwrap();
+
+    let after = block_on(store.account_type(&revision)).unwrap().unwrap();
+    assert_eq!(after.configuration["calendars"], json!([old]));
+    assert_eq!(after.calendar_bindings, before.calendar_bindings);
+    let calendars = block_on(store.calendars()).unwrap();
+    let us: Vec<_> = calendars.iter().filter(|c| c.lineage == "US").collect();
+    assert_eq!(us[0].revision, before.calendar_bindings[0]);
+    assert!(us.iter().any(|c| c.body == expected));
+    assert_eq!(after.presentation, Some(bundle.presentation().unwrap()));
+
+    let count = block_on(store.calendars()).unwrap().len();
+    block_on(service.ensure_seeded()).unwrap();
+    assert_eq!(block_on(store.calendars()).unwrap().len(), count);
+}

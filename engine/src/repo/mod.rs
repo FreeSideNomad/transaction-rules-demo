@@ -118,7 +118,8 @@ pub trait AccountTypes: Send + Sync {
     async fn insert_account_type(&self, new: NewAccountType) -> RepoResult<AccountTypeRecord>;
     async fn account_type(&self, revision: &str) -> RepoResult<Option<AccountTypeRecord>>;
     async fn account_types(&self) -> RepoResult<Vec<AccountTypeRecord>>; // insertion order
-    /// Stores `presentation` on a revision whose stored configuration equals
+    /// Stores `presentation` on a revision whose stored configuration, ignoring its
+    /// `calendars` (bundled calendars change by new calendar revisions), equals
     /// `configuration` (as JSON values) and whose stored document is missing or
     /// different. A revision with another configuration, or none, is left alone.
     /// Returns whether a row changed.
@@ -139,6 +140,9 @@ pub trait Calendars: Send + Sync {
     async fn insert_calendar(&self, new: NewCalendar) -> RepoResult<CalendarRecord>;
     async fn calendar(&self, revision: &str) -> RepoResult<Option<CalendarRecord>>;
     async fn calendars(&self) -> RepoResult<Vec<CalendarRecord>>; // publish order
+    /// The revision id of a calendar revision in `body["name"]`'s lineage whose body equals
+    /// `body`; stores one, based on the lineage's latest, when there is none.
+    async fn ensure_calendar(&self, body: Value) -> RepoResult<String>;
     /// Binds the calendars of rows whose bindings are NULL, from `configuration.calendars`.
     /// `normalise` turns a stored body into its normalised form; bodies it rejects are not bound.
     async fn backfill_calendar_bindings(
