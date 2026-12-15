@@ -138,9 +138,9 @@ function AccountTypeName({ c, readOnly, disabled, onChange }: Pick<Shared, 'c' |
   </div>;
 }
 
-export function NamesEditor({ configuration: c, document, busy, onChange, onRename, ratesHref, nameReadOnly }: {
+export function NamesEditor({ configuration: c, document, busy, onChange, onRename, ratesHref, nameReadOnly, confirmLeave }: {
   configuration: Configuration; document: Presentation | undefined; busy: boolean;
-  onChange: (next: Configuration) => void; onRename: (next: Renamed) => string | void; ratesHref?: string; nameReadOnly?: boolean;
+  onChange: (next: Configuration) => void; onRename: (next: Renamed) => string | void; ratesHref?: string; nameReadOnly?: boolean; confirmLeave: () => boolean;
 }) {
   const shared = { c, document, disabled: busy, onChange, onRename };
   return <div className="names-editor">
@@ -158,7 +158,11 @@ export function NamesEditor({ configuration: c, document, busy, onChange, onRena
         </li>)}
       </ul>
       <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => onChange(addRate(c))}><Plus />Add rate</Button>
-      {ratesHref && <a className="inline-link" href={ratesHref}>Edit rate tiers</a>}
+      {ratesHref && <a className="inline-link" href={ratesHref} onClick={event => {
+        // A modified click opens elsewhere and leaves this draft in place.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        if (!confirmLeave()) event.preventDefault();
+      }}>Edit rate tiers</a>}
     </section>
     <Settings c={c} disabled={busy} onChange={onChange} />
   </div>;

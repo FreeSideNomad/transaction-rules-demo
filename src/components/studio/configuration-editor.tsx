@@ -26,9 +26,9 @@ function parseConfiguration(text: string): Parsed {
   return {};
 }
 
-export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint, document, onPresentationChange, base, bound = [], jsonError }: {
+export function ConfigurationEditor({ api, text, onText, diagnostics, busy, loading, hint, document, onPresentationChange, base, bound = [], jsonError, confirmLeave }: {
   api: AccountApi; text: string; onText: (next: string) => void; diagnostics: Diagnostic[]; busy: boolean; loading?: boolean; hint?: string;
-  document?: Presentation; onPresentationChange: (next: Presentation | undefined) => void; base?: string; bound?: string[]; jsonError?: string;
+  document?: Presentation; onPresentationChange: (next: Presentation | undefined) => void; base?: string; bound?: string[]; jsonError?: string; confirmLeave: () => boolean;
 }) {
   const { configuration, problem } = useMemo(() => parseConfiguration(text), [text]);
   const { vocabulary, failure: vocabularyFailure } = useVocabulary(api, configuration);
@@ -56,7 +56,7 @@ export function ConfigurationEditor({ api, text, onText, diagnostics, busy, load
         <Tabs.Trigger value="advanced">Advanced (JSON)</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content value="names">{structured(configuration && <NamesEditor configuration={configuration} document={document} busy={busy}
-        ratesHref={base ? studioRatesPath(base) : undefined} nameReadOnly={Boolean(base)} onChange={write}
+        ratesHref={base ? studioRatesPath(base) : undefined} nameReadOnly={Boolean(base)} confirmLeave={confirmLeave} onChange={write}
         onRename={applyRename} />)}</Tabs.Content>
       <Tabs.Content value="schedules">{structured(configuration && <SchedulesEditor configuration={configuration} bound={bound} document={document} busy={busy} api={api}
         vocabulary={vocabulary} vocabularyFailure={vocabularyFailure} onChange={write}

@@ -205,6 +205,62 @@ test('Edit rate tiers is not offered on a new Account Type', async ({ page }) =>
   await expect(page.getByRole('link', { name: 'Edit rate tiers' })).toHaveCount(0);
 });
 
+test('Edit rate tiers asks before discarding unsaved edits', async ({ page }) => {
+  const edit = '#/studio/account-types/fixed-mortgage-v1/edit';
+  const link = page.getByRole('link', { name: 'Edit rate tiers' });
+  let asked = 0;
+  let answer = false;
+  page.on('dialog', dialog => { asked++; void (answer ? dialog.accept() : dialog.dismiss()); });
+  // Nothing edited: no question.
+  await page.goto(edit);
+  await link.click();
+  await expect(page).toHaveURL(/rates/);
+  expect(asked).toBe(0);
+  await page.goto(edit);
+  await page.getByRole('button', { name: 'Add position' }).click();
+  await link.click();
+  expect(asked).toBe(1);
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(page.getByRole('button', { name: 'Rename position position1' })).toBeVisible();
+  answer = true;
+  await link.click();
+  await expect(page).toHaveURL(/rates/);
+  expect(asked).toBe(2);
+  // The note alone is an unsaved edit too.
+  answer = false;
+  await page.goto(edit);
+  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
+  await link.click();
+  expect(asked).toBe(3);
+  await expect(page).toHaveURL(/\/edit$/);
+  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
+});
+
+test('a calendar preselected by bind is not an unsaved edit, but choosing another one is', async ({ page }) => {
+  let asked = 0;
+  page.on('dialog', dialog => { asked++; void dialog.dismiss(); });
+  await page.goto('#/studio/calendars');
+  await page.getByRole('link', { name: 'Bank fixture' }).click();
+  await page.getByRole('button', { name: /January 2nd, 2025/ }).click();
+  await page.getByLabel('Description for 2025-01-02').fill('Studio holiday');
+  await page.getByRole('button', { name: 'Publish revision' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank fixture · revision 2');
+  await page.getByRole('link', { name: 'Use in a new Account Type revision' }).first().click();
+  await expect(page).toHaveURL(/\/edit\?bind=/);
+  const bound = page.url();
+  const select = page.getByLabel('Calendar Bank fixture');
+  const link = page.getByRole('link', { name: 'Edit rate tiers' });
+  await expect(select.locator('option:checked')).toHaveText('revision 2');
+  await link.click();
+  await expect(page).toHaveURL(/rates/);
+  expect(asked).toBe(0);
+  await page.goto(bound);
+  await select.selectOption({ label: 'revision 1' });
+  await link.click();
+  expect(asked).toBe(1);
+  await expect(page).toHaveURL(/\/edit\?bind=/);
+});
+
 test('a property rename reaches the presentation labels', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await page.getByRole('button', { name: 'Rename property margin' }).click();

@@ -6,7 +6,7 @@ import { asConfiguration, configurationProblem, type Configuration } from '../..
 import { calendarNote } from '../../lib/calendar-bindings';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { joinNotes, presentationNote } from '../../lib/presentation-note';
-import { prune, type Presentation } from '../../lib/presentation-doc';
+import { prune, same, type Presentation } from '../../lib/presentation-doc';
 import { calendarsKeyProblem, withBoundCalendars, withoutCalendars } from '../../lib/configuration-calendars';
 import { displayModelName } from '../../lib/model-name';
 import { Badge, Notice, PageTitle } from '../page-chrome';
@@ -45,6 +45,8 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const [bindings, setBindings] = useState<PublishedAccountType['calendars']>([]);
   const [options, setOptions] = useState<Record<string, CalendarRevision[]>>({});
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  // What the editor opened with, to tell whether leaving would lose anything.
+  const [loaded, setLoaded] = useState<{ text: string; chosen: Record<string, string> }>();
   const [loading, setLoading] = useState(Boolean(base));
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -67,9 +69,10 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
         byName[binding.name] = revisions;
         picks[binding.name] = bind && revisions.some(item => item.revision === bind) ? bind : binding.revision;
       });
-      const loaded = withoutCalendars(found.configuration, bound.length > 0);
-      setConfiguration(pretty(loaded));
-      setBaseConfiguration(asConfiguration(loaded));
+      const without = withoutCalendars(found.configuration, bound.length > 0);
+      setConfiguration(pretty(without));
+      setLoaded({ text: pretty(without), chosen: picks });
+      setBaseConfiguration(asConfiguration(without));
       setDocument(found.presentation ?? undefined);
       setBaseDocument(found.presentation ?? undefined);
       setBindings(bound);
@@ -98,6 +101,9 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
   const publishDiagnostics = split.presentation;
   const keyProblem = calendarsKeyProblem(configuration, bindings.length > 0);
   const reset = () => { setStatus(''); setError(''); setDiagnostics([]); setFailureCode(undefined); setLatest(undefined); };
+  const dirty = Boolean(loaded) && (configuration !== loaded!.text || !same(document, baseDocument)
+    || Boolean(jsonError) || noteEdited || !same(chosen, loaded!.chosen));
+  const confirmLeave = () => !dirty || window.confirm('This Account Type has unsaved edits. Leave and discard them?');
 
   async function run(event: FormEvent | undefined, publish: boolean) {
     event?.preventDefault();
@@ -152,7 +158,7 @@ export function AccountTypeEditor({ base, bind, api }: { base?: string; bind?: s
       <div className="panel-head"><div className="inline-icon"><Code2 size={17} /><h2>Account Type configuration</h2></div><Badge>JSON</Badge></div>
       <div className="panel-body">
         <ConfigurationEditor api={api} text={configuration} onText={text => { setConfiguration(text); reset(); }} diagnostics={split.configuration}
-          busy={busy || loading} loading={loading} document={document} base={base} bound={bindings.map(binding => binding.name)} jsonError={jsonError}
+          busy={busy || loading} loading={loading} document={document} base={base} bound={bindings.map(binding => binding.name)} jsonError={jsonError} confirmLeave={confirmLeave}
           onPresentationChange={next => { setDocument(next); reset(); }} hint={bindings.length > 0 ? 'Calendars are chosen above; edit holidays on the Calendars page.' : undefined} />
       </div>
     </section>
