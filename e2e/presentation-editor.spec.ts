@@ -130,3 +130,27 @@ test('the pickers follow the draft while the configuration has problems', async 
   await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
   await expect(page.getByRole('textbox', { name: 'Label for property extra_prop' })).toBeVisible();
 });
+
+test('the balloon recipe edits its fixed instalment and an override step without JSON', async ({ page }) => {
+  await page.goto('#/studio/account-types/balloon-mortgage-v1/edit');
+  await page.getByLabel('Fixed instalment position 1 for step 1').selectOption('first');
+  await page.getByRole('button', { name: 'Add override step' }).click();
+  await page.getByLabel('Kind for step 2').selectOption('override');
+  await page.getByLabel('Change type for step 2').selectOption({ label: 'Suppress rule' });
+  await expect(page.getByLabel('Id for step 2')).toHaveValue('override-2');
+
+  // The JSON tab reads the same draft.
+  const tabs = page.getByRole('tablist', { name: 'Presentation sections' });
+  await tabs.getByRole('tab', { name: 'Advanced (JSON)' }).click();
+  const document = JSON.parse(await page.getByLabel('Presentation document JSON').inputValue());
+  expect(document.opening.steps[0].fixed[0].at).toBe('first');
+  expect(document.opening.steps[1]).toMatchObject({ kind: 'override', id: 'override-2', change: { type: 'suppress' } });
+
+  // An empty override id is a problem the editor shows at the step.
+  await tabs.getByRole('tab', { name: 'Opening' }).click();
+  await expect(page.getByLabel('Fixed instalment position 1 for step 1')).toHaveValue('first');
+  await page.getByLabel('Id for step 2').fill('');
+  const step = page.locator('.layout-group').filter({ has: page.getByLabel('Id for step 2') });
+  await expect(step.locator('.field-error')).toBeVisible();
+  await expect(step.locator('.field-error')).toContainText(/id/i);
+});
