@@ -62,7 +62,7 @@ function TierTable({ tiers, onChange, fields, pointer, step, disabled }: {
       })}</tbody>
     </table></div>
     <div className="actions"><Button type="button" variant="outline" size="sm" disabled={disabled}
-      onClick={() => onChange([...tiers, { from: '', to: '', rate: '0' }])}><Plus /> Add tier</Button></div>
+      onClick={() => onChange([...tiers, { from: tiers.at(-1)?.to ?? '0', to: '', rate: '0' }])}><Plus /> Add tier</Button></div>
   </>;
 }
 
