@@ -2,10 +2,210 @@
   "id": "goal-saver",
   "label": "Goal Saver",
   "product_revision": "goal-saver-v1",
-  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "10000", "loyalty_boost_percent": "0.365" } },
+  "form": {
+    "mode": "live",
+    "opened_on": "2026-01-02",
+    "currency": "USD",
+    "values": {
+      "initial_deposit": "10000",
+      "loyalty_boost_percent": "0.365"
+    }
+  },
   "actions": [
-    { "kind": "override", "id": "promo-jan", "from": "2027-01-01", "to": "2027-02-01", "change": {
-      "type": "rate", "name": "base_rate", "tiers": [{ "from": "0", "to": "1000000", "rate": "0.0365" }] } },
-    { "kind": "advance", "to": "2027-02-01" }
+    {
+      "kind": "override",
+      "id": "promo-jan",
+      "from": "2026-01-02",
+      "to": "2026-02-01",
+      "change": {
+        "type": "rate",
+        "name": "base_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.0365"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "override",
+      "id": "base-2026",
+      "from": "2026-02-01",
+      "to": "2027-01-01",
+      "change": {
+        "type": "rate",
+        "name": "base_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.01825"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "override",
+      "id": "bonus-2026",
+      "from": "2026-01-02",
+      "to": "2027-01-01",
+      "change": {
+        "type": "rate",
+        "name": "bonus_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "to": "1000000",
+            "rate": "0.01825"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "to": "2026-02-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-02-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-03-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-03-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-03-20"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "withdrawal",
+      "amount": "500",
+      "value_date": "2026-03-20"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-04-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-04-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-05-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-05-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-06-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-06-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-07-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-07-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-07-20"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "withdrawal",
+      "amount": "500",
+      "value_date": "2026-07-20"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-08-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-08-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-09-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-09-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-10-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-10-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-10-20"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "withdrawal",
+      "amount": "500",
+      "value_date": "2026-10-20"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-11-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-11-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-05"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "500",
+      "value_date": "2026-12-05"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-31"
+    }
   ]
 }

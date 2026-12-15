@@ -225,7 +225,7 @@ fn engine_regression() {
         json!(true)
     );
     let generic_advanced =
-        apply_savings(&generic_seed, savings_seed["actions"][0].clone()).unwrap();
+        apply_savings(&generic_seed, json!({ "kind": "advance", "to": "2027-01-04" })).unwrap();
     let action_dates: Vec<&Value> = list(&generic_advanced["postings"])
         .iter()
         .map(|row| &row["actionDate"])

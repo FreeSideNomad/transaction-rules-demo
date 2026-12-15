@@ -1,0 +1,76 @@
+{
+  "id": "tiered-savings-forecast",
+  "label": "Tiered savings \u00b7 forecast",
+  "product_revision": "tiered-savings-v2",
+  "form": {
+    "mode": "forecast",
+    "opened_on": "2026-01-02",
+    "currency": "USD",
+    "values": {
+      "margin_percent": "0"
+    }
+  },
+  "actions": [
+    {
+      "kind": "override",
+      "id": "rates-2026",
+      "from": "2026-01-02",
+      "to": "2027-01-01",
+      "change": {
+        "type": "rate",
+        "name": "interest",
+        "tiers": [
+          {
+            "from": "0",
+            "to": "10000",
+            "rate": "0.01825"
+          },
+          {
+            "from": "10000",
+            "to": "1000000",
+            "rate": "0.0365"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "override",
+      "id": "plan-sched",
+      "from": "2026-01-02",
+      "to": null,
+      "change": {
+        "type": "add_schedule",
+        "definition": {
+          "name": "saving_plan",
+          "frequency": "Monthly",
+          "end_type": "NoEnd",
+          "business_day_adjustment": "NoAdjustment",
+          "interval_expression": "1",
+          "start_date_expression": "date(2026, 1, 2)",
+          "end_date_expression": null,
+          "number_of_repeats_expression": null,
+          "calendar_names": []
+        }
+      }
+    },
+    {
+      "kind": "override",
+      "id": "plan-tx",
+      "from": "2026-01-02",
+      "to": null,
+      "change": {
+        "type": "add_scheduled_transaction",
+        "name": "saving_plan",
+        "schedule": "account:saving_plan",
+        "new_schedule": null,
+        "timing": "StartOfDay",
+        "transaction_type": "deposit",
+        "amount_expression": "1000"
+      }
+    },
+    {
+      "kind": "forecast",
+      "to": "2026-12-31"
+    }
+  ]
+}

@@ -500,7 +500,7 @@ fn every_documented_response_conforms() {
     let stale = [JSON, ("if-match", "\"9\"")];
     let current = [JSON, ("if-match", "\"1\"")];
     let post_deposit = json!({ "action": {
-        "kind": "post", "transaction_type": "deposit", "amount": "5", "value_date": "2027-01-04"
+        "kind": "post", "transaction_type": "deposit", "amount": "5", "value_date": "2026-12-31"
     }})
     .to_string();
 
@@ -698,13 +698,13 @@ fn calendar_cases(api: &Api, text: &[(&str, &str)]) {
 fn live_savings_views_and_terms_conform() {
     let api = Api::new();
     let id = "tiered-savings";
-    api.terms(id, "2027-01-04");
+    api.terms(id, "2026-12-31");
     api.get(POSTINGS, &format!("/accounts/{id}/postings"));
     let backdated = api.act(
         id,
         json!({
             "kind": "post", "transaction_type": "deposit",
-            "amount": "10000", "value_date": "2027-01-02"
+            "amount": "10000", "value_date": "2026-12-29"
         }),
     );
     let operations = backdated["operations"].as_array().unwrap();
@@ -712,15 +712,16 @@ fn live_savings_views_and_terms_conform() {
     assert!(!adjustments.as_object().unwrap().is_empty());
     api.act(
         id,
-        json!({ "kind": "property", "name": "margin", "from": "2027-01-02", "value": "0.0365" }),
+        json!({ "kind": "property", "name": "margin", "from": "2026-12-29", "value": "0.0365" }),
     );
-    api.act(id, json!({ "kind": "advance", "to": "2027-01-05" }));
+    api.act(id, json!({ "kind": "advance", "to": "2027-01-01" }));
 
-    let (from, to) = ("2027-01-02", Some("2027-01-04"));
+    let (from, to) = ("2026-12-29", Some("2026-12-31"));
+    // The seed's own rate override covers 2026, so this one starts at the 2027 table.
     api.change(
         id,
-        from,
-        to,
+        "2027-01-01",
+        Some("2027-01-04"),
         json!({ "type": "rate", "name": "interest", "tiers": flat_rate("0.0365") }),
     );
     api.change(
@@ -734,8 +735,8 @@ fn live_savings_views_and_terms_conform() {
     );
     api.change(
         id,
-        "2027-01-04",
-        Some("2027-01-05"),
+        "2026-12-31",
+        Some("2027-01-01"),
         json!({ "type": "suppress", "kind": "ScheduledTransaction", "name": "interest" }),
     );
     api.change(
@@ -774,7 +775,7 @@ fn live_savings_views_and_terms_conform() {
     }));
     api.change(
         id,
-        "2027-01-05",
+        "2027-01-01",
         None,
         json!({
             "type": "add_trigger", "name": "deposit_fee", "trigger": "deposit",
@@ -785,12 +786,12 @@ fn live_savings_views_and_terms_conform() {
         id,
         json!({
             "kind": "post", "transaction_type": "deposit",
-            "amount": "100", "value_date": "2027-01-05"
+            "amount": "100", "value_date": "2027-01-01"
         }),
     );
     let postings = triggered["postings"].as_array().unwrap();
     assert!(postings.iter().any(|row| !row["parent"].is_null()));
-    for date in ["2027-01-01", "2027-01-02", "2027-01-04", "2027-01-05"] {
+    for date in ["2026-12-28", "2026-12-29", "2026-12-31", "2027-01-01"] {
         api.terms(id, date);
     }
     api.get(ACCOUNTS, "/accounts");

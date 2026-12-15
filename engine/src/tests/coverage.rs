@@ -5,6 +5,8 @@
 //! - a scheduled transaction: a system posting of its type with no parent. When several
 //!   rules share the type, the posting's date must be due on the rule's schedule.
 //! - the instalment: a system posting of its type that no scheduled rule claims.
+//! - a rule of an internal type: the engine never stores such postings, so the report says
+//!   "n/a: internal, never stored" and the test does not require a count.
 //! `UPDATE_COVERAGE=1` rewrites `docs/seed-coverage.md` from the result.
 
 use crate::accounts::schedule_due;
@@ -20,14 +22,17 @@ use transaction_rules::Date;
 
 const FROM: &str = "2026-01-01";
 const TO: &str = "2026-12-31";
+const FORECAST: &str = "n/a in a forecast";
+const INTERNAL: &str = "n/a: internal, never stored";
 
 struct Rule {
     kind: &'static str, // "transaction type" | "scheduled" | "trigger" | "instalment"
     name: String,
     generated: String,
     count: usize,
-    /// A customer-only type on a forecast account: a forecast cannot post it.
-    exempt: bool,
+    /// Why the rule cannot be counted from stored postings, if so: a forecast cannot
+    /// post a customer-only type, and the engine never stores postings of an internal type.
+    exempt: Option<&'static str>,
 }
 
 struct Coverage {
@@ -103,11 +108,24 @@ fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
     if let Some(instalment) = configuration["instalment"].as_object() {
         generated_types.push(text(&instalment["transaction_type"]));
     }
+    let internal = |name: &str| {
+        configuration["transaction_types"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|kind| text(&kind["name"]) == name && kind["internal"] == true)
+    };
     let mut rules = Vec::new();
     for kind in configuration["transaction_types"].as_array().unwrap() {
         let name = text(&kind["name"]);
         let count = rows.iter().filter(|row| text(&row["type"]) == name).count();
-        let exempt = mode != "live" && count == 0 && !generated_types.contains(&name);
+        let exempt = if internal(&name) {
+            Some(INTERNAL)
+        } else if mode != "live" && count == 0 && !generated_types.contains(&name) {
+            Some(FORECAST)
+        } else {
+            None
+        };
         rules.push(Rule { kind: "transaction type", name: name.clone(), generated: name, count, exempt });
     }
 
@@ -131,7 +149,8 @@ fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
                 }
             })
             .count();
-        rules.push(Rule { kind: "scheduled", name: text(&rule["name"]), generated, count, exempt: false });
+        let exempt = internal(&generated).then_some(INTERNAL);
+        rules.push(Rule { kind: "scheduled", name: text(&rule["name"]), generated, count, exempt });
     }
 
     for rule in configuration["triggered_transactions"].as_array().cloned().unwrap_or_default() {
@@ -148,7 +167,8 @@ fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
                 None => mode != "live",
             })
             .count();
-        rules.push(Rule { kind: "trigger", name: text(&rule["name"]), generated, count, exempt: false });
+        let exempt = internal(&generated).then_some(INTERNAL);
+        rules.push(Rule { kind: "trigger", name: text(&rule["name"]), generated, count, exempt });
     }
 
     if let Some(instalment) = configuration["instalment"].as_object() {
@@ -162,7 +182,7 @@ fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
                 .filter(|row| text(&row["type"]) == generated && row["parent"].is_null())
                 .count()
         };
-        rules.push(Rule { kind: "instalment", name: text(&instalment["schedule"]), generated, count, exempt: false });
+        rules.push(Rule { kind: "instalment", name: text(&instalment["schedule"]), generated, count, exempt: None });
     }
 
     Coverage { id: id.to_owned(), label: label.to_owned(), mode, rules }
@@ -189,7 +209,7 @@ pub(super) fn covered(id: &str) {
                 let missing: Vec<String> = coverage
                     .rules
                     .iter()
-                    .filter(|rule| rule.count == 0 && !rule.exempt)
+                    .filter(|rule| rule.count == 0 && rule.exempt.is_none())
                     .map(|rule| format!("{} {} ({})", rule.kind, rule.name, rule.generated))
                     .collect();
                 assert!(missing.is_empty(), "{id} fires no 2026 posting for: {}", missing.join(", "));
@@ -210,7 +230,7 @@ fn report(coverages: &[Coverage]) -> String {
     for coverage in coverages {
         out += &format!("\n## {} (`{}`, {})\n\n| Rule | Name | Posts | 2026 postings |\n|---|---|---|---|\n", coverage.label, coverage.id, coverage.mode);
         for rule in &coverage.rules {
-            let count = if rule.exempt { "n/a in a forecast".to_owned() } else { rule.count.to_string() };
+            let count = rule.exempt.map_or_else(|| rule.count.to_string(), str::to_owned);
             out += &format!("| {} | {} | {} | {} |\n", rule.kind, rule.name, rule.generated, count);
         }
     }
@@ -242,17 +262,33 @@ macro_rules! seed_tests {
     };
 }
 
-seed_tests! {
+/// The same tests for seeds that are done: they run by default.
+macro_rules! covered_tests {
+    ($($test:ident => $id:literal),+ $(,)?) => {
+        $(
+            #[test]
+            fn $test() {
+                covered($id);
+            }
+        )+
+    };
+}
+
+covered_tests! {
     tiered_savings => "tiered-savings",
     tiered_savings_forecast => "tiered-savings-forecast",
+    everyday_checking => "everyday-checking",
+    goal_saver => "goal-saver",
+    overdraft => "overdraft",
+}
+
+seed_tests! {
+    certificate_of_deposit => "certificate-of-deposit",
     fixed_mortgage => "fixed-mortgage",
     calendar_mortgage => "calendar-mortgage",
     credit_card => "credit-card",
     credit_card_twin => "credit-card-twin",
-    everyday_checking => "everyday-checking",
-    certificate_of_deposit => "certificate-of-deposit",
     balloon_mortgage => "balloon-mortgage",
-    goal_saver => "goal-saver",
     interest_only_mortgage => "interest-only-mortgage",
     tracker_mortgage => "tracker-mortgage",
     personal_loan => "personal-loan",
@@ -260,7 +296,6 @@ seed_tests! {
     deferred_interest_financing => "deferred-interest-financing",
     deferred_interest_financing_carried => "deferred-interest-financing-carried",
     student_loan => "student-loan",
-    overdraft => "overdraft",
     revolving_credit_facility => "revolving-credit-facility",
     invoice_factoring => "invoice-factoring",
     escrow => "escrow",

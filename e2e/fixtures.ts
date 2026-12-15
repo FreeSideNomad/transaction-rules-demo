@@ -22,7 +22,7 @@ declare global {
   }
 }
 
-export const savingsLink = (page: Page) => page.getByRole('link', { name: 'Open Tiered Savings' });
+export const savingsLink = (page: Page) => page.getByRole('link', { name: 'Open Tiered Savings', exact: true });
 export const panel = (page: Page, heading: string) =>
   page.locator('section.panel').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
 

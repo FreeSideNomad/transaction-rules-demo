@@ -54,7 +54,7 @@ macro_rules! bundle {
 // One bundle per line, so that branches appending bundles merge cleanly.
 #[rustfmt::skip]
 pub(crate) const BUNDLES: &[Bundle] = &[
-    bundle!("tiered-savings-v2.json", ["tiered-savings.seed.json"], "tiered-savings.presentation.json"),
+    bundle!("tiered-savings-v2.json", ["tiered-savings.seed.json", "tiered-savings-forecast.seed.json"], "tiered-savings.presentation.json"),
     bundle!("mortgage.json", ["mortgage.seed.json"], "mortgage.presentation.json"),
     bundle!("calendar-mortgage.json", ["calendar-mortgage.seed.json"], "calendar-mortgage.presentation.json"),
     bundle!("credit-card.json", ["credit-card.seed.json", "credit-card-twin.seed.json"], "credit-card.presentation.json"),

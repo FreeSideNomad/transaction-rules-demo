@@ -142,3 +142,14 @@ The budget is 3 s more than today on the CI runner. If seeding goes over it, the
 ## Re-pinned figures
 
 Filled in during implementation, one line per changed pin with its reason.
+
+### Deposit accounts (Task 2)
+
+- **Finding that shapes every live 2026 seed.** The catalog's rate tables take effect on 2027-01-01 (`catalog/*.json` equal the PRODUCTS.md builders, which may not change). A rate looked up before that date fails with "no rate tiers". The seeds therefore carry their own 2026 rate card as `rate` overrides running from the opening date to 2027-01-01, with the 2027 figures. A seed can only do this after it opens, so a type whose opening already calls a rate cannot open in 2026: the certificate of deposit accrues at start of day on the opening date, so it keeps its 2027 seed (blocked, see the task report).
+- **Internal types.** The engine never stores postings of an internal type. `coverage.rs` reports their rules (goal saver `mark_withdrawal`, `reset_flag`, `flag_wd`) as "n/a: internal, never stored" and does not require a count.
+- `tiered-savings`: opened 2026-01-02 (was 2027-01-01) with a 2026 `rates-2026` override, deposits on 2026-03-02 and 2026-09-01, withdrawals on 2026-06-15 and 2026-11-10, run to 2026-12-31. Business date 2027-01-04 becomes 2026-12-31. Balance 10,500 (was 10,000 at 2027-01-04). Reason: the seed now carries a year of history.
+- `tiered-savings-forecast` (new): opened 2026-01-02 in forecast mode. A forecast opening has no initial deposit field, so a monthly 1,000 `deposit` scheduled transaction (account override) supplies the balance; `rates-2026` supplies the rate. `withdrawal` shows "n/a in a forecast" by design.
+- `everyday-checking`: opened 2026-01-01 (was 2027-01-01). Balance 13,865.62 (was 1.28). Reason: salary of 7,000 on the 2nd of each month, four 300 withdrawals, the 15th-of-month rent override from 2026-01-15, the February fee waiver re-dated to 2026-02, `rates-2026`; the old seed spent its 10,000 on rent in two months.
+- `goal-saver`: opened 2026-01-02 (was 2027-01-01). Balance 14,399.54 (was 10,047.11). Reason: monthly 500 deposits from February, withdrawals in March, July and October (those months pay no bonus), `promo-jan` re-dated to 2026-01-02 to 2026-02-01, plus `base-2026` and `bonus-2026` rate cards.
+- `overdraft`: opened 2026-01-02 (was 2027-01-01). Balance -879.42 (was -1,016.66). Reason: five overdrawn months (1,200 out on the 5th, 1,200 back on the 20th, except November where only 400 returns), limit raised to 2,000 on the opening date, `apr-2026` and `fee-2026` rate cards.
+- `certificate-of-deposit`: not changed. Blocked: see above.

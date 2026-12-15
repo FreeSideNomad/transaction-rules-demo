@@ -84,17 +84,20 @@ pub(super) fn runtime(file: &str) -> AccountTypeRuntime {
 
 /// (seed account id, position, amount after the seed scenario). One row per catalog bundle.
 const SEEDED: &[(&str, &str, &str)] = &[
-    ("everyday-checking", "balance", "1.28"),
+    // opened 2026-01-01 with a year of salary, rent and fees (was 2027-01-01, USD 1.28)
+    ("everyday-checking", "balance", "13865.62"),
     ("certificate-of-deposit", "payouts", "8996.67"),
     ("balloon-mortgage", "principal", "0"),
-    ("goal-saver", "balance", "10047.11"),
+    // opened 2026-01-02 with monthly deposits and three withdrawal months (was 2027-01-01, USD 10,047.11)
+    ("goal-saver", "balance", "14399.54"),
     ("interest-only-mortgage", "principal", "0"),
     ("tracker-mortgage", "principal", "0"),
     ("personal-loan", "principal", "0"),
     ("equipment-lease", "lease_receivable", "0"),
     ("deferred-interest-financing", "interest_charged", "0"),
     ("student-loan", "principal", "0"),
-    ("overdraft", "balance", "-1016.66"),
+    // opened 2026-01-02, five overdrawn months, still overdrawn at year end (was 2027-01-01, USD -1,016.66)
+    ("overdraft", "balance", "-879.42"),
     ("revolving-credit-facility", "billed_interest", "2500.00"),
     ("invoice-factoring", "reserve_released", "18500.00"),
     ("escrow", "disbursed", "100285.00"),

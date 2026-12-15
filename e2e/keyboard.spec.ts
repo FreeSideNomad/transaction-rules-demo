@@ -35,8 +35,8 @@ test('an account flow works with the keyboard alone', async ({ page }) => {
   await tabTo(page, valueDate);
   // A date field splits typed digits into segments in the browser's own locale order (WebKit gave
   // 2027-12-04, Firefox on Linux 7010-02-02), so once Tab has reached it the value is set directly.
-  await valueDate.fill('2027-01-02');
-  await expect(valueDate).toHaveValue('2027-01-02');
+  await valueDate.fill('2026-12-29');
+  await expect(valueDate).toHaveValue('2026-12-29');
   const dialog = actionDialog(page, 'Deposit');
   await tabTo(page, dialog.getByRole('button', { name: 'Preview', exact: true }));
   await page.keyboard.press('Enter');
@@ -47,5 +47,5 @@ test('an account flow works with the keyboard alone', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Deposit', exact: true })).toBeFocused();
 
   const history = panel(page, 'Posting history');
-  await expect(history.getByRole('cell', { name: '2027-01-02' }).first()).toBeVisible();
+  await expect(history.getByRole('cell', { name: '2026-12-29' }).first()).toBeVisible();
 });

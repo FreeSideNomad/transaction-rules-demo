@@ -5,13 +5,13 @@ test('resetting the workspace restores the demo accounts', async ({ page }) => {
   await resetWorkspace(page);
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
-  await expect(page.getByText('Business date 2027-01-04')).toBeVisible();
+  await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
   const main = page.locator('main');
   const before = await main.innerText();
 
   await runInDialog(page, 'Deposit', 'Post', async dialog => {
     await dialog.getByLabel('Amount', { exact: true }).fill('10000');
-    await dialog.getByLabel('Value date').fill('2027-01-02');
+    await dialog.getByLabel('Value date').fill('2026-12-29');
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
   });
@@ -45,7 +45,7 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   await resetWorkspace(page);
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
-  await expect(page.getByText('Business date 2027-01-04')).toBeVisible();
+  await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
   const main = page.locator('main');
   const before = await main.innerText();
 
@@ -61,7 +61,7 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   await savingsLink(page).click();
   await runInDialog(page, 'Deposit', 'Post', async dialog => {
     await dialog.getByLabel('Amount', { exact: true }).fill('10000');
-    await dialog.getByLabel('Value date').fill('2027-01-02');
+    await dialog.getByLabel('Value date').fill('2026-12-29');
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
   });

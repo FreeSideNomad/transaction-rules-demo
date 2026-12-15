@@ -3,7 +3,7 @@ import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialo
 test.beforeEach(({ page }) => resetWorkspace(page));
 
 test('lists the seeded demo accounts', async ({ page }) => {
-  for (const name of ['Tiered Savings', 'Fixed Mortgage', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
+  for (const name of ['Tiered Savings', 'Tiered savings · forecast', 'Fixed Mortgage', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
     await expect(page.getByRole('link', { name: 'Open ' + name, exact: true })).toBeVisible();
   }
   // Catalog products add accounts; every seeded account is listed, none filtered.
@@ -33,9 +33,9 @@ test('a forecast mortgage leads its overview with its first payment', async ({ p
 });
 
 test('a backdated deposit and a day end on savings survive a reload', async ({ page }) => {
-  await page.getByRole('link', { name: 'Open Tiered Savings' }).click();
+  await page.getByRole('link', { name: 'Open Tiered Savings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
-  await expect(page.getByText('Business date 2027-01-04')).toBeVisible();
+  await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
   const history = panel(page, 'Posting history');
 
   // The history traces the balance only and hides accruals; adjustments recalculate accrued interest.
@@ -48,35 +48,44 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
     await history.getByLabel('Show accruals').check();
     await expect(history.getByRole('cell', { name: 'Daily interest' }).first()).toBeVisible();
   }
+  // A year of accruals fills many pages: the adjustments are counted under an origin filter that leaves only them.
+  const onlyAdjustments = async () => {
+    await history.getByLabel('External').uncheck();
+    await history.getByLabel('Engine').uncheck();
+  };
   await traceAccrued();
+  await onlyAdjustments();
   await expect(adjustments).toHaveCount(0);
 
   await runInDialog(page, 'Deposit', 'Post', async dialog => {
     await dialog.getByLabel('Amount', { exact: true }).fill('10000');
-    await dialog.getByLabel('Value date').fill('2027-01-02');
+    await dialog.getByLabel('Value date').fill('2026-12-29');
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(dialog.getByRole('cell', { name: 'Adjustment', exact: true }).first()).toBeVisible();
   });
 
   await expect(adjustments.first()).toBeVisible();
   const count = await adjustments.count();
-  await expect(history.getByRole('cell', { name: '2027-01-02' }).first()).toBeVisible();
+  await history.getByLabel('External').check();
+  await expect(history.getByRole('cell', { name: '2026-12-29' }).first()).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
   await traceAccrued();
+  await onlyAdjustments();
   await expect(adjustments).toHaveCount(count);
 
   await runInDialog(page, 'Run day ends', 'Run', async dialog => {
-    await dialog.getByLabel('Run through').fill('2027-01-10');
+    await dialog.getByLabel('Run through').fill('2027-01-06');
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-    await expect(dialog.getByText('2027-01-10', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('2027-01-06', { exact: true })).toBeVisible();
   });
-  await expect(page.getByText('Business date 2027-01-10')).toBeVisible();
+  await expect(page.getByText('Business date 2027-01-06')).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText('Business date 2027-01-10')).toBeVisible();
+  await expect(page.getByText('Business date 2027-01-06')).toBeVisible();
   await traceAccrued();
+  await onlyAdjustments();
   await expect(adjustments).toHaveCount(count);
 });
 

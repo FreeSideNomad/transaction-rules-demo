@@ -1,4 +1,5 @@
 import savings from '../engine/fixtures/tiered-savings.seed.json';
+import savingsForecast from '../engine/fixtures/tiered-savings-forecast.seed.json';
 import mortgage from '../engine/fixtures/mortgage.seed.json';
 import calendarMortgage from '../engine/fixtures/calendar-mortgage.seed.json';
 import creditCard from '../engine/fixtures/credit-card.seed.json';
@@ -36,6 +37,7 @@ import treasurySweep from '../engine/fixtures/catalog/20-treasury-sweep.seed.jso
 /** The ids of the demo accounts the backend seeds, which have short links. */
 export const demoAccountIds: string[] = [
   savings.id,
+  savingsForecast.id,
   mortgage.id,
   calendarMortgage.id,
   creditCard.id,

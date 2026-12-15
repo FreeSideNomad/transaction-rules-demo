@@ -2,6 +2,81 @@
   "id": "tiered-savings",
   "label": "Tiered Savings",
   "product_revision": "tiered-savings-v2",
-  "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD", "values": { "initial_deposit": "10000", "margin_percent": "0" } },
-  "actions": [{ "kind": "advance", "to": "2027-01-04" }]
+  "form": {
+    "mode": "live",
+    "opened_on": "2026-01-02",
+    "currency": "USD",
+    "values": {
+      "initial_deposit": "10000",
+      "margin_percent": "0"
+    }
+  },
+  "actions": [
+    {
+      "kind": "override",
+      "id": "rates-2026",
+      "from": "2026-01-02",
+      "to": "2027-01-01",
+      "change": {
+        "type": "rate",
+        "name": "interest",
+        "tiers": [
+          {
+            "from": "0",
+            "to": "10000",
+            "rate": "0.01825"
+          },
+          {
+            "from": "10000",
+            "to": "1000000",
+            "rate": "0.0365"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "advance",
+      "to": "2026-03-02"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "5000",
+      "value_date": "2026-03-02"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-06-15"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "withdrawal",
+      "amount": "3000",
+      "value_date": "2026-06-15"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-09-01"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "deposit",
+      "amount": "2500",
+      "value_date": "2026-09-01"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-11-10"
+    },
+    {
+      "kind": "post",
+      "transaction_type": "withdrawal",
+      "amount": "4000",
+      "value_date": "2026-11-10"
+    },
+    {
+      "kind": "advance",
+      "to": "2026-12-31"
+    }
+  ]
 }

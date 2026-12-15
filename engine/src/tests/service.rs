@@ -219,13 +219,15 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
         }
     }
     assert_eq!(accounts[0]["label"], "Tiered Savings");
-    assert_eq!(accounts[0]["snapshot"]["businessDate"], "2027-01-04");
-    for mortgage in &accounts[1..3] {
+    // The seeded history runs to the end of 2026.
+    assert_eq!(accounts[0]["snapshot"]["businessDate"], "2026-12-31");
+    // accounts[1] is the savings forecast, which has no instalments.
+    for mortgage in &accounts[2..4] {
         let first = &mortgage["snapshot"]["instalments"][0];
         assert!(text(&first["amount"]).parse::<f64>().unwrap() > 0.0);
     }
     assert_eq!(
-        accounts[2]["snapshot"]["instalments"][0]["date"],
+        accounts[3]["snapshot"]["instalments"][0]["date"],
         "2025-02-18"
     );
 }
@@ -372,15 +374,17 @@ fn overrides_are_named_after_the_revision_they_change() {
         "tiered-savings",
         1,
         json!({
-            "kind": "override", "id": "chosen-by-client", "from": "2027-01-02",
+            "kind": "override", "id": "chosen-by-client", "from": "2026-12-29",
             "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "interest" }
         }),
     ))
     .unwrap();
     block_on(service.apply_action("tiered-savings", 1, text(&preview["id"]))).unwrap();
-    let terms = block_on(service.terms("tiered-savings", "2027-01-04")).unwrap();
-    assert_eq!(terms["overrides"][0]["id"], "override-r1");
-    assert_eq!(terms["overrides"].as_array().unwrap().len(), 1);
+    let terms = block_on(service.terms("tiered-savings", "2026-12-31")).unwrap();
+    // The seed's own 2026 rate card comes first; the applied override is named for its revision.
+    assert_eq!(terms["overrides"][0]["id"], "rates-2026");
+    assert_eq!(terms["overrides"][1]["id"], "override-r1");
+    assert_eq!(terms["overrides"].as_array().unwrap().len(), 2);
 }
 
 #[test]
@@ -622,12 +626,20 @@ fn postings(snapshot: &Value) -> Vec<(String, String, Decimal)> {
 
 /// Opens from engine inputs, then applies one action.
 fn open_raw(service: &Service, revision: &str, inputs: Value, action: Value) -> Value {
+    open_raw_through(service, revision, inputs, &[action])
+}
+
+/// Opens from raw inputs, then applies the actions in order, one per revision.
+fn open_raw_through(service: &Service, revision: &str, inputs: Value, actions: &[Value]) -> Value {
     let preview = block_on(service.preview_opening(revision, raw(inputs))).unwrap();
     assert!(preview.get("opening").is_none());
     let account = block_on(service.open_account("Raw", text(&preview["id"]), None)).unwrap();
     let id = text(&account["id"]).to_owned();
-    let preview = block_on(service.preview_action(&id, 1, action)).unwrap();
-    block_on(service.apply_action(&id, 1, text(&preview["id"]))).unwrap();
+    for (index, action) in actions.iter().enumerate() {
+        let revision = index as i64 + 1;
+        let preview = block_on(service.preview_action(&id, revision, action.clone())).unwrap();
+        block_on(service.apply_action(&id, revision, text(&preview["id"]))).unwrap();
+    }
     block_on(service.get_account(&id)).unwrap()["record"]["snapshot"].clone()
 }
 
@@ -658,15 +670,18 @@ fn seeded_accounts_equal_the_raw_input_openings() {
     );
 
     let seeded = snapshot("tiered-savings");
-    let opened = open_raw(
+    // The seed's own actions, applied one by one to the raw opening.
+    let seed: Value =
+        serde_json::from_str(include_str!("../../fixtures/tiered-savings.seed.json")).unwrap();
+    let opened = open_raw_through(
         &service,
         "tiered-savings-v2",
         json!({
-            "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
+            "mode": "live", "opened_on": "2026-01-02", "currency": "USD",
             "properties": { "margin": "0" },
             "opening_posting": { "transaction_type": "deposit", "amount": "10000" }
         }),
-        json!({ "kind": "advance", "to": "2027-01-04" }),
+        seed["actions"].as_array().unwrap(),
     );
     assert_eq!(
         amounts(&seeded["positions"], "name"),

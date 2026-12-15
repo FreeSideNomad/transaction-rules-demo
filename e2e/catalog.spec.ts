@@ -5,9 +5,9 @@ import { expect, resetWorkspace, test } from './fixtures';
 // instalment label, then the exact first instalment, and never a zero amount. Every figure keeps
 // its currency sign so a substring cannot match the wrong amount. One row per line.
 export const catalogAccounts: { label: string; product: string; figure: string; instalment?: string }[] = [
-  { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: 'USD 1.28' },
+  { label: 'Everyday Checking', product: 'Everyday interest-bearing checking account', figure: 'USD 13,865.62' },
   { label: 'Certificate of Deposit', product: 'Certificate of deposit', figure: 'USD 8,996.67' },
-  { label: 'Goal Saver', product: 'Goal saver', figure: 'USD 10,047.11' },
+  { label: 'Goal Saver', product: 'Goal saver', figure: 'USD 14,399.54' },
   { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: 'USD 3,454.94', instalment: 'Repayment after interest-only' },
   { label: 'Balloon Mortgage', product: 'Balloon mortgage', figure: 'USD 6,944.60', instalment: 'Monthly payment' },
   { label: 'Tracker Mortgage', product: 'Tracker mortgage', figure: 'USD 2,209.02', instalment: 'Monthly payment' },
@@ -15,7 +15,7 @@ export const catalogAccounts: { label: string; product: string; figure: string; 
   { label: 'Equipment Lease', product: 'Equipment lease', figure: 'USD 1,027.14', instalment: 'Lease payment' },
   { label: 'Deferred-Interest Financing', product: 'Deferred-interest financing', figure: 'USD 200.00', instalment: 'First payment' },
   { label: 'Student Loan', product: 'Student loan', figure: 'USD 583.99', instalment: 'First payment' },
-  { label: 'Overdraft', product: 'Overdraft facility', figure: 'USD -1,016.66' },
+  { label: 'Overdraft', product: 'Overdraft facility', figure: 'USD -879.42' },
   { label: 'Revolving Credit Facility', product: 'Revolving credit facility', figure: 'USD 2,500.00' },
   { label: 'Invoice Factoring', product: 'Invoice factoring', figure: 'USD 18,500.00' },
   { label: 'Escrow Account', product: 'Escrow account', figure: 'USD 100,285.00' },
