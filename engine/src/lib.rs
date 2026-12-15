@@ -3,6 +3,7 @@ pub mod api_error;
 mod configuration;
 mod currencies;
 mod diff;
+pub mod holidays;
 mod journal;
 mod overrides;
 pub mod presentation;
