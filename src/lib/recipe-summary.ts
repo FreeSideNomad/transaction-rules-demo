@@ -77,7 +77,7 @@ function describeStep(step: NonNullable<Opening['steps']>[number], context: Summ
       return `solves instalments from ${describeSource(step.from, context)}${adjust}${fixed.map(text => `, ${text}`).join('')}`;
     }
     case 'advance': return `runs day ends to ${describeSource(step.to, context)}`;
-    case 'override': return `Adds override ${step.id} from ${describeSource(step.from, context)}`;
+    case 'override': return `adds override ${step.id} from ${describeSource(step.from, context)}`;
   }
 }
 

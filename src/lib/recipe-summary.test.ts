@@ -61,7 +61,7 @@ describe('recipe summary', () => {
     ] }, context);
     expect(summary.then).toEqual([
       'solves instalments from opening date, fixing the last instalment at Loan amount, fixing the first Term instalments at 200',
-      'Adds override neg-drawn from opening date',
+      'adds override neg-drawn from opening date',
     ]);
   });
 

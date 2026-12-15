@@ -2208,3 +2208,20 @@ fn override_and_fixed_steps_serialize_as_authored() {
         "fixed": [{ "at": "middle", "amount": { "source": "opened_on" } }] });
     assert!(serde_json::from_value::<Step>(bad).is_err());
 }
+
+#[test]
+fn an_override_tier_rate_that_is_not_a_source_is_reported() {
+    let fields = json!([{ "id": "d", "label": "D", "type": "date" }]);
+    let found = step_errors(
+        json!([override_step(
+            "x",
+            field_source("d"),
+            rate_change(json!({ "source": "nonsense" }))
+        )]),
+        fields,
+    );
+    assert_eq!(
+        found,
+        [pair("/opening/steps/0/change/tiers/0/rate", "invalid_value")]
+    );
+}

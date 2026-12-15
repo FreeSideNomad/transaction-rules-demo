@@ -492,10 +492,16 @@ impl<'a> Checker<'a> {
                     }
                     let mut plain = change.clone();
                     if let Some(tiers) = plain.get_mut("tiers").and_then(|t| t.as_array_mut()) {
-                        for tier in tiers {
-                            if tier["rate"].is_object() {
-                                tier["rate"] = "0".into();
+                        for (t, tier) in tiers.iter_mut().enumerate() {
+                            if !tier["rate"].is_object() {
+                                continue;
                             }
+                            if serde_json::from_value::<Source>(tier["rate"].clone()).is_err() {
+                                let rate = format!("{path}/change/tiers/{t}/rate");
+                                let message = "Choose where the rate comes from.";
+                                self.push(rate, "invalid_value", message);
+                            }
+                            tier["rate"] = "0".into();
                         }
                     }
                     if let Err(e) = serde_json::from_value::<crate::overrides::Override>(plain) {
