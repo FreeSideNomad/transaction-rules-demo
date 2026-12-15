@@ -11,10 +11,10 @@ export const catalogAccounts: { label: string; product: string; figure: string; 
   { label: 'Interest-Only Mortgage', product: 'Interest-only mortgage', figure: 'USD 3,311.79', instalment: 'Repayment after interest-only' },
   { label: 'Balloon Mortgage', product: 'Balloon mortgage', figure: 'USD 8,206.18', instalment: 'Monthly payment' },
   { label: 'Tracker Mortgage', product: 'Tracker mortgage', figure: 'USD 2,211.95', instalment: 'Monthly payment' },
-  { label: 'Personal Loan', product: 'Personal loan', figure: 'USD 900.93', instalment: 'Monthly payment' },
-  { label: 'Equipment Lease', product: 'Equipment lease', figure: 'USD 1,027.14', instalment: 'Lease payment' },
+  { label: 'Personal Loan', product: 'Personal loan', figure: 'USD 900.91', instalment: 'Monthly payment' },
+  { label: 'Equipment Lease', product: 'Equipment lease', figure: 'USD 1,027.06', instalment: 'Lease payment' },
   { label: 'Deferred-Interest Financing', product: 'Deferred-interest financing', figure: 'USD 200.00', instalment: 'First payment' },
-  { label: 'Student Loan', product: 'Student loan', figure: 'USD 583.99', instalment: 'First payment' },
+  { label: 'Student Loan', product: 'Student loan', figure: 'USD 590.06', instalment: 'First payment' },
   { label: 'Overdraft', product: 'Overdraft facility', figure: 'USD -879.42' },
   { label: 'Revolving Credit Facility', product: 'Revolving credit facility', figure: 'USD 2,500.00' },
   { label: 'Invoice Factoring', product: 'Invoice factoring', figure: 'USD 18,500.00' },
@@ -35,7 +35,7 @@ test('each catalog account opens on its catalog outcome', async ({ page }) => {
       await expect(row).toContainText(account.figure);
       await expect(row).not.toContainText('USD 0.00');
     }
-    await page.getByRole('link', { name: 'Open ' + account.label }).click();
+    await page.getByRole('link', { name: 'Open ' + account.label, exact: true }).click();
     await expect(page.getByRole('heading', { name: account.label, level: 1 })).toBeVisible();
     if (!account.instalment) await expect(page.locator('.metrics').first()).toContainText(account.figure);
   }

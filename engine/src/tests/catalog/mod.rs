@@ -137,17 +137,22 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
     ("balloon-mortgage", "2026-02-27", "8206.18"),
     // catalog: the balloon fixed as the final instalment on the adjusted maturity
     ("balloon-mortgage", "2030-06-28", "150000"),
-    // regression: first personal loan payment; Presidents' Day (Mon 2027-02-15) now moves it to Tue
-    ("personal-loan", "2027-02-16", "900.93"),
+    // regression: first personal loan payment (opened 2026-01-15, was 2027-01-15; was 2027-02-16 at 900.93); Presidents' Day (Mon 2026-02-16) moves it to Tue
+    ("personal-loan", "2026-02-17", "900.91"),
     // regression: first lease payment; DE's Tag der Arbeit (2028-05-01, 2029-05-01) and Ostermontag (2029-04-02) move payments a day later
-    ("equipment-lease", "2027-02-01", "1027.14"),
+    // opened 2026-01-02, was 2027-01-01 (2027-02-01 at 1027.14); maturity 2029-01-02, was 2030-01-01
+    ("equipment-lease", "2026-02-02", "1027.06"),
     // catalog: the lease's fixed instalment
-    ("equipment-lease", "2030-01-02", "15000"),
+    ("equipment-lease", "2029-01-02", "15000"),
     // catalog: deferred-interest financing fixes 200 per instalment
-    ("deferred-interest-financing", "2027-02-01", "200"),
-    ("deferred-interest-financing", "2027-05-03", "200"),
-    // regression: first student loan payment; New Year's Day 2027 and 2029 now move later payments, so the solved amount rises
-    ("student-loan", "2026-07-01", "583.99"),
+    // opened 2026-01-02, was 2027-01-01: the first and the fourth promotional instalment
+    ("deferred-interest-financing", "2026-02-02", "200"),
+    ("deferred-interest-financing", "2026-05-04", "200"),
+    // the carried twin fixes only three promotional instalments, so the solved instalment after them is 78.91
+    ("deferred-interest-financing-carried", "2026-04-02", "200"),
+    ("deferred-interest-financing-carried", "2026-05-04", "78.91"),
+    // regression: first student loan payment (repayment start moved to 2026-07-01 from 2026-04-01, opened 2026-01-02, was 2025-09-01 with start 2026-06-01; was 2026-07-01 at 583.99); maturity 2029-09-04. Sat 2026-08-01 moves it to Mon 2026-08-03; New Year's Day 2027 and 2029 move later payments
+    ("student-loan", "2026-08-03", "590.06"),
 ];
 
 #[test]

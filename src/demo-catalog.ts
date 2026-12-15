@@ -18,6 +18,8 @@ import equipmentLease from '../engine/fixtures/catalog/10-equipment-lease.seed.j
 
 import deferredInterestFinancing from '../engine/fixtures/catalog/11-deferred-interest-financing.seed.json';
 
+import deferredInterestFinancingCarried from '../engine/fixtures/catalog/11-deferred-interest-financing-carried.seed.json';
+
 import studentLoan from '../engine/fixtures/catalog/12-student-loan.seed.json';
 
 import overdraft from '../engine/fixtures/catalog/13-overdraft.seed.json';
@@ -51,6 +53,7 @@ export const demoAccountIds: string[] = [
   personalLoan.id,
   equipmentLease.id,
   deferredInterestFinancing.id,
+  deferredInterestFinancingCarried.id,
   studentLoan.id,
   overdraft.id,
   revolvingCreditFacility.id,

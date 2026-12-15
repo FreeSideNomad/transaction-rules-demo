@@ -23,6 +23,15 @@ const FROM: &str = "2026-01-01";
 const TO: &str = "2026-12-31";
 const FORECAST: &str = "n/a in a forecast";
 const INTERNAL: &str = "n/a: internal, never stored";
+const SIBLING: &str = "n/a: fired by the sibling seed";
+
+/// Rules one seed cannot fire because a branch excludes them: cap_def and waive_def run on
+/// the one promo_check date, so a paid-off account never carries a balance and a carried
+/// account never waives. The sibling seed of the same type covers the other branch.
+const SIBLING_COVERED: &[(&str, &[&str])] = &[
+    ("deferred-interest-financing", &["cap_def", "post_promo_cap", "cap_deferred"]),
+    ("deferred-interest-financing-carried", &["waive_def", "waive_deferred"]),
+];
 
 struct Rule {
     kind: &'static str, // "transaction type" | "scheduled" | "trigger" | "instalment"
@@ -184,6 +193,14 @@ fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
         rules.push(Rule { kind: "instalment", name: text(&instalment["schedule"]), generated, count, exempt: None });
     }
 
+    for (sibling, names) in SIBLING_COVERED {
+        if *sibling == id {
+            for rule in rules.iter_mut().filter(|rule| rule.count == 0 && names.contains(&rule.name.as_str())) {
+                rule.exempt = Some(SIBLING);
+            }
+        }
+    }
+
     Coverage { id: id.to_owned(), label: label.to_owned(), mode, rules }
 }
 
@@ -287,14 +304,14 @@ covered_tests! {
     balloon_mortgage => "balloon-mortgage",
     calendar_mortgage => "calendar-mortgage",
     fixed_mortgage => "fixed-mortgage",
-}
-
-seed_tests! {
     personal_loan => "personal-loan",
     equipment_lease => "equipment-lease",
     deferred_interest_financing => "deferred-interest-financing",
     deferred_interest_financing_carried => "deferred-interest-financing-carried",
     student_loan => "student-loan",
+}
+
+seed_tests! {
     revolving_credit_facility => "revolving-credit-facility",
     invoice_factoring => "invoice-factoring",
     escrow => "escrow",

@@ -1,0 +1,7 @@
+{
+  "id": "deferred-interest-financing-carried",
+  "label": "Deferred-interest financing · carried",
+  "product_revision": "deferred-interest-financing-v1",
+  "form": { "opened_on": "2026-01-02", "currency": "USD", "values": { "purchase_amount": "1200", "promo_end": "2026-07-06", "maturity": "2027-01-04", "promo_instalments": "3" } },
+  "actions": []
+}

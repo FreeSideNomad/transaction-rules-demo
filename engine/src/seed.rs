@@ -66,7 +66,7 @@ pub(crate) const BUNDLES: &[Bundle] = &[
     bundle!("catalog/06-tracker-mortgage.json", ["catalog/06-tracker-mortgage.seed.json"], "catalog/06-tracker-mortgage.presentation.json"),
     bundle!("catalog/09-personal-loan.json", ["catalog/09-personal-loan.seed.json"], "catalog/09-personal-loan.presentation.json"),
     bundle!("catalog/10-equipment-lease.json", ["catalog/10-equipment-lease.seed.json"], "catalog/10-equipment-lease.presentation.json"),
-    bundle!("catalog/11-deferred-interest-financing.json", ["catalog/11-deferred-interest-financing.seed.json"], "catalog/11-deferred-interest-financing.presentation.json"),
+    bundle!("catalog/11-deferred-interest-financing.json", ["catalog/11-deferred-interest-financing.seed.json", "catalog/11-deferred-interest-financing-carried.seed.json"], "catalog/11-deferred-interest-financing.presentation.json"),
     bundle!("catalog/12-student-loan.json", ["catalog/12-student-loan.seed.json"], "catalog/12-student-loan.presentation.json"),
     bundle!("catalog/13-overdraft.json", ["catalog/13-overdraft.seed.json"], "catalog/13-overdraft.presentation.json"),
     bundle!("catalog/15-revolving-credit-facility.json", ["catalog/15-revolving-credit-facility.seed.json"], "catalog/15-revolving-credit-facility.presentation.json"),

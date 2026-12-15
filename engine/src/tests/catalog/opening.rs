@@ -82,13 +82,13 @@ fn opened_balloon_mortgage_matches_the_baseline() {
 
 #[test]
 fn opened_equipment_lease_matches_the_baseline() {
-    let got = fresh("10-equipment-lease.seed.json", vec![forecast("2030-01-02")]);
+    let got = fresh("10-equipment-lease.seed.json", vec![forecast("2029-01-02")]);
     assert_eq!(got, expected("equipment-lease"));
 }
 
 #[test]
 fn opened_deferred_interest_financing_matches_the_baseline() {
-    let got = fresh("11-deferred-interest-financing.seed.json", vec![forecast("2027-07-07")]);
+    let got = fresh("11-deferred-interest-financing.seed.json", vec![forecast("2026-07-07")]);
     assert_eq!(got, expected("deferred-interest-financing"));
 }
 
