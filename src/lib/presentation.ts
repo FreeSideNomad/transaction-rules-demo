@@ -1,5 +1,6 @@
 import type { AccountMode, AccountPosting, AccountTypeDisplay } from '../account-api';
 import { formatAccountAmount, normalizeDecimal } from './account-money';
+import { displayModelName } from './model-name';
 
 export type Display = AccountTypeDisplay;
 export type Origin = Display['ledger']['default_filters']['origins'][number];
@@ -56,4 +57,30 @@ export function formatUnitValue(value: string, unit: string | undefined, currenc
     case 'days': return value + ' ' + unit;
     default: return value;
   }
+}
+
+export type RuleKind = 'schedule' | 'scheduled_transaction' | 'trigger' | 'rate';
+export const ruleKindTitles: Record<RuleKind, string> = {
+  schedule: 'Schedules', scheduled_transaction: 'Scheduled transactions', trigger: 'Triggers', rate: 'Rates',
+};
+const ruleKindOrder = Object.keys(ruleKindTitles) as RuleKind[];
+
+/** A presentation label when one names the same thing, else the humanised id. Rules have no labels of their own. */
+export function ruleLabel(display: Display, name: string): string {
+  const bare = name.replace(/^account:/, '');
+  for (const list of [display.transaction_types, display.properties, display.positions, display.dates]) {
+    const found = list.find(item => item.name === bare);
+    if (found) return found.label;
+  }
+  return displayModelName(bare);
+}
+
+export const sourceLabel = (source: string) =>
+  source === 'product' ? 'Product' : source.startsWith('account') ? 'Account override' : displayModelName(source);
+
+export function groupRules<T extends { kind: string }>(rules: T[]) {
+  return ruleKindOrder.flatMap(kind => {
+    const matching = rules.filter(rule => rule.kind === kind);
+    return matching.length ? [{ kind, title: ruleKindTitles[kind], rules: matching }] : [];
+  });
 }
