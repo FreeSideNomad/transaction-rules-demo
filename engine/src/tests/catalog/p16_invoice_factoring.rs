@@ -6,8 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // Both calendars are only registered in the catalog (false): the schedule names them.
-    let mut us = Calendar::new("US", false);
-    us.add("Presidents' Day", d(2027, 2, 15)); // Mon holiday
+    let us = crate::holidays::calendar("us-federal-reserve", "US", false);
     let il = Calendar::new("IL", false).with_weekends(WeekendMask::FRIDAY_SATURDAY); // Sun..Thu workweek
 
     let mut p = AccountType::new("invoice_factoring");

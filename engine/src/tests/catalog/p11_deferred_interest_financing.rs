@@ -6,9 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // The catalog's default_calendar("US"): the adapter derives defaults from `is_default`.
-    let mut us = Calendar::new("US", true);
-    us.add("Independence Day (Observed)", d(2027, 7, 5)); // Sun Jul 4 + Mon Jul 5 -> Tue Jul 6
-    us.add("New Year's Day", d(2028, 1, 1)); // Sat Jan 1 + Sun Jan 2 -> Mon Jan 3
+    let us = crate::holidays::calendar("us-federal-reserve", "US", true);
 
     let mut p = AccountType::new("deferred_interest_promo");
     for pos in ["principal", "deferred_interest", "interest_charged", "interest_waived"] {

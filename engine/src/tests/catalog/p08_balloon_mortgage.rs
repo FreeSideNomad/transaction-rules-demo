@@ -6,8 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // US and GB are only registered; the account passes them through `with_calendars`.
-    let mut us = Calendar::new("US", false);
-    us.add("Memorial Day", d(2027, 5, 31));
+    let us = crate::holidays::calendar("us-federal-reserve", "US", false);
     let mut gb = Calendar::new("GB", false);
     gb.add("Spring Bank Holiday", d(2027, 5, 31));
 

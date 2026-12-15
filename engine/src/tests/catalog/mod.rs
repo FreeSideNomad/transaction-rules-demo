@@ -134,8 +134,8 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
     ("balloon-mortgage", "2025-02-28", "6944.66"),
     // catalog: the balloon fixed as the final instalment on the adjusted maturity
     ("balloon-mortgage", "2030-06-28", "150000"),
-    // regression: first personal loan payment
-    ("personal-loan", "2027-02-15", "900.91"),
+    // regression: first personal loan payment; Presidents' Day (Mon 2027-02-15) now moves it to Tue
+    ("personal-loan", "2027-02-16", "900.93"),
     // regression: first lease payment
     ("equipment-lease", "2027-02-01", "1027.13"),
     // catalog: the lease's fixed instalment
@@ -143,8 +143,8 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
     // catalog: deferred-interest financing fixes 200 per instalment
     ("deferred-interest-financing", "2027-02-01", "200"),
     ("deferred-interest-financing", "2027-05-03", "200"),
-    // regression: first student loan payment
-    ("student-loan", "2026-07-01", "583.98"),
+    // regression: first student loan payment; New Year's Day 2027 and 2029 now move later payments, so the solved amount rises
+    ("student-loan", "2026-07-01", "583.99"),
 ];
 
 #[test]

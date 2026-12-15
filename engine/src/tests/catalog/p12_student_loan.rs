@@ -6,8 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // The catalog makes "US" the runtime default; the adapter derives defaults from `is_default`.
-    let mut us = Calendar::new("US", true);
-    us.add("Labor Day", d(2029, 9, 3)); // Sat Sep 1, 2029 maturity + Sun + Mon Labor Day -> Tue Sep 4
+    let us = crate::holidays::calendar("us-federal-reserve", "US", true);
 
     let mut p = AccountType::new("student_loan");
     for pos in ["principal", "accrued", "capitalised"] {

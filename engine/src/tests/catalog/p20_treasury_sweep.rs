@@ -6,9 +6,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
     // The catalog's default_calendars(["US", "DE"]): the adapter derives defaults from is_default.
-    let mut us = Calendar::new("US", true);
-    us.add("New Year's Day", d(2027, 1, 1)); // Fri holiday
-    us.add("MLK Day", d(2027, 1, 18)); // Mon US-only holiday
+    let us = crate::holidays::calendar("us-federal-reserve", "US", true);
     let mut de = Calendar::new("DE", true);
     de.add("Neujahr", d(2027, 1, 1)); // Fri holiday
 

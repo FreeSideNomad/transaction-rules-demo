@@ -7,8 +7,7 @@ use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
 
-    let mut us = Calendar::new("US", false);
-    us.add("Memorial Day", d(2027, 5, 31)); // Monday holiday; May 29 is Saturday, May 30 is Sunday
+    let us = crate::holidays::calendar("us-federal-reserve", "US", false);
     let mut ca = Calendar::new("CA", false);
     ca.add("Victoria Day", d(2027, 5, 24)); // Canadian Monday holiday
 

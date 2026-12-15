@@ -5,8 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let mut us = Calendar::new("US", true); // the catalog's default_calendar("US"): the adapter reads is_default
-    us.add("Memorial Day", d(2027, 5, 31)); // Monday month-end holiday
+    let us = crate::holidays::calendar("us-federal-reserve", "US", true); // the catalog's default_calendar("US"): the adapter reads is_default
 
     let mut p = AccountType::new("everyday_checking");
     p.add_position_type("balance");

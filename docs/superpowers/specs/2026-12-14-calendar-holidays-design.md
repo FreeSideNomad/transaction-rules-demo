@@ -101,4 +101,12 @@ Catalog scenario tests (Rust) and the browser tests pin figures that depend on b
 
 ## Appendix: pinned figure changes
 
-Filled in during implementation.
+Filled in during implementation. Slice 4a (the `US` calendars only):
+
+| test | old figure | new figure | which holiday moved which date |
+|---|---|---|---|
+| `catalog::every_forecast_bundle_seeds_its_catalog_instalments`, personal-loan first instalment date | 2027-02-15 | 2027-02-16 | 2027-02-15 is a Monday and Washington's Birthday (Presidents' Day) in the Federal Reserve set; the old bundled calendar listed only MLK Day 2028-01-17, so the `NextWorkingDay` repay schedule moved the payment to Tuesday. |
+| same test, personal-loan first instalment amount | 900.91 | 900.93 | Same cause: the first payment falls one day later, so one more day of interest accrues before it and the solved level payment rises by 0.02. |
+| same test, student-loan first instalment amount (2026-07-01, itself unmoved) | 583.98 | 583.99 | New Year's Day is now a holiday on Fri 2027-01-01 and Mon 2029-01-01, so the monthly repay dates moved from 2027-01-01 to Mon 2027-01-04 and from 2029-01-01 to Tue 2029-01-02. Later payments, so slightly more interest to solve for, raise the level payment by 0.01. (2028-01-01 is a Saturday holiday and moves nothing.) |
+
+No other pinned figure moved: `SEEDED` outcomes, the other `SEEDED_INSTALMENTS` rows, the credit card tests and `regression.rs` all pass unchanged. The credit card fixture's `US` calendar did change (2027-06-18 and 2027-12-24 are gone, Presidents' Day and the rest are in), but no test pins a figure on those dates. `branch_fixture` and the other calendars are mapped in slice 4b.

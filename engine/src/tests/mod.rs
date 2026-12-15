@@ -4,6 +4,8 @@ mod conformance;
 mod catalog;
 mod credit_card;
 mod fixed_positions;
+#[cfg(not(target_family = "wasm"))]
+mod holiday_fixtures;
 mod regression;
 mod router;
 mod service;

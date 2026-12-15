@@ -7,8 +7,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let mut us = Calendar::new("US", false);
-    us.add("Memorial Day", d(2027, 5, 31)); // Mon US holiday
+    let us = crate::holidays::calendar("us-federal-reserve", "US", false);
     let mut jp = Calendar::new("JP", false);
     jp.add("Constitution Memorial Day", d(2027, 5, 3));
 
