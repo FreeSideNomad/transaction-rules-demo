@@ -1840,3 +1840,371 @@ fn an_extension_source_reaches_the_opening_inputs() {
         json!({ "customer": { "loyalty_boost": "0.0365" } })
     );
 }
+
+// ---- fixed instalments and override steps ----
+
+fn field_source(id: &str) -> Value {
+    json!({ "source": "field", "field": id })
+}
+
+/// A mortgage form: the document sets no properties, so they are asked for.
+fn mortgage_form(values: &[(&str, &str)]) -> OpeningForm {
+    let mut all = vec![("property:advance", "1"), ("property:payment", "1")];
+    all.extend_from_slice(values);
+    form(None, "2025-01-15", &all)
+}
+
+fn fixed_display(fixed: Value, fields: Value) -> Display {
+    resolved(
+        json!({ "opening": {
+            "fields": fields,
+            "steps": [{ "kind": "solve", "from": { "source": "opened_on" },
+                "adjust_final": true, "fixed": fixed }]
+        } }),
+        &mortgage_names(),
+    )
+}
+
+#[test]
+fn fixed_instalments_expand_with_the_count_defaulting_to_one() {
+    let d = fixed_display(
+        json!([{ "at": "last", "amount": field_source("balloon") }]),
+        json!([{ "id": "balloon", "label": "B", "type": "decimal" }]),
+    );
+    let e = expand(&d, &mortgage_form(&[("balloon", "150000")])).unwrap();
+    assert_eq!(
+        e.steps,
+        [
+            json!({"kind": "solve", "from": "2025-01-15", "fixed": {}, "adjust_final": true,
+            "fixed_instalments": [{"at": "last", "count": 1, "amount": "150000"}]})
+        ]
+    );
+    serde_json::from_value::<crate::accounts::AccountAction>(e.steps[0].clone()).unwrap();
+}
+
+#[test]
+fn fixed_instalments_take_a_count_from_an_integer_field() {
+    let d = fixed_display(
+        json!([{ "at": "first", "count": field_source("n"), "amount": field_source("a") }]),
+        json!([
+            { "id": "n", "label": "N", "type": "integer" },
+            { "id": "a", "label": "A", "type": "decimal" }
+        ]),
+    );
+    let e = expand(&d, &mortgage_form(&[("n", "6"), ("a", "200")])).unwrap();
+    assert_eq!(
+        e.steps[0]["fixed_instalments"],
+        json!([{"at": "first", "count": 6, "amount": "200"}])
+    );
+    let none = expand(&d, &mortgage_form(&[("n", "6")])).unwrap();
+    assert!(none.steps[0].get("fixed_instalments").is_none());
+}
+
+#[test]
+fn an_empty_fixed_amount_is_left_out() {
+    let d = fixed_display(
+        json!([
+            { "at": "first", "amount": field_source("a") },
+            { "at": "last", "amount": field_source("b") }
+        ]),
+        json!([
+            { "id": "a", "label": "A", "type": "decimal" },
+            { "id": "b", "label": "B", "type": "decimal" }
+        ]),
+    );
+    let e = expand(&d, &mortgage_form(&[("b", "5")])).unwrap();
+    assert_eq!(
+        e.steps[0]["fixed_instalments"],
+        json!([{"at": "last", "count": 1, "amount": "5"}])
+    );
+}
+
+#[test]
+fn a_fractional_count_is_out_of_range() {
+    let mut d = fixed_display(
+        json!([{ "at": "first", "count": field_source("n"), "amount": { "source": "fixed", "value": "1" } }]),
+        json!([{ "id": "n", "label": "N", "type": "integer" }]),
+    );
+    d.opening.fields[0].kind = FieldType::Decimal;
+    let errs = expand(&d, &mortgage_form(&[("n", "1.5")])).unwrap_err();
+    assert_eq!(found_in(&errs), [("/form/values/n", "out_of_range")]);
+}
+
+fn override_display(from: Value, to: Option<Value>) -> Display {
+    let mut step = json!({ "kind": "override", "id": "neg-drawn", "from": from,
+        "change": { "type": "rate", "name": "drawn_rate", "tiers": [
+            { "from": "0", "to": "100000000",
+              "rate": { "source": "percent", "of": field_source("r") } }] } });
+    if let Some(to) = to {
+        step["to"] = to;
+    }
+    let mut fields = vec![json!({ "id": "r", "label": "R", "type": "decimal" })];
+    if step.to_string().contains("\"start\"") {
+        fields.push(json!({ "id": "start", "label": "S", "type": "date" }));
+    }
+    resolved(
+        json!({ "opening": { "fields": fields, "steps": [step] } }),
+        &savings_names(),
+    )
+}
+
+#[test]
+fn override_steps_expand_with_the_rate_as_text() {
+    let from = json!({ "source": "date_offset", "from": { "source": "opened_on" },
+        "days": { "source": "fixed", "value": "1" } });
+    let d = override_display(from, None);
+    for mode in [Mode::Live, Mode::Forecast] {
+        let e = expand(
+            &d,
+            &form(
+                Some(mode),
+                "2027-01-01",
+                &[("r", "3.65"), ("property:margin", "0")],
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            e.steps,
+            [
+                json!({"kind": "override", "id": "neg-drawn", "from": "2027-01-02", "to": null,
+                "change": {"type": "rate", "name": "drawn_rate", "tiers": [
+                    {"from": "0", "to": "100000000", "rate": "0.0365"}]}})
+            ]
+        );
+    }
+}
+
+#[test]
+fn override_steps_with_a_date_range_and_a_missing_rate() {
+    let d = override_display(
+        json!({ "source": "opened_on" }),
+        Some(field_source("start")),
+    );
+    let e = expand(
+        &d,
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[
+                ("r", "1"),
+                ("start", "2027-03-01"),
+                ("property:margin", "0"),
+            ],
+        ),
+    )
+    .unwrap();
+    assert_eq!(e.steps[0]["to"], "2027-03-01");
+    let errs = expand(
+        &d,
+        &form(Some(Mode::Live), "2027-01-01", &[("property:margin", "0")]),
+    )
+    .unwrap_err();
+    assert_eq!(found_in(&errs), [("/form/values/r", "required")]);
+}
+
+#[test]
+fn an_override_step_with_an_empty_date_emits_nothing() {
+    let d = override_display(field_source("start"), None);
+    let e = expand(
+        &d,
+        &form(
+            Some(Mode::Live),
+            "2027-01-01",
+            &[("r", "1"), ("property:margin", "0")],
+        ),
+    )
+    .unwrap();
+    assert!(e.steps.is_empty());
+}
+
+#[test]
+fn override_and_fixed_fields_show_in_their_modes() {
+    let mut names = mortgage_names();
+    names.modes = vec![Mode::Live, Mode::Forecast];
+    let d = resolved(
+        json!({ "opening": {
+            "fields": [
+                { "id": "r", "label": "R", "type": "decimal" },
+                { "id": "bal", "label": "B", "type": "decimal" },
+                { "id": "n", "label": "N", "type": "integer" },
+                { "id": "start", "label": "S", "type": "date" }
+            ],
+            "steps": [
+                { "kind": "override", "id": "x", "from": field_source("start"),
+                  "change": { "type": "rate", "name": "n", "tiers": [
+                    { "from": "0", "to": "1", "rate": field_source("r") }] } },
+                { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true,
+                  "fixed": [{ "at": "last", "count": field_source("n"), "amount": field_source("bal") }] }
+            ]
+        } }),
+        &names,
+    );
+    let modes = |id: &str| {
+        d.opening
+            .fields
+            .iter()
+            .find(|f| f.id == id)
+            .unwrap()
+            .modes
+            .clone()
+    };
+    assert_eq!(modes("r"), [Mode::Live, Mode::Forecast]);
+    assert_eq!(modes("start"), [Mode::Live, Mode::Forecast]);
+    assert_eq!(modes("bal"), [Mode::Forecast]);
+    assert_eq!(modes("n"), [Mode::Forecast]);
+}
+
+fn rate_change(rate: Value) -> Value {
+    json!({ "type": "rate", "name": "n", "tiers": [{ "from": "0", "to": "1", "rate": rate }] })
+}
+
+fn override_step(id: &str, from: Value, change: Value) -> Value {
+    json!({ "kind": "override", "id": id, "from": from, "change": change })
+}
+
+fn step_errors(steps: Value, fields: Value) -> Vec<(String, String)> {
+    let mut found = codes(
+        document(json!({ "opening": { "fields": fields, "steps": steps } })),
+        &savings_names(),
+    );
+    // Whether every field is used is checked elsewhere.
+    found.retain(|(_, code)| code != "invalid_field");
+    found
+}
+
+#[test]
+fn override_step_ids_are_checked() {
+    let fields = json!([{ "id": "d", "label": "D", "type": "date" }]);
+    let start = field_source("d");
+    let change = || rate_change(json!("0.01"));
+    for id in ["", "a:b"] {
+        let found = step_errors(
+            json!([override_step(id, start.clone(), change())]),
+            fields.clone(),
+        );
+        assert_eq!(
+            found,
+            [pair("/opening/steps/0/id", "invalid_value")],
+            "{id}"
+        );
+    }
+    let found = step_errors(
+        json!([
+            override_step("x", start.clone(), change()),
+            override_step("x", start.clone(), change())
+        ]),
+        fields,
+    );
+    assert_eq!(found, [pair("/opening/steps/1/id", "invalid_value")]);
+}
+
+#[test]
+fn override_steps_have_typed_sources_and_a_valid_change() {
+    let fields = json!([
+        { "id": "d", "label": "D", "type": "date" },
+        { "id": "m", "label": "M", "type": "decimal" }
+    ]);
+    let ok = || rate_change(json!("0.01"));
+    let found = step_errors(
+        json!([override_step("x", field_source("m"), ok())]),
+        fields.clone(),
+    );
+    assert_eq!(found, [pair("/opening/steps/0/from", "invalid_source")]);
+
+    let found = step_errors(
+        json!([override_step(
+            "x",
+            field_source("d"),
+            rate_change(field_source("d"))
+        )]),
+        fields.clone(),
+    );
+    assert_eq!(
+        found,
+        [pair(
+            "/opening/steps/0/change/tiers/0/rate",
+            "invalid_source"
+        )]
+    );
+
+    let found = step_errors(
+        json!([override_step(
+            "x",
+            field_source("d"),
+            json!({ "type": "rate" })
+        )]),
+        fields.clone(),
+    );
+    assert_eq!(found, [pair("/opening/steps/0/change", "invalid_value")]);
+    let diagnostics = validate(
+        &document(json!({ "opening": { "fields": fields, "steps": [
+            override_step("x", field_source("d"), json!({ "type": "rate" }))] } })),
+        &savings_names(),
+    )
+    .unwrap_err();
+    assert!(
+        diagnostics[0]
+            .message
+            .starts_with("This is not an account override: "),
+        "{}",
+        diagnostics[0].message
+    );
+
+    // A rate source that is fine, and fields used only there count as used.
+    let found = validate(
+        &document(json!({ "opening": { "fields": [
+            { "id": "d", "label": "D", "type": "date" },
+            { "id": "m", "label": "M", "type": "decimal" }],
+            "steps": [override_step("x", field_source("d"), rate_change(field_source("m")))] } })),
+        &savings_names(),
+    );
+    assert!(found.is_ok(), "{found:?}");
+}
+
+#[test]
+fn fixed_instalment_sources_are_typed() {
+    let solve = |entry: Value, fields: Value| {
+        codes(
+            document(json!({ "opening": { "fields": fields, "steps": [
+                { "kind": "solve", "from": field_source("d"), "adjust_final": true,
+                  "fixed": [entry] }] } })),
+            &mortgage_names(),
+        )
+    };
+    let date = json!({ "id": "d", "label": "D", "type": "date" });
+    let decimal = json!({ "id": "m", "label": "M", "type": "decimal" });
+    assert_eq!(
+        solve(
+            json!({ "at": "last", "amount": field_source("d") }),
+            json!([date])
+        ),
+        [pair("/opening/steps/0/fixed/0/amount", "invalid_source")]
+    );
+    assert_eq!(
+        solve(
+            json!({ "at": "last", "count": field_source("m"), "amount": field_source("m") }),
+            json!([date, decimal])
+        ),
+        [pair("/opening/steps/0/fixed/0/count", "invalid_source")]
+    );
+}
+
+#[test]
+fn override_and_fixed_steps_serialize_as_authored() {
+    let authored = json!({ "opening": { "steps": [
+        { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": false,
+          "fixed": [{ "at": "first", "count": { "source": "fixed", "value": "2" },
+            "amount": { "source": "fixed", "value": "5" } },
+            { "at": "last", "amount": { "source": "fixed", "value": "5" } }] },
+        { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true },
+        { "kind": "override", "id": "x", "from": { "source": "opened_on" },
+          "to": { "source": "opened_on" },
+          "change": { "type": "rate", "name": "n", "tiers": [
+            { "from": "0", "to": "1", "rate": { "source": "fixed", "value": "0.1" } }] } }
+    ] } });
+    let p: Presentation = serde_json::from_value(document(authored.clone())).unwrap();
+    assert_eq!(serde_json::to_value(&p).unwrap(), document(authored));
+    let bad = json!({ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true,
+        "fixed": [{ "at": "middle", "amount": { "source": "opened_on" } }] });
+    assert!(serde_json::from_value::<Step>(bad).is_err());
+}

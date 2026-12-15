@@ -30,8 +30,10 @@ pub fn validate(document: &Value, names: &EngineNames) -> Result<Presentation, V
     }
     let mut out = Vec::new();
     let presentation = parse(document, &mut out)?;
+    let tiers = tier_arena(&presentation);
     let mut checker = Checker {
         names,
+        tiers: &tiers,
         fields: BTreeMap::new(),
         used: BTreeSet::new(),
         out,
@@ -214,8 +216,21 @@ impl Kind {
     }
 }
 
+/// The tier rate sources of each opening step, parsed out of override changes.
+fn tier_arena(presentation: &Presentation) -> Vec<Vec<(usize, Source)>> {
+    let steps = presentation.opening.iter().flat_map(|o| &o.steps);
+    steps
+        .map(|step| match step {
+            Step::Override { change, .. } => tier_sources(change),
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
 struct Checker<'a> {
     names: &'a EngineNames,
+    /// `tier_arena`, by step.
+    tiers: &'a [Vec<(usize, Source)>],
     /// The first field with each id, and its position in the list.
     fields: BTreeMap<&'a str, (usize, &'a Field)>,
     /// Ids that some source refers to.
@@ -429,21 +444,66 @@ impl<'a> Checker<'a> {
             );
         }
 
+        let mut override_ids = BTreeSet::new();
         for (i, step) in opening.steps.iter().enumerate() {
             let path = format!("/opening/steps/{i}");
-            let (source, key, available) = match step {
-                Step::Solve { from, .. } => (
-                    from,
-                    "from",
-                    names.instalments && offered.contains(&Mode::Forecast),
-                ),
-                Step::Advance { to } => (to, "to", offered.contains(&Mode::Live)),
+            let available = match step {
+                Step::Solve { .. } => names.instalments && offered.contains(&Mode::Forecast),
+                Step::Advance { .. } => offered.contains(&Mode::Live),
+                Step::Override { .. } => true,
             };
             if !available {
                 let message = format!("{} cannot run this opening step.", names.name);
                 self.push(path.clone(), "action_unavailable", message);
             }
-            self.source(source, Kind::Date, &format!("{path}/{key}"));
+            match step {
+                Step::Solve { from, fixed, .. } => {
+                    self.source(from, Kind::Date, &format!("{path}/from"));
+                    for (j, entry) in fixed.iter().enumerate() {
+                        let path = format!("{path}/fixed/{j}");
+                        if let Some(count) = &entry.count {
+                            self.source(count, Kind::Integer, &format!("{path}/count"));
+                        }
+                        self.source(&entry.amount, Kind::Decimal, &format!("{path}/amount"));
+                    }
+                }
+                Step::Advance { to } => self.source(to, Kind::Date, &format!("{path}/to")),
+                Step::Override {
+                    id,
+                    from,
+                    to,
+                    change,
+                } => {
+                    if id.trim().is_empty() || id.contains(':') {
+                        let message = "Enter an override id without a colon.";
+                        self.push(format!("{path}/id"), "invalid_value", message);
+                    } else if !override_ids.insert(id) {
+                        let message = format!("The override id {id} is used twice.");
+                        self.push(format!("{path}/id"), "invalid_value", message);
+                    }
+                    self.source(from, Kind::Date, &format!("{path}/from"));
+                    if let Some(to) = to {
+                        self.source(to, Kind::Date, &format!("{path}/to"));
+                    }
+                    let tiers = self.tiers;
+                    for (t, source) in tiers.get(i).into_iter().flatten() {
+                        let rate = format!("{path}/change/tiers/{t}/rate");
+                        self.source(source, Kind::Decimal, &rate);
+                    }
+                    let mut plain = change.clone();
+                    if let Some(tiers) = plain.get_mut("tiers").and_then(|t| t.as_array_mut()) {
+                        for tier in tiers {
+                            if tier["rate"].is_object() {
+                                tier["rate"] = "0".into();
+                            }
+                        }
+                    }
+                    if let Err(e) = serde_json::from_value::<crate::overrides::Override>(plain) {
+                        let message = format!("This is not an account override: {e}");
+                        self.push(format!("{path}/change"), "invalid_value", message);
+                    }
+                }
+            }
         }
 
         for (i, field) in opening.fields.iter().enumerate() {

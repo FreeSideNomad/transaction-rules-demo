@@ -67,6 +67,36 @@ function renameInMap(map: Record<string, Source> | undefined, from: string, to: 
   return Object.fromEntries(Object.entries(map).map(([k, s]) => [k, renameInSource(s, from, to)]));
 }
 
+function renameInStep(step: Step, from: string, to: string): Step {
+  switch (step.kind) {
+    case 'solve': {
+      const next: Step = { ...step, from: renameInSource(step.from, from, to) };
+      if (step.fixed) {
+        next.fixed = step.fixed.map(entry => ({
+          ...entry,
+          ...(entry.count ? { count: renameInSource(entry.count, from, to) } : {}),
+          amount: renameInSource(entry.amount, from, to),
+        }));
+      }
+      return next;
+    }
+    case 'advance': return { ...step, to: renameInSource(step.to, from, to) };
+    case 'override': {
+      const next: Step = { ...step, from: renameInSource(step.from, from, to), change: renameInChange(step.change, from, to) };
+      if (step.to) next.to = renameInSource(step.to, from, to);
+      return next;
+    }
+  }
+}
+
+/** An override's tier rates may be sources; the rest of the change passes through. */
+function renameInChange(change: Extract<Step, { kind: 'override' }>['change'], from: string, to: string) {
+  if (!('tiers' in change) || !Array.isArray(change.tiers)) return change;
+  const tiers = (change.tiers as { rate: string | Source }[]).map(tier =>
+    (typeof tier.rate === 'string' ? tier : { ...tier, rate: renameInSource(tier.rate, from, to) }));
+  return { ...change, tiers } as typeof change;
+}
+
 function renameReferences(opening: Opening, from: string, to: string): Opening {
   const next: Opening = { ...opening };
   if (opening.layout) next.layout = opening.layout.map(g => ({ ...g, fields: g.fields.map(id => (id === from ? to : id)) }));
@@ -80,9 +110,7 @@ function renameReferences(opening: Opening, from: string, to: string): Opening {
     };
   }
   if (opening.steps) {
-    next.steps = opening.steps.map((s): Step => (s.kind === 'solve'
-      ? { ...s, from: renameInSource(s.from, from, to) }
-      : { ...s, to: renameInSource(s.to, from, to) }));
+    next.steps = opening.steps.map(s => renameInStep(s, from, to));
   }
   return next;
 }

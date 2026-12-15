@@ -144,19 +144,50 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
     for step in &opening.steps {
         // A step whose date was left empty does not run.
         match step {
-            Step::Solve { from, adjust_final } if mode == Mode::Forecast => {
+            Step::Solve {
+                from,
+                adjust_final,
+                fixed,
+            } if mode == Mode::Forecast => {
                 if let Some(Value::Date(from)) = context.value(from, &mut out) {
-                    steps.push(json!({
+                    let mut step = json!({
                         "kind": "solve",
                         "from": from.to_string(),
                         "fixed": {},
                         "adjust_final": adjust_final,
-                    }));
+                    });
+                    let held = context.fixed_instalments(fixed, &mut out);
+                    if !held.is_empty() {
+                        step["fixed_instalments"] = held.into();
+                    }
+                    steps.push(step);
                 }
             }
             Step::Advance { to } if mode == Mode::Live => {
                 if let Some(Value::Date(to)) = context.value(to, &mut out) {
                     steps.push(json!({ "kind": "advance", "to": to.to_string() }));
+                }
+            }
+            Step::Override {
+                id,
+                from,
+                to,
+                change,
+            } => {
+                let from = context.value(from, &mut out);
+                let to = to.as_ref().and_then(|to| context.value(to, &mut out));
+                let change = context.override_change(id, change, &mut out);
+                if let Some(Value::Date(from)) = from {
+                    steps.push(json!({
+                        "kind": "override",
+                        "id": id,
+                        "from": from.to_string(),
+                        "to": match to {
+                            Some(Value::Date(to)) => Json::String(to.to_string()),
+                            _ => Json::Null,
+                        },
+                        "change": change,
+                    }));
                 }
             }
             _ => {}
@@ -366,6 +397,72 @@ impl Context<'_> {
                 Some(Value::Decimal(fraction, fraction.to_string()))
             }
         })
+    }
+
+    /// The fixed instalments whose amount is not empty.
+    fn fixed_instalments(&self, fixed: &[FixedInstalment], out: &mut Vec<Diagnostic>) -> Vec<Json> {
+        let mut held = Vec::new();
+        for entry in fixed {
+            let Some(Value::Decimal(_, amount)) = self.value(&entry.amount, out) else {
+                continue;
+            };
+            let count = match &entry.count {
+                None => 1,
+                Some(source) => match self.value(source, out) {
+                    Some(Value::Decimal(n, _)) if n.fract().is_zero() && n.is_sign_positive() => {
+                        match u64::try_from(n) {
+                            Ok(n) => n,
+                            Err(_) => {
+                                out.push(out_of_range(source, "The count is too large."));
+                                continue;
+                            }
+                        }
+                    }
+                    Some(_) => {
+                        let message = "The count must be a whole number of instalments.";
+                        out.push(out_of_range(source, message));
+                        continue;
+                    }
+                    None => continue,
+                },
+            };
+            let at = match entry.at {
+                InstalmentEnd::First => "first",
+                InstalmentEnd::Last => "last",
+            };
+            held.push(json!({ "at": at, "count": count, "amount": amount }));
+        }
+        held
+    }
+
+    /// The authored change with each tier rate source replaced by its text.
+    fn override_change(&self, id: &str, change: &Json, out: &mut Vec<Diagnostic>) -> Json {
+        let mut change = change.clone();
+        let Some(tiers) = change.get_mut("tiers").and_then(|t| t.as_array_mut()) else {
+            return change;
+        };
+        for tier in tiers {
+            if !tier["rate"].is_object() {
+                continue;
+            }
+            let Ok(source) = serde_json::from_value::<Source>(tier["rate"].clone()) else {
+                continue;
+            };
+            match self.value(&source, out) {
+                Some(Value::Decimal(_, text)) => tier["rate"] = text.into(),
+                Some(_) => {}
+                None => {
+                    let mut ids = BTreeSet::new();
+                    source.collect_fields(&mut ids);
+                    let path = ids
+                        .first()
+                        .map_or("/form".to_owned(), |id| pointer("/form/values", id));
+                    let message = format!("Enter the rate for override {id}.");
+                    out.push(Diagnostic::new(path, "required", message));
+                }
+            }
+        }
+        change
     }
 
     /// The opening posting, unless no transaction type was chosen.

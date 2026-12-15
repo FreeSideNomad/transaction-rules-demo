@@ -1175,11 +1175,49 @@ export interface components {
             kind: "solve";
             from: components["schemas"]["PresentationSource"];
             adjust_final: boolean;
+            /** @description Instalments held at an amount while the solve finds the rest. */
+            fixed?: components["schemas"]["FixedInstalmentSpec"][];
         } | {
             /** @constant */
             kind: "advance";
             to: components["schemas"]["PresentationSource"];
+        } | {
+            /** @constant */
+            kind: "override";
+            /** @description Not blank, without a colon, and unique among the override steps. */
+            id: string;
+            from: components["schemas"]["PresentationSource"];
+            /** @description The override ends here. It runs to the end when omitted or empty. */
+            to?: components["schemas"]["PresentationSource"];
+            change: components["schemas"]["RecipeOverrideChange"];
         };
+        /** @description Holds count instalments at one end of the schedule at amount. An entry whose amount is empty is left out when the account opens. */
+        FixedInstalmentSpec: {
+            /** @enum {string} */
+            at: "first" | "last";
+            /** @description A whole number of instalments. 1 when omitted. */
+            count?: components["schemas"]["PresentationSource"];
+            amount: components["schemas"]["PresentationSource"];
+        };
+        RecipeRateTier: {
+            from: string;
+            to: string;
+            /** @description Decimal text, or a source evaluated when the account opens. */
+            rate: string | components["schemas"]["PresentationSource"];
+        };
+        /** @description An AccountOverride whose rate tiers may take their rate from a source. The other override types are as in AccountOverride. */
+        RecipeOverrideChange: {
+            /** @constant */
+            type: "rate";
+            name: string;
+            tiers: components["schemas"]["RecipeRateTier"][];
+        } | {
+            /** @constant */
+            type: "add_rate";
+            /** @description Letters, digits and underscores, not starting with a digit. */
+            name: string;
+            tiers: components["schemas"]["RecipeRateTier"][];
+        } | components["schemas"]["AccountOverride"];
         PresentationOverview: {
             featured_positions?: string[];
             summary_position?: string;

@@ -50,6 +50,21 @@ describe('recipe summary', () => {
     });
   });
 
+  test('fixed instalments and override steps read in the then list', () => {
+    const summary = describeRecipe({ ...mortgage, steps: [
+      { kind: 'solve', from: { source: 'opened_on' }, adjust_final: false, fixed: [
+        { at: 'last', amount: { source: 'field', field: 'loan_amount' } },
+        { at: 'first', count: { source: 'field', field: 'term_years' }, amount: { source: 'fixed', value: '200' } },
+      ] },
+      { kind: 'override', id: 'neg-drawn', from: { source: 'opened_on' },
+        change: { type: 'suppress', kind: 'Trigger', name: 'x' } },
+    ] }, context);
+    expect(summary.then).toEqual([
+      'solves instalments from opening date, fixing the last instalment at Loan amount, fixing the first Term instalments at 200',
+      'Adds override neg-drawn from opening date',
+    ]);
+  });
+
   test('opening transaction, fixed currency, advance step and default date', () => {
     const savings: Opening = { ...mortgage, modes: ['live', 'forecast'], currency_fixed: 'EUR', opened_on_default: 'today',
       opening_transaction: { transaction_type: 'deposit', amount: { source: 'field', field: 'loan_amount' } },

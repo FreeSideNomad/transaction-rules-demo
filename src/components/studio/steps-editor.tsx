@@ -29,6 +29,7 @@ export function StepsEditor({ document, onChange, disabled }: { document: Presen
               ? { kind: 'solve', from: { source: 'opened_on' }, adjust_final: true } : { kind: 'advance', to: { source: 'opened_on' } })}>
             <option value="solve">Solve instalments</option>
             <option value="advance">Run day ends</option>
+            {step.kind === 'override' && <option value="override">Add override</option>}
           </select>
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove step ${n}`} disabled={disabled}
             onClick={() => { keys.current.splice(index, 1); onChange(setSteps(document, steps.filter((_, i) => i !== index))); }}><Trash2 /></Button>
@@ -38,8 +39,9 @@ export function StepsEditor({ document, onChange, disabled }: { document: Presen
             value={step.from} onChange={next => next && replace(index, { ...step, from: next })} />
           <label className="check"><input type="checkbox" aria-label={`Adjust final instalment for step ${n}`} checked={step.adjust_final} disabled={disabled}
             onChange={event => replace(index, { ...step, adjust_final: event.target.checked })} /> Adjust final instalment</label>
-        </> : <SourcePicker want="date" fields={fields} disabled={disabled} label={`To for step ${n}`} pointer={pointer + '/to'}
-          value={step.to} onChange={next => next && replace(index, { ...step, to: next })} />}
+        </> : step.kind === 'advance' ? <SourcePicker want="date" fields={fields} disabled={disabled} label={`To for step ${n}`} pointer={pointer + '/to'}
+          value={step.to} onChange={next => next && replace(index, { ...step, to: next })} />
+          : <p className="hint">Override {step.id} is kept as written. Editing it comes with the override editor.</p>}
         <DiagnosticText pointer={pointer} />
         <DiagnosticText pointer={pointer + '/adjust_final'} />
       </div>;

@@ -218,7 +218,21 @@ fn calendars(authored: Option<CalendarSpec>, registered: &[String]) -> DisplayCa
 
 /// A field shows in a mode when a binding active in that mode refers to it.
 fn set_field_modes(fields: &mut [Field], opening: &Opening, offered: &[Mode]) {
+    // Tier rates are parsed out of the authored change, so they are owned here.
+    let tiers: Vec<Source> = opening
+        .steps
+        .iter()
+        .filter_map(|step| match step {
+            Step::Override { change, .. } => Some(tier_sources(change)),
+            _ => None,
+        })
+        .flatten()
+        .map(|(_, source)| source)
+        .collect();
     let mut always = BTreeSet::new();
+    for source in &tiers {
+        source.collect_fields(&mut always);
+    }
     let mut live = BTreeSet::new();
     let mut forecast = BTreeSet::new();
     for source in opening
@@ -237,8 +251,21 @@ fn set_field_modes(fields: &mut [Field], opening: &Opening, offered: &[Mode]) {
     }
     for step in &opening.steps {
         match step {
-            Step::Solve { from, .. } => from.collect_fields(&mut forecast),
+            Step::Solve { from, fixed, .. } => {
+                from.collect_fields(&mut forecast);
+                for entry in fixed {
+                    entry
+                        .count
+                        .iter()
+                        .for_each(|c| c.collect_fields(&mut forecast));
+                    entry.amount.collect_fields(&mut forecast);
+                }
+            }
             Step::Advance { to } => to.collect_fields(&mut live),
+            Step::Override { from, to, .. } => {
+                from.collect_fields(&mut always);
+                to.iter().for_each(|to| to.collect_fields(&mut always));
+            }
         }
     }
     for field in fields {

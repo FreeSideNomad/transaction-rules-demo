@@ -286,8 +286,59 @@ pub struct OpeningTransaction {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Step {
-    Solve { from: Source, adjust_final: bool },
-    Advance { to: Source },
+    Solve {
+        from: Source,
+        adjust_final: bool,
+        /// Instalments held at an amount while the solve finds the rest.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        fixed: Vec<FixedInstalment>,
+    },
+    Advance {
+        to: Source,
+    },
+    Override {
+        id: String,
+        from: Source,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<Source>,
+        /// An account override's change; a rate tier's `rate` may be a source.
+        change: serde_json::Value,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InstalmentEnd {
+    First,
+    Last,
+}
+
+/// Holds `count` instalments at one end of the schedule at `amount`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixedInstalment {
+    pub at: InstalmentEnd,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<Source>,
+    pub amount: Source,
+}
+
+/// The rate sources of an override change's tiers, with each tier's position.
+/// A tier whose `rate` is not an object is plain text and has none.
+pub(super) fn tier_sources(change: &serde_json::Value) -> Vec<(usize, Source)> {
+    let Some(tiers) = change.get("tiers").and_then(|t| t.as_array()) else {
+        return Vec::new();
+    };
+    tiers
+        .iter()
+        .enumerate()
+        .filter(|(_, tier)| tier["rate"].is_object())
+        .filter_map(|(t, tier)| {
+            serde_json::from_value(tier["rate"].clone())
+                .ok()
+                .map(|source| (t, source))
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

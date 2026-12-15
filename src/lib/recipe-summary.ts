@@ -64,6 +64,23 @@ export function describeSource(source: Source, context: SummaryContext): string 
   }
 }
 
+function describeStep(step: NonNullable<Opening['steps']>[number], context: SummaryContext): string {
+  switch (step.kind) {
+    case 'solve': {
+      const fixed = (step.fixed ?? []).map(entry => {
+        const amount = describeSource(entry.amount, context);
+        return entry.at === 'last'
+          ? `fixing the last instalment at ${amount}`
+          : `fixing the first ${entry.count ? describeSource(entry.count, context) : '1'} instalments at ${amount}`;
+      });
+      const adjust = step.adjust_final ? ', adjusting the final instalment' : '';
+      return `solves instalments from ${describeSource(step.from, context)}${adjust}${fixed.map(text => `, ${text}`).join('')}`;
+    }
+    case 'advance': return `runs day ends to ${describeSource(step.to, context)}`;
+    case 'override': return `Adds override ${step.id} from ${describeSource(step.from, context)}`;
+  }
+}
+
 export function describeRecipe(opening: Opening, context: SummaryContext): RecipeSummary {
   const modes = opening.modes.map(mode => modeLabels[mode]).join(' and ');
   const currency = opening.currency_fixed ? `${opening.currency_fixed} (fixed)` : `${opening.currency_default} (default)`;
@@ -85,9 +102,7 @@ export function describeRecipe(opening: Opening, context: SummaryContext): Recip
     transaction = `${kind} of ${describeSource(amount, context)} (live only)`;
   }
 
-  const then = (opening.steps ?? []).map(step => step.kind === 'solve'
-    ? `solves instalments from ${describeSource(step.from, context)}${step.adjust_final ? ', adjusting the final instalment' : ''}`
-    : `runs day ends to ${describeSource(step.to, context)}`);
+  const then = (opening.steps ?? []).map(step => describeStep(step, context));
 
   const sections = opening.layout.map(group =>
     `${group.title ?? 'Untitled'} (${group.fields.map(id => context.fieldLabel(id)).join(', ')})`);

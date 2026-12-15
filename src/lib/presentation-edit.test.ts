@@ -30,6 +30,26 @@ describe('opening edits', () => {
     expect(amount.opening!.properties!.advance).toEqual({ source: 'field', field: 'principal_amount' });
     expect(amount.opening!.opening_transaction!.amount).toEqual({ source: 'field', field: 'principal_amount' });
   });
+  test('renaming a field id reaches fixed instalments and override steps and keeps their data', () => {
+    const doc = mortgage();
+    doc.opening!.steps = [
+      { kind: 'solve', from: { source: 'opened_on' }, adjust_final: true, fixed: [
+        { at: 'first', count: { source: 'field', field: 'term_years' }, amount: { source: 'field', field: 'loan_amount' } }] },
+      { kind: 'override', id: 'o', from: { source: 'field', field: 'term_years' }, to: { source: 'opened_on' },
+        change: { type: 'rate', name: 'r', tiers: [
+          { from: '0', to: '9', rate: { source: 'percent', of: { source: 'field', field: 'loan_amount' } } },
+          { from: '9', to: '99', rate: '0.01' }] } },
+    ];
+    const next = updateField(updateField(doc, 1, { id: 'term' }), 0, { id: 'amt' });
+    expect(next.opening!.steps).toEqual([
+      { kind: 'solve', from: { source: 'opened_on' }, adjust_final: true, fixed: [
+        { at: 'first', count: { source: 'field', field: 'term' }, amount: { source: 'field', field: 'amt' } }] },
+      { kind: 'override', id: 'o', from: { source: 'field', field: 'term' }, to: { source: 'opened_on' },
+        change: { type: 'rate', name: 'r', tiers: [
+          { from: '0', to: '9', rate: { source: 'percent', of: { source: 'field', field: 'amt' } } },
+          { from: '9', to: '99', rate: '0.01' }] } },
+    ]);
+  });
   test('a patch with undefined deletes the key; the original is untouched', () => {
     const before = mortgage();
     const next = updateField(before, 0, { min: undefined, help: '' });

@@ -4074,6 +4074,13 @@
               },
               "adjust_final": {
                 "type": "boolean"
+              },
+              "fixed": {
+                "type": "array",
+                "description": "Instalments held at an amount while the solve finds the rest.",
+                "items": {
+                  "$ref": "#/components/schemas/FixedInstalmentSpec"
+                }
               }
             }
           },
@@ -4093,6 +4100,144 @@
                 "$ref": "#/components/schemas/PresentationSource"
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "id",
+              "from",
+              "change"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "override"
+              },
+              "id": {
+                "type": "string",
+                "description": "Not blank, without a colon, and unique among the override steps."
+              },
+              "from": {
+                "$ref": "#/components/schemas/PresentationSource"
+              },
+              "to": {
+                "description": "The override ends here. It runs to the end when omitted or empty.",
+                "$ref": "#/components/schemas/PresentationSource"
+              },
+              "change": {
+                "$ref": "#/components/schemas/RecipeOverrideChange"
+              }
+            }
+          }
+        ]
+      },
+      "FixedInstalmentSpec": {
+        "type": "object",
+        "description": "Holds count instalments at one end of the schedule at amount. An entry whose amount is empty is left out when the account opens.",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "amount"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "enum": [
+              "first",
+              "last"
+            ]
+          },
+          "count": {
+            "description": "A whole number of instalments. 1 when omitted.",
+            "$ref": "#/components/schemas/PresentationSource"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/PresentationSource"
+          }
+        }
+      },
+      "RecipeRateTier": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to",
+          "rate"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "rate": {
+            "description": "Decimal text, or a source evaluated when the account opens.",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/PresentationSource"
+              }
+            ]
+          }
+        }
+      },
+      "RecipeOverrideChange": {
+        "description": "An AccountOverride whose rate tiers may take their rate from a source. The other override types are as in AccountOverride.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "name",
+              "tiers"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "rate"
+              },
+              "name": {
+                "type": "string"
+              },
+              "tiers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RecipeRateTier"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "name",
+              "tiers"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "add_rate"
+              },
+              "name": {
+                "type": "string",
+                "description": "Letters, digits and underscores, not starting with a digit."
+              },
+              "tiers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/RecipeRateTier"
+                }
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/AccountOverride"
           }
         ]
       },
