@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
+import { confirmOpening, expect, panel, resetWorkspace, runInDialog, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -10,7 +10,7 @@ test('a new balloon mortgage opens with its balloon as the fixed last instalment
   await page.getByLabel('Maturity date').fill('2030-06-30');
   await expect(page.getByLabel('Balloon payment')).toHaveValue('150000');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByRole('heading', { name: 'Opened balloon', level: 1 })).toBeVisible();
 
   const schedule = panel(page, 'Instalment schedule');
@@ -37,7 +37,7 @@ test('a new revolving credit facility bills its negotiated interest and commitme
   await expect(page.getByLabel('Negotiated drawn rate')).toHaveValue('3.65');
   await expect(page.getByLabel('Utilisation fee')).toHaveValue('0.365');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  await page.getByRole('button', { name: 'Open account' }).click();
+  await confirmOpening(page);
   await expect(page.getByRole('heading', { name: 'Opened facility', level: 1 })).toBeVisible();
 
   await runInDialog(page, 'Run day ends', 'Run', async dialog => {
