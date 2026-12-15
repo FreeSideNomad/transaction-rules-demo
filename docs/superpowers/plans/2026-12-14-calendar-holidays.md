@@ -21,6 +21,17 @@
 - UI copy: sentence case, plain words, no exclamation marks.
 - Commit after each task with a message ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
+## Order and shipping slices
+
+The user wants each slice pushed to `main` and deployed as soon as it passes the full suite (Rust, `bun test src`, `bunx tsc --noEmit`, Chromium e2e), rebased first, never force-pushed, with the Pages deploy and the live site confirmed after each push.
+
+1. Tasks 1, 2, 3, 3b (sets and published-date checks), then **Task 5** (returning browsers — it must ship with the first fixture change, or returning browsers stop receiving presentation refreshes), then **Task 4a** (the `US` calendars only). **Push slice 1.**
+2. **Task 4b** (every other shipped calendar). **Push slice 2.**
+3. Tasks 6 and 7 (comparison, API). **Push slice 3.**
+4. Task 8, Task 9. **Push slice 4.**
+
+Task 4 below is run twice. In 4a, `set_for` in `holiday_fixtures.rs` returns `Option<&str>` and maps only `"US"`; calendars it does not map are skipped (the test says how many it skipped), and only `US` builders in `catalog/p*.rs` and the `US` calendar of `credit-card.json` change. In 4b, `set_for` maps every name in the mapping table, an unmapped name panics, and the remaining builders change.
+
 ## File structure
 
 | File | Responsibility |
