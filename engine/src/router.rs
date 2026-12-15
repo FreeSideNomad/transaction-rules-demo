@@ -2,7 +2,7 @@
 
 use crate::api_error::{ApiError, ApiResult};
 use crate::configuration::expressions::Place;
-use crate::service::{OpeningRequest, Publication, Service};
+use crate::service::{self, OpeningRequest, Publication, Service};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::middleware::{self, Next};
@@ -37,6 +37,8 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/calendar-revisions"),
     ("POST", "/calendar-revisions"),
     ("GET", "/calendar-revisions/{revision}"),
+    ("GET", "/holiday-sets"),
+    ("GET", "/holiday-sets/{id}"),
     ("POST", "/workspace/reset"),
     ("GET", "/workspace/export"),
     ("POST", "/workspace/import"),
@@ -75,6 +77,8 @@ pub fn router(service: Arc<Service>) -> Router {
             get(list_calendars).post(publish_calendar),
         ),
         ("/calendar-revisions/{revision}", get(get_calendar)),
+        ("/holiday-sets", get(list_holiday_sets)),
+        ("/holiday-sets/{id}", get(get_holiday_set)),
         ("/workspace/reset", post(reset)),
         ("/workspace/export", get(export_workspace)),
         ("/workspace/import", post(import_workspace)),
@@ -552,6 +556,14 @@ async fn publish_calendar(State(service): Shared, headers: HeaderMap, body: Byte
 
 async fn get_calendar(State(service): Shared, Path(revision): Path<String>) -> Reply {
     Ok(ok(service.get_calendar(&revision).await?))
+}
+
+async fn list_holiday_sets() -> Reply {
+    Ok(ok(service::list_holiday_sets()))
+}
+
+async fn get_holiday_set(Path(id): Path<String>, Query(query): Parameters) -> Reply {
+    Ok(ok(service::holiday_set(&id, parameter(&query, "through"))?))
 }
 
 async fn reset(State(service): Shared) -> Reply {

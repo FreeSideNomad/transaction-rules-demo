@@ -875,6 +875,80 @@
         }
       }
     },
+    "/holiday-sets": {
+      "get": {
+        "operationId": "listHolidaySets",
+        "summary": "List the holiday sets the engine ships",
+        "responses": {
+          "200": {
+            "description": "The sets, in a fixed order. Dates are computed from rules, not stored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HolidaySetSummary"
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/holiday-sets/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getHolidaySet",
+        "summary": "Read one holiday set with its dates",
+        "parameters": [
+          {
+            "name": "through",
+            "in": "query",
+            "required": false,
+            "description": "The last year to list, 2025 to 2099. Defaults to 2066.",
+            "schema": {
+              "type": "integer",
+              "minimum": 2025,
+              "maximum": 2099
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The set and its dates from 2025-01-01 through the end of the chosen year.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidaySet"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "422": {
+            "$ref": "#/components/responses/Unprocessable"
+          }
+        }
+      }
+    },
     "/workspace/reset": {
       "post": {
         "operationId": "resetWorkspace",
@@ -1609,6 +1683,77 @@
           "calendar": {
             "type": "object",
             "additionalProperties": true
+          }
+        }
+      },
+      "HolidaySetSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "weekends": {
+            "type": "integer",
+            "description": "The engine's weekend mask (bit 0 Monday). Omitted for Saturday and Sunday."
+          }
+        }
+      },
+      "HolidaySet": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "from",
+          "through",
+          "holidays"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "weekends": {
+            "type": "integer",
+            "description": "The engine's weekend mask (bit 0 Monday). Omitted for Saturday and Sunday."
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "through": {
+            "type": "string",
+            "format": "date"
+          },
+          "holidays": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "description",
+                "value"
+              ],
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string",
+                  "format": "date"
+                }
+              }
+            }
           }
         }
       },

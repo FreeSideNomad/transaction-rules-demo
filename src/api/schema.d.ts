@@ -301,6 +301,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/holiday-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the holiday sets the engine ships */
+        get: operations["listHolidaySets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/holiday-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Read one holiday set with its dates */
+        get: operations["getHolidaySet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workspace/reset": {
         parameters: {
             query?: never;
@@ -482,6 +518,27 @@ export interface components {
             calendar: {
                 [key: string]: unknown;
             };
+        };
+        HolidaySetSummary: {
+            id: string;
+            label: string;
+            /** @description The engine's weekend mask (bit 0 Monday). Omitted for Saturday and Sunday. */
+            weekends?: number;
+        };
+        HolidaySet: {
+            id: string;
+            label: string;
+            /** @description The engine's weekend mask (bit 0 Monday). Omitted for Saturday and Sunday. */
+            weekends?: number;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            through: string;
+            holidays: {
+                description: string;
+                /** Format: date */
+                value: string;
+            }[];
         };
         AccountTypeValidation: {
             descriptor: components["schemas"]["AccountTypeDescriptor"];
@@ -2028,6 +2085,55 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             405: components["responses"]["MethodNotAllowed"];
+        };
+    };
+    listHolidaySets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets, in a fixed order. Dates are computed from rules, not stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidaySetSummary"][];
+                };
+            };
+            405: components["responses"]["MethodNotAllowed"];
+        };
+    };
+    getHolidaySet: {
+        parameters: {
+            query?: {
+                /** @description The last year to list, 2025 to 2099. Defaults to 2066. */
+                through?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The set and its dates from 2025-01-01 through the end of the chosen year. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidaySet"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     resetWorkspace: {

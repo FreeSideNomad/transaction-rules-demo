@@ -27,6 +27,8 @@ export type AccountAction = Schemas['AccountAction'];
 export type PublishedAccountType = Schemas['PublishedAccountType'];
 export type CalendarRevision = Schemas['CalendarRevision'];
 export type CalendarBinding = Schemas['CalendarBinding'];
+export type HolidaySetSummary = Schemas['HolidaySetSummary'];
+export type HolidaySet = Schemas['HolidaySet'];
 export type AccountResource = Schemas['AccountResource'];
 export type AccountSummaryResource = Schemas['AccountSummaryResource'];
 export type AccountDetailResource = Schemas['AccountDetailResource'];
@@ -79,6 +81,8 @@ export interface AccountApi {
   listCalendars(lineage?: string): Promise<CalendarRevision[]>;
   getCalendar(revision: string): Promise<CalendarRevision>;
   publishCalendar(calendar: Record<string, unknown>, base_revision?: string): Promise<CalendarRevision>;
+  listHolidaySets(): Promise<HolidaySetSummary[]>;
+  getHolidaySet(id: string, through?: number): Promise<HolidaySet>;
   previewOpening(revision: string, inputs: AccountOpening): Promise<PreviewResource>;
   previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>;
   compareTypes(left: string, right: string, form: OpeningForm, through?: string): Promise<Comparison>;

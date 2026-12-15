@@ -12,7 +12,7 @@ use crate::repo::{
     AccountRecord, AccountTypeRecord, CalendarRecord, CalendarRef, Commit, Missing, NewAccountType,
     NewCalendar, NewPreview, Page, PreviewKind, RepoError, Store, WorkspaceDump,
 };
-use crate::{currencies, engine_call, seed};
+use crate::{currencies, engine_call, holidays, seed};
 use http::StatusCode;
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -97,6 +97,54 @@ fn calendar_resource(record: &CalendarRecord) -> Value {
         "base_revision": record.base_revision,
         "calendar": record.body,
     })
+}
+
+fn holiday_set_summary(set: &holidays::HolidaySet) -> Value {
+    let mut summary = json!({ "id": set.id, "label": set.label });
+    if let Some(weekends) = set.weekends {
+        summary["weekends"] = json!(weekends);
+    }
+    summary
+}
+
+/// The holiday sets the engine ships, in their own order. They are computed
+/// from rules, so no store is involved.
+pub fn list_holiday_sets() -> Vec<Value> {
+    holidays::sets().iter().map(holiday_set_summary).collect()
+}
+
+/// One holiday set's dates from 2025 through `through` (default 2066).
+pub fn holiday_set(id: &str, through: Option<&str>) -> ApiResult<Value> {
+    let set = holidays::set(id).ok_or_else(|| {
+        ApiError::new(
+            StatusCode::NOT_FOUND,
+            "holiday_set_not_found",
+            "This holiday set is unavailable.",
+        )
+    })?;
+    let year = match through {
+        None => holidays::DEFAULT_THROUGH,
+        Some(text) => Some(text)
+            .filter(|text| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()))
+            .and_then(|text| text.parse::<i16>().ok())
+            .filter(|year| (holidays::FIRST_YEAR..=holidays::LAST_YEAR).contains(year))
+            .ok_or_else(|| {
+                calendar_diagnostic(
+                    "invalid_parameter",
+                    "/through".to_owned(),
+                    "Choose a year from 2025 to 2099.",
+                )
+            })?,
+    };
+    let mut resource = holiday_set_summary(set);
+    resource["from"] = json!(format!("{}-01-01", holidays::FIRST_YEAR));
+    resource["through"] = json!(format!("{year}-12-31"));
+    resource["holidays"] = set
+        .holidays(year)
+        .iter()
+        .map(|holiday| json!({ "description": holiday.description, "value": holiday.value.to_string() }))
+        .collect();
+    Ok(resource)
 }
 
 fn calendar_diagnostic(code: &'static str, path: String, detail: &str) -> ApiError {

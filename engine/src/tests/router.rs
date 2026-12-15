@@ -807,3 +807,49 @@ fn expression_requests_are_checked_and_only_posted() {
         failed(get(&app, uri), 405, "method_not_allowed");
     }
 }
+
+#[test]
+fn holiday_sets_are_listed_in_order() {
+    let reply = get(&app(), "/api/v1/holiday-sets");
+    assert_eq!(reply.status, 200);
+    let sets = reply.body.as_array().unwrap();
+    assert_eq!(sets.len(), 8);
+    assert_eq!(sets[0]["id"], "us-federal-reserve");
+    assert!(sets[0].get("weekends").is_none());
+    assert_eq!(sets[7]["weekends"], 48);
+}
+
+#[test]
+fn a_holiday_set_lists_its_dates_through_a_year() {
+    let app = app();
+    let reply = get(&app, "/api/v1/holiday-sets/il-bank-of-israel");
+    assert_eq!(reply.status, 200);
+    assert_eq!(reply.body["weekends"], 48);
+    assert_eq!(reply.body["from"], "2025-01-01");
+    assert_eq!(reply.body["through"], "2066-12-31");
+    let holidays = reply.body["holidays"].as_array().unwrap();
+    assert!(holidays.last().unwrap()["value"].as_str().unwrap().starts_with("2066-"));
+    assert!(holidays[0]["description"].is_string());
+
+    let longer = get(&app, "/api/v1/holiday-sets/il-bank-of-israel?through=2070");
+    assert_eq!(longer.body["through"], "2070-12-31");
+    let last = longer.body["holidays"].as_array().unwrap().last().unwrap().clone();
+    assert!(last["value"].as_str().unwrap().starts_with("2070-"));
+}
+
+#[test]
+fn a_holiday_set_year_must_be_2025_to_2099() {
+    let app = app();
+    for through in ["2024", "2100", "x", ""] {
+        let reply = get(&app, &format!("/api/v1/holiday-sets/target2?through={through}"));
+        assert_eq!(reply.body["diagnostics"][0]["path"], "/through", "{through}");
+        let detail = failed(reply, 422, "invalid_parameter");
+        assert_eq!(detail, "Choose a year from 2025 to 2099.");
+    }
+}
+
+#[test]
+fn an_unknown_holiday_set_is_not_found() {
+    let detail = failed(get(&app(), "/api/v1/holiday-sets/nope"), 404, "holiday_set_not_found");
+    assert_eq!(detail, "This holiday set is unavailable.");
+}

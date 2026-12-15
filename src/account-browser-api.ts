@@ -54,6 +54,10 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     publishCalendar: (calendar, base_revision) => result(client.POST('/calendar-revisions', {
       body: { calendar, ...(base_revision !== undefined && { base_revision }) },
     })),
+    listHolidaySets: () => result(client.GET('/holiday-sets')),
+    getHolidaySet: (id, through) => result(client.GET('/holiday-sets/{id}', {
+      params: { path: { id }, query: through !== undefined ? { through } : {} },
+    })),
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
     previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),
     compareTypes: (left, right, form, through) => result(client.POST('/account-type-comparisons', {

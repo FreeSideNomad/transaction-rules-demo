@@ -39,6 +39,8 @@ const APPLY: Operation = ("POST", "/accounts/{id}/previews/{previewId}/apply");
 const CALENDARS: Operation = ("GET", "/calendar-revisions");
 const PUBLISH_CALENDAR: Operation = ("POST", "/calendar-revisions");
 const CALENDAR: Operation = ("GET", "/calendar-revisions/{revision}");
+const HOLIDAY_SETS: Operation = ("GET", "/holiday-sets");
+const HOLIDAY_SET: Operation = ("GET", "/holiday-sets/{id}");
 const EXPRESSION: Operation = ("POST", "/expression-validations");
 const VOCABULARY: Operation = ("POST", "/expression-vocabularies");
 const RESET: Operation = ("POST", "/workspace/reset");
@@ -391,6 +393,16 @@ fn solve(first_instalment: &str) -> Value {
     })
 }
 
+fn holiday_set_cases(api: &Api) {
+    api.get(HOLIDAY_SETS, "/holiday-sets");
+    api.get(HOLIDAY_SET, "/holiday-sets/us-federal-reserve");
+    api.get(HOLIDAY_SET, "/holiday-sets/il-bank-of-israel?through=2030");
+    api.call(HOLIDAY_SET, "/holiday-sets/target2?through=2024", &[], "", 422);
+    api.call(HOLIDAY_SET, "/holiday-sets/nope", &[], "", 404);
+    api.call(HOLIDAY_SETS, "/holiday-sets", &[], "", 405);
+    api.call(HOLIDAY_SET, "/holiday-sets/target2", &[], "", 405);
+}
+
 #[test]
 fn the_document_and_the_router_serve_the_same_operations() {
     let api = Api::new();
@@ -631,6 +643,7 @@ fn every_documented_response_conforms() {
     api.call(IMPORT, "/workspace/import", &[JSON], &exported.to_string(), 204);
 
     calendar_cases(&api, &text);
+    holiday_set_cases(&api);
 
     assert_eq!(*api.covered.borrow(), api.documented());
 }
