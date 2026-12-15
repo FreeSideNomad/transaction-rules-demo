@@ -77,7 +77,7 @@ impl SqliteStore {
     }
 
     /// A private in-memory copy of this database, made with SQLite's backup API.
-    #[cfg(test)]
+    #[cfg(all(test, not(target_family = "wasm")))]
     pub fn copy(&self) -> RepoResult<Self> {
         let source = self.db.lock().map_err(storage)?;
         let mut copy = Connection::open_in_memory().map_err(storage)?;

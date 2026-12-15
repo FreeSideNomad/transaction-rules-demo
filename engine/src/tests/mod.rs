@@ -30,6 +30,7 @@ fn engine_call_describes_a_new_configuration() {
 /// A private copy of a workspace seeded with every demo bundle. The demo seeds replay a
 /// year of history, so seeding once per test binary and copying the database (SQLite's
 /// backup API, milliseconds) replaces seeding afresh in every test that needs the demo.
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn seeded_store() -> crate::repo::sqlite::SqliteStore {
     use crate::repo::sqlite::SqliteStore;
     use crate::service::Service;
@@ -43,4 +44,15 @@ pub(crate) fn seeded_store() -> crate::repo::sqlite::SqliteStore {
         })
         .copy()
         .unwrap()
+}
+
+/// The wasm build of rusqlite has no backup API, so there each call seeds its own store.
+#[cfg(target_family = "wasm")]
+pub(crate) fn seeded_store() -> crate::repo::sqlite::SqliteStore {
+    use crate::repo::sqlite::SqliteStore;
+    use crate::service::Service;
+    use std::sync::Arc;
+    let store = Arc::new(SqliteStore::in_memory().unwrap());
+    futures::executor::block_on(Service::new(store.clone()).ensure_seeded()).unwrap();
+    Arc::try_unwrap(store).ok().unwrap()
 }
