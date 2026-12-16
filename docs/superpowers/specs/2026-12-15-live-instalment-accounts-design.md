@@ -227,6 +227,8 @@ First load seeds 25 live accounts instead of 15. Each of the ten new ones runs 3
 
 Before (0.3.1, 13 live accounts): Chromium / WebKit / Firefox medians 1363 / 966 / 967 ms (3 runs each, Apple M5), native release 272 ms. Run it with `SEED_TIMING=1 bunx playwright test -c playwright.local.config.ts e2e/seed-timing.spec.ts --project=<browser>` (the file comes before `--project`).
 
+After (0.4.0, 23 live accounts of 25): Chromium / WebKit / Firefox medians 2391 / 978 / 1504 ms (3 runs each, Apple M5; +1028 / +12 / +537 ms), native release 405 ms (+133 ms). Within the 3 s budget in all three browsers and far under 12 s, so seeding keeps one operation per day and no fast path is needed. The difference includes the engine move as well as the ten new live histories.
+
 ## Engine API (reconciled with 0.4.0)
 
 0.3.2 was yanked; the plan targets `transaction-rules` 0.4.0 (with `business-calendar` 0.2), reconciled by its Task 0 on 2026-12-15. Where this spec says 0.3.2 elsewhere, read 0.4.0. The evidence (crate file and line, the A6 experiment) is in `.superpowers/sdd/task-0-report.md`.
