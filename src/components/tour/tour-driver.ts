@@ -1,11 +1,12 @@
 import type { TourStep } from '../../account-api';
+import { isPreviewOnly } from '../../lib/tour';
 
 const TIMEOUT = 5000;
 
 /** Visitor-facing names for the elements the tour looks for. */
 const names: Record<string, string> = {
   dialog: 'the action dialog', 'dialog:preview': 'the Preview button', 'dialog:apply': 'the button that applies the action',
-  table: 'the preview',
+  'dialog:preview-result': 'the preview', schedule: 'the instalment schedule', 'nav:schedule': 'the Schedule tab', comparison: 'the comparison',
 };
 const nameOf = (selector: string) => {
   const key = /^\[data-tour="(.+)"\]$/.exec(selector)?.[1] ?? selector;
@@ -117,11 +118,18 @@ export async function playStep(step: TourStep, options: { reducedMotion?: boolea
     const dialog = opened = await find('[data-tour="dialog"]', signal);
     for (const [name, value] of Object.entries(step.values ?? {})) {
       const field = await find(`[name="${CSS.escape(name)}"]`, signal, dialog) as HTMLInputElement | HTMLSelectElement;
+      if (field.value === String(value)) continue;
       await type(field, String(value), still, signal);
     }
     await click(await find('[data-tour="dialog:preview"]', signal, dialog), still, signal);
-    await find('table', signal, dialog);
+    await find('[data-tour="dialog:preview-result"]', signal, dialog);
     if (!still) await sleep(1200, signal);
+    if (isPreviewOnly(step)) {
+      dismiss(dialog);
+      const closed = performance.now();
+      while (document.contains(dialog) && performance.now() - closed < TIMEOUT) await sleep(50, signal);
+      return;
+    }
     await click(await find('[data-tour="dialog:apply"]', signal, dialog), still, signal);
     const started = performance.now();
     while (document.contains(dialog) && performance.now() - started < TIMEOUT) await sleep(50, signal);

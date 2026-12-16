@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { fillText } from '../../lib/tour';
+import { fillText, isPreviewOnly } from '../../lib/tour';
 import { Button } from '../ui/button';
 import { useTour } from './tour-provider';
 import { isAbort, playStep } from './tour-driver';
@@ -134,7 +134,10 @@ export function TourOverlay() {
     setPlayFailure(undefined);
     const controller = play.current = new AbortController();
     // The account screen's onApplied calls active.applied, which advances or flags a mismatch.
-    try { await playStep(step, { signal: controller.signal }); }
+    try {
+      await playStep(step, { signal: controller.signal });
+      if (isPreviewOnly(step)) active.next();
+    }
     catch (failed) { if (!isAbort(failed)) setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
     finally {
       if (play.current === controller) play.current = undefined;

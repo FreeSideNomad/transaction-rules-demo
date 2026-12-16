@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
-import { meetsExpectation, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
+import { meetsExpectation, screenPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
 import { configuredAccountPath } from '../account-paths';
 
 export type ActiveTour = {
@@ -42,9 +42,6 @@ function useAccountRecheck(accountId: string | undefined) {
   }, [accountId]);
   return count;
 }
-
-const screenPath = (accountId: string, screen: TourStep['screen']) =>
-  configuredAccountPath(accountId) + (screen === 'history' ? '' : '/' + screen);
 
 export function TourProvider({ api, children }: { api: AccountApi; children: ReactNode }) {
   const [progress, setProgress] = useState<TourProgress | undefined>(() => readProgress(localStorage));
@@ -105,7 +102,7 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   const step = current && progress ? current.steps[progress.step] : undefined;
 
   // Each step routes to its screen.
-  const target = step && accountId ? screenPath(accountId, step.screen) : undefined;
+  const target = step && accountId ? screenPath(accountId, step) : undefined;
   useEffect(() => {
     if (target && location.hash !== target) location.hash = target;
   }, [target]);

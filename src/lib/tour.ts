@@ -1,7 +1,14 @@
 import type { AccountResource, TourStep } from '../account-api';
+import { configuredAccountPath } from '../components/account-paths';
 
 export const TOUR_KEY = 'tour';
 export type TourProgress = { tourId: string; accountId: string; step: number };
+
+export const screenPath = (accountId: string, step: TourStep) =>
+  configuredAccountPath(accountId) + (step.screen === 'history' ? '' : '/' + step.screen)
+  + (step.with ? '?with=' + encodeURIComponent(step.with) : '');
+
+export const isPreviewOnly = (step: TourStep) => step.action?.kind === 'forecast';
 
 export function fillText(step: TourStep): string {
   const values = step.values ?? {};
@@ -27,6 +34,11 @@ export function meetsExpectation(step: TourStep, before: AccountResource, after:
   for (const [name, count] of Object.entries(expect.new_postings ?? {})) {
     const actual = added.filter(row => name === 'adjustment' ? row.adjustment : row.type === name).length;
     if (actual !== count) return false;
+  }
+  const scheduled = 'instalments' in after.snapshot ? after.snapshot.instalments ?? [] : [];
+  for (const [date, amount] of Object.entries(expect.instalments ?? {})) {
+    const row = scheduled.find(candidate => candidate.date === date);
+    if (!row || normal(row.amount) !== normal(amount)) return false;
   }
   return true;
 }

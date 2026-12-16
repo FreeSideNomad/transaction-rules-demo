@@ -212,7 +212,7 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
           }}>Fix an instalment</Button>
       </>}
     </form>}
-    {result && <section className="dialog-preview">
+    {result && <section className="dialog-preview" data-tour="dialog:preview-result">
       <div className="dialog-preview-head"><h3>Preview</h3>{result.mode === 'live' && <span className="date-text">{result.businessDate}</span>}</div>
       {forecast && snapshot.mode === 'live' ? <>
         <h4>Today</h4>

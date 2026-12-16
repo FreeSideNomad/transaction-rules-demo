@@ -268,13 +268,13 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
       <a data-tour="nav:history" href={configuredAccountPath(id)} aria-current={!section ? 'page' : undefined}>{snapshot.mode === 'live' ? 'History' : 'Forecast'}</a>
       <a data-tour="nav:terms" href={configuredAccountPath(id) + '/terms'} aria-current={section === 'terms' ? 'page' : undefined}>Terms</a>
       {snapshot.mode === 'live' && <a data-tour="nav:compare" href={configuredAccountPath(id) + '/compare'} aria-current={section === 'compare' ? 'page' : undefined}>Compare</a>}
-      {snapshot.mode === 'live' && hasSchedule(snapshot) && <a href={configuredAccountPath(id) + '/schedule'} aria-current={section === 'schedule' ? 'page' : undefined}>Schedule</a>}
+      {snapshot.mode === 'live' && hasSchedule(snapshot) && <a data-tour="nav:schedule" href={configuredAccountPath(id) + '/schedule'} aria-current={section === 'schedule' ? 'page' : undefined}>Schedule</a>}
     </nav>
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
       instalment={summaryInstalment(display, snapshot)} />
-    {section === 'compare' && snapshot.mode === 'live' && <AccountComparisonSection id={id} revision={product.product_revision}
-      display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} />}
+    {section === 'compare' && snapshot.mode === 'live' && <div data-tour="comparison"><AccountComparisonSection id={id} revision={product.product_revision}
+      display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} /></div>}
     {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} />}
     {section === 'terms' && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
@@ -371,7 +371,7 @@ const scheduleHeadings: Record<string, string> = { due_date: 'Due date', status:
 /** The instalment schedule of an account with an instalment rule; posted rows are history. */
 function ScheduleTable({ rows, display, currency }: { rows: Instalment[]; display: Display; currency: string }) {
   if (!rows.length) return null;
-  return <section className="panel">
+  return <section className="panel" data-tour="schedule">
     <div className="panel-head"><h2>Instalment schedule</h2></div>
     <PagedRows rows={rows} columns={<tr>
       {display.schedule.columns.map(column => <th key={column} className={column === 'amount' ? 'numeric' : undefined}>{scheduleHeadings[column]}</th>)}

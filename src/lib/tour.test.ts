@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountResource, TourStep } from '../account-api';
-import { fillText, meetsExpectation, readProgress, writeProgress, TOUR_KEY } from './tour';
+import { fillText, isPreviewOnly, meetsExpectation, screenPath, readProgress, writeProgress, TOUR_KEY } from './tour';
 
 const step: TourStep = {
   id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
@@ -64,5 +64,29 @@ describe('progress', () => {
     expect(readProgress(s)).toBeUndefined();
     s.setItem(TOUR_KEY, 'not json');
     expect(readProgress(s)).toBeUndefined();
+  });
+});
+
+describe('schedule and preview steps', () => {
+  const base = account('1', []);
+  test('screenPath routes the schedule and a compare account', () => {
+    expect(screenPath('a1', { ...step, screen: 'schedule' })).toBe('#/accounts/detail/a1/schedule');
+    expect(screenPath('a1', { ...step, screen: 'compare', with: 'calendar-mortgage' }))
+      .toBe('#/accounts/detail/a1/compare?with=calendar-mortgage');
+    expect(screenPath('a1', { ...step, screen: 'history' })).toBe('#/accounts/detail/a1');
+  });
+
+  test('instalment expectations compare amounts by date', () => {
+    const withRows = (amount: string) => ({ ...base, snapshot: { ...base.snapshot,
+      instalments: [{ date: '2027-03-15', amount, fixed: true, adjusted: false, posted: false }] } }) as unknown as AccountResource;
+    const expecting = { ...step, expect: { instalments: { '2027-03-15': '6000' } } };
+    expect(meetsExpectation(expecting, base, withRows('6000.00'))).toBe(true);
+    expect(meetsExpectation(expecting, base, withRows('5999'))).toBe(false);
+    expect(meetsExpectation(expecting, base, base)).toBe(false);
+  });
+
+  test('a forecast step is preview-only', () => {
+    expect(isPreviewOnly({ ...step, action: { kind: 'forecast', to: '2027-12-31' } })).toBe(true);
+    expect(isPreviewOnly(step)).toBe(false);
   });
 });
