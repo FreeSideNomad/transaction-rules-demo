@@ -256,9 +256,11 @@ export function SchedulesSection(props: SectionProps) {
 
   const shown = c.schedule_types.find(s => s.name === selected) ?? c.schedule_types[0];
   // The calendar the engine would adjust this schedule's dates by: the ones it names, else the default ones.
-  const adjustedBy = (s: ScheduleType) => effectiveCalendar(s.calendar_names, bindings.map(b => ({ name: b.name, body: bodyOf(b.name) })));
+  const adjustedBy = (s: ScheduleType) => effectiveCalendar(s.calendar_names, bindings.map(b => ({ name: b.name, body: bodyOf(b.name) })), presentation?.opening?.calendars?.default);
   const previewNote = (s: ScheduleType) => {
-    const { missing } = adjustedBy(s);
+    const { missing, source } = adjustedBy(s);
+    if (!missing.length && source === 'none' && bindings.length && (s.business_day_adjustment ?? 'AnyDay') !== 'AnyDay')
+      return 'These dates are not moved off non-business days: no calendar is named or marked default, so they depend on the calendars chosen when an account opens.';
     return missing.length ? `These dates are not moved off non-business days: ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not loaded or not bound.`
       : bindings.length ? undefined : 'These dates are not moved off non-business days: no calendar is bound.';
   };

@@ -25,8 +25,8 @@ test('several defaults are joint', () => {
   expect(effectiveCalendar(undefined, two).calendar?.holidays.map(h => h.value).sort()).toEqual(['2027-01-01', '2027-04-01']);
 });
 test('with no named calendar and no default there is nothing to apply, and nothing is missing', () => {
-  expect(effectiveCalendar(undefined, [bound[1]])).toEqual({ calendar: undefined, missing: [] });
-  expect(effectiveCalendar(undefined, [])).toEqual({ calendar: undefined, missing: [] });
+  expect(effectiveCalendar(undefined, [bound[1]])).toEqual({ calendar: undefined, missing: [], source: 'none' });
+  expect(effectiveCalendar(undefined, [])).toEqual({ calendar: undefined, missing: [], source: 'none' });
 });
 test('a calendar that is needed and not loaded is reported', () => {
   expect(effectiveCalendar(['branch', 'ghost'], bound).missing).toEqual(['ghost']);
@@ -34,4 +34,20 @@ test('a calendar that is needed and not loaded is reported', () => {
   const loading = [bound[0], { name: 'later', body: undefined }];
   expect(effectiveCalendar(undefined, loading).missing).toEqual(['later']);
   expect(effectiveCalendar(['later'], loading).calendar).toBeUndefined();
+});
+
+test('the calendars an account is opened with come before the defaults', () => {
+  const found = effectiveCalendar(undefined, bound, ['branch']);
+  expect(found.source).toBe('preselected');
+  expect(found.calendar?.holidays.map(h => h.value)).toEqual(['2027-02-01']);
+  // The schedule's own names still win.
+  expect(effectiveCalendar(['settle'], bound, ['branch']).source).toBe('named');
+  // Names that are not bound are left out; none left means the defaults.
+  expect(effectiveCalendar(undefined, bound, ['ghost']).source).toBe('default');
+  expect(effectiveCalendar(undefined, bound, []).source).toBe('default');
+  expect(effectiveCalendar(undefined, bound, ['ghost', 'branch']).calendar?.holidays.map(h => h.value)).toEqual(['2027-02-01']);
+});
+test('the source says where the calendar came from', () => {
+  expect(effectiveCalendar(['branch'], bound).source).toBe('named');
+  expect(effectiveCalendar(undefined, bound).source).toBe('default');
 });

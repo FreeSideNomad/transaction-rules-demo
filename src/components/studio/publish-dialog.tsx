@@ -16,7 +16,7 @@ import { confirmWaiting, type NameCheck } from './publish-gate';
 import { studioPaths } from './studio-routes';
 import { settled, useDriver } from './tour-drivers';
 
-declare global { interface Window { /** For the e2e suite only: milliseconds a publish waits before it runs, so a test can act while it is in flight. */ __studioPublishDelay?: number } }
+declare global { interface Window { /** For the e2e suite only: a publish waits for this promise before it runs, so a test can act while it is in flight. */ __studioPublishHold?: Promise<void> } }
 
 const NOTE_LIMIT = 200;
 // Enter in a text input never submits: these dialogs are not forms.
@@ -135,14 +135,17 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
       if (!draftStore.get(draft.id)) throw new Error('This draft is no longer in this browser.');
       if (!draftSession.begin(draft.id)) throw new Error('This draft is being published already.');
       locked = true;
-      const delay = (import.meta.env.MODE === 'e2e' || import.meta.env.DEV) ? window.__studioPublishDelay : undefined;
-      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      const hold = (import.meta.env.MODE === 'e2e' || import.meta.env.DEV) ? window.__studioPublishHold : undefined;
+      if (hold) await hold;
       const outcome = await publishDraft(api, draft, state.calendars, text);
-      locked = false;
       await settle(outcome);
     }
-    catch (failure) { if (locked) draftSession.end(draft.id); setProblem({ kind: 'unexpected', message: requestFailure(failure) }); report({ failure: requestFailure(failure) }); }
-    finally { if (!navigating.current) setWorking(false); }
+    catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); report({ failure: requestFailure(failure) }); }
+    finally {
+      // Whatever happened, the draft is not locked any more (ending twice is harmless).
+      if (locked) draftSession.end(draft.id);
+      if (!navigating.current) setWorking(false);
+    }
   };
   run.current = () => void publish((auto?.note ?? note).slice(0, NOTE_LIMIT));
 

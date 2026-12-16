@@ -234,8 +234,9 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');
   const chip = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft')
     : draft.origin === 'duplicate' ? (base ? `Copy of ${base.presentation?.account_type?.label || base.lineage} revision ${base.number}` : 'Copy of an Account Type') : 'New Account Type';
+  const gone = state.lost && <p role="alert" className="notice error studio-banner">This draft was published or removed in another tab, so your latest change was not saved.</p>;
   const banner = state.publishing ? <p role="status" className="notice studio-banner">Publishing… This draft cannot be changed until the publish has finished.</p>
-    : state.baseMissing && <div role="alert" className="notice error studio-banner">
+    : gone || state.baseMissing && <div role="alert" className="notice error studio-banner">
     <span>The revision this draft started from no longer exists.</span>
     <Button type="button" variant="outline" size="sm" onClick={() => setKeeping(true)}>Keep as a new Account Type</Button>
     <Button type="button" variant="outline" size="sm" onClick={() => { draftStore.remove(id); window.location.hash = studioPaths.catalog; }}>Discard</Button>

@@ -7,6 +7,7 @@ import { bindRevision, holidaysOf } from '../../lib/studio-calendar-edits';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { draftStore } from './drafts-context';
+import { draftSession } from './draft-session';
 import { openEditDraft } from './edit-draft';
 import { MonthGrid } from './month-grid';
 import { studioPaths } from './studio-routes';
@@ -108,6 +109,8 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
     try {
       const draft = await openEditDraft(api, type.product_revision, here);
       if (!draft || !here()) return;
+      // A draft being published cannot change: what is written now would be lost when the publish ends.
+      if (draftSession.isPublishing(draft.id)) { setError(`The draft of ${typeLabel(type)} is being published. Try again when it has finished.`); return; }
       const bound = bindRevision(draft, revision, hasEdits => confirm(
         `This draft of ${typeLabel(type)} binds another revision of ${revision.lineage}. Bind revision ${revision.number} instead?`
         + (hasEdits ? ` The changes in this draft for ${revision.lineage} will be discarded.` : '')));

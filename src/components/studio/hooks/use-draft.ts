@@ -27,6 +27,8 @@ export interface DraftState {
   calendars: Record<string, CalendarRevision>; assembled?: Configuration;
   validation: DraftValidation;
   saved: boolean;
+  /** A change could not be saved because the draft is no longer stored: another tab published or removed it. */
+  lost: boolean;
   /** A publish of this draft is running, started here or in a workspace since left: the draft cannot be changed until it ends. */
   publishing: boolean;
   /** The last save failed (e.g. storage is full); the change is kept and `retrySave` tries again. */
@@ -101,6 +103,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const pending = useRef<Draft | undefined>(undefined);
   const [saved, setSaved] = useState(true);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [lost, setLost] = useState(false);
   const [base, setBase] = useState<PublishedAccountType>();
   const [baseMissing, setBaseMissing] = useState(false);
   const { revisions: calendars, failed: failedCalendars, retry: retryCalendars } =
@@ -113,7 +116,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
     if (next && draftStore.get(next.id)) {
       try { draftStore.save(next); setSaved(true); setSaveFailed(false); }
       catch { pending.current ??= next; setSaveFailed(true); return false; }
-    }
+    } else if (next) setLost(true);
     return true;
   }, []);
   useEffect(() => {
@@ -195,7 +198,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const unreachable = !assembled && failedCalendars.length > 0;
   const validateNow = useCallback(async () => { retryCalendars(); await validation.now(); }, [retryCalendars, validation.now]);
   return {
-    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, publishing: locked, saveFailed, retrySave: flush, update, replace, validateNow,
+    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, lost, publishing: locked, saveFailed, retrySave: flush, update, replace, validateNow,
     validation: unreachable ? { state: 'unreachable' as const, diagnostics: [] } : validation.result,
   };
 }
