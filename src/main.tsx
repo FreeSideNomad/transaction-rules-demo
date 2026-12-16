@@ -20,6 +20,7 @@ import { studioTypesPath } from './components/studio/studio-paths';
 import { PrimitivesDemo } from './components/studio/ui/primitives-demo';
 import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
 import { studioNext, syncStudioFlag } from './components/studio/studio-flag';
+import { isOldStudioPath } from './components/studio/old-studio-paths';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
 import { leaveGuard } from './components/use-unsaved-guard';
@@ -47,6 +48,7 @@ type Route = { page: Page; id?: string; section?: 'terms' | 'compare' | 'schedul
 function currentRoute(): Route {
   const hash = window.location.hash;
   const path = hash.split('?')[0].replace(/^#\/?/, '').replace(/\/$/, '');
+  syncStudioFlag(new URLSearchParams(hash.split('?')[1] ?? ''));   // currentRoute applies ?studio= as a side effect
   const other = new URLSearchParams(hash.split('?')[1] ?? '').get('with') ?? undefined;
   const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms|\/compare|\/schedule)?$/i.exec(path);
   if (configured) {
@@ -58,12 +60,9 @@ function currentRoute(): Route {
     const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : path.endsWith('/schedule') ? 'schedule' : undefined;
     return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
   }
-  const query = new URLSearchParams(hash.split('?')[1] ?? '');
-  syncStudioFlag(query);
-  const studio = parseStudioRoute(path, query);
-  // With the switch off the new route kinds are unknown paths, as they were before the new Studio.
-  const newOnly = studio?.page === 'draft' || studio?.page === 'draft-compare' || studio?.page === 'primitives';
-  if (studio && (studioNext() || !newOnly)) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
+  // With the switch off only the URLs the old Studio knew are Studio; the rest are unknown paths, as on main.
+  const studio = studioNext() || isOldStudioPath(path) ? parseStudioRoute(path, new URLSearchParams(hash.split('?')[1] ?? '')) : undefined;
+  if (studio) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
