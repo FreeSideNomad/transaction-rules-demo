@@ -44,7 +44,9 @@ export function TourOverlay() {
   const anchor = active?.step.anchor;
   const box = useAnchorBox(anchor);
   const card = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState(false);
+  // The index of the step being played. A step that the dialog already advanced past is no longer playing,
+  // even while its play is still winding down, so Enter and the buttons work on the new step.
+  const [playingAt, setPlayingAt] = useState<number>();
   const [resetting, setResetting] = useState(false);
   const [resetFailure, setResetFailure] = useState<string>();
   const [playFailure, setPlayFailure] = useState<string>();
@@ -99,10 +101,11 @@ export function TourOverlay() {
   </div> : null;
   const { tour, step } = active;
   const at = active.index;
+  const playing = playingAt === at;
   const onNext = async () => {
     if (playing) return;
     if (!step.action) { active.next(); return; }
-    setPlaying(true);
+    setPlayingAt(at);
     setPlayFailure(undefined);
     const controller = play.current = new AbortController();
     // The account screen's onApplied calls active.applied, which advances or flags a mismatch.
@@ -110,7 +113,7 @@ export function TourOverlay() {
     catch (failed) { if (!isAbort(failed)) setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
     finally {
       if (play.current === controller) play.current = undefined;
-      setPlaying(false);
+      setPlayingAt(now => (now === at ? undefined : now));
     }
   };
   const onReset = async () => {

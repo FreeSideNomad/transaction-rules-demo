@@ -127,3 +127,28 @@ test('exit while a step plays stops it and leaves no progress or posting behind'
   await expect(ledger).not.toContainText('2026-12-18');
   await expect(card).toHaveCount(0);
 });
+
+test('the tour works from the keyboard', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).focus();
+  await page.keyboard.press('Enter');
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await expect(card).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(card).toContainText('2 of 6');
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+});
+
+test('at 375 px the card docks to the bottom and the anchor stays visible', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeGreaterThan(812 - 24);
+  await expect(page.locator('[data-tour="positions"]')).toBeInViewport();
+});
