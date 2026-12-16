@@ -100,3 +100,30 @@ test('the whole tour plays with Next alone', async ({ page }) => {
   await card.getByRole('button', { name: 'Finish' }).click();
   await expect(card).toHaveCount(0);
 });
+
+test('exit while a step plays stops it and leaves no progress or posting behind', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('3 of 6');
+  const ledger = page.locator('[data-tour="ledger"]');
+  await expect(ledger).toBeVisible();
+  await expect(ledger).not.toContainText('2026-12-18');
+  const account = page.url();
+  // Motion is on, so the pointer is still gliding when Exit is pressed.
+  await card.getByRole('button', { name: 'Next' }).click();
+  await card.getByRole('button', { name: 'Exit' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  await expect(page.locator('.tour-pointer')).toHaveCount(0);
+  // Longer than the whole play would take, had it carried on.
+  await page.waitForTimeout(4000);
+  expect(await page.evaluate(() => localStorage.getItem('tour'))).toBeNull();
+  await page.goto(account);
+  await page.reload();
+  await expect(ledger).toBeVisible();
+  await expect(ledger).not.toContainText('2026-12-18');
+  await expect(card).toHaveCount(0);
+});

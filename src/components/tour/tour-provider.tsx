@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
 import { meetsExpectation, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
 import { configuredAccountPath } from '../account-paths';
@@ -35,7 +35,10 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   const [tourFailure, setTourFailure] = useState<string>();
   const [accountFailure, setAccountFailure] = useState<string>();
 
+  // The progress last saved, read synchronously: a callback from an older step or tour must not save over it.
+  const latest = useRef(progress);
   const save = useCallback((next: TourProgress | undefined) => {
+    latest.current = next;
     writeProgress(localStorage, next);
     setProgress(next);
     setMismatch(false);
@@ -85,7 +88,11 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
 
   const active = useMemo<ActiveTour | undefined>(() => {
     if (!current || !progress || !step) return undefined;
+    // This step's callbacks act only while it is still the saved progress. An action applied after
+    // Exit, Reset or another move (a step that was playing, a dialog still open) changes nothing.
+    const isCurrent = () => latest.current?.accountId === progress.accountId && latest.current.step === progress.step;
     const go = (index: number) => {
+      if (!isCurrent()) return;
       if (index >= current.steps.length) { save(undefined); return; }
       save({ ...progress, step: Math.max(0, index) });
     };
@@ -102,7 +109,7 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         if (old) await api.deleteAccount(previous, old.record.revision).catch(() => undefined);
       },
       applied: (before, after) => {
-        if (!step.action) return;
+        if (!step.action || !isCurrent()) return;
         if (meetsExpectation(step, before, after)) go(progress.step + 1);
         else setMismatch(true);
       },

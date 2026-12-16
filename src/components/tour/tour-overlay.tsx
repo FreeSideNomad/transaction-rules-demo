@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fillText } from '../../lib/tour';
 import { Button } from '../ui/button';
 import { useTour } from './tour-provider';
-import { playStep } from './tour-driver';
+import { isAbort, playStep } from './tour-driver';
 
 type Box = { top: number; left: number; width: number; height: number; bottom: number };
 
@@ -48,6 +48,10 @@ export function TourOverlay() {
   const [resetting, setResetting] = useState(false);
   const [resetFailure, setResetFailure] = useState<string>();
   const [playFailure, setPlayFailure] = useState<string>();
+  const play = useRef<AbortController>(undefined);
+  // Exit, Reset and Back stop a step that is playing.
+  const stopPlay = () => { play.current?.abort(); play.current = undefined; };
+  useEffect(() => stopPlay, []);
   const index = active?.index;
   const tourAccount = active?.accountId;
 
@@ -72,8 +76,11 @@ export function TourOverlay() {
     if (!exit) return;
     const onKey = (event: KeyboardEvent) => {
       // An open dialog takes Escape first and marks it handled. A field outside the card keeps its own Escape.
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape') return;
+      // Escape that closed the dialog of a playing step stops the play quietly.
+      if (event.defaultPrevented) { stopPlay(); return; }
       if (editable(event.target) && !card.current?.contains(event.target as Node)) return;
+      stopPlay();
       exit();
     };
     addEventListener('keydown', onKey);
@@ -97,12 +104,17 @@ export function TourOverlay() {
     if (!step.action) { active.next(); return; }
     setPlaying(true);
     setPlayFailure(undefined);
+    const controller = play.current = new AbortController();
     // The account screen's onApplied calls active.applied, which advances or flags a mismatch.
-    try { await playStep(step); }
-    catch (failed) { setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
-    finally { setPlaying(false); }
+    try { await playStep(step, { signal: controller.signal }); }
+    catch (failed) { if (!isAbort(failed)) setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
+    finally {
+      if (play.current === controller) play.current = undefined;
+      setPlaying(false);
+    }
   };
   const onReset = async () => {
+    stopPlay();
     setResetting(true);
     setResetFailure(undefined);
     try { await active.reset(); }
@@ -126,10 +138,10 @@ export function TourOverlay() {
       {active.mismatch && <div role="alert" className="tour-mismatch"><p>The account now differs from the tour.</p>
         <Button variant="outline" size="sm" onClick={active.continueAnyway}>Continue anyway</Button></div>}
       <div className="tour-buttons">
-        <Button variant="outline" onClick={active.back} disabled={at === 0 || playing}>Back</Button>
+        <Button variant="outline" onClick={() => { stopPlay(); active.back(); }} disabled={at === 0 || playing}>Back</Button>
         <Button onClick={() => void onNext()} disabled={playing || active.missing}>{at + 1 === tour.steps.length ? 'Finish' : 'Next'}</Button>
         <Button variant="outline" onClick={() => void onReset()} disabled={playing || resetting}>Reset scenario</Button>
-        <Button variant="ghost" onClick={active.exit}>Exit</Button>
+        <Button variant="ghost" onClick={() => { stopPlay(); active.exit(); }}>Exit</Button>
       </div>
     </div>
   </>;

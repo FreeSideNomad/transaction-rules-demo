@@ -1,41 +1,74 @@
 import type { TourStep } from '../../account-api';
 
 const TIMEOUT = 5000;
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** Visitor-facing names for the elements the tour looks for. */
+const names: Record<string, string> = {
+  dialog: 'the action dialog', 'dialog:preview': 'the Preview button', 'dialog:apply': 'the button that applies the action',
+  table: 'the preview',
+};
+const nameOf = (selector: string) => {
+  const key = /^\[data-tour="(.+)"\]$/.exec(selector)?.[1] ?? selector;
+  if (names[key]) return names[key];
+  if (key.startsWith('action:')) return 'the action button';
+  const field = /^\[name="(.+)"\]$/.exec(selector)?.[1];
+  return field ? `the ${field.replace(/\\/g, '').replace(/_/g, ' ')} field` : 'a part of the screen';
+};
+
+const aborted = () => new DOMException('The tour step was stopped.', 'AbortError');
+export const isAbort = (failure: unknown) => failure instanceof DOMException && failure.name === 'AbortError';
+
+function sleep(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) { reject(aborted()); return; }
+    const stop = () => { clearTimeout(timer); reject(aborted()); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', stop); resolve(); }, ms);
+    signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
+const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
 /** Waits for an enabled element, or fails after TIMEOUT. */
-async function find(selector: string, within: ParentNode = document): Promise<HTMLElement> {
+async function find(selector: string, signal: AbortSignal | undefined, within: ParentNode = document): Promise<HTMLElement> {
   const started = performance.now();
   while (performance.now() - started < TIMEOUT) {
     const element = within.querySelector<HTMLElement>(selector);
     if (element && !element.hasAttribute('disabled') && element.getAttribute('aria-disabled') !== 'true') return element;
-    await sleep(50);
+    await sleep(50, signal);
   }
-  throw new Error('The tour could not find ' + selector + '. Reset the scenario to start again.');
+  throw new Error(`The tour could not find ${nameOf(selector)}. Reset the scenario to start again.`);
 }
 
-function pointer(): HTMLElement {
-  let element = document.querySelector<HTMLElement>('.tour-pointer');
-  if (!element) {
-    element = document.createElement('div');
-    element.className = 'tour-pointer';
-    element.setAttribute('aria-hidden', 'true');
-    document.body.append(element);
-  }
+const centre = (rect: DOMRect) => `translate(${rect.left + rect.width / 2}px, ${rect.top + rect.height / 2}px)`;
+
+/** The pointer, made on first use where focus is (the Next button), so its first glide animates too. */
+async function pointer(): Promise<HTMLElement> {
+  const existing = document.querySelector<HTMLElement>('.tour-pointer');
+  if (existing) return existing;
+  const element = document.createElement('div');
+  element.className = 'tour-pointer';
+  element.setAttribute('aria-hidden', 'true');
+  const from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    ? document.activeElement.getBoundingClientRect() : new DOMRect(innerWidth / 2, innerHeight / 2, 0, 0);
+  element.style.transform = centre(from);
+  document.body.append(element);
+  await frame();
   return element;
 }
 
-async function moveTo(target: HTMLElement, still: boolean) {
+async function moveTo(target: HTMLElement, still: boolean, signal?: AbortSignal) {
   target.scrollIntoView({ block: 'nearest' });
   if (still) return;
-  const rect = target.getBoundingClientRect();
-  const hand = pointer();
-  hand.style.transform = `translate(${rect.left + rect.width / 2}px, ${rect.top + rect.height / 2}px)`;
-  await sleep(450);
+  const hand = await pointer();
+  if (signal?.aborted) throw aborted();
+  hand.style.transform = centre(target.getBoundingClientRect());
+  await sleep(450, signal);
 }
 
-async function click(target: HTMLElement, still: boolean) {
-  await moveTo(target, still);
+async function click(target: HTMLElement, still: boolean, signal?: AbortSignal) {
+  await moveTo(target, still, signal);
+  if (signal?.aborted) throw aborted();
   target.focus();
   target.click();
 }
@@ -48,37 +81,55 @@ function setValue(field: HTMLInputElement | HTMLSelectElement, value: string) {
   field.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function type(field: HTMLInputElement | HTMLSelectElement, value: string, still: boolean) {
-  await moveTo(field, still);
+async function type(field: HTMLInputElement | HTMLSelectElement, value: string, still: boolean, signal?: AbortSignal) {
+  await moveTo(field, still, signal);
   field.focus();
   // Date inputs and selects take whole values; text fields are typed character by character.
   if (still || field instanceof HTMLSelectElement || field.type === 'date') { setValue(field, value); return; }
   setValue(field, '');
-  for (let i = 1; i <= value.length; i++) { setValue(field, value.slice(0, i)); await sleep(70); }
+  for (let i = 1; i <= value.length; i++) {
+    if (signal?.aborted) throw aborted();
+    setValue(field, value.slice(0, i));
+    await sleep(70, signal);
+  }
+}
+
+/** Closes a dialog the way Escape would (Radix listens on the document). */
+function dismiss(dialog: HTMLElement) {
+  dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 }
 
 /**
  * Plays an action step through the real UI: opens its dialog, types its values, previews, then applies.
  * Resolves once the dialog has closed; rejects if an element does not appear within five seconds.
+ * Aborting the signal stops the play (rejecting with an AbortError) and closes the dialog it opened.
  * Under prefers-reduced-motion the pointer stays hidden and values appear at once.
  */
-export async function playStep(step: TourStep, options: { reducedMotion?: boolean } = {}): Promise<void> {
+export async function playStep(step: TourStep, options: { reducedMotion?: boolean; signal?: AbortSignal } = {}): Promise<void> {
   if (!step.control) return;
+  const { signal } = options;
   const still = options.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let opened: HTMLElement | undefined, clicked = false;
   try {
-    await click(await find(`[data-tour="action:${CSS.escape(step.control)}"]`), still);
-    const dialog = await find('[data-tour="dialog"]');
+    if (signal?.aborted) throw aborted();
+    await click(await find(`[data-tour="action:${CSS.escape(step.control)}"]`, signal), still, signal);
+    clicked = true;
+    const dialog = opened = await find('[data-tour="dialog"]', signal);
     for (const [name, value] of Object.entries(step.values ?? {})) {
-      const field = await find(`[name="${CSS.escape(name)}"]`, dialog) as HTMLInputElement | HTMLSelectElement;
-      await type(field, String(value), still);
+      const field = await find(`[name="${CSS.escape(name)}"]`, signal, dialog) as HTMLInputElement | HTMLSelectElement;
+      await type(field, String(value), still, signal);
     }
-    await click(await find('[data-tour="dialog:preview"]', dialog), still);
-    await find('table', dialog);
-    if (!still) await sleep(1200);
-    await click(await find('[data-tour="dialog:apply"]', dialog), still);
+    await click(await find('[data-tour="dialog:preview"]', signal, dialog), still, signal);
+    await find('table', signal, dialog);
+    if (!still) await sleep(1200, signal);
+    await click(await find('[data-tour="dialog:apply"]', signal, dialog), still, signal);
     const started = performance.now();
-    while (document.contains(dialog) && performance.now() - started < TIMEOUT) await sleep(50);
+    while (document.contains(dialog) && performance.now() - started < TIMEOUT) await sleep(50, signal);
     if (document.contains(dialog)) throw new Error('The action did not finish. Reset the scenario to start again.');
+  } catch (failure) {
+    const dialog = opened ?? (clicked ? document.querySelector<HTMLElement>('[data-tour="dialog"]') : null);
+    if (isAbort(failure) && dialog && document.contains(dialog)) dismiss(dialog);
+    throw failure;
   } finally {
     document.querySelector('.tour-pointer')?.remove();
   }
