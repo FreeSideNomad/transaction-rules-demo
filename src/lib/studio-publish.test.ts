@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { AccountHttpError } from '../account-api';
+import { AccountHttpError, LineageConflict } from '../account-api';
 import { publishDraft } from './studio-publish';
 
 function fakeApi(over: Partial<Record<'publishCalendar' | 'publishType' | 'listTypes', (...a: any[]) => Promise<any>>> = {}) {
@@ -24,7 +24,7 @@ test('publishes edited calendars first and binds the new ids', async () => {
   expect(calls).toEqual(['cal uk cal-3', 'type ["cal-new","cal-9"]']);
 });
 test('a calendar conflict stops before the type', async () => {
-  const { api, calls } = fakeApi({ publishCalendar: async () => { throw new AccountHttpError(409, 'revision_conflict', 'stale'); } });
+  const { api, calls } = fakeApi({ publishCalendar: async () => { throw new LineageConflict(); } });
   const outcome = await publishDraft(api, draft, revisions, '');
   expect(outcome.kind).toBe('calendar_conflict');
   expect(calls).toEqual([]);
@@ -39,7 +39,7 @@ test('a type failure after calendars published records them on the draft', async
   expect(outcome.message).toContain('calendar revisions');
 });
 test('a type conflict names the latest revision', async () => {
-  const { api } = fakeApi({ publishType: async () => { throw new AccountHttpError(409, 'revision_conflict', 'stale'); } });
+  const { api } = fakeApi({ publishType: async () => { throw new LineageConflict(); } });
   const outcome = await publishDraft(api, { ...draft, calendar_edits: {} }, revisions, '');
   expect(outcome).toMatchObject({ kind: 'type_conflict', latest: 'r9' });
 });
@@ -48,4 +48,9 @@ test('duplicates publish without base_revision', async () => {
   const { api } = fakeApi({ publishType: async (_c, p) => { publication = p; return { product_revision: 'n1' }; } });
   await publishDraft(api, { ...draft, origin: 'duplicate', calendar_edits: {} }, revisions, '');
   expect(publication.base_revision).toBeUndefined();
+});
+test('a 409 reported as an HTTP error is still a type conflict', async () => {
+  const { api } = fakeApi({ publishType: async () => { throw new AccountHttpError(409, 'revision_conflict', 'stale'); } });
+  const outcome = await publishDraft(api, { ...draft, calendar_edits: {} }, revisions, '');
+  expect(outcome.kind).toBe('type_conflict');
 });

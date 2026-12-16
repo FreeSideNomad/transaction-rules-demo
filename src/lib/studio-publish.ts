@@ -1,4 +1,4 @@
-import { AccountHttpError, type AccountApi, type CalendarRevision, type Diagnostic } from '../account-api';
+import { AccountHttpError, LineageConflict, type AccountApi, type CalendarRevision, type Diagnostic } from '../account-api';
 import { prune } from './presentation-doc';
 import type { Draft } from './studio-drafts';
 import { lineageOf } from './studio-drafts';
@@ -10,7 +10,8 @@ export type PublishOutcome =
   | { kind: 'type_conflict'; latest?: string; draft: Draft }
   | { kind: 'failed'; message: string; diagnostics: Diagnostic[]; draft: Draft };
 
-const conflict = (failure: unknown) => failure instanceof AccountHttpError && failure.status === 409;
+// The real client reports a 409 revision_conflict as LineageConflict; a bare 409 may still arrive as an HTTP error.
+const conflict = (failure: unknown) => failure instanceof LineageConflict || (failure instanceof AccountHttpError && failure.status === 409);
 
 export async function publishDraft(api: AccountApi, draft: Draft, _revisions: Record<string, CalendarRevision>, note: string): Promise<PublishOutcome> {
   let current = draft;

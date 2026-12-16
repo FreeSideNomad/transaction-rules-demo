@@ -4,6 +4,8 @@ import { isRealDate } from './rate-tables';
 
 export type PreviewCalendar = { holidays: { value: string }[]; weekends: number[] };
 
+/** Whole calendar days since 1970, so a daylight saving change cannot lengthen or shorten a distance. */
+const dayNumber = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 /** The anchor day clamped to the month length (the engine always offsets from the original anchor). */
 const monthDay = (year: number, month: number, day: number) =>
@@ -30,7 +32,7 @@ function adjust(date: Date, adjustment: Adjustment, closed: (d: Date) => boolean
       // Engine (business-calendar): the previous day only when strictly closer; a tie goes to the next.
       const next = step(date, 1), previous = step(date, -1);
       if (!next || !previous) return next ?? previous;
-      return date.getTime() - previous.getTime() < next.getTime() - date.getTime() ? previous : next;
+      return dayNumber(date) - dayNumber(previous) < dayNumber(next) - dayNumber(date) ? previous : next;
     }
     case 'NextBusinessDayThisMonthOrPrevious': {
       const sameMonth = (d: Date | undefined) => d && d.getFullYear() === date.getFullYear() && d.getMonth() === date.getMonth() ? d : undefined;

@@ -70,3 +70,11 @@ test('bad start or count has no preview, and a huge count is bounded', () => {
   expect(scheduleDates(monthly, '2027-01-01', Infinity)).toBeUndefined();
   expect(scheduleDates(monthly, '2027-01-01', 1e9)?.length).toBe(120);
 });
+
+test('closest business day compares calendar days, so a daylight saving change cannot decide a tie', () => {
+  // Mon 2027-03-29 is closed, with the Sunday before and the Tuesday after, so Sat 27th and Wed 31st are both two days away;
+  // the clocks go forward on Sun 28th in London, which made the earlier side 23 hours shorter.
+  process.env.TZ = 'Europe/London';
+  const cal = { holidays: [{ value: '2027-03-28' }, { value: '2027-03-29' }, { value: '2027-03-30' }], weekends: [] };
+  expect(scheduleDates({ ...monthly, business_day_adjustment: 'ClosestBusinessDayOrNext' }, '2027-03-29', 1, cal)?.[0].date).toBe('2027-03-31');
+});
