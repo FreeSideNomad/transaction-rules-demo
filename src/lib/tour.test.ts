@@ -1,0 +1,68 @@
+import { describe, expect, test } from 'bun:test';
+import type { AccountResource, TourStep } from '../account-api';
+import { fillText, meetsExpectation, readProgress, writeProgress, TOUR_KEY } from './tour';
+
+const step: TourStep = {
+  id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
+  control: 'deposit', values: { amount: '1000', value_date: '2026-12-18' },
+  action: { kind: 'post', transaction_type: 'deposit', amount: '1000', value_date: '2026-12-18' },
+  expect: { positions: { balance: '21034.5' }, new_postings: { deposit: 1, adjustment: 2 } },
+};
+
+const row = (type: string, adjustment = false) => ({
+  sequence: '1', parent: null, type, valueDate: '2026-12-18', amount: '1', adjustment,
+  systemGenerated: false, fullPrecision: false,
+});
+const account = (balance: string, postings: ReturnType<typeof row>[]) => ({
+  id: 'a', label: 'A', revision: 1,
+  snapshot: { mode: 'live', positions: [{ name: 'balance', amount: balance, fullPrecision: false }], postings },
+}) as unknown as AccountResource;
+
+describe('fillText', () => {
+  test('fills placeholders from the values', () => expect(fillText(step)).toBe('Deposit 1000 on 2026-12-18.'));
+  test('leaves unknown placeholders', () => expect(fillText({ ...step, text: '{nope}' })).toBe('{nope}'));
+});
+
+describe('meetsExpectation', () => {
+  const before = account('20034.5', [row('daily_interest')]);
+  test('holds when positions and new rows match', () => {
+    const after = account('21034.50', [row('daily_interest'), row('deposit'), row('daily_interest', true), row('daily_interest', true)]);
+    expect(meetsExpectation(step, before, after)).toBe(true);
+  });
+  test('fails on a different amount', () => {
+    const after = account('20534.5', [row('daily_interest'), row('deposit'), row('daily_interest', true), row('daily_interest', true)]);
+    expect(meetsExpectation(step, before, after)).toBe(false);
+  });
+  test('fails on a different row count', () => {
+    const after = account('21034.5', [row('daily_interest'), row('deposit')]);
+    expect(meetsExpectation(step, before, after)).toBe(false);
+  });
+  test('a step without expect always holds', () =>
+    expect(meetsExpectation({ ...step, expect: undefined }, before, before)).toBe(true));
+});
+
+describe('progress', () => {
+  const storage = () => {
+    const map = new Map<string, string>();
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k) } as unknown as Storage;
+  };
+  test('round-trips', () => {
+    const s = storage();
+    writeProgress(s, { tourId: 't', accountId: 'a', step: 2 });
+    expect(readProgress(s)).toEqual({ tourId: 't', accountId: 'a', step: 2 });
+  });
+  test('clears', () => {
+    const s = storage();
+    writeProgress(s, { tourId: 't', accountId: 'a', step: 2 });
+    writeProgress(s, undefined);
+    expect(readProgress(s)).toBeUndefined();
+  });
+  test('ignores malformed data', () => {
+    const s = storage();
+    s.setItem(TOUR_KEY, '{"tourId":1}');
+    expect(readProgress(s)).toBeUndefined();
+    s.setItem(TOUR_KEY, 'not json');
+    expect(readProgress(s)).toBeUndefined();
+  });
+});
