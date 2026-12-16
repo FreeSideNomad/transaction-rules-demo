@@ -9,11 +9,12 @@ const parse = (hash: string) => {
 test.each([
   ['#/studio/account-types', { page: 'catalog' }],
   ['#/studio/account-types/tiered-savings-v2', { page: 'revision', revision: 'tiered-savings-v2', section: 'overview' }],
+  ['#/studio/account-types/tiered-savings-v2/schedules', { page: 'legacy-edit', revision: 'tiered-savings-v2', section: 'schedules' }],
   ['#/studio/account-types/tiered-savings-v2/rates', { page: 'legacy-edit', revision: 'tiered-savings-v2', section: 'rates' }],
   ['#/studio/account-types/tiered-savings-v2/edit', { page: 'legacy-edit', revision: 'tiered-savings-v2', section: 'overview' }],
   ['#/studio/account-types/new', { page: 'legacy-new' }],
   ['#/studio/_primitives', { page: 'primitives' }],
-  ['#/studio/account-types/r1/schedules', { page: 'revision', revision: 'r1', section: 'schedules' }],
+  ['#/studio/account-types/r1?section=schedules', { page: 'revision', revision: 'r1', section: 'schedules' }],
   ['#/studio/drafts/abc', { page: 'draft', draft: 'abc', section: 'overview' }],
   ['#/studio/drafts/abc/rules', { page: 'draft', draft: 'abc', section: 'rules' }],
   ['#/studio/drafts/abc/compare?against=r1', { page: 'draft-compare', draft: 'abc', against: 'r1' }],

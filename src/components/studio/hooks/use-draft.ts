@@ -92,7 +92,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const [base, setBase] = useState<PublishedAccountType>();
   const [baseMissing, setBaseMissing] = useState(false);
   const { revisions: calendars, failed: failedCalendars, retry: retryCalendars } =
-    useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision) ?? []);
+    useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision).filter(Boolean) ?? []);
 
   const flush = useCallback(() => {
     const next = pending.current;

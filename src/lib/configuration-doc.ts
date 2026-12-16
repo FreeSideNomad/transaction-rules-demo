@@ -8,6 +8,15 @@ export type Adjustment =
   | 'PreviousBusinessDay'
   | 'ClosestBusinessDayOrNext'
   | 'NextBusinessDayThisMonthOrPrevious';
+/** Readable names for the business-day rules. Exhaustive, so an engine rename or addition fails to compile here. */
+export const ADJUSTMENT_LABELS: Record<Adjustment, string> = {
+  AnyDay: 'No adjustment',
+  NextBusinessDay: 'Next business day',
+  PreviousBusinessDay: 'Previous business day',
+  ClosestBusinessDayOrNext: 'Closest business day',
+  NextBusinessDayThisMonthOrPrevious: 'Next business day in the same month',
+};
+export const ADJUSTMENTS = Object.keys(ADJUSTMENT_LABELS) as Adjustment[];
 export interface Rule { name: string; expression: string; reason: string }
 export interface TransactionType {
   name: string; rules: [Op, string][]; maximum_precision: boolean;
