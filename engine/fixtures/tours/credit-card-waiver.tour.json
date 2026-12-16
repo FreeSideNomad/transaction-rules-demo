@@ -20,7 +20,7 @@
       "action": { "kind": "advance", "to": "2027-01-18" },
       "expect": { "positions": { "fees": "0" }, "new_postings": { "late_fee": 0 } } },
     { "id": "compare", "screen": "compare", "with": "credit-card-twin", "anchor": "comparison",
-      "text": "Compare with the seeded twin on the same product. Both cards were charged a 35 late fee twice in 2026, and both show a fees position of 0. The twin has no waiver: the waiver shows as an override on this card only." },
+      "text": "Compare with the seeded twin on the same product. It is still at 31 December 2026 and has no waiver. Run day ends past 15 January on the twin with nothing paid, and a 35 late fee posts there. On this card the waiver stopped it." },
     { "id": "payment", "screen": "history", "anchor": "action:payment",
       "text": "Post a payment of {amount}. The engine splits it across the buckets in a fixed order.",
       "control": "payment", "values": { "amount": "500", "value_date": "2027-01-18" },
