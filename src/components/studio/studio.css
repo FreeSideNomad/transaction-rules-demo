@@ -125,3 +125,5 @@
 .studio-validation { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .studio-check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 .studio-table td input[type="checkbox"] { width: auto; min-height: 0; }
+.studio-step { display: flex; gap: 6px; align-items: flex-start; }
+.studio-step > .studio-rule-card { flex: 1; }

@@ -142,7 +142,9 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
       return { ...d, configuration: next.configuration, presentation: 'presentation' in next ? next.presentation : d.presentation };
     }),
     // A draft that does not describe has no form to show, whatever it described last.
-    display: validation.state === 'invalid' ? undefined : validation.display, showProblems: () => setProblemsOpen(true),
+    display: validation.state === 'invalid' || hasClientProblems ? undefined : validation.display,
+    previewState: validation.state === 'invalid' || hasClientProblems ? 'invalid' : validation.state === 'unreachable' ? 'unreachable' : 'checking',
+    showProblems: () => setProblemsOpen(true),
     draft, updateDraft: state.update, calendars: state.calendars, report,
   };
   const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');

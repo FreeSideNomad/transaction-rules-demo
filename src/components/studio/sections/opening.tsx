@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { accountCurrencies } from '../../../lib/account-money';
-import { overrideNames } from '../../../lib/override-template';
+import { defaultChange, nextOverrideId, overrideNames } from '../../../lib/override-template';
 import { modeLabels } from '../../../lib/presentation';
-import { emptyDocument, type Group, type Opening } from '../../../lib/presentation-doc';
-import { addGroup, moveGroup, removeGroup, updateGroup, updateOpening } from '../../../lib/presentation-edit';
+import type { Group, Opening, Step } from '../../../lib/presentation-doc';
+import { DropdownMenu } from 'radix-ui';
+import { MoreHorizontal, Plus } from 'lucide-react';
+import { describeSource } from '../../../lib/recipe-summary';
+import { addGroupKeepingFields, moveGroup, moveItem, removeGroup, setSteps, updateGroup, updateOpening } from '../../../lib/presentation-edit';
 import { OpeningForm } from '../../opening-form';
 import { Button } from '../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../diagnostics-context';
-import { StepsEditor } from '../steps-editor';
-import { EditableTable, SectionCard, TextCell, type Column } from '../ui';
+import { StepFields } from '../steps-editor';
+import { EditableTable, SectionCard, SidePanel, TextCell, type Column } from '../ui';
 import { FieldsCard, useApply } from './opening/fields';
 import { SourcesCard } from './opening/sources';
 import type { SectionProps } from './types';
@@ -67,12 +70,7 @@ function GroupsCard({ presentation, readOnly, edit }: SectionProps) {
       pointer={`/opening/layout/${i}/title`} onCommit={title => apply(p => updateGroup(p, i, { title: title || undefined }))} /> },
     { key: 'fields', header: 'Fields', width: '52%', cell: g => <span>{g.fields.length ? g.fields.map(labelOf).join(', ') : <span className="studio-muted">No fields</span>}</span> },
   ];
-  // The first group takes the fields that were laid out by default, so adding it hides nothing.
-  const add = () => apply(p => {
-    const first = (p.opening?.layout ?? []).length === 0;
-    const next = addGroup(p);
-    return first ? updateGroup(next, 0, { fields: (p.opening?.fields ?? []).map(f => f.id) }) : next;
-  });
+  const add = () => apply(addGroupKeepingFields);
   return <SectionCard title="Groups" tour="opening-groups" summary="Sections of the form, in order. Without any, the form lists every field.">
     <EditableTable label="Groups" columns={columns} rows={layout} rowKey={(_, i) => String(i)} readOnly={readOnly} empty="No groups: the form lists every field in one section."
       addLabel="Add group" onAdd={add}
@@ -85,19 +83,65 @@ function GroupsCard({ presentation, readOnly, edit }: SectionProps) {
   </SectionCard>;
 }
 
+const STEP_KINDS: [Step['kind'], string][] = [['solve', 'Solve step'], ['advance', 'Advance step'], ['override', 'Override step']];
+
 function StepsCard({ presentation, configuration, readOnly, edit }: SectionProps) {
-  return <SectionCard title="Steps" tour="opening-steps" summary="What runs on the account right after it opens, in order.">
-    <StepsEditor document={presentation ?? emptyDocument} disabled={readOnly} names={overrideNames(configuration)}
-      onChange={next => edit((c, p) => ({ configuration: c, presentation: next ?? p }))} />
+  const apply = useApply(edit);
+  const [open, setOpen] = useState<number>();
+  const steps = presentation?.opening?.steps ?? [];
+  const fields = presentation?.opening?.fields ?? [];
+  const names = overrideNames(configuration);
+  const context = { currency: '', fieldLabel: (id: string) => fields.find(f => f.id === id)?.label || id, transactionLabel: (name: string) => name };
+  const summary = (step: Step) => step.kind === 'solve' ? 'Solve instalments from ' + describeSource(step.from, context)
+    : step.kind === 'advance' ? 'Run day ends up to ' + describeSource(step.to, context)
+      : `Override ${step.id || '(no id)'} from ${describeSource(step.from, context)}`;
+  const write = (next: Step[]) => apply(p => setSteps(p, next));
+  const add = (kind: Step['kind']) => {
+    const step: Step = kind === 'solve' ? { kind, from: { source: 'opened_on' }, adjust_final: true }
+      : kind === 'advance' ? { kind, to: { source: 'opened_on' } }
+        : { kind, id: nextOverrideId(steps), from: { source: 'opened_on' }, change: defaultChange('rate', names) };
+    write([...steps, step]);
+  };
+  return <SectionCard title="Steps" tour="opening-steps" summary="What runs on the account right after it opens, in order."
+    actions={!readOnly && <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild><Button type="button" variant="outline"><Plus />Add step</Button></DropdownMenu.Trigger>
+      <DropdownMenu.Portal><DropdownMenu.Content className="studio-menu" align="end" sideOffset={4}>
+        {STEP_KINDS.map(([kind, text]) => <DropdownMenu.Item key={kind} className="studio-menu-item" onSelect={() => add(kind)}>{text}</DropdownMenu.Item>)}
+      </DropdownMenu.Content></DropdownMenu.Portal>
+    </DropdownMenu.Root>}>
+    {steps.length === 0 ? <div className="studio-empty">No steps run after the account opens.</div>
+      : <ol className="studio-rule-cards">{steps.map((step, index) => <li key={index} className="studio-step">
+        <button type="button" className="studio-rule-card" data-tour={'step:' + index} aria-label={`Step ${index + 1}: ${summary(step)}`}
+          onClick={() => setOpen(index)}><strong>{STEP_KINDS.find(([k]) => k === step.kind)?.[1]}</strong><span>{summary(step)}</span></button>
+        {!readOnly && <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={`More for step ${index + 1}`}><MoreHorizontal /></Button></DropdownMenu.Trigger>
+          <DropdownMenu.Portal><DropdownMenu.Content className="studio-menu" align="end" sideOffset={4}>
+            <DropdownMenu.Item className="studio-menu-item" disabled={index === 0} onSelect={() => { setOpen(undefined); write(moveItem(steps, index, -1)); }}>Move up</DropdownMenu.Item>
+            <DropdownMenu.Item className="studio-menu-item" disabled={index === steps.length - 1} onSelect={() => { setOpen(undefined); write(moveItem(steps, index, 1)); }}>Move down</DropdownMenu.Item>
+            <DropdownMenu.Item className="studio-menu-item" onSelect={() => { setOpen(undefined); write(steps.filter((_, i) => i !== index)); }}>Remove</DropdownMenu.Item>
+          </DropdownMenu.Content></DropdownMenu.Portal>
+        </DropdownMenu.Root>}
+      </li>)}</ol>}
+    <SidePanel title={open === undefined ? 'Step' : 'Step ' + (open + 1)} open={open !== undefined && open < steps.length} onClose={() => setOpen(undefined)}>
+      {open !== undefined && steps[open] && <div className="studio-panel-fields">
+        <StepFields step={steps[open]} index={open} steps={steps} fields={fields} disabled={readOnly} names={names}
+          replace={(index, step) => write(steps.map((item, i) => i === index ? step : item))}
+          onRemove={() => { setOpen(undefined); write(steps.filter((_, i) => i !== open)); }} />
+      </div>}
+    </SidePanel>
   </SectionCard>;
 }
 
-function Preview({ display, showProblems }: SectionProps) {
+function Preview({ display, previewState, showProblems }: SectionProps) {
   return <section className="studio-card" aria-label="Opening form preview">
     <header><div><h2>Preview</h2><p>The real opening form, as it will look. Nothing here can be submitted.</p></div></header>
     {display
       ? <OpeningForm display={display} busy={false} errors={{}} onSubmit={() => undefined} onEdit={() => undefined} preview submitLabel="Open account" />
-      : <p className="studio-empty">Fix the problems listed to see the form.{showProblems && <> <Button type="button" variant="outline" size="sm" onClick={showProblems}>Show the problems</Button></>}</p>}
+      : previewState === 'invalid'
+        ? <p className="studio-empty">Fix the problems listed to see the form.{showProblems && <> <Button type="button" variant="outline" size="sm" onClick={showProblems}>Show the problems</Button></>}</p>
+        : previewState === 'unreachable' ? <p className="studio-empty" role="status">Couldn't validate, so there is no form to show yet.</p>
+          : previewState === 'checking' ? <p className="studio-empty" role="status">Checking…</p>
+            : <p className="studio-empty">No preview for this revision.</p>}
   </section>;
 }
 

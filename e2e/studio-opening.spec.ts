@@ -51,7 +51,12 @@ test('the last mode cannot be unchecked', async ({ page }) => {
 test('a property gets its value from a field', async ({ page }) => {
   await openOpening(page, 'tiered-savings-v2');
   const sources = page.getByRole('table', { name: 'Where values come from' });
-  await expect(sources.getByRole('row', { name: /margin/i }).getByLabel('Comes from')).toBeVisible();
+  const margin = sources.getByRole('row', { name: /margin/i });
+  await expect(margin.getByLabel('Comes from')).toBeVisible();
+  await margin.getByLabel('Comes from').selectOption('field');
+  await margin.getByLabel('Field for margin').selectOption({ label: 'Initial deposit' });
+  await expect(margin.getByLabel('Comes from')).toHaveValue('field');
+  await expect(margin.getByLabel('Field for margin')).toHaveValue('initial_deposit');
 });
 
 test('a field moves between groups and the preview follows', async ({ page }) => {
@@ -79,4 +84,21 @@ test('a form the engine cannot describe says so and the link lists the problems'
   await expect(preview.getByText('Fix the problems listed to see the form.')).toBeVisible();
   await preview.getByRole('button', { name: 'Show the problems' }).click();
   await expect(page.getByText(/No value of the opening uses the field/)).toBeVisible();
+});
+
+test('a step is a card whose panel edits it and keeps the change in the draft', async ({ page }) => {
+  await openOpening(page, 'fixed-mortgage-v1');
+  const card = page.locator('[data-tour="step:0"]');
+  await expect(card).toBeVisible();
+  await card.click();
+  const panel = page.getByRole('complementary', { name: /Step 1/ });
+  await panel.getByLabel('Adjust final instalment for step 1').uncheck();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('"adjust_final":false'))).toBe(true);
+});
+
+test('a new step can be added and moved', async ({ page }) => {
+  await openOpening(page, 'tiered-savings-v2');
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('menuitem', { name: 'Advance step' }).click();
+  await expect(page.locator('[data-tour="step:0"]')).toContainText(/advance|day/i);
 });

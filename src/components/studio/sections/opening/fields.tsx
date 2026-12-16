@@ -59,7 +59,7 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
         { label: 'Details', onSelect: () => setDetail(f.id) },
       ]} />
     <SidePanel title={detailIndex >= 0 ? 'Field ' + fields[detailIndex].id : 'Field'} open={detailIndex >= 0} onClose={() => setDetail(undefined)}>
-      {detailIndex >= 0 && <FieldPanel field={fields[detailIndex]} index={detailIndex} fields={fields} readOnly={readOnly} patch={change => patch(detailIndex, change)}
+      {detailIndex >= 0 && <FieldPanel field={fields[detailIndex]} index={detailIndex} readOnly={readOnly} patch={change => patch(detailIndex, change)}
         rename={to => {
           if (!to.trim()) return 'A field needs an id.';
           if (fields.some((f, i) => i !== detailIndex && f.id === to)) return `There is already a field ${to}.`;
@@ -73,7 +73,7 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
 }
 
 function FieldPanel({ field, index, patch, rename, readOnly }:
-  { field: Field; index: number; fields: Field[]; patch: (change: Partial<Field>) => void; rename: (to: string) => string | undefined; readOnly: boolean }) {
+  { field: Field; index: number; patch: (change: Partial<Field>) => void; rename: (to: string) => string | undefined; readOnly: boolean }) {
   const base = `/opening/fields/${index}`;
   const options = field.options ?? [];
   const setOptions = (next: NonNullable<Field['options']>) => patch({ options: next.length ? next : undefined });

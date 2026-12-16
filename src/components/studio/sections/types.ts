@@ -13,6 +13,8 @@ export interface SectionProps {
   report?: (source: string, diagnostics: Diagnostic[]) => void;
   /** The form the engine resolves from the configuration and presentation; none while the draft does not describe. */
   display?: AccountTypeDisplay;
+  /** Why a draft has no `display`: the draft has problems, is still being checked, or could not be checked. Revisions have none. */
+  previewState?: 'invalid' | 'checking' | 'unreachable';
   /** Opens the list of problems; only a draft has one. */
   showProblems?: () => void;
   draft?: Draft; updateDraft?: (change: (d: Draft) => Draft) => void; calendars: Record<string, CalendarRevision>;

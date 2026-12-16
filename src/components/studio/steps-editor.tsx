@@ -48,26 +48,15 @@ function FixedInstalments({ step, n, pointer, fields, disabled, onChange }: {
   </div>;
 }
 
-export function StepsEditor({ document, onChange, disabled, names = noNames }: {
-  document: Presentation; onChange: (next: Presentation) => void; disabled: boolean; names?: OverrideNames;
+/** The controls of one step: its kind, what it needs, and Remove. Shared by the list below and the new Studio's step panel. */
+export function StepFields({ step, index, steps, fields, disabled, names = noNames, replace, onRemove }: {
+  step: Step; index: number; steps: Step[]; fields: Field[]; disabled: boolean; names?: OverrideNames;
+  replace: (index: number, step: Step) => void; onRemove: () => void;
 }) {
-  const steps = document.opening?.steps ?? [];
-  const fields = document.opening?.fields ?? [];
-  // Stable keys, kept in step with add and remove, so a picker's local state stays with its step.
-  const keys = useRef<number[]>([]);
-  const counter = useRef(0);
-  while (keys.current.length < steps.length) keys.current.push(++counter.current);
-  keys.current.length = steps.length;
-  const replace = (index: number, step: Step) => onChange(setSteps(document, steps.map((item, i) => i === index ? step : item)));
   const newOverride = (others: Step[]): Step => ({ kind: 'override', id: nextOverrideId(others), from: { source: 'opened_on' }, change: defaultChange('rate', names) });
-  const add = (step: Step) => { keys.current.push(++counter.current); onChange(setSteps(document, [...steps, step])); };
-
+  const n = index + 1;
+  const pointer = '/opening/steps/' + index;
   return <>
-    {steps.length === 0 && <p className="hint">No steps run after the account opens.</p>}
-    {steps.map((step, index) => {
-      const n = index + 1;
-      const pointer = '/opening/steps/' + index;
-      return <div key={keys.current[index]} className="layout-group">
         <div className="actions">
           <select aria-label={`Kind for step ${n}`} value={step.kind} disabled={disabled}
             onChange={event => replace(index, event.target.value === 'solve' ? newSolve()
@@ -77,7 +66,7 @@ export function StepsEditor({ document, onChange, disabled, names = noNames }: {
             <option value="override">Add account override</option>
           </select>
           <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove step ${n}`} disabled={disabled}
-            onClick={() => { keys.current.splice(index, 1); onChange(setSteps(document, steps.filter((_, i) => i !== index))); }}><Trash2 /></Button>
+            onClick={onRemove}><Trash2 /></Button>
         </div>
         {step.kind === 'solve' ? <>
           <SourcePicker want="date" fields={fields} disabled={disabled} label={`From for step ${n}`} pointer={pointer + '/from'}
@@ -100,6 +89,29 @@ export function StepsEditor({ document, onChange, disabled, names = noNames }: {
           </>}
         <DiagnosticText pointer={pointer} />
         <DiagnosticText pointer={pointer + '/adjust_final'} />
+  </>;
+}
+
+export function StepsEditor({ document, onChange, disabled, names = noNames }: {
+  document: Presentation; onChange: (next: Presentation) => void; disabled: boolean; names?: OverrideNames;
+}) {
+  const steps = document.opening?.steps ?? [];
+  const fields = document.opening?.fields ?? [];
+  // Stable keys, kept in step with add and remove, so a picker's local state stays with its step.
+  const keys = useRef<number[]>([]);
+  const counter = useRef(0);
+  while (keys.current.length < steps.length) keys.current.push(++counter.current);
+  keys.current.length = steps.length;
+  const replace = (index: number, step: Step) => onChange(setSteps(document, steps.map((item, i) => i === index ? step : item)));
+  const newOverride = (others: Step[]): Step => ({ kind: 'override', id: nextOverrideId(others), from: { source: 'opened_on' }, change: defaultChange('rate', names) });
+  const add = (step: Step) => { keys.current.push(++counter.current); onChange(setSteps(document, [...steps, step])); };
+
+  return <>
+    {steps.length === 0 && <p className="hint">No steps run after the account opens.</p>}
+    {steps.map((step, index) => {
+      return <div key={keys.current[index]} className="layout-group">
+        <StepFields step={step} index={index} steps={steps} fields={fields} disabled={disabled} names={names} replace={replace}
+          onRemove={() => { keys.current.splice(index, 1); onChange(setSteps(document, steps.filter((_, i) => i !== index))); }} />
       </div>;
     })}
     <div className="actions">

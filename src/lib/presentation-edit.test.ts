@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Presentation } from './presentation-doc';
-import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, addField, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
 
 const mortgage = (): Presentation => ({
   presentation_version: 1,
@@ -153,5 +153,17 @@ describe('placeField', () => {
   test('leaves a document without groups alone', () => {
     const bare: Presentation = { presentation_version: 1, opening: { fields: [{ id: 'a', label: 'A', type: 'decimal' }] } };
     expect(placeField(bare, 'a', 0)).toEqual(bare);
+  });
+});
+
+describe('addGroupKeepingFields', () => {
+  const fields = [{ id: 'a', label: 'A', type: 'decimal' as const }, { id: 'b', label: 'B', type: 'decimal' as const }];
+  test('the first group takes every field exactly once', () => {
+    const next = addGroupKeepingFields({ presentation_version: 1, opening: { fields } });
+    expect(next.opening?.layout).toEqual([{ title: 'Section 1', fields: ['a', 'b'] }]);
+  });
+  test('later groups start empty and the others stay as they are', () => {
+    const next = addGroupKeepingFields({ presentation_version: 1, opening: { fields, layout: [{ title: 'One', fields: ['a'] }] } });
+    expect(next.opening?.layout).toEqual([{ title: 'One', fields: ['a'] }, { title: 'Section 2', fields: [] }]);
   });
 });

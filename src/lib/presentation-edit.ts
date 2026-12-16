@@ -149,6 +149,13 @@ export function addGroup(doc: Presentation): Presentation {
   });
 }
 
+/** Adds a group; the first one takes every field, so adding it hides none of the fields the form listed by default. */
+export function addGroupKeepingFields(doc: Presentation): Presentation {
+  const first = (doc.opening?.layout ?? []).length === 0;
+  const next = addGroup(doc);
+  return first ? updateGroup(next, 0, { fields: (doc.opening?.fields ?? []).map(f => f.id) }) : next;
+}
+
 export function removeGroup(doc: Presentation, index: number): Presentation {
   return withOpening(doc, opening => ({ ...opening, layout: (opening.layout ?? []).filter((_, i) => i !== index) }));
 }
