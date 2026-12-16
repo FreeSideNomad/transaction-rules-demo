@@ -46,7 +46,8 @@
     { "id": "advance", "kind": "advance", "label": "Run day ends" },
     { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
     { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
-    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }
+    { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" },
+    { "id": "maturity", "kind": "date", "date": "end_date", "label": "Extend maturity", "placement": "terms" }
   ],
   "schedule": { "columns": ["due_date", "status", "amount"], "fixable": true }
 }

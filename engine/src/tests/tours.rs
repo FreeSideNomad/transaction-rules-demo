@@ -282,6 +282,24 @@ fn print_tour_figures() {
     }
 }
 
+#[test]
+#[ignore = "prints a seed account's open instalments, for writing tour documents"]
+fn print_open_instalments() {
+    let service = crate::service::Service::new(std::sync::Arc::new(crate::tests::seeded_store()));
+    block_on(service.ensure_seeded()).unwrap();
+    let view = block_on(service.get_account("calendar-mortgage")).unwrap();
+    let rows = view["record"]["snapshot"]["instalments"]
+        .as_array()
+        .unwrap();
+    for row in rows.iter().filter(|row| row["posted"] == false).take(14) {
+        println!(
+            "{} {} fixed={} adjusted={}",
+            row["date"], row["amount"], row["fixed"], row["adjusted"]
+        );
+    }
+    println!("end_date {}", view["record"]["snapshot"]["dates"]);
+}
+
 fn tiered_tour_with(edit: impl FnOnce(&mut serde_json::Value)) -> tours::Tour {
     let mut document =
         serde_json::to_value(tours::find("tiered-savings-backdate").unwrap()).unwrap();

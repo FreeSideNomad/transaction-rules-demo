@@ -145,6 +145,10 @@ fn the_calendar_mortgage_document_is_the_mortgage_one_with_a_calendar() {
     let mut expected: Value = serde_json::from_str(MORTGAGE).unwrap();
     expected["account_type"]["label"] = json!("Calendar mortgage");
     expected["opening"]["calendars"] = json!({ "default": ["branch_fixture"] });
+    expected["actions"].as_array_mut().unwrap().push(json!({
+        "id": "maturity", "kind": "date", "date": "end_date",
+        "label": "Extend maturity", "placement": "terms"
+    }));
     assert_eq!(serde_json::from_str::<Value>(CALENDAR).unwrap(), expected);
 }
 
