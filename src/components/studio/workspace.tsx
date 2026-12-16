@@ -159,10 +159,14 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   }), []);
   // Rate rows typed but not sound yet live in the draft, so they count whichever section is open.
   const typedRates = draft?.typed_rates;
+  const pendingJson = draft?.json_pending;
   const ownList = useMemo(() => [
     ...(typedRates && draft ? typedRateDiagnostics(toRateTables(draft.configuration.rates), typedRates) : []),
+    // JSON typed in an advanced editor and not applied yet is not in the draft, whichever section is open.
+    ...(['configuration', 'presentation'] as const).filter(kind => pendingJson?.[kind] !== undefined).map(kind => ({
+      path: '/' + kind, code: 'json_unapplied', message: 'The ' + kind + ' JSON text is not applied yet. Apply or revert it.' })),
     ...Object.values(own).flat(),
-  ], [own, typedRates, draft?.configuration.rates]);
+  ], [own, typedRates, pendingJson, draft?.configuration.rates]);
   // One list for the nav counts, the bar and the popover. Engine pointers become absolute so the code no longer matters.
   const merged = useMemo(() => [
     ...validation.diagnostics.map(d => validation.code === 'presentation_invalid' && !(d.path === '/presentation' || d.path.startsWith('/presentation/'))
@@ -263,7 +267,7 @@ function RevisionWorkspace({ api, revision, section, published }: { api: Account
   const presentation = (found.presentation ?? undefined) as Presentation | undefined;
   const props: SectionProps = {
     configuration, presentation, names: engineNamesOf(found.descriptor, found.display), readOnly: true, api,
-    edit: () => undefined, calendars: {}, display: found.display, revision,
+    edit: () => undefined, calendars: {}, display: found.display, revision, fullConfiguration: asConfiguration(found.configuration),
   };
   const latest = latestOf(history);
   return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}

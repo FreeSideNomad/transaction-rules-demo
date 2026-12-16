@@ -19,5 +19,7 @@ export interface SectionProps {
   showProblems?: () => void;
   /** The published revision a read-only view shows; a draft has none. */
   revision?: string;
+  /** A revision's configuration with its calendars, for the JSON section; the configuration above has none. */
+  fullConfiguration?: Configuration;
   draft?: Draft; updateDraft?: (change: (d: Draft) => Draft) => void; calendars: Record<string, CalendarRevision>;
 }
