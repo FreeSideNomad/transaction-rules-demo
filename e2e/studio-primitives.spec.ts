@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { enableStudioNext, expect, test } from './fixtures';
+
+test.beforeEach(({ page }) => enableStudioNext(page));
 
 test('editable cells commit on Enter and blur, never submit, and arrows move between cells', async ({ page }) => {
   await page.goto('#/studio/_primitives');
@@ -87,4 +89,15 @@ test('Enter on a good rename commits it and returns focus to the pencil', async 
   await page.getByLabel('New name for balance').press('Enter');
   await expect(page.getByTestId('name')).toHaveText('cash');
   await expect(page.getByRole('button', { name: 'Rename balance' })).toBeFocused();
+});
+
+test('with the switch off the primitives route is an unknown path, and ?studio=old turns the switch off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('studio.next'));
+  await page.goto('#/studio/_primitives');
+  await expect(page.getByRole('table', { name: 'Demo rows' })).toHaveCount(0);
+  await page.goto('#/studio/_primitives?studio=next');
+  await expect(page.getByRole('table', { name: 'Demo rows' })).toBeVisible();
+  await page.goto('#/studio/_primitives?studio=old');
+  await expect(page.getByRole('table', { name: 'Demo rows' })).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('studio.next'))).toBeNull();
 });

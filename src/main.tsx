@@ -19,6 +19,7 @@ import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
 import { PrimitivesDemo } from './components/studio/ui/primitives-demo';
 import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
+import { studioNext, syncStudioFlag } from './components/studio/studio-flag';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
 import { leaveGuard } from './components/use-unsaved-guard';
@@ -57,8 +58,12 @@ function currentRoute(): Route {
     const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : path.endsWith('/schedule') ? 'schedule' : undefined;
     return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
   }
-  const studio = parseStudioRoute(path, new URLSearchParams(hash.split('?')[1] ?? ''));
-  if (studio) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
+  const query = new URLSearchParams(hash.split('?')[1] ?? '');
+  syncStudioFlag(query);
+  const studio = parseStudioRoute(path, query);
+  // With the switch off the new route kinds are unknown paths, as they were before the new Studio.
+  const newOnly = studio?.page === 'draft' || studio?.page === 'draft-compare' || studio?.page === 'primitives';
+  if (studio && (studioNext() || !newOnly)) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
@@ -159,9 +164,12 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 
 // Until Task 9 adds StudioPage, routes that have no screen yet show the closest old one.
 function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }) {
+  // Task 9 plugs StudioPage in here; Task 23 deletes the branch and the old switch below.
+  if (studioNext()) {
+    if (route.page === 'primitives') return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
+  }
   switch (route.page) {
-    case 'primitives': return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
-    case 'catalog': case 'draft': case 'draft-compare': return <AccountTypeList api={browserAccountApi} />;
+    case 'primitives': case 'catalog': case 'draft': case 'draft-compare': return <AccountTypeList api={browserAccountApi} />;
     case 'revision': return <AccountTypeRevision id={route.revision} api={browserAccountApi} key={route.revision} />;
     case 'legacy-new': return <AccountTypeEditor api={browserAccountApi} key={'new' + (bind ?? '')} />;
     case 'legacy-edit': return route.section === 'rates'

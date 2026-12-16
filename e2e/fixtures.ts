@@ -62,3 +62,8 @@ export async function confirmOpening(page: Page) {
   await page.getByRole('button', { name: 'Open account', exact: true }).click();
   await actionDialog(page, 'Open account').getByRole('button', { name: 'Open account', exact: true }).click();
 }
+
+/** Turns the unfinished new Studio on for this page before it navigates. Only new-Studio specs call it. */
+export async function enableStudioNext(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('studio.next', '1'));
+}
