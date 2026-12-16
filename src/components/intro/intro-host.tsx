@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AccountApi } from '../../account-api';
-import { introShouldPlay, markSeen } from '../../lib/intro';
+import { introShouldPlay, markSeen } from '../../lib/intro-autoplay';
 import { Notice } from '../page-chrome';
 import { useTour } from '../tour/tour-provider';
 import type { IntroExit, IntroOverlay as Overlay } from './intro-overlay';
