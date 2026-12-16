@@ -23,30 +23,32 @@ import { RulesSection } from './sections/rules';
 import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
 import { studioPaths } from './studio-routes';
+import { NotLatest, RevisionActions, RevisionHistory } from './revision-parts';
 
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
 
 // Each later task replaces one entry.
 const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection, screen: ScreenSection };
 
-function Header({ label, lineage, chip, crumb }: { label: string; lineage: string; chip: string; crumb: string }) {
+function Header({ label, lineage, chip, crumb, actions }: { label: string; lineage: string; chip: string; crumb: string; actions?: React.ReactNode }) {
   return <header className="studio-header">
     <nav className="studio-crumbs" aria-label="Account type path">
       <a href={studioPaths.catalog}>Account types</a><ChevronRight size={14} aria-hidden="true" /><span>{crumb}</span>
     </nav>
     <div className="studio-title"><h1>{label}</h1><span className="badge">{chip}</span></div>
     {lineage && <p className="mono studio-lineage">{lineage}</p>}
+    {actions}
   </header>;
 }
 
-function Layout({ current, href, counts, header, banner, children, bar }: {
+function Layout({ current, href, counts, header, banner, aside, children, bar }: {
   current: SectionId; href: (s: SectionId) => string; counts: Partial<Record<SectionId, number>>;
-  header: React.ReactNode; banner?: React.ReactNode; children: React.ReactNode; bar?: React.ReactNode;
+  header: React.ReactNode; banner?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; bar?: React.ReactNode;
 }) {
   return <div className="studio-workspace">
     {header}{banner}
     <div className="studio-layout">
-      <aside className="studio-side"><StudioNav current={current} href={href} counts={counts} /></aside>
+      <aside className="studio-side"><StudioNav current={current} href={href} counts={counts} />{aside}</aside>
       <div className="studio-section">{children}</div>
     </div>
     {bar}
@@ -169,11 +171,15 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
 
 function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revision: string; section: SectionId }) {
   const [found, setFound] = useState<PublishedAccountType>();
+  const [history, setHistory] = useState<PublishedAccountType[]>([]);
   const [failure, setFailure] = useState('');
   useEffect(() => {
     let active = true;
-    setFound(undefined); setFailure('');
-    api.getType(revision).then(type => { if (active) setFound(type); },
+    setFound(undefined); setHistory([]); setFailure('');
+    api.getType(revision).then(async type => {
+      const lineage = await api.listTypes(type.lineage).catch(() => [type]);
+      if (active) { setFound(type); setHistory(lineage.length ? lineage : [type]); }
+    },
       error => { if (active) setFailure(error instanceof AccountHttpError && error.status === 404 ? 'This revision is not in this workspace.' : 'The revision could not be opened.'); });
     return () => { active = false; };
   }, [api, revision]);
@@ -185,8 +191,12 @@ function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revisi
     configuration, presentation, names: engineNamesOf(found.descriptor, found.display), readOnly: true, api,
     edit: () => undefined, calendars: {}, display: found.display, revision,
   };
+  const latest = latestOf(history);
   return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}
-    header={<Header label={presentation?.account_type?.label || found.lineage} lineage={found.lineage} chip={`Revision ${found.number}`} crumb={`Revision ${found.number}`} />}>
+    banner={latest.product_revision !== found.product_revision && <NotLatest latest={latest} />}
+    aside={<RevisionHistory found={found} history={history} />}
+    header={<Header label={presentation?.account_type?.label || found.lineage} lineage={found.lineage} chip={`Revision ${found.number}`} crumb="Revision"
+      actions={<RevisionActions api={api} found={found} history={history} />} />}>
     <Body section={section} props={props} />
   </Layout>;
 }

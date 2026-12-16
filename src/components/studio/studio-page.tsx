@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AccountApi } from '../../account-api';
 import { AccountHttpError } from '../../account-api';
-import { latestOf } from '../../lib/revisions';
-import { blankDraft, editDraft, type Draft } from '../../lib/studio-drafts';
+import { blankDraft } from '../../lib/studio-drafts';
 import { switchRevision } from '../../lib/studio-calendar-edits';
 import { Notice } from '../page-chrome';
 import { draftStore } from './drafts-context';
 import { leaveGuard } from '../use-unsaved-guard';
+import { openEditDraft } from './edit-draft';
 import { studioPaths, type StudioRoute } from './studio-routes';
 import type { SectionId } from '../../lib/studio-diagnostics';
 import { Workspace } from './workspace';
@@ -38,13 +38,8 @@ function LegacyEdit({ api, revision, section, bind }: { api: AccountApi; revisio
   useEffect(() => {
     let active = true;
     (async () => {
-      const opened = await api.getType(revision);
-      // The draft is made from the latest revision: an older one could only be published over a newer one.
-      const latest = latestOf(await api.listTypes(opened.lineage));
-      if (!active) return;
-      const existing = draftStore.editDraftFor(opened.lineage);
-      // The check and the save follow the awaits with no gap, so a second run of this effect finds the first one's draft.
-      const draft = existing ?? draftStore.save({ ...editDraft(latest.number > opened.number ? latest : opened), updated_at: '' });
+      const draft = await openEditDraft(api, revision, () => active);
+      if (!draft) return;
       if (bind) {
         try { await bindCalendar(api, draft.id, bind, () => active); }
         catch {
@@ -83,6 +78,7 @@ export function StudioPage({ route, api, bind }: { route: StudioRoute; api: Acco
         : <section className="studio-missing"><h1>This draft is not in this browser</h1>
           <p>Drafts are kept in the browser that made them.</p><a href={studioPaths.catalog}>Back to Account types</a></section>;
     case 'legacy-edit': return <LegacyEdit api={api} revision={route.revision} section={route.section} bind={bind} key={route.revision + route.section + (bind ?? '')} />;
+    case 'revision': return <Workspace api={api} mode={{ kind: 'revision', revision: route.revision }} section={route.section} />;
     case 'legacy-new': return <LegacyNew />;
     case 'catalog': return <Catalog api={api} />;
     default: return <Notice text="This page arrives in a later step." />;
