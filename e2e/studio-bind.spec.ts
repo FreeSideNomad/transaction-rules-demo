@@ -42,3 +42,15 @@ test('a calendar revision opened for a new Account Type revision is bound in the
   await expect(card).not.toContainText('edited in this draft');
   expect(asked).toHaveLength(2);
 });
+
+test('?bind= on a type with no draft makes its edit draft and binds the revision', async ({ page }) => {
+  const second = await page.evaluate(async () => {
+    const base = ((await window.__getApi!('calendar-revisions')).body as any[]).find(c => c.lineage === 'bank_fixture');
+    return ((await window.__postApi!('calendar-revisions', { calendar: base.calendar, base_revision: base.revision })).body as any).revision as string;
+  });
+  expect(await page.evaluate(() => localStorage.getItem('studio.drafts.v1'))).toBeNull();
+  await page.goto(`#/studio/account-types/calendar-mortgage-v1/edit?bind=${second}`);
+  await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
+  await page.getByRole('link', { name: /Schedules/ }).click();
+  await expect(page.locator('[data-tour="calendar:bank_fixture"]')).toContainText('Bound: revision 2');
+});

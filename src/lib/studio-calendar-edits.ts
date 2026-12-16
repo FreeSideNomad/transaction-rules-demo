@@ -34,3 +34,14 @@ export function switchRevision(d: Draft, name: string, revision: string): Draft 
   const { [name]: _dropped, ...others } = d.calendar_edits;
   return { ...d, bindings: d.bindings.map(b => b.name === name ? { ...b, revision } : b), calendar_edits: others };
 }
+
+/**
+ * Binds `found` in the draft when the draft binds another revision of its lineage. `agree` is asked first, told whether
+ * the draft holds holiday edits for that calendar (they are dropped); it declines by returning false. Unchanged when the
+ * lineage is not bound, the revision is already bound, or `agree` declines.
+ */
+export function bindRevision(d: Draft, found: CalendarRevision, agree: (hasEdits: boolean) => boolean): Draft {
+  const binding = d.bindings.find(b => b.name === found.lineage);
+  if (!binding || binding.revision === found.revision) return d;
+  return agree(Boolean(d.calendar_edits[found.lineage])) ? switchRevision(d, found.lineage, found.revision) : d;
+}

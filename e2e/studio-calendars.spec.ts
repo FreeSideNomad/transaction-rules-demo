@@ -67,5 +67,5 @@ test('Edit in a draft reuses the type\'s one edit draft and binds a newer calend
   await page.getByRole('button', { name: 'Edit in a draft of Calendar mortgage' }).click();
   await expect(page).toHaveURL(first);
   await expect(page.locator('[data-tour="calendar:bank_fixture"]')).toContainText('Bound: revision 2');
-  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('studio.drafts.v1')!).drafts ?? JSON.parse(localStorage.getItem('studio.drafts.v1')!)).length)).toBe(1);
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('studio.drafts.v1')!)).length)).toBe(1);
 });

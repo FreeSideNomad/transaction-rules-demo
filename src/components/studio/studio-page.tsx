@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AccountApi } from '../../account-api';
 import { AccountHttpError } from '../../account-api';
 import { blankDraft } from '../../lib/studio-drafts';
-import { switchRevision } from '../../lib/studio-calendar-edits';
+import { bindRevision } from '../../lib/studio-calendar-edits';
 import { Notice } from '../page-chrome';
 import { draftStore } from './drafts-context';
 import { leaveGuard } from '../use-unsaved-guard';
@@ -27,11 +27,9 @@ async function bindCalendar(api: AccountApi, draftId: string, calendarRevision: 
   const found = await api.getCalendar(calendarRevision);
   const draft = draftStore.get(draftId);
   if (!stillOpen() || !draft) return;
-  const binding = draft.bindings.find(b => b.name === found.lineage);
-  if (!binding || binding.revision === found.revision) return;
-  if (draft.calendar_edits[found.lineage]
-    && !confirm(`Bind ${found.lineage} revision ${found.number}? The holiday changes in this draft for ${found.lineage} will be discarded.`)) return;
-  draftStore.save(switchRevision(draft, found.lineage, found.revision));
+  const bound = bindRevision(draft, found, hasEdits => !hasEdits
+    || confirm(`Bind ${found.lineage} revision ${found.number}? The holiday changes in this draft for ${found.lineage} will be discarded.`));
+  if (bound !== draft) draftStore.save(bound);
 }
 
 function LegacyEdit({ api, revision, section, bind }: { api: AccountApi; revision: string; section: SectionId; bind?: string }) {

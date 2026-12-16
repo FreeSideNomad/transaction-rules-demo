@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountApi, CalendarRevision, PublishedAccountType } from '../../account-api';
 import { holidayYears, isoDay, weekendDays } from '../../lib/calendar-days';
 import { displayModelName } from '../../lib/model-name';
 import { latestByLineage, latestOf } from '../../lib/revisions';
-import { holidaysOf, switchRevision } from '../../lib/studio-calendar-edits';
+import { bindRevision, holidaysOf } from '../../lib/studio-calendar-edits';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
 import { draftStore } from './drafts-context';
@@ -68,6 +68,8 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
   const [error, setError] = useState('');
   const [year, setYear] = useState<number>();
   const [month, setMonth] = useState('');
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -102,16 +104,15 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
 
   const edit = async (type: PublishedAccountType) => {
     try {
-      const draft = await openEditDraft(api, type.product_revision);
-      if (!draft) return;
-      const binding = draft.bindings.find(b => b.name === revision.lineage);
-      if (binding && binding.revision !== revision.revision) {
-        const dropped = draft.calendar_edits[revision.lineage] ? ` The holiday changes in this draft for ${revision.lineage} will be discarded.` : '';
-        if (confirm(`This draft of ${typeLabel(type)} binds another revision of ${revision.lineage}. Bind revision ${revision.number} instead?${dropped}`))
-          draftStore.save(switchRevision(draft, revision.lineage, revision.revision));
-      }
+      const draft = await openEditDraft(api, type.product_revision, () => mounted.current);
+      if (!draft || !mounted.current) return;
+      const bound = bindRevision(draft, revision, hasEdits => confirm(
+        `This draft of ${typeLabel(type)} binds another revision of ${revision.lineage}. Bind revision ${revision.number} instead?`
+        + (hasEdits ? ` The holiday changes in this draft for ${revision.lineage} will be discarded.` : '')));
+      if (bound !== draft) draftStore.save(bound);
+      setError('');
       window.location.hash = studioPaths.draft(draft.id, 'schedules');
-    } catch (failure) { setError(`The draft of ${typeLabel(type)} could not be opened. ${String(failure)}`); }
+    } catch (failure) { if (mounted.current) setError(`The draft of ${typeLabel(type)} could not be opened. ${String(failure)}`); }
   };
 
   return <>
@@ -154,7 +155,7 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
           <Button type="button" variant="outline" size="sm" data-tour={`studio:calendar-edit:${type.lineage}`}
             onClick={() => void edit(type)}>Edit in a draft of {typeLabel(type)}</Button>
         </li>;
-      })}</ul> : <p className="empty">No Account Type uses this calendar.</p>}
+      })}</ul> : <p className="empty">No Account Type uses this calendar. To use it, open a draft of an Account Type, go to Schedules and add the calendar.</p>}
     </section>
   </>;
 }

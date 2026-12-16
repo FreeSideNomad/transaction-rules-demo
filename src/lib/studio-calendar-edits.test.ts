@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { CalendarRevision } from '../account-api';
 import { toggleHoliday } from './calendar-days';
 import { asConfiguration } from './configuration-doc';
-import { changeCount, editHolidays, switchRevision } from './studio-calendar-edits';
+import { bindRevision, changeCount, editHolidays, switchRevision } from './studio-calendar-edits';
 import type { Draft } from './studio-drafts';
 
 const revision = (holidays: { description: string; value: string }[]): CalendarRevision =>
@@ -46,4 +46,29 @@ test('switching the revision rebinds and drops the edit', () => {
   const next = switchRevision(edited, 'bank', 'r2');
   expect(next.bindings).toEqual([{ name: 'bank', revision: 'r2' }]);
   expect(next.calendar_edits).toEqual({});
+});
+
+const other = { ...revision([]), revision: 'r2', number: 2 };
+const edited = () => editHolidays(draft(), 'bank', toggle('2027-03-15'), calendars);
+
+test('bindRevision binds another revision without asking about edits when there are none', () => {
+  const asked: boolean[] = [];
+  const next = bindRevision(draft(), other, hasEdits => { asked.push(hasEdits); return true; });
+  expect(next.bindings[0].revision).toBe('r2');
+  expect(asked).toEqual([false]);
+});
+
+test('bindRevision tells the caller about edits and keeps the draft when declined', () => {
+  const start = edited();
+  const asked: boolean[] = [];
+  expect(bindRevision(start, other, hasEdits => { asked.push(hasEdits); return false; })).toBe(start);
+  expect(asked).toEqual([true]);
+  expect(bindRevision(start, other, () => true).calendar_edits).toEqual({});
+});
+
+test('bindRevision leaves the draft alone for the bound revision or an unbound calendar', () => {
+  const never = () => { throw new Error('asked'); };
+  const start = draft();
+  expect(bindRevision(start, calendars.r1, never)).toBe(start);
+  expect(bindRevision(start, { ...other, lineage: 'elsewhere' }, never)).toBe(start);
 });
