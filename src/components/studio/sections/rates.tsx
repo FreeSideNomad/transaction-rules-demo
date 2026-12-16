@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import type { PublishedAccountType } from '../../../account-api';
 import { addRate, removeRate } from '../../../lib/configuration-edit';
@@ -7,12 +7,25 @@ import { fromRateTables, isRealDate, rateProblems, toRateTables, typedTable, typ
 import { ratePreview } from '../../../lib/rate-preview';
 import { Button } from '../../ui/button';
 import { EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
+import { settled, useDriver } from '../tour-drivers';
 import type { SectionProps } from './types';
 
 /** Tier rows with each From following the previous To, so the grid can never have a gap. */
 const chained = (tiers: TierRow[]): TierRow[] => tiers.map((row, i) => i === 0 ? row : { ...row, from: tiers[i - 1].to });
 const latestVersion = (table: RateTable): RateVersion | undefined =>
   table.versions.filter(v => isRealDate(v.date)).reduce<RateVersion | undefined>((best, v) => !best || v.date > best.date ? v : best, undefined);
+/** The table with a new effective date, which starts as a copy of the nearest earlier date (or the first); or the problem with the date. */
+function withEffectiveDate(table: RateTable, input: string): { table: RateTable } | { problem: string } {
+  const date = input.trim();
+  if (!isRealDate(date)) return { problem: 'Use a date like 2027-01-01.' };
+  if (table.versions.some(v => v.date === date)) return { problem: 'That effective date already exists.' };
+  // The nearest earlier date is the natural starting point; with none earlier, the first date.
+  const dated = table.versions.filter(v => isRealDate(v.date));
+  const earlier = dated.filter(v => v.date < date).reduce<RateVersion | undefined>((best, v) => !best || v.date > best.date ? v : best, undefined);
+  const from = earlier ?? dated.reduce<RateVersion | undefined>((best, v) => !best || v.date < best.date ? v : best, undefined);
+  const tiers = from ? from.tiers.map(row => ({ ...row })) : [{ from: '0', to: '', percent: '' }];
+  return { table: { ...table, versions: [...table.versions, { date, tiers }].sort((a, b) => a.date.localeCompare(b.date)) } };
+}
 const today = () => new Date().toISOString().slice(0, 10);
 
 function Preview({ table, base }: { table: RateTable; base?: { table?: RateTable; number: number } }) {
@@ -34,12 +47,11 @@ function Preview({ table, base }: { table: RateTable; base?: { table?: RateTable
 
 type CardProps = {
   table: RateTable; index: number; props: SectionProps; base?: { table?: RateTable; number: number };
-  problems: ReturnType<typeof rateProblems>; onTable(next: RateTable): void; onRename(to: string): string | undefined; onDelete(): void;
+  problems: ReturnType<typeof rateProblems>; selected?: string; onSelect(date: string | undefined): void; onTable(next: RateTable): void; onRename(to: string): string | undefined; onDelete(): void;
 };
 
-function RateCard({ table, index, props, base, problems, onTable, onRename, onDelete }: CardProps) {
+function RateCard({ table, index, props, base, problems, selected, onSelect, onTable, onRename, onDelete }: CardProps) {
   const { readOnly, configuration } = props;
-  const [selected, setSelected] = useState<string>();
   const [adding, setAdding] = useState(false);
   const [newDate, setNewDate] = useState('');
   const [dateProblem, setDateProblem] = useState<string>();
@@ -52,22 +64,16 @@ function RateCard({ table, index, props, base, problems, onTable, onRename, onDe
 
   const cancelAdd = () => { setAdding(false); setNewDate(''); setDateProblem(undefined); };
   const addDate = () => {
-    const date = newDate.trim();
-    if (!isRealDate(date)) return setDateProblem('Use a date like 2027-01-01.');
-    if (table.versions.some(v => v.date === date)) return setDateProblem('That effective date already exists.');
-    // The nearest earlier date is the natural starting point; with none earlier, the first date.
-    const dated = table.versions.filter(v => isRealDate(v.date));
-    const earlier = dated.filter(v => v.date < date).reduce<RateVersion | undefined>((best, v) => !best || v.date > best.date ? v : best, undefined);
-    const from = earlier ?? dated.reduce<RateVersion | undefined>((best, v) => !best || v.date < best.date ? v : best, undefined);
-    const tiers = from ? from.tiers.map(row => ({ ...row })) : [{ from: '0', to: '', percent: '' }];
-    onTable({ ...table, versions: [...table.versions, { date, tiers }].sort((a, b) => a.date.localeCompare(b.date)) });
-    setSelected(date); setAdding(false); setNewDate(''); setDateProblem(undefined);
+    const added = withEffectiveDate(table, newDate);
+    if ('problem' in added) return setDateProblem(added.problem);
+    onTable(added.table);
+    onSelect(newDate.trim()); setAdding(false); setNewDate(''); setDateProblem(undefined);
   };
   const removeDate = () => {
     if (!version || table.versions.length < 2) return;
     if (!confirm(`Remove the effective date ${version.date} from ${table.name}?`)) return;
     onTable({ ...table, versions: table.versions.filter(v => v !== version) });
-    setSelected(undefined);
+    onSelect(undefined);
   };
 
   const tour = (n: number, key: string) => `rate:${table.name}:tier:${n}:${key}`;
@@ -101,7 +107,7 @@ function RateCard({ table, index, props, base, problems, onTable, onRename, onDe
       <div className="studio-rate-main">
         <div role="tablist" aria-label={'Effective dates of ' + table.name} className="studio-rate-tabs">
           {table.versions.map(v => <button key={v.date} type="button" role="tab" aria-selected={v === version}
-            data-tour={`rate:${table.name}:date:${v.date}`} onClick={() => setSelected(v.date)}>From {v.date}</button>)}
+            data-tour={`rate:${table.name}:date:${v.date}`} onClick={() => onSelect(v.date)}>From {v.date}</button>)}
           {!readOnly && (adding
             ? <span className="studio-rate-add-date">
               <input aria-label="Effective from" inputMode="numeric" placeholder="2027-01-01" value={newDate} autoFocus
@@ -174,6 +180,33 @@ export function RatesSection(props: SectionProps) {
     setTyped(current => { const { [name]: _gone, ...rest } = current; return rest; });
     edit(c => ({ configuration: { ...c, rates: c.rates.map((rate, i) => i === index ? fromRateTables([next])[0] as typeof rate : rate) } }));
   };
+  // The effective date each table shows; the drivers choose it as a click on its tab does.
+  const [chosen, setChosen] = useState<Record<string, string | undefined>>({});
+  const current = useRef({ shown, derived, setTable });
+  current.current = { shown, derived, setTable };
+  const tableNamed = (name: string, driver: string) => {
+    const index = current.current.derived.findIndex(table => table.name === name);
+    if (index < 0) throw new Error(`${driver}: there is no rate table called ${name}.`);
+    return { index, table: current.current.shown[index] };
+  };
+  useDriver('addEffectiveDate', async (name, date) => {
+    const { index, table } = tableNamed(name, 'addEffectiveDate');
+    const added = withEffectiveDate(table, date);
+    if ('problem' in added) throw new Error(`addEffectiveDate: ${added.problem}`);
+    current.current.setTable(index, added.table);
+    setChosen(previous => ({ ...previous, [name]: date.trim() }));
+    await settled(() => current.current.shown[index]?.versions.some(v => v.date === date.trim()) === true);
+  });
+  useDriver('setRateTier', async (name, date, tier, field, value) => {
+    const { index, table } = tableNamed(name, 'setRateTier');
+    const key = field === 'rate' ? 'percent' : field;
+    if (!table.versions.some(v => v.date === date && v.tiers[tier - 1])) throw new Error(`setRateTier: ${name} has no tier ${tier} from ${date}.`);
+    const next = { ...table, versions: table.versions.map(v => v.date !== date ? v
+      : { ...v, tiers: chained(v.tiers.map((row, i) => i === tier - 1 ? { ...row, [key]: value.trim() } : row)) }) };
+    current.current.setTable(index, next);
+    setChosen(previous => ({ ...previous, [name]: date }));
+    await settled(() => current.current.shown[index]?.versions.find(v => v.date === date)?.tiers[tier - 1]?.[key] === value.trim());
+  });
   const renameTable = (index: number) => (to: string) => {
     const from = derived[index].name;
     const attempt = rename(configuration, props.presentation, 'rate', from, to);
@@ -193,7 +226,7 @@ export function RatesSection(props: SectionProps) {
   };
 
   return <>
-    {shown.map((table, index) => <RateCard key={derived[index].name} table={table} index={index} props={props} problems={problems[index]}
+    {shown.map((table, index) => <RateCard key={derived[index].name} table={table} index={index} props={props} problems={problems[index]} selected={chosen[derived[index].name]} onSelect={date => setChosen(previous => ({ ...previous, [derived[index].name]: date }))}
       base={draft?.origin === 'edit' && base ? { table: baseTables.find(t => t.name === table.name), number: base.number } : undefined}
       onTable={next => setTable(index, next)} onRename={renameTable(index)} onDelete={() => deleteTable(index)} />)}
     {!readOnly && <SectionCard title="Add rate table" summary="A rate table is a named set of tiers by effective date. Rules read it, for example to price interest by balance.">

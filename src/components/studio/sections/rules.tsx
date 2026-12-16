@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { Op, Rule, Timing, TransactionType } from '../../../lib/configuration-doc';
@@ -11,6 +11,7 @@ import { Button } from '../../ui/button';
 import { useDiagnostics } from '../diagnostics-context';
 import { ExpressionField } from '../expression-field';
 import { DiagnosticBadge, EditableTable, InlineName, SectionCard, SidePanel, TextCell, type Column } from '../ui';
+import { settled, useDriver } from '../tour-drivers';
 import type { SectionProps } from './types';
 
 const OPS: Op[] = ['Credit', 'Debit', 'Set'];
@@ -93,6 +94,18 @@ export function RulesSection(props: SectionProps) {
     edit(cc => { const next = addItem(cc, LIST[kind]); name = next[LIST[kind]][next[LIST[kind]].length - 1].name; return { configuration: next }; });
     setPanel({ kind, name });
   };
+
+  // As if the rule were opened and its amount committed: the panel shows it, and the change goes through the same update.
+  const current = useRef(c);
+  current.current = c;
+  useDriver('setRuleAmount', async (rule, expression) => {
+    const kind = (['scheduled', 'triggered'] as const).find(k => current.current[LIST[k]].some(item => item.name === rule));
+    if (!kind) throw new Error(`setRuleAmount: there is no rule called ${rule}.`);
+    const index = current.current[LIST[kind]].findIndex(item => item.name === rule);
+    setPanel({ kind, name: rule });
+    edit(cc => ({ configuration: updateItem(cc, LIST[kind], index, { amount_expression: expression } as never) }));
+    await settled(() => (current.current[LIST[kind]][index] as { amount_expression: string }).amount_expression === expression);
+  });
 
   const body = () => {
     if (!panel) return null;

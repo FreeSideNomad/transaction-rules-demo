@@ -12,10 +12,14 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { draftStore } from './drafts-context';
 import type { DraftState } from './hooks/use-draft';
 import { studioPaths } from './studio-routes';
+import { settled, useDriver } from './tour-drivers';
 
 const NOTE_LIMIT = 200;
 // Enter in a text input never submits: these dialogs are not forms.
 const noEnter = (event: React.KeyboardEvent) => { if (event.key === 'Enter') event.preventDefault(); };
+
+/** A publish the tour asked for: runs as soon as the dialog is ready, with the note it gave, and reports the outcome. */
+export type AutoPublish = { note?: string; resolve(revision: string): void; reject(failure: Error): void };
 
 type Problem =
   | { kind: 'calendar'; name: string }
@@ -37,8 +41,9 @@ export function PublishDiagnostics({ diagnostics, code, href, onNavigate }: {
   </ul>;
 }
 
-function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
+function PublishForm({ api, state, latest, onOpenChange, onBusy, auto }: {
   api: AccountApi; state: DraftState; latest?: PublishedAccountType; onOpenChange: (open: boolean) => void; onBusy: (busy: boolean) => void;
+  auto?: AutoPublish;
 }) {
   const { draft, base } = state;
   const [note, setNote] = useState(() => (draft ? suggestedNote(draft, base) : '').slice(0, NOTE_LIMIT));
@@ -49,14 +54,30 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
   const [taken, setTaken] = useState<string>();
   const publishesNew = draft?.origin !== 'edit';
   const lineageName = draft?.configuration.name;
+  const [nameChecked, setNameChecked] = useState(!publishesNew || !lineageName);
   useEffect(() => {
     if (!publishesNew || !lineageName) return;
     let active = true;
     api.listTypes().then(list => {
-      if (active) setTaken(duplicateNameProblem(lineageName, list.map(item => item.lineage)));
-    }, () => undefined);
+      if (active) { setTaken(duplicateNameProblem(lineageName, list.map(item => item.lineage))); setNameChecked(true); }
+    }, () => { if (active) setNameChecked(true); });
     return () => { active = false; };
   }, [api, publishesNew, lineageName]);
+  // The tour presses Publish once the dialog is ready, as a user would; the dialog's outcome is reported back to it.
+  const run = useRef<() => void>(undefined);
+  const started = useRef(false);
+  const reported = useRef(false);
+  useEffect(() => {
+    if (!auto || started.current || busy || !nameChecked || taken) return;
+    started.current = true;
+    if (auto.note !== undefined) setNote(auto.note);
+    run.current?.();
+  }, [auto, busy, nameChecked, taken]);
+  const report = (result: { revision: string } | { failure: string }) => {
+    if (!auto || reported.current) return;
+    reported.current = true;
+    if ('revision' in result) auto.resolve(result.revision); else auto.reject(new Error('publish: ' + result.failure));
+  };
   if (!draft) return null;
   const label = draft.presentation?.account_type?.label || draft.configuration.name;
   const edits = Object.keys(draft.calendar_edits);
@@ -70,22 +91,25 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
       navigating.current = true;
       draftStore.remove(draft.id);
       window.location.hash = studioPaths.revision(outcome.revision) + '?published=1';
+      report({ revision: outcome.revision });
       return;
     }
     // Calendar revisions that did publish are recorded in the draft, so a retry does not publish them twice.
     state.replace(outcome.draft);
-    if (outcome.kind === 'calendar_conflict') setProblem({ kind: 'calendar', name: outcome.name });
+    if (outcome.kind === 'calendar_conflict') { setProblem({ kind: 'calendar', name: outcome.name }); report({ failure: `calendar ${outcome.name} changed since the draft started.` }); }
     else if (outcome.kind === 'type_conflict') {
+      report({ failure: 'another revision of this Account Type was published first.' });
       const found = outcome.latest ? await api.getType(outcome.latest).catch(() => undefined) : undefined;
       setProblem({ kind: 'type', latest: found });
-    } else setProblem({ kind: 'failed', message: outcome.message, diagnostics: outcome.diagnostics, code: outcome.code });
+    } else { setProblem({ kind: 'failed', message: outcome.message, diagnostics: outcome.diagnostics, code: outcome.code }); report({ failure: outcome.message }); }
   };
-  const publish = async () => {
+  const publish = async (text = note) => {
     setWorking(true); setProblem(undefined);
-    try { await settle(await publishDraft(api, draft, state.calendars, note)); }
-    catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); }
+    try { await settle(await publishDraft(api, draft, state.calendars, text)); }
+    catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); report({ failure: requestFailure(failure) }); }
     finally { if (!navigating.current) setWorking(false); }
   };
+  run.current = () => void publish(auto?.note ?? note);
 
   const reloadCalendar = async (name: string) => {
     if (!confirm(`Reload ${name} from its latest revision? The holiday changes made to it in this draft are discarded.`)) return;
@@ -141,13 +165,13 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
 }
 
 /** Shows what a publish will create, asks for the note and runs it, with recovery for the conflicts it can meet. */
-export function PublishDialog({ api, state, open, onOpenChange, latest }: {
-  api: AccountApi; state: DraftState; open: boolean; onOpenChange: (open: boolean) => void; latest?: PublishedAccountType;
+export function PublishDialog({ api, state, open, onOpenChange, latest, auto }: {
+  api: AccountApi; state: DraftState; open: boolean; onOpenChange: (open: boolean) => void; latest?: PublishedAccountType; auto?: AutoPublish;
 }) {
   const [busy, setBusy] = useState(false);
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
     <DialogContent aria-describedby="publish-help">
-      {open && <PublishForm api={api} state={state} latest={latest} onOpenChange={onOpenChange} onBusy={setBusy} />}
+      {open && <PublishForm api={api} state={state} latest={latest} onOpenChange={onOpenChange} onBusy={setBusy} auto={auto} />}
     </DialogContent>
   </Dialog>;
 }

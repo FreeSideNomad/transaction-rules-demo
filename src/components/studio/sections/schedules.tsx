@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { CalendarRevision, ExpressionPlace } from '../../../account-api';
 import { ADJUSTMENTS, ADJUSTMENT_LABELS, type Adjustment, type EndType, type Frequency, type ScheduleType } from '../../../lib/configuration-doc';
@@ -14,6 +14,7 @@ import { useDiagnostics } from '../diagnostics-context';
 import { ExpressionField } from '../expression-field';
 import { MonthGrid } from '../month-grid';
 import { DiagnosticBadge, EditableTable, InlineName, SectionCard, SidePanel, TextCell, type Column } from '../ui';
+import { settled, useDriver } from '../tour-drivers';
 import type { SectionProps } from './types';
 
 const FREQUENCIES: [Frequency, string][] = [['Daily', 'Daily'], ['Monthly', 'Monthly'], ['MonthEnd', 'Month end']];
@@ -50,14 +51,17 @@ function Preview({ schedule, calendar, note }: { schedule: ScheduleType; calenda
   </div>;
 }
 
-type CardProps = { binding: Draft['bindings'][number]; props: SectionProps; body?: Record<string, unknown>; edited: boolean };
+type CardProps = { binding: Draft['bindings'][number]; props: SectionProps; body?: Record<string, unknown>; edited: boolean; reveal?: Reveal };
+/** Asks a calendar card to open at a month, as a click on its Edit holidays button and the month picker does. */
+type Reveal = { name: string; month: string; seq: number };
 
-function CalendarCard({ binding, props, body, edited }: CardProps) {
+function CalendarCard({ binding, props, body, edited, reveal }: CardProps) {
   const { api, draft, updateDraft, calendars, readOnly } = props;
   const [revisions, setRevisions] = useState<CalendarRevision[]>([]);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState(() => isoDay(new Date()).slice(0, 7));
   const name = binding.name;
+  useEffect(() => { if (reveal?.name === name) { setOpen(true); setMonth(reveal.month); } }, [reveal?.seq]);
   useEffect(() => {
     let active = true;
     api.listCalendars(name).then(list => { if (active) setRevisions([...list].sort((a, b) => b.number - a.number)); }, () => undefined);
@@ -161,9 +165,10 @@ function AddCalendar({ props }: { props: SectionProps }) {
 }
 
 export function SchedulesSection(props: SectionProps) {
-  const { configuration: c, presentation, readOnly, edit, draft, calendars, api } = props;
+  const { configuration: c, presentation, readOnly, edit, draft, updateDraft, calendars, api } = props;
   const [panel, setPanel] = useState<string>();
   const [selected, setSelected] = useState<string>();
+  const [reveal, setReveal] = useState<Reveal>();
   const bound = draft?.bindings.map(b => b.name) ?? [];
   const bodyOf = (name: string) => {
     const binding = draft?.bindings.find(b => b.name === name);
@@ -182,6 +187,21 @@ export function SchedulesSection(props: SectionProps) {
     ...c.scheduled_transactions.filter(t => t.schedule === name).map(t => t.name),
     ...(c.instalment?.schedule === name ? ['the instalment'] : []),
   ];
+
+  // Toggling a day is a click on it in the month grid: the same holiday edit on the draft.
+  const current = useRef({ draft, calendars, reveal });
+  current.current = { draft, calendars, reveal };
+  useDriver('toggleHoliday', async (calendar, date) => {
+    if (!current.current.draft?.bindings.some(b => b.name === calendar)) throw new Error(`toggleHoliday: ${calendar} is not bound to this draft.`);
+    if (!isRealDate(date)) throw new Error('toggleHoliday: use a date like 2027-01-01.');
+    const body = () => { const now = current.current; const binding = now.draft?.bindings.find(b => b.name === calendar);
+      return binding ? now.draft?.calendar_edits[calendar]?.calendar ?? now.calendars[binding.revision]?.calendar : undefined; };
+    try { await settled(() => body() !== undefined); } catch { throw new Error(`toggleHoliday: ${calendar} has not loaded.`); }
+    setReveal(previous => ({ name: calendar, month: date.slice(0, 7), seq: (previous?.seq ?? 0) + 1 }));
+    const before = holidaysOf(body()!).some(h => h.value === date);
+    updateDraft?.(d => editHolidays(d, calendar, list => toggleHoliday(list, date), current.current.calendars));
+    await settled(() => holidaysOf(body()!).some(h => h.value === date) !== before);
+  });
 
   // The editable parts of a schedule, as table cells and again in the side panel; `label` names each control.
   const controls = (s: ScheduleType, i: number, label: (field: string) => string) => {
@@ -256,7 +276,7 @@ export function SchedulesSection(props: SectionProps) {
       </div>}
     </SidePanel>
     {draft && bound.map(name => <CalendarCard key={name} binding={draft.bindings.find(b => b.name === name)!} props={props} body={bodyOf(name)}
-      edited={Boolean(draft.calendar_edits[name])} />)}
+      edited={Boolean(draft.calendar_edits[name])} reveal={reveal} />)}
     {draft && !readOnly && <AddCalendar props={props} />}
   </>;
 }

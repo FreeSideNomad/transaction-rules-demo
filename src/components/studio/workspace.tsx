@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AccountHttpError, type AccountApi, type Diagnostic, type PublishedAccountType } from '../../account-api';
 import { asConfiguration, type Configuration } from '../../lib/configuration-doc';
@@ -23,7 +23,9 @@ import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
 import { studioPaths } from './studio-routes';
 import { NotLatest, RevisionActions, RevisionHistory } from './revision-parts';
-import { KeepAsNewDialog, PublishDialog } from './publish-dialog';
+import { KeepAsNewDialog, PublishDialog, type AutoPublish } from './publish-dialog';
+import { configuredOpeningPath } from '../configured-accounts';
+import { settled, useDriver } from './tour-drivers';
 
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string; published?: boolean };
 
@@ -45,6 +47,15 @@ function Layout({ current, href, counts, header, banner, aside, children, bar }:
   current: SectionId; href: (s: SectionId) => string; counts: Partial<Record<SectionId, number>>;
   header: React.ReactNode; banner?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; bar?: React.ReactNode;
 }) {
+  // Opening a section is following its link in the nav.
+  const shown = useRef(current);
+  shown.current = current;
+  useDriver('openSection', async section => {
+    if (shown.current === section) return;
+    window.location.hash = href(section);
+    try { await settled(() => shown.current === section); }
+    catch { throw new Error(`openSection: the ${section} section did not open.`); }
+  });
   return <div className="studio-workspace">
     {header}{banner}
     <div className="studio-layout">
@@ -74,6 +85,17 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
     : validation.state === 'running' || validation.state === 'idle' ? 'Checking the draft…'
     : state.draft?.origin === 'edit' && state.draft.base_revision && !base ? 'Loading the revision this draft started from…' : undefined;
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
+  // Pressing Publish… for the tour: it waits for the button to be enabled, never around it, and resolves with the new revision.
+  const gate = useRef(blocked);
+  gate.current = blocked;
+  const [auto, setAuto] = useState<AutoPublish>();
+  useDriver('publish', async note => {
+    try { await settled(() => gate.current === undefined); }
+    catch { throw new Error('publish: Publish stayed disabled. ' + (gate.current ?? '')); }
+    const revision = await new Promise<string>((resolve, reject) => { setAuto({ note, resolve, reject }); setPublishing(true); });
+    await settled(() => window.location.hash.startsWith(studioPaths.revision(revision)));
+    return revision;
+  });
   const stale = base && latest && latest.number > base.number ? latest : undefined;
   const discard = () => {
     if (!confirm('Discard this draft? Its changes are removed from this browser.')) return;
@@ -105,7 +127,7 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
         // Compare reads the saved draft: save a pending edit first, and stay here if it cannot be saved.
         onClick={event => { if (saveFailed) event.preventDefault(); else retrySave(); }}>Compare</a></Button>}
     <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} onClick={() => setPublishing(true)}>Publish…</Button>
-    <PublishDialog api={api} state={state} latest={latest} open={publishing} onOpenChange={setPublishing} />
+    <PublishDialog api={api} state={state} latest={latest} open={publishing} onOpenChange={next => { setPublishing(next); if (!next) { auto?.reject(new Error('publish: the dialog was closed before the publish finished.')); setAuto(undefined); } }} auto={auto} />
   </StickyActionBar>;
 }
 
@@ -150,6 +172,19 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
     const split = splitDiagnostics(validation.code, validation.diagnostics);
     return [...split.presentation, ...split.configuration, ...split.other, ...ownList];
   }, [validation.code, validation.diagnostics, ownList]);
+  // The Validate button's path: validate now, then show the problems. Resolves once the result has been drawn.
+  const checked = useRef({ validation, hasClientProblems, renders: 0 });
+  checked.current = { validation, hasClientProblems, renders: checked.current.renders + 1 };
+  useDriver('validate', async () => {
+    await state.validateNow();
+    const mark = checked.current.renders;
+    try { await settled(() => checked.current.renders > mark && !['idle', 'running'].includes(checked.current.validation.state)); }
+    catch { throw new Error('validate: the draft was not validated.'); }
+    setProblemsOpen(true);
+    const { validation: result, hasClientProblems: unfinished } = checked.current;
+    if (result.state === 'unreachable') throw new Error("validate: the draft couldn't be validated.");
+    return result.state === 'valid' && !unfinished ? 'valid' : 'invalid';
+  });
   if (!draft) return null;
   const props: SectionProps = {
     configuration: draft.configuration, presentation: draft.presentation, names: validation.names, readOnly: false, api,
@@ -197,6 +232,16 @@ function RevisionWorkspace({ api, revision, section, published }: { api: Account
       error => { if (active) setFailure(error instanceof AccountHttpError && error.status === 404 ? 'This revision is not in this workspace.' : 'The revision could not be opened.'); });
     return () => { active = false; };
   }, [api, revision]);
+  const opened = useRef<string | undefined>(undefined);
+  opened.current = found?.product_revision;
+  // The Open account button's link.
+  useDriver('openAccount', async () => {
+    try { await settled(() => opened.current !== undefined); }
+    catch { throw new Error('openAccount: the revision is not open.'); }
+    const target = configuredOpeningPath(opened.current!);
+    window.location.hash = target;
+    await settled(() => window.location.hash === target);
+  });
   if (failure) return <Notice text={failure} error />;
   if (!found) return <p role="status">Loading…</p>;
   const configuration: Configuration = asConfiguration(withoutCalendars(found.configuration, true));

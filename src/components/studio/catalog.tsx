@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { AccountApi, AccountSummaryResource, PublishedAccountType } from '../../account-api';
 import { modeLabels } from '../../lib/presentation';
 import { latestByLineage } from '../../lib/revisions';
 import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
-import { lineageOf, type Draft } from '../../lib/studio-drafts';
+import { duplicateNameProblem, lineageOf, type Draft } from '../../lib/studio-drafts';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
-import { DuplicateDialog } from './duplicate-dialog';
+import { DuplicateDialog, createDuplicate } from './duplicate-dialog';
 import { draftStore } from './drafts-context';
 import { studioPaths } from './studio-routes';
+import { settled, useDriver } from './tour-drivers';
 
 // The unreadable-drafts notice is shown once per page load, not on every return to the catalog.
 let droppedShown = false;
@@ -69,6 +70,21 @@ export function Catalog({ api }: { api: AccountApi }) {
     return () => { active = false; };
   }, [api]);
   const drafts = draftStore.list();
+  const loaded = useRef(revisions);
+  loaded.current = revisions;
+  // The same path as the Duplicate dialog: the name is checked against the lineages and drafts, the draft is saved, the workspace opens.
+  useDriver('duplicate', async (lineage, name, label) => {
+    await settled(() => loaded.current !== undefined);
+    const all = loaded.current ?? [];
+    const latest = latestByLineage(all).find(item => item.lineage === lineage);
+    if (!latest) throw new Error(`Duplicate: there is no Account Type called ${lineage}.`);
+    const problem = duplicateNameProblem(name, [...all.map(item => item.lineage), ...draftStore.list().filter(d => d.origin !== 'edit').map(lineageOf).filter(Boolean)]);
+    if (problem) throw new Error('Duplicate: ' + problem);
+    const id = createDuplicate(latest, name, label);
+    window.location.hash = studioPaths.draft(id);
+    await settled(() => window.location.hash.startsWith(studioPaths.draft(id)) && !!document.querySelector('[data-tour="studio:draft-state"]'));
+    return id;
+  });
   const rows = latestByLineage(revisions ?? []).map(latest => {
     const ids = new Set((revisions ?? []).filter(item => item.lineage === latest.lineage).map(item => item.product_revision));
     return { latest, accounts: accounts.filter(account => ids.has(account.snapshot.productRevision)).length };

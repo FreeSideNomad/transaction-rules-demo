@@ -20,6 +20,7 @@ import { PositionSummary, PostingTable } from '../posting-table';
 import { draftStore } from './drafts-context';
 import { useCalendarRevisions } from './hooks/use-calendar-revisions';
 import { studioPaths } from './studio-routes';
+import { settled, useDriver } from './tour-drivers';
 
 /** One side of a comparison: a published revision, or a draft held in this browser. */
 export type CompareSource = { revision: string } | { draft: string };
@@ -217,6 +218,23 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
   const rightSide = useSide(api, right);
   const comparison = useComparisonRun(api, leftSide.target, rightSide.target);
   const { result } = comparison;
+  // Runs both sides as Run both does, on the values it is given, and resolves once the result or the failure is on screen.
+  const current = useRef({ comparison, leftSide, rightSide });
+  current.current = { comparison, leftSide, rightSide };
+  useDriver('compare', async (form, through) => {
+    const failed = () => current.current.leftSide.error ?? current.current.rightSide.error;
+    try { await settled(() => !!(current.current.leftSide.target && current.current.rightSide.target) || !!failed()); }
+    catch { throw new Error('compare: the two sides did not load.'); }
+    if (failed()) throw new Error('compare: ' + failed());
+    if (through !== undefined) {
+      current.current.comparison.setThrough(through);
+      await settled(() => current.current.comparison.through === through);
+    }
+    await current.current.comparison.run(form);
+    await settled(() => { const run = current.current.comparison; return !!run.result || !!run.runError || Object.keys(run.fieldErrors).length > 0; });
+    const { result: found, runError, fieldErrors } = current.current.comparison;
+    if (!found) throw new Error('compare: ' + (runError || Object.values(fieldErrors).join(' ')));
+  });
   const [history, setHistory] = useState<{ id: string; number: number }[]>([]);
   const lineage = leftSide.lineage ?? rightSide.lineage;
   useEffect(() => {

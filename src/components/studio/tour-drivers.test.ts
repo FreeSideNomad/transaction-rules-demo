@@ -1,0 +1,26 @@
+import { expect, test } from 'bun:test';
+import { registerDriver, settled, studioDrivers } from './tour-drivers';
+
+test('a driver call waits for its handler and resolves with its result', async () => {
+  const call = studioDrivers.validate();
+  setTimeout(() => registerDriver('validate', async () => 'valid'), 10);
+  expect(await call).toBe('valid');
+});
+test('unregistering removes the handler', async () => {
+  const off = registerDriver('openAccount', async () => {}); off();
+  await expect(Promise.race([studioDrivers.openAccount(), new Promise(r => setTimeout(() => r('timeout'), 50))])).resolves.toBe('timeout');
+});
+test('a stale unregister does not remove a newer handler', async () => {
+  const first = registerDriver('openSection', async () => {});
+  const off = registerDriver('openSection', async () => { throw new Error('second'); });
+  first();
+  await expect(studioDrivers.openSection('rates')).rejects.toThrow('second');
+  off();
+});
+test('settled resolves once the check passes', async () => {
+  let ready = false; setTimeout(() => { ready = true; }, 20);
+  await settled(() => ready, 1000);
+});
+test('settled rejects when the check never passes', async () => {
+  await expect(settled(() => false, 40)).rejects.toThrow();
+});

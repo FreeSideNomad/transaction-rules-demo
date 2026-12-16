@@ -5,6 +5,11 @@ import { Button } from '../ui/button';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { draftStore } from './drafts-context';
 
+/** Saves a `duplicate` draft of the revision under a new name and label: the dialog's create path, which the tour drivers share. */
+export function createDuplicate(revision: PublishedAccountType, name: string, label: string): string {
+  return draftStore.save({ ...duplicateDraft(revision, name, label.trim() || name), updated_at: '' }).id;
+}
+
 /** Asks for the new lineage's name and label, saves a `duplicate` draft of the revision and reports its id. */
 export function DuplicateDialog({ revision, lineages, onDone, onClose }: {
   revision: PublishedAccountType; lineages: string[]; onDone: (id: string) => void; onClose: () => void;
@@ -17,8 +22,7 @@ export function DuplicateDialog({ revision, lineages, onDone, onClose }: {
   const submit = () => {
     setTried(true);
     if (problem) return;
-    const draft = draftStore.save({ ...duplicateDraft(revision, name, text.trim() || name), updated_at: '' });
-    onDone(draft.id);
+    onDone(createDuplicate(revision, name, text));
   };
   // Enter in a text input never submits: the dialog is not a form, and Enter is swallowed.
   const noEnter = (event: React.KeyboardEvent) => { if (event.key === 'Enter') event.preventDefault(); };
