@@ -237,6 +237,16 @@ fn forecasting_a_live_account_projects_a_copy_and_changes_nothing() {
     let unchanged = block_on(service.get_account(id)).unwrap();
     assert_eq!(unchanged["record"]["snapshot"], view["snapshot"]);
     assert_eq!(unchanged["record"]["revision"], view["revision"]);
+    // Applying the preview records a revision but leaves positions, postings and schedule alone.
+    let applied =
+        block_on(service.apply_action(id, revision, preview["id"].as_str().unwrap())).unwrap();
+    for key in ["positions", "postings", "instalments"] {
+        assert_eq!(
+            applied["snapshot"][key], view["snapshot"][key],
+            "applying a forecast leaves {key} unchanged"
+        );
+    }
+    assert_eq!(applied["snapshot"]["businessDate"], view["snapshot"]["businessDate"]);
 }
 
 #[test]
@@ -360,4 +370,48 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
         change["snapshot"]["projection"]["payment"].is_string(),
         "and re-solves"
     );
+}
+
+#[test]
+fn a_dated_change_that_removes_a_fixed_slot_still_applies_and_re_solves() {
+    let service = service();
+    let preview = block_on(service.preview_opening(
+        "tracker-mortgage-v1",
+        live_form(
+            "2026-01-30",
+            &[
+                ("loan_amount", "400000"),
+                ("term_years", "30"),
+                ("margin_percent", "0"),
+            ],
+        ),
+    ))
+    .unwrap();
+    let opened =
+        block_on(service.open_account("Live tracker", preview["id"].as_str().unwrap(), None))
+            .unwrap();
+    let id = opened["id"].as_str().unwrap().to_owned();
+    let view = advance(&service, &id, "2026-07-31");
+    // Fix a slot in the last year of the term, then shorten the term so that slot vanishes.
+    let last_year = instalments(&view)[340]["date"].as_str().unwrap().to_owned();
+    let revision = view["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(
+        &id,
+        revision,
+        json!({ "kind": "solve", "from": "2026-07-31", "fixed": { last_year.clone(): "100" }, "adjust_final": true }),
+    ))
+    .unwrap();
+    let fixed =
+        block_on(service.apply_action(&id, revision, preview["id"].as_str().unwrap())).unwrap();
+    let revision = fixed["revision"].as_i64().unwrap();
+    let change = block_on(service.preview_action(
+        &id,
+        revision,
+        json!({ "kind": "date", "name": "end_date", "from": "2026-07-31", "value": "2046-01-30" }),
+    ))
+    .unwrap_or_else(|error| panic!("the shorter term was rejected: {error:?}"));
+    assert!(change["snapshot"]["projection"]["payment"].is_string());
+    let rows = instalments(&change);
+    assert!(rows.len() < 340, "the shorter term has fewer slots");
+    assert!(rows.iter().all(|row| row["date"] != last_year.as_str()));
 }

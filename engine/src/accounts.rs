@@ -603,22 +603,13 @@ fn apply(
                         Some((&name, from, Some(value.to_string()))),
                     )?;
                     if applied.solved.is_some() {
-                        // Fixed slots after the business date keep their amounts; history is not re-fixed.
-                        let kept: BTreeMap<Date, Decimal> = runtime
-                            .instalments(&account)
-                            .into_iter()
-                            .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
-                            .collect();
-                        projection = Some(solve_slots(
+                        projection = Some(resolve_live_after_change(
                             runtime,
                             &mut account,
-                            Some(action_date),
+                            action_date,
                             fixed_dates,
                             adjusted_on,
-                            from.max(action_date),
-                            kept,
-                            true,
-                            Vec::new(),
+                            from,
                         )?);
                     }
                 }
@@ -645,22 +636,13 @@ fn apply(
                         Some((&name, from, Some(value.to_string()))),
                     )?;
                     if applied.solved.is_some() {
-                        // Fixed slots after the business date keep their amounts; history is not re-fixed.
-                        let kept: BTreeMap<Date, Decimal> = runtime
-                            .instalments(&account)
-                            .into_iter()
-                            .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
-                            .collect();
-                        projection = Some(solve_slots(
+                        projection = Some(resolve_live_after_change(
                             runtime,
                             &mut account,
-                            Some(action_date),
+                            action_date,
                             fixed_dates,
                             adjusted_on,
-                            from.max(action_date),
-                            kept,
-                            true,
-                            Vec::new(),
+                            from,
                         )?);
                     }
                 }
@@ -696,22 +678,13 @@ fn apply(
                         Some((&name, from, None)),
                     )?;
                     if applied.solved.is_some() {
-                        // Fixed slots after the business date keep their amounts; history is not re-fixed.
-                        let kept: BTreeMap<Date, Decimal> = runtime
-                            .instalments(&account)
-                            .into_iter()
-                            .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
-                            .collect();
-                        projection = Some(solve_slots(
+                        projection = Some(resolve_live_after_change(
                             runtime,
                             &mut account,
-                            Some(action_date),
+                            action_date,
                             fixed_dates,
                             adjusted_on,
-                            from.max(action_date),
-                            kept,
-                            true,
-                            Vec::new(),
+                            from,
                         )?);
                     }
                     if from < action_date {
@@ -903,6 +876,37 @@ fn next_day(date: Date) -> EngineResult<Date> {
     Ok(date
         .tomorrow()
         .map_err(|_| "The date is past the engine's horizon.")?)
+}
+
+/// Re-solves a live account after a dated change that re-solved its schedule. Fixed slots after
+/// the business date keep their amounts; history is not re-fixed. The change re-derives the
+/// slots after the business date under the new terms, so a fixed date that no longer has a slot
+/// is dropped before the solve (otherwise unfixing it fails and rejects the whole change).
+fn resolve_live_after_change(
+    runtime: &AccountTypeRuntime,
+    account: &mut LiveAccount,
+    action_date: Date,
+    fixed_dates: &mut BTreeSet<Date>,
+    adjusted_on: &mut Option<Date>,
+    from: Date,
+) -> EngineResult<Value> {
+    let slots = runtime.instalments(account);
+    fixed_dates.retain(|date| slots.iter().any(|(slot, _)| slot == date));
+    let kept: BTreeMap<Date, Decimal> = slots
+        .into_iter()
+        .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
+        .collect();
+    solve_slots(
+        runtime,
+        account,
+        Some(action_date),
+        fixed_dates,
+        adjusted_on,
+        from.max(action_date),
+        kept,
+        true,
+        Vec::new(),
+    )
 }
 
 /// Fixes, unfixes and re-solves the instalments from `from`. `business_date` is set on a live
