@@ -26,7 +26,6 @@ export function parseStudioRoute(path: string, query: URLSearchParams): StudioRo
     if (!revision || parts.length > 4) return { page: 'catalog' };
     if (parts[3] === 'edit') return { page: 'legacy-edit', revision, section: 'overview' };
     if (parts[3] === 'rates') return { page: 'legacy-edit', revision, section: 'rates' };
-    if (parts[3] === 'schedules') return { page: 'legacy-edit', revision, section: 'schedules' };
     // The section is view state, so a link carries it in the query; the path form is the old one.
     const section = parts[3] ?? query.get('section') ?? undefined;
     return { page: 'revision', revision, section: isSection(section) ? section : 'overview' };

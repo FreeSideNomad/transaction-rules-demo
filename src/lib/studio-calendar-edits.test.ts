@@ -1,0 +1,49 @@
+import { expect, test } from 'bun:test';
+import type { CalendarRevision } from '../account-api';
+import { toggleHoliday } from './calendar-days';
+import { asConfiguration } from './configuration-doc';
+import { changeCount, editHolidays, switchRevision } from './studio-calendar-edits';
+import type { Draft } from './studio-drafts';
+
+const revision = (holidays: { description: string; value: string }[]): CalendarRevision =>
+  ({ revision: 'r1', lineage: 'bank', number: 1, base_revision: null, calendar: { name: 'bank', holidays } });
+const calendars = { r1: revision([{ description: 'New Year', value: '2027-01-01' }]) };
+const draft = (extra: Partial<Draft> = {}): Draft => ({
+  id: 'd', origin: 'edit', configuration: asConfiguration({ name: 'x' }), bindings: [{ name: 'bank', revision: 'r1' }],
+  calendar_edits: {}, updated_at: '', ...extra,
+});
+const toggle = (iso: string) => (list: { description: string; value: string }[]) => toggleHoliday(list, iso);
+
+test('the first toggle copies the bound body into an edit based on the bound revision', () => {
+  const next = editHolidays(draft(), 'bank', toggle('2027-03-15'), calendars);
+  expect(next.calendar_edits.bank.base_revision).toBe('r1');
+  expect((next.calendar_edits.bank.calendar.holidays as unknown[]).length).toBe(2);
+});
+
+test('toggling the same day twice drops the edit', () => {
+  const once = editHolidays(draft(), 'bank', toggle('2027-03-15'), calendars);
+  expect(editHolidays(once, 'bank', toggle('2027-03-15'), calendars).calendar_edits).toEqual({});
+});
+
+test('a calendar created in the draft keeps an empty base revision even when empty again', () => {
+  const created = draft({ bindings: [{ name: 'fresh', revision: '' }],
+    calendar_edits: { fresh: { base_revision: '', calendar: { name: 'fresh', holidays: [] } } } });
+  const once = editHolidays(created, 'fresh', toggle('2027-03-15'), calendars);
+  const twice = editHolidays(once, 'fresh', toggle('2027-03-15'), calendars);
+  expect(twice.calendar_edits.fresh.base_revision).toBe('');
+});
+
+test('a re-described holiday counts as a change, added and removed days too', () => {
+  const base = [{ description: 'A', value: '2027-01-01' }, { description: 'B', value: '2027-02-01' }];
+  expect(changeCount(base, base)).toBe(0);
+  expect(changeCount([{ description: 'A2', value: '2027-01-01' }, base[1]], base)).toBe(1);
+  expect(changeCount([base[0], base[1], { description: 'C', value: '2027-03-01' }], base)).toBe(1);
+  expect(changeCount([base[0]], base)).toBe(1);
+});
+
+test('switching the revision rebinds and drops the edit', () => {
+  const edited = editHolidays(draft(), 'bank', toggle('2027-03-15'), calendars);
+  const next = switchRevision(edited, 'bank', 'r2');
+  expect(next.bindings).toEqual([{ name: 'bank', revision: 'r2' }]);
+  expect(next.calendar_edits).toEqual({});
+});

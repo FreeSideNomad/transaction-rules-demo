@@ -3,9 +3,11 @@ import { Plus } from 'lucide-react';
 import type { CalendarRevision } from '../../../account-api';
 import { ADJUSTMENTS, ADJUSTMENT_LABELS, type Adjustment, type EndType, type Frequency, type ScheduleType } from '../../../lib/configuration-doc';
 import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSchedule } from '../../../lib/configuration-edit';
+import { isRealDate } from '../../../lib/rate-tables';
 import { rename } from '../../../lib/configuration-rename';
 import { isoDay, toggleHoliday, weekendDays, type Holiday } from '../../../lib/calendar-days';
 import { scheduleDates, type PreviewCalendar } from '../../../lib/schedule-preview';
+import { changeCount, editHolidays, holidaysOf, switchRevision } from '../../../lib/studio-calendar-edits';
 import type { Draft } from '../../../lib/studio-drafts';
 import { Button } from '../../ui/button';
 import { useDiagnostics } from '../diagnostics-context';
@@ -15,15 +17,6 @@ import type { SectionProps } from './types';
 
 const FREQUENCIES: [Frequency, string][] = [['Daily', 'Daily'], ['Monthly', 'Monthly'], ['MonthEnd', 'Month end']];
 const END_TYPES: [EndType, string][] = [['NoEnd', 'No end'], ['EndDate', 'End date'], ['EndRepeats', 'Number of repeats']];
-
-const holidaysOf = (body: Record<string, unknown>): Holiday[] => Array.isArray(body.holidays) ? body.holidays as Holiday[] : [];
-/** Holidays added, removed or re-described in `edited` compared with `base`. */
-function changeCount(edited: Holiday[], base: Holiday[]): number {
-  const left = new Map(base.map(h => [h.value, h.description]));
-  let count = 0;
-  for (const h of edited) { if (left.get(h.value) !== h.description) count += 1; left.delete(h.value); }
-  return count + left.size;
-}
 
 function Pick({ label, value, options, onChange, disabled, pointer }:
   { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer?: string }) {
@@ -40,16 +33,19 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
   return <div className="studio-field"><span className="studio-field-label">{title}</span>{children}</div>;
 }
 
-function Preview({ schedule, calendar }: { schedule: ScheduleType; calendar?: PreviewCalendar }) {
-  const today = isoDay(new Date());
-  const dates = scheduleDates(schedule, today, 6, calendar);
-  const unmoved = scheduleDates({ ...schedule, business_day_adjustment: undefined }, today, 6);
+function Preview({ schedule, calendar, note }: { schedule: ScheduleType; calendar?: PreviewCalendar; note?: string }) {
+  const [from, setFrom] = useState(() => isoDay(new Date()));
+  const dates = scheduleDates(schedule, from, 6, calendar);
+  const unmoved = scheduleDates({ ...schedule, business_day_adjustment: undefined }, from, 6);
   return <div className="studio-preview-row" data-tour={`schedule:${schedule.name}:preview`}>
     <h3>Next dates of {schedule.name}</h3>
+    <label className="studio-preview-from">Preview from
+      <input aria-label="Preview from" className="mono" inputMode="numeric" value={from} onChange={event => setFrom(event.target.value)} /></label>
+    {note && <p className="studio-muted">{note}</p>}
     {dates
       ? <ul className="studio-dates">{dates.map((item, i) => <li key={i} className={item.moved ? 'moved' : undefined}
         title={item.moved ? 'Moved from ' + unmoved?.[i]?.date : undefined}>{item.moved && '↷ '}{item.date}</li>)}</ul>
-      : <p className="studio-muted">Dates depend on an account value; open an account to see them.</p>}
+      : <p className="studio-muted">{isRealDate(from) ? 'Dates depend on an account value; open an account to see them.' : 'Enter a start date like 2027-01-01.'}</p>}
   </div>;
 }
 
@@ -71,25 +67,11 @@ function CalendarCard({ binding, props, body, edited }: CardProps) {
   const base = calendars[binding.revision];
   const holidays = body ? holidaysOf(body) : [];
   const changes = edit ? changeCount(holidays, base ? holidaysOf(base.calendar) : []) : 0;
-  const mutate = (change: (current: Holiday[]) => Holiday[]) => updateDraft?.(d => {
-    const existing = d.calendar_edits[name];
-    const bound = d.bindings.find(b => b.name === name);
-    const source = existing?.calendar ?? calendars[bound?.revision ?? '']?.calendar;
-    if (!source || !bound) return d;
-    const next = change(holidaysOf(source));
-    const baseBody = calendars[bound.revision]?.calendar;
-    const { [name]: _dropped, ...others } = d.calendar_edits;
-    // Putting every holiday back drops the edit, so nothing publishes for no change.
-    if (baseBody && existing && existing.base_revision !== '' && changeCount(next, holidaysOf(baseBody)) === 0) return { ...d, calendar_edits: others };
-    return { ...d, calendar_edits: { ...d.calendar_edits, [name]: { base_revision: existing?.base_revision ?? bound.revision, calendar: { ...source, holidays: next } } } };
-  });
+  const mutate = (change: (current: Holiday[]) => Holiday[]) => updateDraft?.(d => editHolidays(d, name, change, calendars));
   const pick = (revision: string) => {
     if (revision === binding.revision) return;
     if (edit && !confirm('Changing the revision drops the holiday edits made to ' + name + ' in this draft. Continue?')) return;
-    updateDraft?.(d => {
-      const { [name]: _dropped, ...others } = d.calendar_edits;
-      return { ...d, bindings: d.bindings.map(b => b.name === name ? { ...b, revision } : b), calendar_edits: others };
-    });
+    updateDraft?.(d => switchRevision(d, name, revision));
   };
 
   const months = useMemo(() => {
@@ -228,13 +210,15 @@ export function SchedulesSection(props: SectionProps) {
     };
   };
 
+  // Each row's controls are built once per render and shared by its cells.
+  const rowControls = c.schedule_types.map((s, i) => controls(s, i, f => f.startsWith('Calendar ') ? `${f} for ${s.name}` : `${f} of ${s.name}`));
   const columns: Column<ScheduleType>[] = [
     { key: 'name', header: 'Name', width: '15%', cell: s => <InlineName label={s.name} value={s.name} readOnly={readOnly} onRename={renameSchedule(s.name)} /> },
-    { key: 'frequency', header: 'Frequency', width: '11%', cell: (s, i) => controls(s, i, f => `${f} of ${s.name}`).frequency },
-    { key: 'every', header: 'Every', width: '8%', cell: (s, i) => controls(s, i, f => `${f} of ${s.name}`).every },
-    { key: 'starts', header: 'Starts', width: '16%', cell: (s, i) => controls(s, i, f => `${f} of ${s.name}`).starts },
-    { key: 'rule', header: 'Business-day rule', width: '18%', cell: (s, i) => controls(s, i, f => `${f} of ${s.name}`).rule },
-    { key: 'calendar', header: 'Calendar', width: '20%', cell: (s, i) => controls(s, i, f => `${f} for ${s.name}`).calendars },
+    { key: 'frequency', header: 'Frequency', width: '11%', cell: (_, i) => rowControls[i].frequency },
+    { key: 'every', header: 'Every', width: '8%', cell: (_, i) => rowControls[i].every },
+    { key: 'starts', header: 'Starts', width: '16%', cell: (_, i) => rowControls[i].starts },
+    { key: 'rule', header: 'Business-day rule', width: '18%', cell: (_, i) => rowControls[i].rule },
+    { key: 'calendar', header: 'Calendar', width: '20%', cell: (_, i) => rowControls[i].calendars },
     { key: 'details', header: 'Details', width: '10%', cell: s => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + s.name}
       onClick={() => { setPanel(s.name); setSelected(s.name); }}>Details</Button> },
   ];
@@ -255,7 +239,8 @@ export function SchedulesSection(props: SectionProps) {
         onAdd={() => edit(cc => ({ configuration: addSchedule(cc) }))}
         rowMenu={(s, i) => [{ label: 'Delete', disabled: usedBy(s.name).length > 0, reason: 'Used by ' + usedBy(s.name).join(', '),
           onSelect: () => { if (panel === s.name) setPanel(undefined); edit(cc => ({ configuration: removeSchedule(cc, i) })); } }]} />
-      {shown && <Preview schedule={shown} calendar={calendarFor(shown)} />}
+      {shown && <Preview key={shown.name} schedule={shown} calendar={calendarFor(shown)}
+        note={draft ? undefined : 'Calendars apply when editing; these dates are not moved off non-business days.'} />}
     </SectionCard>
     <SidePanel title={panel ? 'Schedule ' + panel : 'Schedule'} open={open >= 0} onClose={() => setPanel(undefined)}>
       {panelFields && <div className="studio-panel-fields">

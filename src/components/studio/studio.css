@@ -101,3 +101,4 @@
 .studio-month-grid button:disabled { cursor: default; }
 .studio-month-grid .weekend { color: var(--muted); background: var(--surface); }
 .studio-holidays { flex: 1 1 260px; min-width: 0; }
+.studio-preview-from { display: grid; gap: 3px; font-size: 12px; font-weight: 600; color: var(--muted); max-width: 180px; }

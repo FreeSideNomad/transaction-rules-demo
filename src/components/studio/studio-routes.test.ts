@@ -9,7 +9,6 @@ const parse = (hash: string) => {
 test.each([
   ['#/studio/account-types', { page: 'catalog' }],
   ['#/studio/account-types/tiered-savings-v2', { page: 'revision', revision: 'tiered-savings-v2', section: 'overview' }],
-  ['#/studio/account-types/tiered-savings-v2/schedules', { page: 'legacy-edit', revision: 'tiered-savings-v2', section: 'schedules' }],
   ['#/studio/account-types/tiered-savings-v2/rates', { page: 'legacy-edit', revision: 'tiered-savings-v2', section: 'rates' }],
   ['#/studio/account-types/tiered-savings-v2/edit', { page: 'legacy-edit', revision: 'tiered-savings-v2', section: 'overview' }],
   ['#/studio/account-types/new', { page: 'legacy-new' }],
