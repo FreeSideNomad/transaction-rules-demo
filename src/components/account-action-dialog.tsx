@@ -23,7 +23,7 @@ const amountText = (text: string, currency: string) =>
   /^-?\d+(\.\d+)?$/.test(text) ? formatMoney(text, currency) : text;
 
 /** Every state-changing account action: its inputs, a line saying what it will do, a preview, and its apply. */
-export function AccountActionDialog({ action, account, api, asOf, overrideOptions, onApplied, onClose }: {
+export function AccountActionDialog({ action, account, api, asOf, overrideOptions, initial, onApplied, onClose }: {
   action: DialogAction;
   account: AccountDetailResource;
   api: AccountApi;
@@ -31,6 +31,8 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
   asOf?: string;
   /** The terms' override choices, loaded before an override dialog opens. */
   overrideOptions?: AccountTerms['overrideOptions'];
+  /** Values to start the form with, by input name (a guided tour prefills it). */
+  initial?: Record<string, string>;
   /** `applied` is the request that was applied. */
   onApplied: (record: AccountResource, applied?: AccountAction) => void;
   onClose: () => void;
@@ -186,7 +188,7 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     : <form id={formId} className="account-operation-form" ref={formRef} onSubmit={event => void run(event)}
       onChange={event => { setValues(new FormData(event.currentTarget)); dropPreview(); }}>
       <div className="field-grid">
-        <ActionFields action={action} display={display} currency={currency} busy={false}
+        <ActionFields action={action} display={display} currency={currency} busy={false} initial={initial}
           defaults={{ business_date: businessDate, opened_on: snapshot.openedOn, as_of: asOf }} />
         {action.kind === 'solve' && <label className="inline-checkbox"><input type="checkbox" name="adjust-final" defaultChecked /> Adjust final instalment</label>}
       </div>

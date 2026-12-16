@@ -30,13 +30,13 @@ const kindInputs: Record<DisplayAction['kind'], Input[]> = {
   override: [],
 };
 
-function ActionInput({ action, input, defaults, currency, busy }: {
-  action: DisplayAction; input: Input; defaults: Defaults; currency: string; busy: boolean;
+function ActionInput({ action, input, defaults, currency, busy, initial }: {
+  action: DisplayAction; input: Input; defaults: Defaults; currency: string; busy: boolean; initial?: Record<string, string>;
 }) {
   const authored = action.inputs[input.name];
   const type = authored?.type ?? input.type;
   const label = authored?.label ?? input.label;
-  const initial = authored?.default ?? input.default;
+  const fallback = authored?.default ?? input.default;
   const unit = authored?.unit === 'currency' ? currency : authored?.unit === 'percent' ? '%'
     : authored?.unit === 'number' || authored?.unit === 'rate' ? undefined : authored?.unit;
   const id = 'action-' + input.name;
@@ -45,7 +45,7 @@ function ActionInput({ action, input, defaults, currency, busy }: {
     inputMode={type === 'decimal' ? 'decimal' : type === 'integer' ? 'numeric' : undefined}
     className={authored?.unit === 'currency' || input.name === 'amount' ? 'numeric-input' : undefined}
     required disabled={busy} aria-describedby={describedBy || undefined}
-    defaultValue={initial === 'business_date' || initial === 'opened_on' || initial === 'as_of' ? defaults[initial] : initial}
+    defaultValue={initial?.[input.name] ?? (fallback === 'business_date' || fallback === 'opened_on' || fallback === 'as_of' ? defaults[fallback] : fallback)}
     max={action.kind === 'post' && input.name === 'value_date' ? defaults.business_date : undefined} />;
   if (!describedBy) return <label>{label}{control}</label>;
   return <div className="field">
@@ -56,21 +56,23 @@ function ActionInput({ action, input, defaults, currency, busy }: {
 }
 
 /** The fields of an action, for the field grid of its form. A type or property the action fixes is not asked. */
-export function ActionFields({ action, display, defaults, currency, busy }: {
+export function ActionFields({ action, display, defaults, currency, busy, initial }: {
   action: DisplayAction; display: AccountTypeDisplay; defaults: Defaults; currency: string; busy: boolean;
+  /** Values to start with, by input name; each wins over the input's default. */
+  initial?: Record<string, string>;
 }) {
   return <>
-    {action.kind === 'post' && !action.transaction_type && <label>Transaction type<select name="type" disabled={busy}>
+    {action.kind === 'post' && !action.transaction_type && <label>Transaction type<select name="type" disabled={busy} defaultValue={initial?.type}>
       {display.transaction_types.filter(type => type.external).map(type => <option key={type.name} value={type.name}>{type.label}</option>)}
     </select></label>}
-    {action.kind === 'property' && !action.property && <label>Property<select name="property" disabled={busy}>
+    {action.kind === 'property' && !action.property && <label>Property<select name="property" disabled={busy} defaultValue={initial?.property}>
       {display.properties.map(property => <option key={property.name} value={property.name}>{property.label}</option>)}
     </select></label>}
-    {action.kind === 'date' && !action.date && <label>Date<select name="date" disabled={busy}>
+    {action.kind === 'date' && !action.date && <label>Date<select name="date" disabled={busy} defaultValue={initial?.date}>
       {display.dates.map(date => <option key={date.name} value={date.name}>{date.label}</option>)}
     </select></label>}
     {kindInputs[action.kind].map(input => <ActionInput key={input.name} action={action} input={input}
-      defaults={defaults} currency={currency} busy={busy} />)}
+      defaults={defaults} currency={currency} busy={busy} initial={initial} />)}
   </>;
 }
 

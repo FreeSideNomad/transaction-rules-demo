@@ -17,9 +17,9 @@ export function PositionSummary({ positions, currency, display, featured = false
     : positions;
   const money = (position: AccountView['positions'][number]) =>
     formatPositionAmount(display, position.name, position.amount, currency, position.fullPrecision);
-  return <div className="metrics">{instalment && <section>
+  return <div className="metrics" data-tour="positions">{instalment && <section>
     <span>{instalment.label}</span><strong className="money">{formatMoney(instalment.amount, currency)}</strong>
-  </section>}{shown.map(position => <section key={position.name}>
+  </section>}{shown.map(position => <section key={position.name} data-tour={'position:' + position.name}>
     <span>{positionLabel(display, position.name)}</span><strong className="money">{money(position)}</strong>
   </section>)}</div>;
 }

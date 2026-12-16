@@ -182,6 +182,9 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
+// Task 8 replaces this with the value from the tour context. The assertion keeps its type from narrowing to undefined.
+const tourInitial = undefined as { control: string; values: Record<string, string> } | undefined;
+
 export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare'; other?: string }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editorId, setEditorId] = useState<string>();
@@ -248,7 +251,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
   const overrideComparison = appliedOverride?.previous.mode === 'forecast' && snapshot.mode === 'forecast'
     ? { before: appliedOverride.previous.instalments, after: snapshot.instalments } : undefined;
   const actionButton = (action: Display['actions'][number]) =>
-    <Button key={action.id} variant="outline"
+    <Button key={action.id} variant="outline" data-tour={'action:' + action.id}
       onClick={event => { event.currentTarget.focus(); select(action); }}>{action.label}</Button>;
   return <>
     <header className="page-title">
@@ -258,9 +261,9 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
       <div className="actions">{actionsFor(display, snapshot.mode, 'header').map(actionButton)}</div>
     </header>
     <nav className="account-sections" aria-label="Account sections">
-      <a href={configuredAccountPath(id)} aria-current={!section ? 'page' : undefined}>{snapshot.mode === 'live' ? 'History' : 'Forecast'}</a>
-      <a href={configuredAccountPath(id) + '/terms'} aria-current={section === 'terms' ? 'page' : undefined}>Terms</a>
-      {snapshot.mode === 'live' && <a href={configuredAccountPath(id) + '/compare'} aria-current={section === 'compare' ? 'page' : undefined}>Compare</a>}
+      <a data-tour="nav:history" href={configuredAccountPath(id)} aria-current={!section ? 'page' : undefined}>{snapshot.mode === 'live' ? 'History' : 'Forecast'}</a>
+      <a data-tour="nav:terms" href={configuredAccountPath(id) + '/terms'} aria-current={section === 'terms' ? 'page' : undefined}>Terms</a>
+      {snapshot.mode === 'live' && <a data-tour="nav:compare" href={configuredAccountPath(id) + '/compare'} aria-current={section === 'compare' ? 'page' : undefined}>Compare</a>}
     </nav>
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
@@ -306,6 +309,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
     </section>}
     {editor && (!overriding || terms) && <AccountActionDialog key={editor.id} action={editor} account={loaded} api={api} asOf={termsDate}
       overrideOptions={terms?.overrideOptions}
+      initial={tourInitial?.control === editor.id ? tourInitial.values : undefined}
       onApplied={(updated, applied) => {
         if (applied?.kind === 'override') {
           setAppliedOverride({ previous: loaded.record.snapshot, period: applied.from + (applied.to ? ' to ' + applied.to + ' (exclusive)' : ' onward') });
@@ -319,7 +323,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
         : <p className="panel-body">This effective period changed no posted transactions.</p>)}
       {overrideComparison && <OverrideSchedule {...overrideComparison} currency={snapshot.currency} />}
     </section>}
-    {!section && (snapshot.mode === 'live' ? <section className="panel">
+    {!section && (snapshot.mode === 'live' ? <section className="panel" data-tour="ledger">
       <div className="panel-head"><h2>Posting history</h2>
         {availableTraces.length > 0 && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><Button variant="outline" size="sm">

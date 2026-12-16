@@ -37,7 +37,7 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
 
   // Escape must not close it while a request is in flight; its answer would have nowhere to go.
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
-    <DialogContent
+    <DialogContent data-tour="dialog"
       // A click on the page behind must not throw away what has been typed. Escape and Cancel close.
       onInteractOutside={event => event.preventDefault()}
       onCloseAutoFocus={event => {
@@ -67,8 +67,8 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
           {primary ? 'Cancel' : 'Close'}
         </Button>
         {secondary && <Button type="button" variant="outline" className={busyClass} aria-disabled={busy || undefined}
-          onClick={guarded(secondary.onClick)}>{secondary.label}</Button>}
-        {primary && <Button ref={primaryButton} variant={primary.variant ?? 'default'} className={busyClass} aria-disabled={busy || undefined}
+          data-tour="dialog:preview" onClick={guarded(secondary.onClick)}>{secondary.label}</Button>}
+        {primary && <Button ref={primaryButton} data-tour="dialog:apply" variant={primary.variant ?? 'default'} className={busyClass} aria-disabled={busy || undefined}
           type={primary.form ? 'submit' : 'button'} form={primary.form} onClick={primary.onClick ? guarded(primary.onClick) : undefined}>{primary.label}</Button>}
       </DialogFooter>
     </DialogContent>
