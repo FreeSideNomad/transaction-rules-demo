@@ -164,6 +164,15 @@ export function updateGroup(doc: Presentation, index: number, patch: Partial<Gro
   }));
 }
 
+/** Puts a field in one group (at its end), or in none; a document without groups is left as it is. */
+export function placeField(doc: Presentation, id: string, group: number | undefined): Presentation {
+  if (!doc.opening?.layout?.length) return doc;
+  return withOpening(doc, opening => ({
+    ...opening,
+    layout: (opening.layout ?? []).map((g, i) => ({ ...g, fields: [...g.fields.filter(f => f !== id), ...(i === group ? [id] : [])] })),
+  }));
+}
+
 export function setOpeningTransaction(doc: Presentation, transaction: S['OpeningTransaction'] | undefined): Presentation {
   return withOpening(doc, opening => ({ ...opening, opening_transaction: transaction }));
 }

@@ -17,6 +17,7 @@ import { useDraft, type DraftState } from './hooks/use-draft';
 import { OverviewSection } from './sections/overview';
 import { RatesSection } from './sections/rates';
 import { InstalmentSection } from './sections/instalment';
+import { OpeningSection } from './sections/opening';
 import { RulesSection } from './sections/rules';
 import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
@@ -25,7 +26,7 @@ import { studioPaths } from './studio-routes';
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
 
 // Each later task replaces one entry.
-const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection };
+const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection };
 
 function Header({ label, lineage, chip, crumb }: { label: string; lineage: string; chip: string; crumb: string }) {
   return <header className="studio-header">
@@ -56,10 +57,10 @@ function Body({ section, props }: { section: SectionId; props: SectionProps }) {
   return Section ? <Section {...props} /> : <SectionCard title="Coming next" summary="This section arrives in a later step." />;
 }
 
-function DraftBar({ state, id, base, latest, problems, hasClientProblems }:
-  { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType; problems: Diagnostic[]; hasClientProblems: boolean }) {
+function DraftBar({ state, id, base, latest, problems, hasClientProblems, open, setOpen }:
+  { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType; problems: Diagnostic[]; hasClientProblems: boolean;
+    open: boolean; setOpen: (open: boolean) => void }) {
   const { draft, validation, saved, saveFailed, retrySave, validateNow } = state;
-  const [open, setOpen] = useState(false);
   const invalid = validation.state === 'invalid' || hasClientProblems;
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
   const stale = base && latest && latest.number > base.number ? latest : undefined;
@@ -97,6 +98,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const state = useDraft(api, id);
   const { draft, base, validation } = state;
   const [latest, setLatest] = useState<PublishedAccountType>();
+  const [problemsOpen, setProblemsOpen] = useState(false);
   const lineage = base?.lineage;
   useEffect(() => {
     if (draft?.origin !== 'edit' || !lineage) return;
@@ -139,6 +141,8 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
       const next = change(d.configuration, d.presentation);
       return { ...d, configuration: next.configuration, presentation: 'presentation' in next ? next.presentation : d.presentation };
     }),
+    // A draft that does not describe has no form to show, whatever it described last.
+    display: validation.state === 'invalid' ? undefined : validation.display, showProblems: () => setProblemsOpen(true),
     draft, updateDraft: state.update, calendars: state.calendars, report,
   };
   const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');
@@ -153,7 +157,8 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   return <DiagnosticsContext.Provider value={diagnostics}>
     <Layout current={section} href={s => studioPaths.draft(id, s)} counts={counts} banner={banner}
       header={<Header label={label} lineage={draft.configuration.name} chip={chip} crumb={draft.origin === 'new' ? 'New' : 'Draft'} />}
-      bar={<DraftBar state={state} id={id} base={base} latest={latest} problems={merged} hasClientProblems={hasClientProblems} />}>
+      bar={<DraftBar state={state} id={id} base={base} latest={latest} problems={merged} hasClientProblems={hasClientProblems}
+        open={problemsOpen} setOpen={setProblemsOpen} />}>
       <Body section={section} props={props} />
     </Layout>
   </DiagnosticsContext.Provider>;
@@ -175,7 +180,7 @@ function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revisi
   const presentation = (found.presentation ?? undefined) as Presentation | undefined;
   const props: SectionProps = {
     configuration, presentation, names: engineNamesOf(found.descriptor, found.display), readOnly: true, api,
-    edit: () => undefined, calendars: {},
+    edit: () => undefined, calendars: {}, display: found.display,
   };
   return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}
     header={<Header label={presentation?.account_type?.label || found.lineage} lineage={found.lineage} chip={`Revision ${found.number}`} crumb={`Revision ${found.number}`} />}>

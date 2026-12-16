@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Presentation } from './presentation-doc';
-import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, addField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, addField, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
 
 const mortgage = (): Presentation => ({
   presentation_version: 1,
@@ -136,5 +136,22 @@ describe('label and screen edits', () => {
     expect(next.schedule).toEqual({ fixable: false });
     expect(moveItem(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b']);
     expect(moveItem(['a'], 0, 1)).toEqual(['a']);
+  });
+});
+
+describe('placeField', () => {
+  const doc = (): Presentation => ({ presentation_version: 1, opening: {
+    fields: [{ id: 'a', label: 'A', type: 'decimal' }, { id: 'b', label: 'B', type: 'decimal' }],
+    layout: [{ title: 'One', fields: ['a', 'b'] }, { title: 'Two', fields: [] }],
+  } });
+  test('moves a field to the end of another group', () => {
+    expect(placeField(doc(), 'a', 1).opening?.layout).toEqual([{ title: 'One', fields: ['b'] }, { title: 'Two', fields: ['a'] }]);
+  });
+  test('takes a field out of every group when no group is given', () => {
+    expect(placeField(doc(), 'b', undefined).opening?.layout?.[0].fields).toEqual(['a']);
+  });
+  test('leaves a document without groups alone', () => {
+    const bare: Presentation = { presentation_version: 1, opening: { fields: [{ id: 'a', label: 'A', type: 'decimal' }] } };
+    expect(placeField(bare, 'a', 0)).toEqual(bare);
   });
 });

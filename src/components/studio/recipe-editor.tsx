@@ -103,7 +103,7 @@ function SourceRows({ document, onChange, disabled, kind, names, labels }: {
   </table>;
 }
 
-function OpeningTransactionEditor({ document, names, display, onChange, disabled }: Props) {
+export function OpeningTransactionEditor({ document, names, display, onChange, disabled }: Props) {
   const opening = document.opening ?? {};
   const fields = opening.fields ?? [];
   const choices = fields.filter(field => field.type === 'choice');

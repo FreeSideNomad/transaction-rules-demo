@@ -1,4 +1,4 @@
-import type { AccountApi, CalendarRevision, Diagnostic } from '../../../account-api';
+import type { AccountApi, AccountTypeDisplay, CalendarRevision, Diagnostic } from '../../../account-api';
 import type { Configuration } from '../../../lib/configuration-doc';
 import type { EngineNames, Presentation } from '../../../lib/presentation-doc';
 import type { Draft } from '../../../lib/studio-drafts';
@@ -11,5 +11,9 @@ export interface SectionProps {
   edit(change: (c: Configuration, p: Presentation | undefined) => { configuration: Configuration; presentation?: Presentation }): void;
   /** Problems a section finds itself, before the engine has seen the draft. The workspace counts them and shows them at their pointers. */
   report?: (source: string, diagnostics: Diagnostic[]) => void;
+  /** The form the engine resolves from the configuration and presentation; none while the draft does not describe. */
+  display?: AccountTypeDisplay;
+  /** Opens the list of problems; only a draft has one. */
+  showProblems?: () => void;
   draft?: Draft; updateDraft?: (change: (d: Draft) => Draft) => void; calendars: Record<string, CalendarRevision>;
 }

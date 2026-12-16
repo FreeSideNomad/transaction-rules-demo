@@ -36,6 +36,10 @@
 .studio-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .studio-split { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .studio-split > * { flex: 1 1 380px; min-width: 0; }
+.studio-split > .studio-column { flex: 2 1 560px; display: grid; gap: 14px; }
+.studio-check-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.studio-limits { display: flex; gap: 4px; }
+.studio-limits > input { min-width: 0; width: 50%; }
 .studio-empty { padding: 18px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
 @media (max-width: 900px) {
   .studio-layout { grid-template-columns: minmax(0, 1fr); }
