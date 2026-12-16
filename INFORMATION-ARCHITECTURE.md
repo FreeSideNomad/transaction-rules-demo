@@ -13,6 +13,7 @@ Accounts
 └── Account detail
     ├── Overview                    Positions · Upcoming events · Recent activity
     ├── History                     Ledger · Posting detail · Backdated impact
+    ├── Schedule                    Posted and future instalments · Fix or unfix future payments · Solve remaining payments (Live accounts with instalments)
     ├── Forecast                    Inputs · Baseline · Scenarios · Projections
     │   └── Instalments             Fix or unfix selected payments · Solve remaining payments
     └── Terms
@@ -44,9 +45,9 @@ The default entry is All accounts. Detail pages keep the section index reachable
 |---|---|
 | **All accounts** | Search by display name or account ID. Browse the full list or narrow by product family, account type, and Live or Forecast mode. Show applied filters, result count, and a clear-all action. Rows show account name, ID, account type, mode, and the product's headline financial position. Label the position and currency because available balance and outstanding principal mean different things. Allow sorting by name and opened date. |
 | **New account** | Select a published account type and revision, then enter the name, opening date, and product-defined fields. Show the supported mode and select it only when the type supports both. Show effective rate and calendar defaults. Where the product accepts an opening transaction, select its type and value. Review the inputs and initial postings or schedule, then open the account and land on Overview. Provide a direct **Open account** action from a published account type in Product Studio. |
-| **Overview** | Show the account identity, revision, mode, opening date, and open day for Live accounts. Lead with the product's headline metric, then show other positions, upcoming scheduled events, and recent activity. Put **Post transaction** on Live accounts and **Forecast** or **Solve instalments** on applicable Forecast accounts. Each summary links to the detailed screen that explains it. |
+| **Overview** | Show the account identity, revision, mode, opening date, and open day for Live accounts. Lead with the product's headline metric, then show other positions, upcoming scheduled events, and recent activity. Put **Post transaction** on Live accounts, and **Re-solve instalments** and **Run forecast** on Live accounts whose product has instalments. Put **Forecast** or **Solve instalments** on applicable Forecast accounts. Lead with the next instalment on Live accounts and the first on Forecast accounts. Each summary links to the detailed screen that explains it. |
 | **History** | Show posting sequence, value date, transaction type, amount, and posting origin. Filter by value-date range, type, and origin. Keep a posting's recorded or applied date distinct from its value date. Posting detail shows parent and triggered postings, changed positions, and adjustment groups where available. Expose a way to show daily accrual rows in the ledger. On Forecast accounts, present the calculation trace under Forecast, with projected movements labeled as such. |
-| **Forecast** | Show the selected baseline, forecast horizon, planned transactions, assumptions, chart, and projected movements. Compare a working scenario with the baseline using product-appropriate metrics such as ending balance, interest, payment amount, and payoff date. On Live accounts, compute a projection on isolated state using declared future inputs. On Forecast accounts, offer instalment solving when the product defines instalments. |
+| **Forecast** | Show the selected baseline, forecast horizon, planned transactions, assumptions, chart, and projected movements. Compare a working scenario with the baseline using product-appropriate metrics such as ending balance, interest, payment amount, and payoff date. On Live accounts, compute a projection on an isolated copy from the business date, comparing today's positions with the projection. The account is unchanged. On any account with instalments, offer instalment solving when the product defines instalments. |
 | **Terms** | Show resolved schedules, transaction rules, rates, dates, properties, and calendar bindings as of a selected date. Identify the product revision or account rule behind each value. Provide direct actions for setting a property value, adding an account rule, or setting an account rate beside the affected item. Link back to the associated shared configuration. |
 
 ### Post a transaction and inspect its effects
@@ -59,7 +60,7 @@ The live account's **open day** determines how posting works. A future transacti
 
 ### Fix selected instalments and solve the rest
 
-1. Open **Forecast → Instalments**. Show the current schedule with nominal and effective dates, amount, and state. States distinguish calculated, user-fixed, and engine-adjusted final payments.
+1. Open **Schedule** on a Live account, or **Forecast → Instalments** on a Forecast account. Show the current schedule with nominal and effective dates, amount, and state. States distinguish calculated, user-fixed, and engine-adjusted final payments. Posted instalments (on or before the business date) are shown but cannot be selected.
 2. Select one or more instalments, enter the amounts to fix, and choose the solve-from date. Offer **Unfix** on fixed rows and an **Adjust final payment to clear the balance** option.
 3. Preview the solve. The engine keeps the earlier slots and user-fixed amounts. Show the regular calculated amount for the eligible remaining slots, the last payment, maturity and its adjusted payment cutoff where they differ, and the projected ending position. Summarize what changed and allow row-by-row comparison with the baseline.
 4. Apply the schedule to the Forecast account or retain it as a scenario. If the engine cannot solve, keep the user's proposed fixed amounts in the editor and explain the constraint the engine reports.
@@ -108,4 +109,6 @@ Keep the same flow across the three catalogs. Find or create an item, edit a dra
 
 Use stable IDs in paths, with view state in the query string where a link should reproduce it. Suggested routes are `/accounts`, `/accounts/new`, `/accounts/:id/history`, `/accounts/:id/history/:postingId`, `/accounts/:id/forecast/instalments`, and `/accounts/:id/terms/:section`. Product Studio uses `/studio/account-types`, `/studio/rate-tables`, and `/studio/calendars`, with `/:id/revisions/:revisionId` for exact revisions. Search and filters, the terms as-of date, and the selected forecast scenario can be linkable. Sensitive form inputs and unsaved edits stay in the local workspace.
 
-The [transaction-rules 0.3.1 guide](https://github.com/FreeSideNomad/transaction-rules/blob/v0.3.1/GUIDE.md) documents the engine behavior behind live posting, back-valuation, effective rule resolution, and instalment solving.
+The [transaction-rules 0.4.0 guide](https://github.com/FreeSideNomad/transaction-rules/blob/v0.4.0/GUIDE.md) documents the engine behavior behind live posting, back-valuation, effective rule resolution, and instalment solving.
+
+When a release changes the stored format (seed generation), a returning browser starts clean on the new demo data, and an export from the earlier release cannot be imported.

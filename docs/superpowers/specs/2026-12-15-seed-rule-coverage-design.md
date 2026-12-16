@@ -36,7 +36,7 @@ Every sample (seeded demo) account gets a one-year history from 2026-01-01 to 20
 
 **Second seed accounts are added only where one account cannot fire every rule.** That is the case for deferred-interest financing (#11). `cap_def` posts when principal is above zero on `promo_end`, and `waive_def` posts when it is zero or below. Both run on the single `promo_check` date. A new seed `deferred-interest-financing-carried` on the same revision leaves a balance at promotion end. It fires `cap_def` and then `post_promo_cap` monthly. The existing seed keeps the paid-off path, which fires `waive_def`.
 
-The interest-only mortgage (#7) recipe takes whole years (`io_years` ≥ 1), so an account opened in 2026 would not amortise until 2027. The seed opens on 2026-01-15 and uses a `date` action that moves `io_end` to 2026-07-15. That is a borrower agreeing a shorter interest-only period, and the instalment re-solves. Then `io_payout`, `cap` and `redemption` all fire in 2026. No second account is needed.
+The interest-only mortgage (#7) recipe takes whole years (`io_years` ≥ 1), so an account opened in 2026 would not amortise until 2027. The seed opens on 2026-01-15 with `io_months` 6, so `io_end` falls on 2026-07-15 and no `date` action is needed. Then `io_payout`, `cap` and `redemption` all fire in 2026. No second account is needed.
 
 ## Live and forecast accounts per type (user decision, 2026-12-15; updated for 0.4.0)
 

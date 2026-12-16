@@ -85,7 +85,7 @@ The full evidence (crate file and line for every row, the A6 experiment's output
 
 - [x] **Step 4: Rewrite the dependent code blocks.** Tasks 4, 5, 8, 9 and 11 use the published names. `solve_slots<A: ChangeableAccount>` has one call site per mode; Task 5 uses `projection` (A3 true, so no fallback). The `// 0.3.2 [An]` comments are dropped from code.
 - [x] **Step 5: Check A5 and A6.** A5 from the source. A6 with a scratch worktree: a workspace seeded and exported on 0.3.1, imported into a 0.4.0 build (as a returning browser's OPFS store would hold it), then every account inspected, as stored and after the rename. Result above; Task 9 is rewritten for it.
-- [ ] **Step 6: Commit** the edited plan and spec: "Reconcile the live instalment plan with transaction-rules 0.4.0". Push to `main`: it is a docs-only commit.
+- [x] **Step 6: Commit** the edited plan and spec: "Reconcile the live instalment plan with transaction-rules 0.4.0". Push to `main`: it is a docs-only commit.
 
 ---
 
@@ -98,7 +98,7 @@ The full evidence (crate file and line for every row, the A6 experiment's output
 **Interfaces:**
 - Produces: `SEED_TIMING=1 bunx playwright test -c playwright.local.config.ts --project <browser> e2e/seed-timing.spec.ts`, which prints `seed-ms <n>`.
 
-- [ ] **Step 1: Write the timing spec.**
+- [x] **Step 1: Write the timing spec.**
 
 ```ts
 // e2e/seed-timing.spec.ts
@@ -120,9 +120,9 @@ test('first load seeds the demo workspace', async ({ browser }) => {
 
   `e2e/fixtures.ts` shares one seeded profile across tests. This spec deliberately uses `browser.newContext()` from `@playwright/test`, so the OPFS store starts empty.
 
-- [ ] **Step 2: Check that it is skipped in the gate.** Run `bunx playwright test -c playwright.local.config.ts --project chromium e2e/seed-timing.spec.ts`. Expected: 1 skipped.
+- [x] **Step 2: Check that it is skipped in the gate.** Run `bunx playwright test -c playwright.local.config.ts --project chromium e2e/seed-timing.spec.ts`. Expected: 1 skipped.
 
-- [ ] **Step 3: Measure all three browsers.** Run `bun run build:engine`; the config's `webServer` builds the app. Then, for each of `chromium`, `webkit` and `firefox`, run this three times and take the median:
+- [x] **Step 3: Measure all three browsers.** Run `bun run build:engine`; the config's `webServer` builds the app. Then, for each of `chromium`, `webkit` and `firefox`, run this three times and take the median:
 
 ```bash
 SEED_TIMING=1 bunx playwright test -c playwright.local.config.ts --project chromium e2e/seed-timing.spec.ts
@@ -130,12 +130,12 @@ SEED_TIMING=1 bunx playwright test -c playwright.local.config.ts --project chrom
 
   WebKit and Firefox matter as much as Chromium. `e2e/fixtures.ts` `resetWorkspace` waits for the seeded savings link within the 15 s `expect` timeout (`playwright.config.ts`), so first-load seeding above about 12 s in any browser breaks the whole suite.
 
-- [ ] **Step 4: Measure native.**
+- [x] **Step 4: Measure native.**
   - Add a temporary `let t = std::time::Instant::now();` around `ensure_seeded` in `engine/src/tests/mod.rs` `seeded_store`, and an `eprintln!("seed {:?}", t.elapsed())`.
   - Run `cargo test --release -j 4 --manifest-path engine/Cargo.toml every_bundle_seeds_its_expected_outcome -- --nocapture` and record the time.
   - Revert the print.
 
-- [ ] **Step 5: Record and commit.** In the spec's "Startup cost" section, add the line "Before (0.3.1, 13 live accounts): Chromium / WebKit / Firefox medians N / N / N ms (3 runs each, <machine>), native release N ms." Commit the spec and the timing spec: "Measure first-load seeding before live instalment accounts".
+- [x] **Step 5: Record and commit.** In the spec's "Startup cost" section, add the line "Before (0.3.1, 13 live accounts): Chromium / WebKit / Firefox medians N / N / N ms (3 runs each, <machine>), native release N ms." Commit the spec and the timing spec: "Measure first-load seeding before live instalment accounts".
 
 ---
 
@@ -154,7 +154,7 @@ SEED_TIMING=1 bunx playwright test -c playwright.local.config.ts --project chrom
 - Modify (version text): `src/main.tsx:235` (footer `Engine 0.3.1`, as of 671bde6), `README.md:3`, and the doc comments `engine/src/tests/credit_card.rs:14` and `engine/src/tests/catalog/mod.rs:1` (0.4.0's PRODUCTS.md differs from 0.3.1's only by the renames and a note on live instalment products, so point them at 0.4.0)
 - Unchanged, checked: `engine/fixtures/tours/tiered-savings-backdate.tour.json` and every `*.presentation.json` name no adjustment. No demo code calls `is_due`, `get_all_dates`, `is_due_on` or `Expressions::evaluate`, or builds an `AccountState` literal (`grep -rn "is_due\|get_all_dates\|Expressions::evaluate\|AccountState {" engine/src` is empty; `configuration/expressions.rs` already calls `AccountTypeRuntime::evaluate`). `build_runtime` already calls `default_calendars`.
 
-- [ ] **Step 1: Capture a 0.3.1 workspace for Task 9, before the bump.** Add a temporary ignored test to `engine/src/tests/service.rs` and run it once on the 0.3.1 code:
+- [x] **Step 1: Capture a 0.3.1 workspace for Task 9, before the bump.** Add a temporary ignored test to `engine/src/tests/service.rs` and run it once on the 0.3.1 code:
 
 ```rust
 #[test]
@@ -206,16 +206,16 @@ fn capture_a_0_3_1_workspace() {
   - Run `cargo test -j 4 --manifest-path engine/Cargo.toml capture_a_0_3_1_workspace -- --ignored --test-threads 4`. Check the file: 4 types, 6 accounts (`balloon-mortgage` at revision 2), `workspace` holding only `seeded`, `NoAdjustment` present in configurations and states. Expected size: well under 1 MB.
   - Delete the test (a 0.4.0 run would write a 0.4.0 workspace). Commit only the fixture: "Capture a 0.3.1 workspace for the upgrade tests".
 
-- [ ] **Step 2: Bump the pin.** In `engine/Cargo.toml` change `transaction-rules = "=0.3.1"` to `transaction-rules = "=0.4.0"`. Run `cargo update -p transaction-rules --precise 0.4.0 --manifest-path engine/Cargo.toml`. Expected: `transaction-rules 0.3.1 -> 0.4.0` and `business-calendar 0.1.1 -> 0.2.1`.
+- [x] **Step 2: Bump the pin.** In `engine/Cargo.toml` change `transaction-rules = "=0.3.1"` to `transaction-rules = "=0.4.0"`. Run `cargo update -p transaction-rules --precise 0.4.0 --manifest-path engine/Cargo.toml`. Expected: `transaction-rules 0.3.1 -> 0.4.0` and `business-calendar 0.1.1 -> 0.2.1`.
 
-- [ ] **Step 3: Migrate the code.** Run `cargo test --no-run -j 4 --manifest-path engine/Cargo.toml` and fix each error:
+- [x] **Step 3: Migrate the code.** Run `cargo test --no-run -j 4 --manifest-path engine/Cargo.toml` and fix each error:
   - library: `runtime.check_rules_with_calendars(rules, cals)` → `runtime.check_rules(rules, cals)` (three calls in `accounts.rs`; each already passes `account.calendar_names()`). A call `check_rules(rules)` would become `check_rules(rules, &[])`; there is none today;
   - tests: `BusinessDayAdjustment::X` → `BusinessDayCalculation::<renamed X>`, `.with_calendar("GB")` → `.with_calendars(["GB"])` on `ScheduleType` and `OpenParams`, `default_calendar(x)` → `default_calendars([x])`; JSON strings in `regression.rs` and `conformance.rs` get the renamed values;
   - comments that name `with_calendar(..)` (`p06`, `p07`, `p10` line 8) say `with_calendars([..])`.
   - The renames are: `NoAdjustment` → `AnyDay`, `NextWorkingDay` → `NextBusinessDay`, `PreviousWorkingDay` → `PreviousBusinessDay`, `ClosestWorkingDay` → `ClosestBusinessDayOrNext`, `NextWorkingDayThisMonthOrPrevious` → `NextBusinessDayThisMonthOrPrevious`. Replace the long name first.
   - Task 0 did this in a scratch worktree: the library had exactly the three errors above, and the tests compiled after the renames.
 
-- [ ] **Step 4: Rename the data.** Apply the same five renames to the fixture files listed above (configurations hold them as `business_day_adjustment`, the tiered-savings forecast seed in its `add_schedule` override). A sed script, long name first:
+- [x] **Step 4: Rename the data.** Apply the same five renames to the fixture files listed above (configurations hold them as `business_day_adjustment`, the tiered-savings forecast seed in its `add_schedule` override). A sed script, long name first:
 
 ```bash
 cat > /tmp/rename-adjustments.sed <<'EOF'
@@ -232,21 +232,21 @@ git diff --stat engine/fixtures   # every changed line is an adjustment value
 
   No `calendars` block names an adjustment, so none changes. Check with `git diff -U0 engine/fixtures | grep '^[-+] ' | grep -v -E 'business_day_adjustment|adjustment'`: expected empty.
 
-- [ ] **Step 5: Rename in the API and the UI.**
+- [x] **Step 5: Rename in the API and the UI.**
   - `api/openapi.yaml`: the schedule definition's `business_day_adjustment` enum becomes `[AnyDay, NextBusinessDay, PreviousBusinessDay, ClosestBusinessDayOrNext, NextBusinessDayThisMonthOrPrevious]`, its description "AnyDay when omitted."; `CalendarBindings.schedules[].adjustment` gets the same enum (the terms response serializes the engine's names, so `conformance` fails until this changes). Run `bun run lint:api` and `bun run generate:api`.
   - TS: rename the values in the five files listed above. Keep the human labels ("Next working day", "No adjustment"…) and the summary sentences as they are; only the values change. `effective-terms.tsx` shows `displayModelName(row.adjustment)`, so its terms table now reads "Next business day"; no e2e spec pins that text (`grep -rni "working day" e2e` is empty).
   - Run `bunx tsc --noEmit` and `bun test src`. Expected: PASS once `configuration-summary.test.ts` uses the new values.
 
-- [ ] **Step 6: Run the whole Rust suite.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`.
+- [x] **Step 6: Run the whole Rust suite.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`.
   - Expected: everything passes with the same figures, and `describe` still returns forecast-only for instalments (the adapter hasn't changed). Task 0's scratch run: 355 passed, and the 3 `conformance` tests passed once the YAML enum was renamed.
   - If a pinned figure moved, the engine changed a calculation. Stop and report the test, the old and new values, and the CHANGELOG line that explains it, if any.
   - **The guided tour.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml print_tour_figures -- --ignored --nocapture`. Expected: `balance` 11500 and `accrued` 284.95000, with 13 `adjustment` postings, as pinned in `engine/fixtures/tours/tiered-savings-backdate.tour.json` (`expect.positions`, `expect.new_postings`); Task 0 measured exactly these on 0.4.0. If they move, re-pin `expect` from that output, update the step texts in the same file that state figures (`post-backdated`: "13 days in all"; `adjustments`: "Thirteen new daily interest rows … add 0.10 each"), and report it as a figure change.
 
-- [ ] **Step 7: Build and check the frontend.** Run `bun run build:engine`, `bun run build`, `bun test src` and `bun run lint:api`. Then run `bunx playwright test -c playwright.local.config.ts --project chromium e2e/tour.spec.ts e2e/terms.spec.ts e2e/workspace.spec.ts`. Expected: PASS (fresh profiles; old data is Task 9's).
+- [x] **Step 7: Build and check the frontend.** Run `bun run build:engine`, `bun run build`, `bun test src` and `bun run lint:api`. Then run `bunx playwright test -c playwright.local.config.ts --project chromium e2e/tour.spec.ts e2e/terms.spec.ts e2e/workspace.spec.ts`. Expected: PASS (fresh profiles; old data is Task 9's).
 
-- [ ] **Step 8: Update the version text.** Footer `Engine 0.4.0`; README's pin sentence names `transaction-rules 0.4.0`; the two doc comments name 0.4.0's PRODUCTS.md.
+- [x] **Step 8: Update the version text.** Footer `Engine 0.4.0`; README's pin sentence names `transaction-rules 0.4.0`; the two doc comments name 0.4.0's PRODUCTS.md.
 
-- [ ] **Step 9: Commit.** Message: "Move the engine to transaction-rules 0.4.0". Don't push (see Global constraints).
+- [x] **Step 9: Commit.** Message: "Move the engine to transaction-rules 0.4.0". Don't push (see Global constraints).
 
 ---
 
@@ -268,7 +268,7 @@ git diff --stat engine/fixtures   # every changed line is an adjustment value
 - Produces: `ActionKind::Forecast.modes(_) == [Live, Forecast]` and `ActionKind::Solve.modes(true) == [Live, Forecast]`.
 - Produces: a live opening form on an instalment type that expands to steps `[solve…, advance…]` in recipe order.
 
-- [ ] **Step 1: Write the failing presentation tests.** Add them to `engine/src/presentation/tests.rs`:
+- [x] **Step 1: Write the failing presentation tests.** Add them to `engine/src/presentation/tests.rs`:
 
 ```rust
 #[test]
@@ -309,11 +309,11 @@ fn summary_instalment_is_valid_on_a_live_only_instalment_type() {
 
   `mortgage_names()` already derives its modes from `describe`, so it follows Step 3.
 
-- [ ] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml presentation:: -- --test-threads 4`.
+- [x] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml presentation:: -- --test-threads 4`.
 
   Expected: the three new tests fail. The first fails on modes `[Forecast]`; the other two fail on `unwrap()` of an `Err` holding `action_unavailable` or `mode_unavailable`.
 
-- [ ] **Step 3: Change the engine side.**
+- [x] **Step 3: Change the engine side.**
 
 `accounts.rs` `describe`:
 
@@ -364,14 +364,14 @@ fn summary_instalment_is_valid_on_a_live_only_instalment_type() {
 
   In `studio/presentation-summary.tsx:61`, change the help text to "The account list and overview show the next unposted instalment (live) or the first instalment (forecast) under this label." 
 
-- [ ] **Step 4: Fix the existing tests that pinned forecast-only.** Change only what the mode change explains:
+- [x] **Step 4: Fix the existing tests that pinned forecast-only.** Change only what the mode change explains:
   - `engine_names_come_from_descriptor_and_configuration`: `m.modes` is `[Mode::Live, Mode::Forecast]`.
   - `action_kinds_follow_the_offered_modes`: `/actions/3` (forecast) is now available in live. Move it from the live-unavailable list, and keep every other expectation.
   - `summary_instalment_needs_a_label_and_the_forecast_mode`: keep its name and both cases. The savings case with `modes: ["live"]` still fails with `mode_unavailable` (no instalment, no forecast), now with the new message. The final `validate(...).unwrap()` on savings with forecast offered still passes.
   - `fallback_dates_are_optional_fields`: the `"mortgage has no live mode"` message becomes "a mortgage has no opening transaction field" (the `opening:` prefix check stays). Insert `("advance", ActionKind::Advance, "Run day ends", Placement::Header)` into the expected default actions **before** `forecast`. The default order is post, advance, forecast, solve, override, property, date (`resolve.rs` `actions`), minus filtered kinds.
   - Run `cargo test -j 4 --manifest-path engine/Cargo.toml presentation:: -- --test-threads 4`. Expected: PASS.
 
-- [ ] **Step 5: Update the frontend mirror.** In `src/lib/presentation-doc.ts:75`:
+- [x] **Step 5: Update the frontend mirror.** In `src/lib/presentation-doc.ts:75`:
 
 ```ts
     modes: ['live', 'forecast'],
@@ -379,7 +379,7 @@ fn summary_instalment_is_valid_on_a_live_only_instalment_type() {
 
   Update the `draftNames` test (`grep -rn "modes: \['forecast'\]" src`) to expect `['live', 'forecast']` with `instalments: true`. Run `bun test src`. Expected: PASS.
 
-- [ ] **Step 6: Update the nine presentation documents.** In each file listed above:
+- [x] **Step 6: Update the nine presentation documents.** In each file listed above:
   - change `"opening": { "modes": ["forecast"], …` to `"modes": ["live", "forecast"]`;
   - insert `{ "id": "advance", "kind": "advance", "label": "Run day ends" }` as the **first** entry of `actions`, so the header reads Run day ends, Run forecast, Re-solve instalments.
 
@@ -389,11 +389,11 @@ fn summary_instalment_is_valid_on_a_live_only_instalment_type() {
 
   The seeds still open in forecast mode, because their forms omit `mode`. With live listed first, the default mode is now live. **Add `"mode": "forecast"` to each of the ten instalment seed forms in this commit**, so seeding is unchanged until Task 8.
 
-- [ ] **Step 7: Run the whole Rust suite and the frontend.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`, then `bun test src` and `bunx tsc --noEmit`.
+- [x] **Step 7: Run the whole Rust suite and the frontend.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`, then `bun test src` and `bunx tsc --noEmit`.
   - Expected: PASS, except for tests that open an instalment type through a form without a mode and expect forecast. Make each of those explicit with `Some(Mode::Forecast)`; don't change what they check.
   - The live opening of an instalment type will fail until Task 4 (the adapter's live branch refuses the recipe's solve step with "This action requires a forecast account."). No test exercises it yet.
 
-- [ ] **Step 8: Commit.** Message: "Offer the live mode to Account Types with instalments".
+- [x] **Step 8: Commit.** Message: "Offer the live mode to Account Types with instalments".
 
 ---
 
@@ -411,7 +411,7 @@ fn summary_instalment_is_valid_on_a_live_only_instalment_type() {
 - Produces: a live `solve` that refuses a `from` before the business date and a fixed date on or before it, with the messages below, and otherwise solves from the later of `from` and the day after the business date.
 - Produces: `fn solve_slots<A: ChangeableAccount>(runtime, account: &mut A, business_date: Option<Date>, fixed_dates, adjusted_on, from, fixed, adjust_final, fixed_instalments) -> EngineResult<Value>`, returning the `SolveProjection` JSON. It is shared by both modes: forecast passes `business_date: None`, so forecast errors stay the engine's own.
 
-- [ ] **Step 1: Write the failing tests** in `engine/src/tests/live_instalments.rs`:
+- [x] **Step 1: Write the failing tests** in `engine/src/tests/live_instalments.rs`:
 
 ```rust
 //! Live accounts of Account Types with an instalment rule (transaction-rules 0.4.0).
@@ -550,9 +550,9 @@ fn forecast_instalments_carry_posted_false() {
 
   Use `pub(crate)` paths as they exist. If `OpeningRequest`, `OpeningForm` or `Mode` live elsewhere, copy the imports from `engine/src/tests/service.rs:1-14`.
 
-- [ ] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml live_instalments -- --test-threads 4`. Expected: FAIL. Opening errors with "This action requires a forecast account." (the live solve step), and `posted` is missing.
+- [x] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml live_instalments -- --test-threads 4`. Expected: FAIL. Opening errors with "This action requires a forecast account." (the live solve step), and `posted` is missing.
 
-- [ ] **Step 3: Add the stored fields.** In `StoredMode::Live`:
+- [x] **Step 3: Add the stored fields.** In `StoredMode::Live`:
 
 ```rust
     Live {
@@ -568,7 +568,7 @@ fn forecast_instalments_carry_posted_false() {
 
   Update every `StoredMode::Live { snapshot, journal }` pattern to `{ snapshot, journal, .. }`, or bind the new fields where they are used. Live opening sets both to their defaults. With `skip_serializing_if`, live accounts without instalments serialize exactly as before, so their stored state and the opening baselines don't change.
 
-- [ ] **Step 4: Extract the shared solve.** Move the body of the forecast `AccountAction::Solve` arm (`accounts.rs:771-835`) into this helper. The instalment calls take any `A: ChangeableAccount` [A2], so one helper serves both modes:
+- [x] **Step 4: Extract the shared solve.** Move the body of the forecast `AccountAction::Solve` arm (`accounts.rs:771-835`) into this helper. The instalment calls take any `A: ChangeableAccount` [A2], so one helper serves both modes:
 
 ```rust
 /// The day after `date`: on a live account, the first day whose instalment may still change.
@@ -661,7 +661,7 @@ fn solve_slots<A: ChangeableAccount>(
   - Accepting `from` equal to the business date matters twice: the recipe's opening solve runs with `from` = the opening date, which is the live account's business date, and the dialog defaults `from` to the business date (Task 7). Both then solve from the next day; a slot on the business date is history either way. On the opening date this gives the forecast payment (0.4.0 GUIDE, "Live accounts with an instalment").
   - Run `cargo test -j 4 --manifest-path engine/Cargo.toml solve -- --test-threads 4`. Expected: PASS, unchanged.
 
-- [ ] **Step 5: Add the live solve arm.** In the live branch of `apply`, before the `_ =>` fallback:
+- [x] **Step 5: Add the live solve arm.** In the live branch of `apply`, before the `_ =>` fallback:
 
 ```rust
                 AccountAction::Solve { from, fixed, adjust_final, fixed_instalments } => {
@@ -676,7 +676,7 @@ fn solve_slots<A: ChangeableAccount>(
 
   This needs the live pattern to bind `fixed_dates, adjusted_on`, so change it to `(StoredMode::Live { snapshot, journal, fixed_dates, adjusted_on }, action)`. Update the fallback's message to "This action is not available on a live account."
 
-- [ ] **Step 6: Add the schedule to the live view.** In `view`, in the live arm, after the `json!` is built. `instalments` returns every slot, posted and to come [A2], so the view needs nothing from the journal:
+- [x] **Step 6: Add the schedule to the live view.** In `view`, in the live arm, after the `json!` is built. `instalments` returns every slot, posted and to come [A2], so the view needs nothing from the journal:
 
 ```rust
             let mut live = json!({ /* as today */ });
@@ -700,12 +700,12 @@ fn solve_slots<A: ChangeableAccount>(
 
   In the forecast arm's instalment `json!`, add `"posted": false`. Update `schedule_due` and `inspect_terms` patterns for the new fields (`..`).
 
-- [ ] **Step 7: Run the new and existing tests.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`.
+- [x] **Step 7: Run the new and existing tests.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`.
   - Expected: the Task 4 tests pass.
   - The opening baseline (`opening_baseline.json`) and any test comparing whole forecast views now see `posted: false` on every instalment. `opening.rs` has no update mode, so add `"posted": false` to every instalment row of the baseline with a one-off script (`python3 -c` over the JSON, keeping key order and formatting). Check that `git diff --stat` shows only that file and that every changed line adds `posted`.
   - `jsonschema` conformance fails on `posted` until Task 6. Mark those failures, and run Task 6 next or in parallel.
 
-- [ ] **Step 8: Commit.** Message: "Open live instalment accounts with a frozen past and a solvable future".
+- [x] **Step 8: Commit.** Message: "Open live instalment accounts with a frozen past and a solvable future".
 
 ---
 
@@ -720,7 +720,7 @@ fn solve_slots<A: ChangeableAccount>(
 - Produces: on a live account, `{"kind":"forecast","to":D}` returns a preview whose `snapshot` equals the stored live view and whose `snapshot.projection` is `{through, positions, postings}`. Applying it leaves positions, postings and schedule unchanged.
 - Produces: a dated change on a live instalment account returns `projection` = a `SolveProjection` when the engine re-solved.
 
-- [ ] **Step 1: Write the failing tests.** Append to `live_instalments.rs`:
+- [x] **Step 1: Write the failing tests.** Append to `live_instalments.rs`:
 
 ```rust
 #[test]
@@ -803,9 +803,9 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
 
   `publication(configuration, presentation)` is the helper in `engine/src/tests/service.rs:166`. Make it `pub(super)`, or copy it. Publishing a renamed configuration starts a new lineage; check `publish_type` accepts it. A4 is true in 0.4.0: `apply_changes` on a live instalment account reports `solved` whenever a slot after the business date is left to solve, so the margin change re-solves.
 
-- [ ] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml live_instalments -- --test-threads 4`. Expected: the forecast tests fail with "This action is not available on a live account.", and the change tests fail because there is no `projection`.
+- [x] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml live_instalments -- --test-threads 4`. Expected: the forecast tests fail with "This action is not available on a live account.", and the change tests fail because there is no `projection`.
 
-- [ ] **Step 3: Add the live forecast arm.** [A3] `projection` returns a `ForecastAccount` that continues the live account from its business date's positions, with no postings and the account's extensions; the live account is not touched.
+- [x] **Step 3: Add the live forecast arm.** [A3] `projection` returns a `ForecastAccount` that continues the live account from its business date's positions, with no postings and the account's extensions; the live account is not touched.
 
 ```rust
                 AccountAction::Forecast { to } => {
@@ -824,7 +824,7 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
 
   Don't call `journal.record` on the copy. The arm must not assign `account` or `journal`, so the `**snapshot = runtime.save_state(&account)?` below writes back the unchanged account. The copy's postings start with the business date's day end, so every projected `valueDate` is on or after the business date.
 
-- [ ] **Step 4: Re-solve after dated changes.** [A4] On a live instalment account, `apply_changes` already re-derives the slots after the business date and re-solves them from the later of the change's date and the next day, without adjusting the last payment, and reports it in `Applied::solved`. As the forecast arms do today, the adapter then re-solves once more with `adjust_final: true`, keeping the account's fixed future dates at their amounts. In the live `Property`, `Date` and `Override` arms, keep the `apply_changes` result and add the re-solve after the `journal.record` of the change, so the operation is listed first:
+- [x] **Step 4: Re-solve after dated changes.** [A4] On a live instalment account, `apply_changes` already re-derives the slots after the business date and re-solves them from the later of the change's date and the next day, without adjusting the last payment, and reports it in `Applied::solved`. As the forecast arms do today, the adapter then re-solves once more with `adjust_final: true`, keeping the account's fixed future dates at their amounts. In the live `Property`, `Date` and `Override` arms, keep the `apply_changes` result and add the re-solve after the `journal.record` of the change, so the operation is listed first:
 
 ```rust
                     let applied = runtime.apply_changes(&mut account, &changes, &history)?;
@@ -845,7 +845,7 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
 
   `journal.record` takes the change's postings first; `apply_changes` on a live account refuses untaken postings, and the solve posts nothing. A change whose `from` is after the loan's last slot reports `solved: None` (nothing left to solve), and then there is no projection.
 
-- [ ] **Step 5: Compare live payments.** In `comparison_outcomes`:
+- [x] **Step 5: Compare live payments.** In `comparison_outcomes`:
 
 ```rust
     let payments = |view: &Value| -> Vec<Decimal> {
@@ -861,9 +861,9 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
 
   Run `cargo test … comparison`. Expected: PASS. Two live accounts without instalments have no `instalments`, so there are still no payment rows.
 
-- [ ] **Step 6: Run the whole Rust suite.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`. Expected: PASS, apart from the Task 6 conformance failures.
+- [x] **Step 6: Run the whole Rust suite.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`. Expected: PASS, apart from the Task 6 conformance failures.
 
-- [ ] **Step 7: Commit.** Message: "Forecast live accounts on a copy and re-solve live instalments after dated changes".
+- [x] **Step 7: Commit.** Message: "Forecast live accounts on a copy and re-solve live instalments after dated changes".
 
 ---
 
@@ -874,9 +874,9 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
 - Regenerate: `api/openapi.json` and `src/api/schema.d.ts` with `bun run generate:api`. Never hand-edit them: the script overwrites both from the YAML.
 - Test: `engine/src/tests/conformance.rs` (existing schema checks)
 
-- [ ] **Step 1: Run the conformance tests and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml conformance -- --test-threads 4`. Expected: FAIL on `posted` (an additional property) and on live `instalments` / `projection`.
+- [x] **Step 1: Run the conformance tests and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml conformance -- --test-threads 4`. Expected: FAIL on `posted` (an additional property) and on live `instalments` / `projection`.
 
-- [ ] **Step 2: Edit `api/openapi.yaml`.** The schema text below is shown as JSON for brevity; write it in YAML.
+- [x] **Step 2: Edit `api/openapi.yaml`.** The schema text below is shown as JSON for brevity; write it in YAML.
   - `Instalment`: add `"posted": {"type": "boolean", "description": "On or before the business date: the instalment is history (posted, or, with end-of-day timing, posting at today's day end) and cannot be fixed or re-solved. Always false on a forecast account."}` and add `posted` to `required`.
   - `LiveView`: add `"instalments": {"type": "array", "description": "Present when the Account Type has an instalment rule: the whole schedule, posted rows first.", "items": {"$ref": "#/components/schemas/Instalment"}}`. It is not required.
   - `LiveSummary` (the account list's live snapshot, closed with `additionalProperties: false`): add the same optional `instalments`. `repo/mod.rs` `summary_of` keeps `instalments` in list rows, so without this the list response for a live instalment account breaks the schema.
@@ -887,13 +887,13 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
   - `PresentationSummaryInstalment.description`: "Shown by the account list and overview in place of the summary position. A live account shows its next unposted instalment; a forecast account shows its first, because a forecast run is a projection and its positions stay at the opening values. Needs a non-blank label and an Account Type with an instalment rule."
   - Leave `opening_posting`'s "Live accounts only." as it is.
 
-- [ ] **Step 3: Regenerate the types and check them.** Run `bun run lint:api`, `bun run generate:api`, then `bunx tsc --noEmit`.
+- [x] **Step 3: Regenerate the types and check them.** Run `bun run lint:api`, `bun run generate:api`, then `bunx tsc --noEmit`.
   - Fix the type errors in `src/` that the new `posted` and `LiveView.instalments` cause. They are in `posting-table.tsx:117` (`Instalment` type: take it from `components['schemas']['Instalment']` instead of the forecast view), the action dialog and `configured-accounts.tsx`.
   - Make only type-level fixes here; behaviour comes in Task 7.
 
-- [ ] **Step 4: Run conformance and the frontend.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml conformance -- --test-threads 4`, then the same with `router`, then `bun test src`. Expected: PASS. The conformance checks must include the account **list** response (`GET /accounts`) with a live instalment account in it. If none does, add one that opens a live fixed mortgage and validates the list against `AccountSummaryResource`.
+- [x] **Step 4: Run conformance and the frontend.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml conformance -- --test-threads 4`, then the same with `router`, then `bun test src`. Expected: PASS. The conformance checks must include the account **list** response (`GET /accounts`) with a live instalment account in it. If none does, add one that opens a live fixed mortgage and validates the list against `AccountSummaryResource`.
 
-- [ ] **Step 5: Commit.** Message: "Describe live instalment schedules and live forecasts in the API".
+- [x] **Step 5: Commit.** Message: "Describe live instalment schedules and live forecasts in the API".
 
 ---
 
@@ -914,7 +914,7 @@ fn a_backdated_change_replays_and_re_solves_the_future() {
 - Produces: `hasSchedule(snapshot: Scheduled): boolean`.
 - Produces: route `#/accounts/detail/{id}/schedule`.
 
-- [ ] **Step 1: Write the failing unit tests** in `src/lib/instalments.test.ts`:
+- [x] **Step 1: Write the failing unit tests** in `src/lib/instalments.test.ts`:
 
 ```ts
 import { describe, expect, test } from 'bun:test';
@@ -949,9 +949,9 @@ describe('instalments', () => {
 });
 ```
 
-- [ ] **Step 2: Run them and see them fail.** Run `bun test src/lib/instalments.test.ts`. Expected: FAIL, because the module isn't found.
+- [x] **Step 2: Run them and see them fail.** Run `bun test src/lib/instalments.test.ts`. Expected: FAIL, because the module isn't found.
 
-- [ ] **Step 3: Implement the helpers.**
+- [x] **Step 3: Implement the helpers.**
 
 ```ts
 // src/lib/instalments.ts
@@ -977,12 +977,12 @@ export const nextInstalment = (snapshot: Scheduled) =>
 
   Run `bun test src/lib/instalments.test.ts`. Expected: PASS.
 
-- [ ] **Step 4: Use the helpers in the list and the overview.**
+- [x] **Step 4: Use the helpers in the list and the overview.**
   - `main.tsx`: replace `account.snapshot.mode === 'forecast' && summaryInstalment ? account.snapshot.instalments[0] : undefined` with `summaryInstalment ? nextInstalment(account.snapshot) : undefined`. `account.snapshot` is an `AccountSummary`, which after Task 6 carries the optional `instalments`. Update its comment: "A live account leads with its next payment; a forecast run is not persisted, so a forecast account leads with its first." Check `normalizeDecimal('0.00') === '0'` in `account-money.ts`; if it returns something else, compare against that.
   - `configured-accounts.tsx` `summaryInstalment`: use `nextInstalment(snapshot)` the same way.
   - `posting-table.tsx`: re-export `Instalment` from `../lib/instalments`, and render the status as `slot.posted ? 'Posted' : slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'`. Give posted rows `className="muted"`; check `styles.css` for an existing muted row class and reuse it.
 
-- [ ] **Step 5: Show the schedule in the opening review, and add the Schedule section (D3 a).** In `configured-accounts.tsx`:
+- [x] **Step 5: Show the schedule in the opening review, and add the Schedule section (D3 a).** In `configured-accounts.tsx`:
   - the opening review renders `<OpeningSchedule>` only for `snapshot.mode === 'forecast'` (~:172). Render it whenever `hasSchedule(snapshot)`, so a live opening of a mortgage shows its solved schedule before the user confirms;
   - extract the forecast "Instalment schedule" panel (the `snapshot.instalments.length > 0 && <section …>` block) into a local `ScheduleTable({ rows, display, currency })` component;
   - in the nav, after History, add:
@@ -1005,7 +1005,7 @@ export const nextInstalment = (snapshot: Scheduled) =>
     ? { before: instalmentsOf(appliedOverride.previous), after: instalmentsOf(snapshot) } : undefined;
 ```
 
-- [ ] **Step 6: Update the action dialog.** Its line numbers (:49-54, :193-206, :168-220) are as of f784e17.
+- [x] **Step 6: Update the action dialog.** Its line numbers (:49-54, :193-206, :168-220) are as of f784e17.
   - Initial fixed rows: `if (action.kind !== 'solve' || !hasSchedule(snapshot)) return [];`, then `openInstalments(snapshot).filter(row => row.fixed)` when `display.schedule.fixable`.
   - The date `<select>` options and "Fix an instalment" use `openInstalments(snapshot)` instead of `snapshot.mode === 'forecast' && snapshot.instalments`. The button is disabled when `fixed.length >= openInstalments(snapshot).length`.
   - The solve `from` input: pass `businessDate` as the default and the `min` through `ActionFields` defaults. It already receives `business_date`; check that `ActionFields` uses it for `solve.from` when the mode is live, and add that if not.
@@ -1027,16 +1027,16 @@ export const nextInstalment = (snapshot: Scheduled) =>
 
     Render `<OverrideSchedule before={instalmentsOf(snapshot)} after={instalmentsOf(result)} …>` when `(action.kind === 'solve' || action.kind === 'override' || action.kind === 'property' || action.kind === 'date') && hasSchedule(snapshot) && result && hasSchedule(result)`.
 
-- [ ] **Step 6b: Check the Studio revision comparison.** `src/components/studio/revision-comparison.tsx` picks live when `display.opening.modes` includes it, so instalment types now compare as live accounts run through a date. With Task 5's `comparison_outcomes`, `first_payment` is the first **unposted** instalment after the run-through date. Label that row "Next payment" when both sides are live. Pin it with a `bun test` case in `src/lib/comparison.test.ts`, or the component's existing test.
+- [x] **Step 6b: Check the Studio revision comparison.** `src/components/studio/revision-comparison.tsx` picks live when `display.opening.modes` includes it, so instalment types now compare as live accounts run through a date. With Task 5's `comparison_outcomes`, `first_payment` is the first **unposted** instalment after the run-through date. Label that row "Next payment" when both sides are live. Pin it with a `bun test` case in `src/lib/comparison.test.ts`, or the component's existing test.
 
-- [ ] **Step 7: Typecheck and unit-test.** Run `bunx tsc --noEmit` and `bun test src`. Expected: PASS.
+- [x] **Step 7: Typecheck and unit-test.** Run `bunx tsc --noEmit` and `bun test src`. Expected: PASS.
 
-- [ ] **Step 8: Check by hand in Chromium.** Run `bun run dev`, open a new Fixed-rate mortgage in live mode from `#/accounts/new/fixed-mortgage-v1`, run day ends to 2026-05-01, and check:
+- [x] **Step 8: Check by hand in Chromium.** Run `bun run dev`, open a new Fixed-rate mortgage in live mode from `#/accounts/new/fixed-mortgage-v1`, run day ends to 2026-05-01, and check:
   - the Schedule section shows Posted for the first three rows;
   - Re-solve offers only 2026-05-15 onward;
   - Run forecast shows Today and On 2027-05-01, and closing it leaves the Schedule unchanged.
 
-- [ ] **Step 9: Commit.** Message: "Show the live instalment schedule, and solve and forecast live accounts in the dialog".
+- [x] **Step 9: Commit.** Message: "Show the live instalment schedule, and solve and forecast live accounts in the dialog".
 
 ---
 
@@ -1057,7 +1057,7 @@ export const nextInstalment = (snapshot: Scheduled) =>
 - Consumes: Tasks 3 to 5.
 - Produces: 25 seed accounts, 23 of them live (today: 24 and 13). `fixed-mortgage-forecast` is labelled "Fixed Mortgage · forecast" on `fixed-mortgage-v1`.
 
-- [ ] **Step 1: Turn on the failing check.** Add a test to `engine/src/tests/catalog/mod.rs`:
+- [x] **Step 1: Turn on the failing check.** Add a test to `engine/src/tests/catalog/mod.rs`:
 
 ```rust
 #[test]
@@ -1074,7 +1074,7 @@ fn every_instalment_seed_is_live_at_year_end() {
 
   Run it. Expected: FAIL on `fixed-mortgage` (forecast).
 
-- [ ] **Step 2: Rewrite the ten seeds.** Each `form` gets `"mode": "live"`, replacing Task 3's temporary `"forecast"`. The `actions` become the following, with `form` values unchanged except where noted:
+- [x] **Step 2: Rewrite the ten seeds.** Each `form` gets `"mode": "live"`, replacing Task 3's temporary `"forecast"`. The `actions` become the following, with `form` values unchanged except where noted:
   - `fixed-mortgage`, `calendar-mortgage`, `interest-only-mortgage`, `balloon-mortgage`, `equipment-lease`, `deferred-interest-financing` and `deferred-interest-financing-carried`:
 
 ```json
@@ -1117,7 +1117,7 @@ fn every_instalment_seed_is_live_at_year_end() {
 
   Check the student loan's 0.3.1 seed: it solved before the date move (`from` 2026-01-02). In live mode the recipe's opening solve does that.
 
-- [ ] **Step 3: Add the forecast twin (D1 b).** Create `engine/fixtures/mortgage-forecast.seed.json`:
+- [x] **Step 3: Add the forecast twin (D1 b).** Create `engine/fixtures/mortgage-forecast.seed.json`:
 
 ```json
 {
@@ -1131,11 +1131,11 @@ fn every_instalment_seed_is_live_at_year_end() {
 
   In `seed.rs`, change the mortgage bundle to `bundle!("mortgage.json", ["mortgage.seed.json", "mortgage-forecast.seed.json"], "mortgage.presentation.json")`. In `coverage.rs` `SIBLING_COVERED`, add `("fixed-mortgage-forecast", &[<every rule of mortgage.json>])`, or exempt the whole forecast twin through a new `const FORECAST_TWINS: &[(&str, &str)] = &[("fixed-mortgage-forecast", "fixed-mortgage")];`. The second option reports each rule as "n/a: fired by the live sibling" when the sibling's count is above zero. Prefer the second: it doesn't list rule names by hand.
 
-- [ ] **Step 4: Seed and run coverage.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml every_instalment_seed_is_live_at_year_end -- --test-threads 4`, then the same with `coverage`.
+- [x] **Step 4: Seed and run coverage.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml every_instalment_seed_is_live_at_year_end -- --test-threads 4`, then the same with `coverage`.
   - Expected: the live check passes. Coverage passes for all ten converted accounts, because instalment children are attributed by `parent` [A5, true in 0.4.0: the instalment posts with no parent and its triggered children carry its sequence].
   - If a rule doesn't fire, change the scenario as the seed coverage spec allows (amounts and dates), and record the change.
 
-- [ ] **Step 5: Re-pin the figures.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml catalog -- --test-threads 4`.
+- [x] **Step 5: Re-pin the figures.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml catalog -- --test-threads 4`.
   - `SEEDED`: the ten rows now report 2026-12-31 positions. Re-pin each from the failure output with `// live since 0.4.0, business date 2026-12-31 (was <old>, a forecast opening value)`.
   - `SEEDED_INSTALMENTS`: rename the test `every_instalment_bundle_seeds_its_catalog_instalments`. Every row must still pass unchanged. A failing row on fixed-mortgage, calendar, interest-only, balloon, equipment-lease or either deferred-interest account is an engine discrepancy: report it.
     - The tracker row on 2026-02-27 is before the margin change, so it is unchanged.
@@ -1159,18 +1159,18 @@ fn projected_positions(service: &Service, id: &str, to: &str) -> Value {
   - Add `("fixed-mortgage", "2026-02-15", <amount>)` and `("calendar-mortgage", "2026-02-17", <amount>)` to `SEEDED_INSTALMENTS`, with amounts read from `fixed-mortgage-forecast` and a forecast opening of the calendar form. The live seeds' posted first instalment then provably equals the forecast solve.
   - `UPDATE_COVERAGE=1 cargo test -j 4 --manifest-path engine/Cargo.toml coverage::report_is_current` regenerates `docs/seed-coverage.md`. Check that the mode column says `live` for the ten accounts and `forecast` for the two twins.
 
-- [ ] **Step 6: Fix the service, router, conformance and regression tests that used the forecast mortgage.** Run `grep -n '"fixed-mortgage"\|"calendar-mortgage"' engine/src/tests/*.rs`.
+- [x] **Step 6: Fix the service, router, conformance and regression tests that used the forecast mortgage.** Run `grep -n '"fixed-mortgage"\|"calendar-mortgage"' engine/src/tests/*.rs`.
   - A test about forecast behaviour (fixing, `a_forecast_preview_keeps_its_projection_until_applied`, scenario saves) switches to `fixed-mortgage-forecast`.
   - A test about the calendar mortgage's calendar rolls keeps `calendar-mortgage`, and reads `snapshot.instalments` from the live view.
   - Don't weaken an assertion; move it to the account that still has the behaviour.
   - `live_instalments.rs` `forecast_instalments_carry_posted_false` switches from `fixed-mortgage` to `fixed-mortgage-forecast`.
   - `catalog.spec.ts` (Task 10) pins "Next payment" for those two products.
 
-- [ ] **Step 7: Run the whole Rust suite** (`cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`), then build WASM. Expected: PASS.
+- [x] **Step 7: Run the whole Rust suite** (`cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`), then build WASM. Expected: PASS.
 
-- [ ] **Step 8: Record the re-pins** in the spec's "Re-pinned figures", one line per account, under a heading "Live instalment seeds (Task 8)".
+- [x] **Step 8: Record the re-pins** in the spec's "Re-pinned figures", one line per account, under a heading "Live instalment seeds (Task 8)".
 
-- [ ] **Step 9: Commit.** Message: "Open every instalment demo account as live through 2026".
+- [x] **Step 9: Commit.** Message: "Open every instalment demo account as live through 2026".
 
 ---
 
@@ -1190,16 +1190,16 @@ fn projected_positions(service: &Service, id: &str, to: &str) -> Value {
 - `import_workspace` refuses, before touching the store, a document whose `tables.workspace` has no `seeded` row with value `SEED_GENERATION`: `422 invalid_workspace`, detail "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it." Check it before the configuration check, so an old export gets this message rather than "A configuration in the file cannot be read by the engine." Current exports carry the row (the `workspace` table is exported), so export → import still round-trips.
 - No API shape change: the 422 `invalid_workspace` response already exists. Update its description in `api/openapi.yaml` only if it lists the reasons.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `contract.rs`: after `mark_seeded`, the stored value is `SEED_GENERATION`; a store whose `seeded` row holds `'1'` reads as not seeded, and `mark_seeded` then makes it seeded.
   - `tests/service.rs` `a_0_3_1_workspace_starts_clean`: import the 0.3.1 fixture straight into a `SqliteStore::in_memory()` with `store.import_workspace(WorkspaceDump { .. })` (as a returning browser's OPFS store holds it), then `service.ensure_seeded()`. Assert: `list_types` succeeds; the account ids equal those of a freshly seeded store, in the same order; the visitor's accounts from the fixture are gone (no account labelled as they were); `balloon-mortgage` is at revision 1; every account opens with `get_account`; a second `ensure_seeded` changes nothing.
   - `tests/service.rs` `importing_a_0_3_1_export_is_refused`: `service.import_workspace(fixture)` on a seeded store returns 422 `invalid_workspace` with the detail above, and the account list is unchanged.
   - `e2e/workspace.spec.ts`: import `engine/src/tests/fixtures/workspace-0.3.1.json` through the import dialog and expect the detail text in the dialog, with the accounts list unchanged. Follow the existing "importing a file that is not a workspace" test.
   Run them and see them fail.
-- [ ] **Step 2: Implement** the interfaces above.
-- [ ] **Step 3: Run** the whole Rust suite, `bun test src`, `bun run build`, and `e2e/workspace.spec.ts` in Chromium, Firefox and WebKit. Other e2e specs that expect Fixed Mortgage to be a forecast account are Task 10's.
-- [ ] **Step 4: Record the decision** in the spec: D2 is now "returning browsers start clean (user, 2026-12-15)", replacing the replace-untouched-seeds default and the upgrade.
-- [ ] **Step 5: Commit.** Message: "Start returning browsers clean on the 0.4.0 demo data".
+- [x] **Step 2: Implement** the interfaces above.
+- [x] **Step 3: Run** the whole Rust suite, `bun test src`, `bun run build`, and `e2e/workspace.spec.ts` in Chromium, Firefox and WebKit. Other e2e specs that expect Fixed Mortgage to be a forecast account are Task 10's.
+- [x] **Step 4: Record the decision** in the spec: D2 is now "returning browsers start clean (user, 2026-12-15)", replacing the replace-untouched-seeds default and the upgrade.
+- [x] **Step 5: Commit.** Message: "Start returning browsers clean on the 0.4.0 demo data".
 
 ---
 
@@ -1210,7 +1210,7 @@ fn projected_positions(service: &Service, id: &str, to: &str) -> Value {
 - Create: `e2e/live-instalments.spec.ts`
 - Run, not edit: `e2e/workspace.spec.ts` (Task 9) and `e2e/tour.spec.ts`, in all three browsers
 
-- [ ] **Step 1: Write the new spec.**
+- [x] **Step 1: Write the new spec.**
 
 ```ts
 // e2e/live-instalments.spec.ts
@@ -1257,7 +1257,7 @@ test('a forecast on a live account compares today with the projection and change
 
   Use the real seed account route. Accounts use `configuredAccountPath(id)`, so `#/accounts/detail/fixed-mortgage` works when the seed id is the account id; check `smoke.spec.ts` for how it reaches a seeded account.
 
-- [ ] **Step 2: Re-pin the existing specs.**
+- [x] **Step 2: Re-pin the existing specs.**
   - `smoke.spec.ts:6`: add `'Fixed Mortgage · forecast'` to the listed names.
   - Every `getByRole('link', { name: 'Open Fixed Mortgage' })` (`smoke.spec.ts:93`, `presentation.spec.ts:214`, and any other `grep -n "Open Fixed Mortgage'" e2e`) gets `exact: true`. Otherwise it also matches "Open Fixed Mortgage · forecast", which is a strict-mode violation.
   - `smoke.spec.ts:13-40` (forecast mortgages list their first payment): split it in two.
@@ -1274,11 +1274,11 @@ test('a forecast on a live account compares today with the projection and change
     - The carried twin's next instalment, if it is listed, is pinned the same way.
   - `action-dialog.spec.ts:97-98`: the `-forecast` suffix rule now covers `fixed-mortgage-forecast` too, so check that it still matches by id.
 
-- [ ] **Step 3: Run Chromium.** Build, then run `bunx playwright test -c playwright.local.config.ts --project chromium`. Expected: PASS. Fix the selectors, not the app, unless the app is wrong.
+- [x] **Step 3: Run Chromium.** Build, then run `bunx playwright test -c playwright.local.config.ts --project chromium`. Expected: PASS. Fix the selectors, not the app, unless the app is wrong.
 
-- [ ] **Step 4: Run WebKit and Firefox.** Run `bunx playwright test -c playwright.local.config.ts --project webkit --project firefox`. Expected: PASS. Record any engine-specific skip with a reason. Add no new skips without one.
+- [x] **Step 4: Run WebKit and Firefox.** Run `bunx playwright test -c playwright.local.config.ts --project webkit --project firefox`. Expected: PASS. Record any engine-specific skip with a reason. Add no new skips without one.
 
-- [ ] **Step 5: Commit.** Message: "Check live instalment accounts in the browser".
+- [x] **Step 5: Commit.** Message: "Check live instalment accounts in the browser".
 
 ---
 
@@ -1288,11 +1288,11 @@ test('a forecast on a live account compares today with the projection and change
 - Modify: the spec's "Startup cost" section
 - Modify (only if over budget): `engine/src/accounts.rs`, live `Advance` arm; `engine/src/journal.rs`
 
-- [ ] **Step 1: Measure.** Repeat Task 1, Steps 3 and 4 on this branch, on the same machine. Record "After (0.4.0, 23 live accounts of 25): Chromium median N ms, native release N ms, +N ms." The difference includes the engine move (Task 2) as well as the ten new live histories. If it is over budget, measure a build at Task 2's commit too, to tell the two apart.
+- [x] **Step 1: Measure.** Repeat Task 1, Steps 3 and 4 on this branch, on the same machine. Record "After (0.4.0, 23 live accounts of 25): Chromium median N ms, native release N ms, +N ms." The difference includes the engine move (Task 2) as well as the ten new live histories. If it is over budget, measure a build at Task 2's commit too, to tell the two apart.
 
-- [ ] **Step 2: Check the budget.** If Chromium grows by 3,000 ms or less, go to Step 4.
+- [x] **Step 2: Check the budget.** If Chromium grows by 3,000 ms or less, go to Step 4.
 
-- [ ] **Step 3: If any browser grows by more than 3,000 ms, or any browser's first load exceeds 12 s (the e2e reset waits 15 s), speed up the seeding path [A7].** Change only seeding: add a `fast` flag that `preview_all`, the seeding entry point, passes to `apply` for `Advance`, and leave user advances on the per-day loop. When `fast` is set, replace the per-day loop with one engine call per advance:
+- [x] **Step 3: If any browser grows by more than 3,000 ms, or any browser's first load exceeds 12 s (the e2e reset waits 15 s), speed up the seeding path [A7].** Change only seeding: add a `fast` flag that `preview_all`, the seeding entry point, passes to `apply` for `Advance`, and leave user advances on the per-day loop. When `fast` is set, replace the per-day loop with one engine call per advance:
 
 ```rust
                 AccountAction::Advance { to } => {
@@ -1311,7 +1311,7 @@ test('a forecast on a live account compares today with the projection and change
 
   If the postings differ, A7 is false: revert, and report the measured overrun to the user instead.
 
-- [ ] **Step 4: Commit.** Message: "Measure first-load seeding with live instalment accounts" (or "Advance seeds in one engine call", with the measurement).
+- [x] **Step 4: Commit.** Message: "Measure first-load seeding with live instalment accounts" (or "Advance seeds in one engine call", with the measurement).
 
 ---
 
@@ -1323,14 +1323,14 @@ test('a forecast on a live account compares today with the projection and change
 - Modify: `README.md:53` (Fixed Mortgage demo text)
 - Modify: the spec: set Status to "Shipped" with the date
 
-- [ ] **Step 1: Update `PLAN.md`.**
+- [x] **Step 1: Update `PLAN.md`.**
   - Pin sentence: `=0.4.0`. Link the 0.4.0 CHANGELOG, GUIDE and PRODUCTS.md (`https://github.com/FreeSideNomad/transaction-rules/blob/v0.4.0/…`), and say 0.4.0 renamed the business-day adjustments.
   - Line 19, Actions: "Live accounts support posting, back-valuing with a preview, advancing or closing a day, and, on products with instalments, re-solving, fixing or unfixing future instalments. Instalments on or before the business date are frozen. A live account whose presentation offers **Run forecast** (every instalment product, and any type with default actions) projects a copy from its business date." The bundled savings, card and deposit documents author their actions without `forecast`; adding it to them is out of scope (D5).
   - Line 29: "On accounts with instalments, Live or Forecast, preview the re-solved payment schedule."
   - The "Catalog and polish" row (:103): "Live instalment accounts lead with their next instalment and forecast accounts with their first."
   - Status: add a row "Live instalment accounts on transaction-rules 0.4.0 | **Shipped** <date>: …" with what was checked in which browsers, the seeding times before and after, the returning-profile check (Step 5), and what was not checked.
 
-- [ ] **Step 2: Update `INFORMATION-ARCHITECTURE.md`.**
+- [x] **Step 2: Update `INFORMATION-ARCHITECTURE.md`.**
   - Under the account, add `├── Schedule  Posted and future instalments · Fix or unfix future payments · Solve remaining payments (Live accounts with instalments)`.
   - Overview (:47): put **Re-solve instalments** and **Run forecast** on Live accounts whose product has instalments. Lead with the next instalment on Live and the first on Forecast.
   - Forecast (:49): "On Live accounts, compute a projection on an isolated copy from the business date, comparing today's positions with the projection. The account is unchanged. On any account with instalments, offer instalment solving for unposted instalments."
@@ -1338,7 +1338,7 @@ test('a forecast on a live account compares today with the projection and change
   - Workspace: "When a release changes the stored format (seed generation), a returning browser starts clean on the new demo data, and an export from the earlier release cannot be imported."
   - Change the 0.3.1 guide link to 0.4.0.
 
-- [ ] **Step 3: Update `README.md:53`** to describe the live Fixed Mortgage and the forecast twin.
+- [x] **Step 3: Update `README.md:53`** to describe the live Fixed Mortgage and the forecast twin.
 
 - [ ] **Step 4: Run the full gate.** All of these must pass on the branch, rebased on `origin/main`:
 

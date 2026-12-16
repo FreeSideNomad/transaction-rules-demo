@@ -1,10 +1,10 @@
 # Live instalment accounts: design
 
-Date: 2026-12-15. Status: drafted by a side session from the coordinating session's brief. The open decisions at the end are the user's.
+Date: 2026-12-15. Status: Shipped 2026-12-16.
 
 ## Goal
 
-Every demo account opens as a live account, on `transaction-rules` 0.3.2. That includes the nine Account Types with an instalment rule. A live instalment account:
+Every demo account opens as a live account, on `transaction-rules` 0.4.0. That includes the nine Account Types with an instalment rule. A live instalment account:
 
 - posts its instalments as day ends pass, like any other scheduled transaction;
 - keeps its past instalments frozen, because they are posted history;
@@ -14,7 +14,7 @@ Every demo account opens as a live account, on `transaction-rules` 0.3.2. That i
 
 The overview of a live instalment account leads with its **next** instalment.
 
-This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-12-15-seed-rule-coverage-design.md) to keep the nine instalment types forecast-only. That decision rested on a 0.3.1 refusal ("live accounts do not support instalments", `transaction-rules` `src/live.rs`), which the user has since called an engine bug. The fix ships as 0.3.2.
+This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-12-15-seed-rule-coverage-design.md) to keep the nine instalment types forecast-only. That decision rested on a 0.3.1 refusal ("live accounts do not support instalments", `transaction-rules` `src/live.rs`), which the user has since called an engine bug. The fix shipped in 0.4.0 (0.3.2 was yanked).
 
 ## What exists today (0.3.1)
 
@@ -55,9 +55,9 @@ This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-
 
 ### 1. Engine dependency
 
-`engine/Cargo.toml` pins `transaction-rules = "=0.3.2"`. Nothing in the adapter may call an engine API that the published 0.3.2 does not document.
+`engine/Cargo.toml` pins `transaction-rules = "=0.4.0"` (with `business-calendar` 0.2). Nothing in the adapter may call an engine API that the published 0.4.0 does not document.
 
-0.3.2 is not on crates.io as of this spec (the latest is 0.3.1), and its public API is not yet known. Every adapter change below that needs the new engine API is tagged **[A1]**…**[A7]**; the assumptions are listed in the last section. The plan's first task reconciles them with the published CHANGELOG and docs.rs and edits the later tasks to match.
+0.3.2 was yanked. When this spec was drafted the fix was unpublished and its API unknown, so every adapter change that needs the new engine API is tagged **[A1]**…**[A7]**, and the assumptions are listed in the last section. The plan's Task 0 reconciled them with the published 0.4.0 CHANGELOG and docs.rs (see "Engine API (reconciled with 0.4.0)").
 
 ### 2. Modes and the recipe
 
@@ -198,7 +198,7 @@ If a forecast twin is added for an instalment type (D1), its rules are covered b
   - Exceptions, where the scenario itself changed the schedule: the tracker re-solve after its margin change, the personal loan after its holiday, and the student loan after the repayment-start move. A changed row is re-pinned with a reason only when it falls after that change.
   - New rows pin the fixed and calendar mortgages' first instalment, read from forecast-mode openings of the same forms. They prove that a live solve equals a forecast solve.
   - The test is renamed `every_instalment_bundle_seeds_its_catalog_instalments` and reads `snapshot.instalments` in either mode.
-- `SEEDED`: the ten live accounts hold real 2026-12-31 positions, for example the outstanding principal, instead of forecast opening values. Each row is re-pinned with "live since 0.3.2, business date 2026-12-31".
+- `SEEDED`: the ten live accounts hold real 2026-12-31 positions, for example the outstanding principal, instead of forecast opening values. Each row is re-pinned with "live since 0.4.0, business date 2026-12-31".
 - `opening_baseline.json` today holds forecast **opening** positions, all zero because a forecast run is never written back, so it cannot serve as a maturity cross-check. It is split:
   - `opening_baseline.json` keeps fresh-open figures (live opening, nothing posted);
   - a new `seeded_baseline.json` holds the seeded accounts at 2026-12-31.
@@ -213,7 +213,7 @@ A browser seeded before this release holds the ten instalment accounts as foreca
   - The `seeded` marker in the `workspace` table holds a seed generation (`SEED_GENERATION`, now `"2"`; 0.3.1 wrote `"1"`). A marker with any other value reads as not seeded, so `ensure_seeded` resets the workspace and seeds the 0.4.0 demo data once, with no notice. The visitor's own accounts and changes are discarded.
   - An export from an earlier release is refused on import (422 `invalid_workspace`, "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it."), before the store is touched.
 - "Reset to demo data" still replaces everything.
-- **Engine state compatibility [A6].** 0.3.2 must load `AccountState` and `ForecastAccount` serialized by 0.3.1. It can't (see A6 below), so the generation bump wipes the workspace: returning browsers start clean (D2).
+- **Engine state compatibility [A6].** 0.4.0 must load `AccountState` and `ForecastAccount` serialized by 0.3.1. It can't (see A6 below), so the generation bump wipes the workspace: returning browsers start clean (D2).
 
 ### 10. Startup cost
 
@@ -231,7 +231,7 @@ After (0.4.0, 23 live accounts of 25): Chromium / WebKit / Firefox medians 2391 
 
 ## Engine API (reconciled with 0.4.0)
 
-0.3.2 was yanked; the plan targets `transaction-rules` 0.4.0 (with `business-calendar` 0.2), reconciled by its Task 0 on 2026-12-15. Where this spec says 0.3.2 elsewhere, read 0.4.0. The evidence (crate file and line, the A6 experiment) is in `.superpowers/sdd/task-0-report.md`.
+0.3.2 was yanked; the plan targets `transaction-rules` 0.4.0 (with `business-calendar` 0.2), reconciled by its Task 0 on 2026-12-15. The evidence (crate file and line, the A6 experiment) is in `.superpowers/sdd/task-0-report.md`.
 
 - **[A1] True.** `open_live` accepts a type with an `instalment` rule. It stores the slots `open` would derive, at zero until solved; a start-of-day slot on the start date posts as part of opening.
 - **[A2] True, generic and stricter than assumed.** `calculate_payment`, `calculate_payment_from`, `apply_calculated_instalment`, `fix_instalment`, `unfix_instalment`, `instalments` and `payment_cutoff` take any `A: ChangeableAccount` (`LiveAccount` or `ForecastAccount`). On a live account they refuse slots **on or before** the open day (`Error::InvalidParams`), including an end-of-day slot due on the open day that has not posted yet, and a solve starts the day after the open day from the live positions. `instalments` returns every slot, posted and to come. So §3 changes:
@@ -271,11 +271,11 @@ D1–D4 below were settled by default in the plan. D5 is new from the review.
 
 ## Done
 
-- Engine pinned to `=0.3.2`. Every assumption is reconciled, and the reconciliation is recorded in the plan.
+- Engine pinned to `=0.4.0`. Every assumption is reconciled, and the reconciliation is recorded in the plan.
 - All ten instalment seeds are live at business date 2026-12-31, and the coverage test passes with them unignored.
 - All Rust tests, `bun test src` and `bunx tsc --noEmit` pass. Playwright passes in Chromium, WebKit and Firefox.
 - The seeding time is measured before and after and is within budget.
-- `PLAN.md`, `INFORMATION-ARCHITECTURE.md`, `README.md` and the footer's "Engine 0.3.1" all say 0.3.2 and describe live instalment accounts.
+- `PLAN.md`, `INFORMATION-ARCHITECTURE.md`, `README.md` and the footer's "Engine 0.3.1" all say 0.4.0 and describe live instalment accounts.
 - On `main`, the Pages and browsers workflows are green. On the deployed site, a returning profile shows the mortgages as live with their next payment.
 
 ## Re-pinned figures
