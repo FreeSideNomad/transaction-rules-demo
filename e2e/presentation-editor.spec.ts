@@ -1,65 +1,95 @@
-import { confirmOpening, expect, panel, resetWorkspace, test } from './fixtures';
+import type { Page } from '@playwright/test';
+import { confirmOpening, expect, openDraft, publishDraft, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
+const sections = (page: Page) => page.getByRole('navigation', { name: 'Draft sections' });
+const goTo = (page: Page, name: RegExp) => sections(page).getByRole('link', { name }).click();
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const preview = (page: Page) => page.getByRole('region', { name: 'Opening form preview' });
+
 test('the mortgage revision reads without JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fixed-rate mortgage · revision 1');
-  const opening = panel(page, 'Opening');
-  await expect(opening).toContainText('Asks for: Loan amount (USD, required, at least 1), Term (years, 1–40, default 30).');
-  await expect(opening).toContainText('Sets: advance = Loan amount; payment = 0; end_date = opening date + Term years.');
-  await expect(opening).toContainText('Then: solves instalments from opening date, adjusting the final instalment.');
-  const positions = page.getByRole('table', { name: 'Positions' });
-  await expect(positions.getByRole('row', { name: /principal Outstanding principal/ })).toBeVisible();
+  await page.goto('#/studio/account-types/fixed-mortgage-v1?section=opening');
+  await expect(heading(page)).toHaveText('Fixed-rate mortgage');
+  await expect(page.getByText('Revision 1', { exact: true })).toBeVisible();
+  const fields = page.getByRole('table', { name: 'Fields' });
+  await expect(fields.getByRole('row', { name: /Loan amount/ })).toBeVisible();
+  await expect(fields.getByRole('row', { name: /Term/ })).toBeVisible();
+  await expect(page.locator('[data-tour="step:0"]')).toContainText('Solve instalments from');
+  await expect(page.getByRole('table', { name: 'Where values come from' }).getByRole('row', { name: /end_date/ })).toBeVisible();
+  await page.locator('[data-tour="studio:nav:screen"]').click();
   await expect(page.getByRole('table', { name: 'Actions' }).getByRole('row', { name: /Re-solve instalments/ })).toBeVisible();
-  await expect(page.getByText('"presentation_version"')).toBeHidden();
-  await page.getByText('Advanced (JSON)').click();
-  await expect(page.getByText('"presentation_version": 1')).toBeVisible();
+  await page.locator('[data-tour="studio:nav:overview"]').click();
+  await expect(page.getByRole('table', { name: 'Positions' }).getByRole('row', { name: /principal Outstanding principal/ })).toBeVisible();
+  // The document itself is in the JSON section only.
+  await expect(page.getByText('"presentation_version"')).toHaveCount(0);
+  await page.locator('[data-tour="studio:nav:json"]').click();
+  await expect(page.getByRole('region', { name: 'Presentation JSON' })).toContainText('"presentation_version": 1');
 });
 
-test('the presentation editor keeps JSON and the preview in step', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const preview = page.getByRole('region', { name: 'Opening form preview' });
-  await expect(preview.getByLabel('Loan amount')).toBeVisible();
-  await expect(preview.getByRole('button', { name: 'Preview only' })).toBeDisabled();
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const json = page.getByLabel('Presentation document JSON');
-  const document = JSON.parse(await json.inputValue());
+test('the presentation JSON and the opening preview stay in step', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
+  await expect(preview(page).getByLabel('Loan amount')).toBeVisible();
+  await expect(preview(page).getByRole('button', { name: 'Preview only' })).toBeDisabled();
+  await goTo(page, /^JSON/);
+  const pane = page.getByRole('region', { name: 'Presentation JSON' });
+  await pane.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  const text = pane.getByRole('textbox', { name: 'Presentation JSON text' });
+  const document = JSON.parse(await text.inputValue());
   document.opening.fields[0].label = 'Mortgage amount';
-  await json.fill(JSON.stringify(document, null, 2));
-  await page.getByRole('tab', { name: 'Opening' }).click();
-  await expect(preview.getByLabel('Mortgage amount')).toBeVisible();
-  await expect(page.getByLabel('Note')).toHaveValue('Opening: renamed field Loan amount to Mortgage amount');
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await json.fill('{ nope');
-  await expect(page.getByText('Presentation document is not valid JSON')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
+  await text.fill(JSON.stringify(document, null, 2));
+  await pane.getByRole('button', { name: 'Apply' }).click();
+  await goTo(page, /Opening form/);
+  await expect(preview(page).getByLabel('Mortgage amount')).toBeVisible();
+  await page.locator('[data-tour="studio:publish"]').click();
+  await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/renamed field Loan amount to Mortgage amount/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await goTo(page, /^JSON/);
+  await pane.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  await pane.getByRole('textbox', { name: 'Presentation JSON text' }).fill('{ nope');
+  await expect(pane.getByRole('alert')).toContainText('Not valid JSON');
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
 });
 
 test('the mortgage recipe is edited without JSON and opens an account with the new form', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  await page.getByLabel('Label for field loan_amount').fill('Mortgage amount');
+  await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
+  const fields = page.getByRole('table', { name: 'Fields' });
+  await fields.getByLabel('Label of loan_amount').fill('Mortgage amount');
+  await fields.getByLabel('Label of loan_amount').press('Enter');
   await page.getByRole('button', { name: 'Add field' }).click();
-  await page.getByLabel('Id for field field_1').fill('extra_months');
-  await page.getByLabel('Id for field field_1').blur();
-  await page.getByLabel('Label for field extra_months').fill('Extra months');
-  await page.getByLabel('Type for field extra_months').selectOption('integer');
-  await page.getByLabel('Unit for field extra_months').selectOption('months');
-  await page.getByLabel('Default for field extra_months').fill('0');
-  // Nothing uses the new field yet: the engine says so beside it.
-  await expect(page.getByRole('table', { name: 'Fields' })).toContainText('No value of the opening uses the field extra_months.');
-  await page.getByLabel('Source for date end_date months', { exact: true }).selectOption({ label: 'Extra months' });
-  await expect(page.getByRole('table', { name: 'Fields' })).not.toContainText('No value of the opening uses the field');
-  const preview = page.getByRole('region', { name: 'Opening form preview' });
-  await expect(preview.getByLabel('Mortgage amount')).toBeVisible();
-  await expect(preview.getByLabel('Extra months')).toBeVisible();
-  await expect(page.getByLabel('Note')).toHaveValue(
-    'Opening: renamed field Loan amount to Mortgage amount, added field Extra months, changed form sections, changed end_date');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fixed-rate mortgage · revision 2');
-  await expect(page.getByText('Asks for: Mortgage amount (USD, required, at least 1), Term (years, 1–40, default 30), Extra months (months, default 0).')).toBeVisible();
+  await fields.locator('[data-tour="opening-field:field_1"]').getByRole('button', { name: /More for row/ }).click();
+  await page.getByRole('menuitem', { name: 'Details' }).click();
+  await page.getByRole('button', { name: 'Rename field field_1' }).click();
+  await page.getByLabel('New name for field field_1').fill('extra_months');
+  await page.getByLabel('New name for field field_1').press('Enter');
+  await page.getByRole('complementary', { name: 'Field extra_months' }).getByRole('button', { name: 'Close' }).click();
+  const label = fields.getByLabel('Label of extra_months');
+  await label.fill('Extra months');
+  await label.press('Enter');
+  await fields.getByLabel('Type of extra_months').selectOption('integer');
+  await fields.getByLabel('Unit of extra_months').selectOption('months');
+  await fields.getByLabel('Default of extra_months').fill('0');
+  await fields.getByLabel('Default of extra_months').press('Enter');
+  // Nothing uses the new field yet: the engine says so, and the draft cannot be published.
+  await expect(page.locator('[data-tour="studio:nav:opening"]')).toContainText('problem');
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
+  await page.getByLabel('Formula for end_date months', { exact: true }).selectOption({ label: 'Extra months' });
+  await expect(page.locator('[data-tour="studio:nav:opening"]')).not.toContainText('problem');
+  await expect(preview(page).getByLabel('Mortgage amount')).toBeVisible();
+  await expect(preview(page).getByLabel('Extra months')).toBeVisible();
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeEnabled();
+  await page.locator('[data-tour="studio:publish"]').click();
+  const note = page.getByRole('dialog').getByLabel('Note');
+  await expect(note).toHaveValue(/renamed field Loan amount to Mortgage amount/);
+  await expect(note).toHaveValue(/added field Extra months/);
+  await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+  await page.locator('[data-tour="studio:nav:opening"]').click();
+  await expect(page.getByRole('table', { name: 'Fields' }).getByRole('row', { name: /Extra months/ })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.locator('[data-tour="studio:open-account"]').click();
+  // The opening page is up when its own submit button is; until then the revision's preview has the same labels.
+  await expect(page.getByRole('button', { name: 'Review opening' })).toBeVisible();
   await page.getByLabel('Account name').fill('Extended mortgage');
   await page.getByLabel('Opening date').fill('2027-01-01');
   await page.getByLabel('Mortgage amount').fill('200000');
@@ -69,35 +99,48 @@ test('the mortgage recipe is edited without JSON and opens an account with the n
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
 });
 
-test('a publish failure lands beside the field it is about', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+test('a problem the engine finds is listed with its section and holds Publish back', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
   await page.getByRole('button', { name: 'Add field' }).click();
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('table', { name: 'Fields' })).toContainText('No value of the opening uses the field');
-  await expect(page.getByRole('alert')).toContainText('Opening › field');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Edit Account Type');
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  await expect(bar.getByRole('button', { name: /problem/ })).toBeVisible();
+  await bar.getByRole('button', { name: /problem/ }).click();
+  await expect(page.getByLabel('Problems')).toContainText('Opening form');
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
+  await expect(page.locator('[data-tour="studio:publish"]')).toHaveAttribute('title', /Fix the problems/);
+  await expect(heading(page)).toHaveText('Fixed-rate mortgage');
 });
 
 test('a field id must be unique and not empty', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const id = page.getByLabel('Id for field term_years');
+  await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
+  await page.locator('[data-tour="opening-field:term_years"]').getByRole('button', { name: /More for row/ }).click();
+  await page.getByRole('menuitem', { name: 'Details' }).click();
+  const panel = page.getByRole('complementary', { name: 'Field term_years' });
+  await panel.getByRole('button', { name: 'Rename field term_years' }).click();
+  const id = panel.getByLabel('New name for field term_years');
   await id.fill('loan_amount');
-  await id.blur();
-  await expect(page.getByText('Use a unique, non-empty id.')).toBeVisible();
-  await expect(page.getByLabel('Id for field term_years')).toHaveValue('term_years');
+  await id.press('Enter');
+  await expect(panel.getByRole('alert')).toContainText('There is already a field loan_amount.');
+  await id.fill('');
+  await id.press('Enter');
+  await expect(panel.getByRole('alert')).toContainText('A field needs an id.');
+  await id.press('Escape');
+  await expect(page.getByLabel('Label of term_years')).toHaveValue('Term');
 });
 
 test('savings labels and actions are edited without JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('tab', { name: 'Labels' }).click();
-  await page.getByLabel('Label for position balance').fill('Savings balance');
-  await page.getByLabel('Label for action 1', { exact: true }).fill('Pay in');
-  await page.getByLabel('Instalments can be fixed').selectOption('');
-  await expect(page.getByLabel('Note')).toHaveValue('Labels: balance; Actions: changed Pay in');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 2');
+  await openDraft(page, 'tiered-savings-v2');
+  await page.getByRole('table', { name: 'Positions' }).getByLabel('Label of balance').fill('Savings balance');
+  await page.getByRole('table', { name: 'Positions' }).getByLabel('Label of balance').press('Enter');
+  await goTo(page, /Account screen/);
+  const actions = page.getByRole('table', { name: 'Actions' });
+  await actions.getByLabel('Label of deposit').fill('Pay in');
+  await actions.getByLabel('Label of deposit').press('Enter');
+  await publishDraft(page);
+  await expect(heading(page)).toHaveText('Tiered savings');
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Positions' }).getByRole('row', { name: /balance Savings balance/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.locator('[data-tour="studio:open-account"]').click();
   await page.getByLabel('Account name').fill('Relabelled savings');
   await page.getByLabel('Opening date').fill('2027-01-01');
   await page.getByLabel('Initial deposit').fill('1000');
@@ -108,36 +151,49 @@ test('savings labels and actions are edited without JSON', async ({ page }) => {
 });
 
 test('the mortgage configuration reads without JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1');
-  const engine = panel(page, 'Engine configuration');
-  await expect(engine).toContainText('interest: every 1 month(s) from account.start_date + months(1) until account.end_date; no business-day adjustment.');
-  const scheduled = engine.getByRole('table', { name: 'Scheduled transactions' });
-  await expect(scheduled.getByRole('row', { name: /interestAccrued/ })).toContainText(
-    'account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
-  await expect(page.getByRole('table', { name: 'Transaction type rules' }).getByRole('row', { name: /interestCapitalized/ }))
-    .toContainText('Debit Accrued interest (accrued)');
-  await expect(engine).toContainText('reaches zero on');
+  await page.goto('#/studio/account-types/fixed-mortgage-v1?section=schedules');
+  await expect(page.getByLabel('Frequency of interest')).toHaveValue('Monthly');
+  await expect(page.getByLabel('Business-day rule of interest')).toHaveValue('AnyDay');
+  await expect(page.getByRole('table', { name: 'Schedule types' }).getByRole('row', { name: /interest/ }).first()).toContainText('months');
+  await page.locator('[data-tour="studio:nav:rules"]').click();
+  await page.locator('[data-tour="rule:interestAccrued"]').click();
+  const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await expect(amount.getByRole('textbox')).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
+  await page.getByRole('button', { name: 'Details of interestCapitalized' }).click();
+  const panel = page.getByRole('complementary', { name: 'Transaction type interestCapitalized' });
+  await expect(panel.getByLabel('Operation of rule 2')).toHaveValue('Debit');
+  await expect(panel.getByLabel('Position of rule 2')).toHaveValue('accrued');
+  await page.locator('[data-tour="studio:nav:instalment"]').click();
+  await expect(page.getByLabel('Solve so this position reaches zero')).toHaveValue('principal');
 });
 
 test('the pickers follow the draft while the configuration has problems', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
-  const configuration = JSON.parse(await json.inputValue());
+  await openDraft(page, 'tiered-savings-v2', /^JSON/);
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
+  const configuration = JSON.parse(await text.inputValue());
   configuration.transaction_types[0].rules[0][1] = 'nope';
   configuration.properties.push('extra_prop');
-  await json.fill(JSON.stringify(configuration, null, 2));
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
-  await expect(page.getByRole('textbox', { name: 'Label for property extra_prop' })).toBeVisible();
+  await text.fill(JSON.stringify(configuration, null, 2));
+  await config.getByRole('button', { name: 'Apply' }).click();
+  await goTo(page, /Opening form/);
+  await expect(page.getByRole('table', { name: 'Where values come from' }).getByRole('row', { name: /extra_prop/ })).toBeVisible();
 });
 
 test('the balloon recipe edits its fixed instalment and an override step without JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/balloon-mortgage-v1/edit');
+  await openDraft(page, 'balloon-mortgage-v1', /Opening form/);
+  const panel = page.getByRole('complementary', { name: /^Step / });
+  await page.locator('[data-tour="step:0"]').click();
   await page.getByLabel('Fixed instalment position 1 for step 1').selectOption('first');
   await page.getByRole('combobox', { name: 'Amount for fixed instalment 1 of step 1', exact: true }).selectOption({ label: 'Fixed value' });
   await page.getByLabel('Amount for fixed instalment 1 of step 1 value').fill('1234');
+  await panel.getByRole('button', { name: 'Close' }).click();
   // A solve step switched to an override, then to the other rate table type, keeps its tier.
-  await page.getByRole('button', { name: 'Add solve step' }).click();
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('menuitem', { name: 'Solve step' }).click();
+  await page.locator('[data-tour="step:1"]').click();
   await page.getByLabel('Kind for step 2').selectOption('override');
   await expect(page.getByLabel('Id for step 2')).toHaveValue('override-1');
   await page.getByLabel('Change type for step 2').selectOption({ label: 'Add rate table' });
@@ -145,27 +201,27 @@ test('the balloon recipe edits its fixed instalment and an override step without
   await page.getByLabel('Rate for tier 1 of step 2 value').fill('0.05');
   await page.getByRole('button', { name: 'Add tier for step 2' }).click();
   await expect(page.getByLabel('Start of tier 2 for step 2')).toHaveValue('100000000');
-  await page.getByRole('button', { name: 'Add override step' }).click();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Add step' }).click();
+  await page.getByRole('menuitem', { name: 'Override step' }).click();
+  await page.locator('[data-tour="step:2"]').click();
   await page.getByLabel('Kind for step 3').selectOption('advance');
   await page.getByLabel('Kind for step 3').selectOption('override');
   await page.getByLabel('Change type for step 3').selectOption({ label: 'Suppress rule' });
   await expect(page.getByLabel('Id for step 3')).toHaveValue('override-2');
 
-  // The JSON tab reads the same draft.
-  const tabs = page.getByRole('tablist', { name: 'Presentation sections' });
-  await tabs.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const document = JSON.parse(await page.getByLabel('Presentation document JSON').inputValue());
+  // The JSON section reads the same draft.
+  await goTo(page, /^JSON/);
+  const document = JSON.parse(await page.getByRole('region', { name: 'Presentation JSON' }).locator('pre').innerText());
   expect(document.opening.steps[0].fixed[0].at).toBe('first');
   expect(document.opening.steps[0].fixed[0].amount).toEqual({ source: 'fixed', value: '1234' });
   expect(document.opening.steps[1]).toMatchObject({ kind: 'override', id: 'override-1',
     change: { type: 'add_rate', tiers: [{ from: '0', to: '100000000', rate: '0.05' }, { from: '100000000' }] } });
   expect(document.opening.steps[2]).toMatchObject({ kind: 'override', id: 'override-2', change: { type: 'suppress' } });
 
-  // An empty override id is a problem the editor shows at the step.
-  await tabs.getByRole('tab', { name: 'Opening' }).click();
-  await expect(page.getByLabel('Fixed instalment position 1 for step 1')).toHaveValue('first');
+  // An empty override id is a problem shown at the step.
+  await goTo(page, /Opening form/);
+  await page.locator('[data-tour="step:2"]').click();
   await page.getByLabel('Id for step 3').fill('');
-  const step = page.locator('.layout-group').filter({ has: page.getByLabel('Id for step 3') });
-  await expect(step.locator('.field-error')).toBeVisible();
-  await expect(step.locator('.field-error')).toContainText(/id/i);
+  await expect(panel.locator('.field-error').filter({ hasText: /id/i }).first()).toBeVisible();
 });

@@ -1,4 +1,4 @@
-import { actionDialog, expect, panel, resetWorkspace, test } from './fixtures';
+import { actionDialog, expect, openDraft, panel, resetWorkspace, test } from './fixtures';
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -9,6 +9,9 @@ const pages = [
   { path: '#/accounts/credit-card/terms', ready: 'Revolving card' },
   { path: '#/accounts/new/tiered-savings-v2', ready: 'Open account' },
   { path: '#/studio/account-types', ready: 'Account types' },
+  { path: '#/studio/calendars', ready: 'Calendars' },
+  { path: '#/studio/account-types/tiered-savings-v2', ready: 'Tiered savings' },
+  { path: '#/studio/account-types/fixed-mortgage-v1?section=schedules', ready: 'Fixed-rate mortgage' },
   { path: '#/workspace', ready: 'Workspace' },
 ];
 
@@ -69,4 +72,22 @@ test('an override period leaves its name readable on the Terms tab', async ({ pa
   await expect(name).toBeVisible();
   expect((await name.boundingBox())!.width).toBeGreaterThan(60);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('a draft fits a narrow screen: the sections are a select and the action bar stays in view', async ({ page }) => {
+  await resetWorkspace(page);
+  await openDraft(page, 'tiered-savings-v2');
+  await expect(page.getByRole('navigation', { name: 'Draft sections' })).toBeHidden();
+  const select = page.getByLabel('Section', { exact: true });
+  await expect(select).toBeVisible();
+  await select.selectOption({ label: 'Rates' });
+  await expect(page).toHaveURL(/drafts\/[0-9a-f]+\/rates$/);
+  await expect(page.locator('[data-tour="rate:interest:preview"]')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // The bar is sticky: it is in reach at the top of the page and at the bottom.
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  await expect(bar).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(bar).toBeInViewport();
+  await expect(bar.locator('[data-tour="studio:publish"]')).toBeInViewport();
 });

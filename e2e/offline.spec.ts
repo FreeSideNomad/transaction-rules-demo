@@ -1,4 +1,4 @@
-import { expect, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
+import { expect, openDraft, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test('the workspace keeps working offline after it loads', async ({ page, context }) => {
   await resetWorkspace(page);
@@ -17,6 +17,14 @@ test('the workspace keeps working offline after it loads', async ({ page, contex
 
     await page.goto('#/studio/account-types');
     await expect(page.getByRole('heading', { name: 'Account types', level: 1 })).toBeVisible();
+    // A draft opens, validates against the engine in the worker and saves its edit, with no network.
+    await openDraft(page, 'tiered-savings-v2');
+    await expect(page.locator('[data-tour="studio:draft-state"]')).toHaveText('Valid');
+    await page.getByLabel('Label', { exact: true }).fill('Offline savings');
+    await page.getByLabel('Label', { exact: true }).press('Tab');
+    await expect(page.getByRole('heading', { name: 'Offline savings', level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Draft actions' })).toContainText('Saved');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('Offline savings'))).toBe(true);
     await page.goto('#/accounts/fixed-mortgage');
     await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
     expect(failed).toEqual([]);

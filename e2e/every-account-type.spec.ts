@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { confirmOpening, expect, resetWorkspace, test } from './fixtures';
+import { confirmOpening, expect, publishDraft, resetWorkspace, test } from './fixtures';
 
 // Every bundled Account Type is created again through Product Studio, as a new lineage, and an
 // account of it is opened through its opening form with the seeded demo account's inputs.
+// The configuration is pasted through Edit JSON (advanced); its calendars are bound in Schedules, where Studio chooses them.
 // The bundles are read from engine/src/seed.rs so a product added there is covered here too.
 
 type Field = { id: string; label: string };
@@ -30,33 +31,59 @@ test('every bundled Account Type is created in Product Studio and opens an accou
 });
 
 async function createAndOpen(page: Page, bundle: (typeof bundles)[number]) {
-  const configuration = read<Record<string, unknown> & { name: string }>(bundle.configuration);
+  const configuration = read<Record<string, unknown> & { name: string; calendars?: { name: string; is_default?: boolean }[] }>(bundle.configuration);
   const presentation = read<Presentation>(bundle.presentation);
   const seed = read<Seed>(bundle.seed);
   const label = presentation.account_type.label + ' (UI)';
+  const { calendars = [], ...withoutCalendars } = configuration;
+  const sections = page.getByRole('navigation', { name: 'Draft sections' });
 
   await page.goto('#/studio/account-types');
   await page.getByRole('link', { name: 'New Account Type' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('New Account Type');
 
   // A new lineage: the engine name and the label differ from the bundled type.
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await page.getByLabel('Account Type configuration JSON')
-    .fill(JSON.stringify({ ...configuration, name: 'ui_' + configuration.name }, null, 2));
+  await sections.getByRole('link', { name: /^JSON/ }).click();
+  const pane = (title: string) => page.getByRole('region', { name: title });
+  const paste = async (title: string, text: string) => {
+    await pane(title).getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+    await pane(title).getByRole('textbox', { name: title.replace('JSON', 'JSON text') }).fill(text);
+    const apply = pane(title).getByRole('button', { name: 'Apply' });
+    await expect(apply).toBeEnabled();
+    await apply.click();
+    await expect(pane(title).getByRole('textbox')).toHaveCount(0);
+  };
+  await paste('Configuration JSON', JSON.stringify({ ...withoutCalendars, name: 'ui_' + configuration.name }, null, 2));
+  await paste('Presentation JSON', JSON.stringify({ ...presentation, account_type: { ...presentation.account_type, label } }, null, 2));
 
-  await page.getByRole('button', { name: 'Add presentation document' }).click();
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await page.getByLabel('Presentation document JSON').fill(JSON.stringify(
-    { ...presentation, account_type: { ...presentation.account_type, label } }, null, 2));
+  // The calendars the type names: the published one of that name when there is one, otherwise a new one.
+  if (calendars.length) {
+    await sections.getByRole('link', { name: /Schedules/ }).click();
+    for (const { name } of calendars) {
+      const choice = page.getByLabel('Calendar to bind');
+      // The published calendars are listed once they have loaded.
+      await expect(choice).toBeVisible();
+      await expect(choice.locator('option')).not.toHaveCount(1);
+      if (await choice.locator('option', { hasText: new RegExp('^' + name + '$') }).count()) {
+        await choice.selectOption(name);
+        await page.getByRole('button', { name: 'Bind calendar' }).click();
+      } else {
+        await page.getByLabel('New calendar name').fill(name);
+        await page.getByRole('button', { name: 'Create calendar' }).click();
+      }
+      await expect(page.locator(`[data-tour="calendar:${name}"]`)).toBeVisible();
+    }
+  }
 
   await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.getByText(/^Valid\. /)).toBeVisible();
-  await page.getByLabel('Note').fill('Created by the every-type test');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(label + ' · revision 1');
+  await expect(page.locator('[data-tour="studio:draft-state"]')).toHaveText('Valid');
+  await publishDraft(page, 'Created by the every-type test');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(label);
+  await expect(page.getByText('Revision 1', { exact: true })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.locator('[data-tour="studio:open-account"]').click();
+  // The revision's own preview has the same labels until the opening page replaces it.
+  await expect(page.getByRole('button', { name: 'Review opening' })).toBeVisible();
   // Not a prefix of a seeded account's name, so 'Open <seeded name>' links stay unambiguous.
   const name = 'Studio copy of ' + presentation.account_type.label;
   await page.getByLabel('Account name').fill(name);
@@ -67,6 +94,10 @@ async function createAndOpen(page: Page, bundle: (typeof bundles)[number]) {
   for (const field of presentation.opening?.fields ?? []) {
     const value = seed.form.values[field.id];
     if (value !== undefined) await page.getByLabel(field.label, { exact: true }).fill(value);
+  }
+  // Studio binds a calendar without marking it the default, so the account chooses the calendars the bundle made default.
+  for (const { name: calendar, is_default } of calendars) {
+    if (is_default) await page.locator(`input[name="calendar"][value="${calendar}"]`).check();
   }
   await page.getByRole('button', { name: 'Review opening' }).click();
   await confirmOpening(page);

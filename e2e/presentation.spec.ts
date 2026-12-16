@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
+import { confirmOpening, actionDialog, expect, panel, publishDraft, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -300,11 +300,18 @@ test('an unknown position is rejected with its path', async ({ page }) => {
 
 test('an Account Type without a document opens and works with engine names', async ({ page }) => {
   await page.goto('#/studio/account-types/new');
-  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await page.getByLabel('Account Type configuration JSON').fill(JSON.stringify(reserve));
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Field and equipment reserve · revision 1');
-  await page.getByRole('link', { name: 'Open account' }).click();
+  await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /^JSON/ }).click();
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  await config.getByRole('textbox', { name: 'Configuration JSON text' }).fill(JSON.stringify(reserve));
+  await expect(config.getByRole('button', { name: 'Apply' })).toBeEnabled();
+  await config.getByRole('button', { name: 'Apply' }).click();
+  // No presentation document: the type is published with the engine's own names.
+  await expect(page.locator('[data-tour="studio:draft-state"]')).toHaveText('Valid');
+  await publishDraft(page);
+  await expect(page.getByText('Revision 1', { exact: true })).toBeVisible();
+  await page.locator('[data-tour="studio:open-account"]').click();
+  await expect(page.getByRole('button', { name: 'Review opening' })).toBeVisible();
 
   await page.getByLabel('Account name').fill('Reserve');
   await page.getByLabel('Opening date').fill('2027-01-03');

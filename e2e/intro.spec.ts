@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, storedDrafts, test } from './fixtures';
 
 const intro = (page: Page) => page.locator('.intro');
 const counter = (page: Page) => intro(page).locator('.intro-counter');
@@ -127,25 +127,26 @@ test('the next scene starts at its top after scrolling', async ({ page }) => {
   expect(await stage.evaluate(element => element.scrollTop)).toBe(0);
 });
 
-test('declining to leave unsaved edits starts no tour', async ({ page }) => {
+// A draft is saved as it is edited, so starting the tour from one has nothing to ask: the tour starts and the draft stays.
+test('starting the tour from a draft with edits asks nothing and keeps the draft', async ({ page }) => {
   const asked: string[] = [];
   page.on('dialog', dialog => { asked.push(dialog.message()); void dialog.dismiss(); });
   await firstVisit(page);
   await intro(page).getByRole('button', { name: 'Skip' }).click();
   await page.goto('#/studio/account-types');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account types');
-  await page.getByRole('link', { name: 'Tiered savings' }).click();
-  await page.getByRole('link', { name: 'Edit as new revision' }).click();
+  await page.locator('[data-tour="studio:edit:tiered_savings"]').click();
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
   await page.getByRole('button', { name: 'Add position' }).click();
+  await expect(page.getByRole('button', { name: 'Rename position1' })).toBeVisible();
+  await expect.poll(() => storedDrafts(page)).toContain('position1');
   await page.getByRole('button', { name: 'Intro' }).click();
   await pause(page);
   await nextScene(page, 5);
   await intro(page).getByRole('button', { name: /^Start/ }).first().click();
-  await expect.poll(() => asked.length).toBe(1);
-  await expect(page).toHaveURL(/\/edit$/);
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => localStorage.getItem('tour'))).toBeNull();
-  await expect(page.getByRole('button', { name: 'Rename position position1' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('tour'))).not.toBeNull();
+  expect(asked).toEqual([]);
+  expect(await storedDrafts(page)).toContain('position1');
 });
 
 test('reduced motion: nothing advances on its own', async ({ page }) => {

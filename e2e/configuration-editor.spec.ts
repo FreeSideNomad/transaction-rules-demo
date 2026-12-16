@@ -1,95 +1,103 @@
 import type { Page } from '@playwright/test';
-import { confirmOpening, expect, resetWorkspace, test } from './fixtures';
+import { confirmOpening, expect, openDraft, publishDraft, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
-test('a transaction type is added with a rule and appears in the JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await expect(config.getByRole('tab', { name: 'Names', selected: true })).toBeVisible();
-  await config.getByRole('tab', { name: 'Transactions' }).click();
+const sections = (page: Page) => page.getByRole('navigation', { name: 'Draft sections' });
+const goTo = (page: Page, name: RegExp) => sections(page).getByRole('link', { name }).click();
+const jsonOf = (page: Page) => page.getByRole('region', { name: 'Configuration JSON' }).locator('pre');
+const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+
+/** Replaces the configuration through Edit JSON (advanced), the way a person would paste one. */
+async function applyConfiguration(page: Page, change: (configuration: Record<string, any>) => void) {
+  await goTo(page, /^JSON/);
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
+  const configuration = JSON.parse(await text.inputValue());
+  change(configuration);
+  await text.fill(JSON.stringify(configuration, null, 2));
+  await config.getByRole('button', { name: 'Apply' }).click();
+  await expect(config.getByRole('textbox')).toHaveCount(0);
+  return configuration;
+}
+
+test('a transaction type is added with a rule and appears in the JSON and the suggested note', async ({ page }) => {
+  await openDraft(page, 'tiered-savings-v2', /Transactions & rules/);
   await page.getByRole('button', { name: 'Add transaction type' }).click();
-  await page.getByRole('button', { name: 'Rename transaction type transaction1' }).click();
-  await page.getByRole('textbox', { name: 'New name for transaction type transaction1' }).fill('bonus');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('button', { name: 'Add rule to bonus' }).click();
-  await page.getByRole('combobox', { name: 'Rule 1 position of bonus' }).selectOption('balance');
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(page.getByRole('textbox', { name: 'Account Type configuration JSON' })).toContainText('"bonus"');
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue(/Transactions: added bonus/);
+  await page.getByRole('button', { name: 'Rename transaction1' }).click();
+  const name = page.getByLabel('New name for transaction1');
+  await name.fill('bonus');
+  await name.press('Enter');
+  await page.getByRole('button', { name: 'Details of bonus' }).click();
+  const panel = page.getByRole('complementary', { name: 'Transaction type bonus' });
+  await panel.getByRole('button', { name: 'Add position rule' }).click();
+  await panel.getByLabel('Position of rule 1').selectOption('balance');
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).toContainText('"bonus"');
+  await page.locator('[data-tour="studio:publish"]').click();
+  await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/Transactions: added bonus/);
 });
 
-test('valid JSON with the wrong shape shows a problem instead of crashing', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await page.getByRole('textbox', { name: 'Account Type configuration JSON' })
-    .fill('{"name":"x","transaction_types":[{"name":"a"}]}');
-  await config.getByRole('tab', { name: 'Transactions' }).click();
-  await expect(page.getByText('Fix the JSON in Advanced (JSON) to edit here.')).toBeVisible();
-  await expect(page.getByText('transaction_types[0] has no rules list.')).toBeVisible();
+test('valid JSON with the wrong shape is refused with a problem and the sections still show the draft', async ({ page }) => {
+  await openDraft(page, 'tiered-savings-v2', /^JSON/);
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
+  const configuration = JSON.parse(await text.inputValue());
+  configuration.transaction_types = [{ name: 'a' }];
+  await text.fill(JSON.stringify(configuration));
+  await expect(config.getByRole('alert')).toContainText('transaction_types[0] has no rules list.');
+  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  await goTo(page, /Transactions & rules/);
+  await expect(page.getByRole('table', { name: 'Transaction types' })).toContainText('deposit');
 });
 
-test('an expression is built from the palette, validated, broken and highlighted', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Transactions' }).click();
-  const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
-  const row = page.getByRole('row').filter({ has: amount });
-  // The End key moves the caret on Windows and Linux but scrolls the page on macOS, so place it directly.
-  const caretToEnd = () => amount.evaluate((input: HTMLInputElement) => {
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
-  });
-  await amount.fill('');
-  await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
-  await expect(row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' })).toHaveAttribute('aria-controls', /.+/);
-  const palette = (group: string) => row.getByRole('group', { name: group });
-  await palette('Account').getByRole('button', { name: 'account.principal', exact: true }).click();
-  await palette('Operators').getByRole('button', { name: '*', exact: true }).click();
-  await palette('Account type').getByRole('button', { name: /^accountType\.interest\.get_rate/ }).click();
-  // A function arrives with its parameters, and the first one is selected, ready to be replaced.
-  await expect.poll(() => amount.evaluate((input: HTMLInputElement) =>
-    input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toBe('date');
-  // the call's first parameter is selected, so this replaces it
-  await palette('Variables').getByRole('button', { name: 'value_date', exact: true }).click();
-  // Buttons steal focus, so put the caret on the second parameter the way a user would select it.
-  await amount.evaluate((input: HTMLInputElement) => {
-    const at = input.value.indexOf('amount');
-    input.focus();
-    input.setSelectionRange(at, at + 'amount'.length);
-    input.dispatchEvent(new Event('select', { bubbles: true }));
-  });
-  await palette('Account').getByRole('button', { name: 'account.principal', exact: true }).click();
-  await caretToEnd();
-  await palette('Operators').getByRole('button', { name: '/', exact: true }).click();
-  await caretToEnd();
-  await amount.pressSequentially('365');
-  await expect(amount).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
-  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
-  await expect(row.getByRole('status').filter({ hasText: 'Valid · number' })).toBeVisible();
-  await amount.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
-  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
-  const result = row.getByRole('status').filter({ has: page.locator('mark') });
-  await expect(result).toBeVisible();
-  await expect(result.locator('mark')).not.toHaveText('');
+/** The interest rule's amount of the mortgage, in text. */
+async function openInterestAmount(page: Page) {
+  await openDraft(page, 'fixed-mortgage-v1', /Transactions & rules/);
+  await page.locator('[data-tour="rule:interestAccrued"]').click();
+  const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  return amount;
+}
+
+test('an expression is built from the Insert menu, validated, then broken', async ({ page }) => {
+  const amount = await openInterestAmount(page);
+  const box = amount.getByRole('textbox');
+  const insert = async (item: string | RegExp, exact = false) => {
+    await amount.getByRole('button', { name: 'Insert' }).click();
+    await page.getByRole('menuitem', { name: item, exact }).click();
+  };
+  await box.fill('');
+  await insert('account.principal');
+  await insert('*', true);
+  // A function arrives with its parameters.
+  await insert(/accountType\.interest\.get_rate/);
+  await expect(box).toHaveValue(/^account\.principal \* accountType\.interest\.get_rate\(.+\)$/);
+  await box.fill('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
+  await box.press('Enter');
+  await expect(amount.getByRole('status')).toHaveText('Valid · number');
+  await box.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
+  await box.press('Enter');
+  await expect(amount.getByRole('status')).not.toHaveText(/^Valid/);
+  await expect(amount.getByRole('status')).not.toHaveText('');
 });
 
 test('the palette and validation show why the server rejected the names', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
-  const broken = JSON.parse(await json.inputValue());
-  broken.properties = [...broken.properties, broken.properties[0]];
-  await json.fill(JSON.stringify(broken));
-  await config.getByRole('tab', { name: 'Transactions' }).click();
-  const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
-  const row = page.getByRole('row').filter({ has: amount });
-  await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
+  await openDraft(page, 'fixed-mortgage-v1');
+  const broken = await applyConfiguration(page, c => { c.properties = [...c.properties, c.properties[0]]; });
   const reason = `Another property is named ${broken.properties[0]}.`;
-  await expect(row.getByText(`The palette is unavailable. ${reason}`)).toBeVisible();
-  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
-  await expect(row.getByRole('status')).toContainText(`Could not validate the expression. ${reason}`);
+  await goTo(page, /Transactions & rules/);
+  await page.locator('[data-tour="rule:interestAccrued"]').click();
+  const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
+  await amount.getByRole('button', { name: 'Insert' }).click();
+  await expect(page.getByText(`The palette is unavailable. ${reason}`)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await amount.getByRole('textbox').fill('account.principal');
+  await amount.getByRole('textbox').press('Enter');
+  await expect(amount.getByRole('status')).toContainText(`Could not validate the expression. ${reason}`);
   await expect(page.getByText("Couldn't reach the server")).toHaveCount(0);
 });
 
@@ -109,44 +117,47 @@ const dropRequests = (page: Page, path: string) => page.evaluate(path => {
 const restoreRequests = (page: Page) => page.evaluate(() => { delete (window as unknown as { __drop?: string }).__drop; });
 
 test('an unreachable server is named as such, and the palette can be retried', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.waitFor();
+  await openDraft(page, 'fixed-mortgage-v1', /Transactions & rules/);
+  await page.locator('[data-tour="rule:interestAccrued"]').click();
+  const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
   await dropRequests(page, '/expression-');
-  // A new name makes the palette be asked for again, now that requests are dropped.
-  await page.getByRole('button', { name: 'Add position' }).click();
-  await config.getByRole('tab', { name: 'Transactions' }).click();
-  const amount = page.getByRole('textbox', { name: 'Amount of interestAccrued', exact: true });
-  const row = page.getByRole('row').filter({ has: amount });
-  await row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' }).click();
-  await expect(row.getByText("The palette is unavailable. Couldn't reach the server. Try again.")).toBeVisible();
-  await row.getByRole('button', { name: 'Validate Amount of interestAccrued' }).click();
-  await expect(row.getByRole('status')).toContainText("Could not validate the expression. Couldn't reach the server. Try again.");
-  // While requests are still dropped, the retry fails again and the message comes back.
-  const toggle = row.getByRole('button', { name: 'Show palette for Amount of interestAccrued' });
-  await row.getByRole('button', { name: 'Retry the palette' }).click();
-  await expect(toggle).toBeFocused();
-  await expect(row.getByText("The palette is unavailable. Couldn't reach the server. Try again.")).toBeVisible();
+  const unavailable = page.getByText("The palette is unavailable. Couldn't reach the server. Try again.");
+  await amount.getByRole('button', { name: 'Insert' }).click();
+  await expect(unavailable).toBeVisible();
+  // While requests are still dropped, the retry fails again and the message stays.
+  await page.getByRole('menuitem', { name: 'Retry the palette' }).click();
+  await expect(unavailable).toBeVisible();
+  await page.keyboard.press('Escape');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await amount.getByRole('textbox').fill('account.principal');
+  await amount.getByRole('textbox').press('Enter');
+  await expect(amount.getByRole('status')).toContainText("Could not validate the expression. Couldn't reach the server. Try again.");
   await restoreRequests(page);
-  await row.getByRole('button', { name: 'Retry the palette' }).click();
-  await expect(toggle).toBeFocused();
-  await expect(row.getByRole('group', { name: 'Account', exact: true })).toBeVisible();
-  await expect(row.getByText(/The palette is unavailable/)).toHaveCount(0);
+  await amount.getByRole('button', { name: 'Insert' }).click();
+  await page.getByRole('menuitem', { name: 'Retry the palette' }).click();
+  await expect(page.getByRole('menuitem', { name: 'account.principal' })).toBeVisible();
+  await expect(page.getByText(/The palette is unavailable/)).toHaveCount(0);
 });
 
 test('renaming a position follows its rules, expressions and labels, publishes and opens an account', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  await page.getByRole('button', { name: 'Rename position accrued' }).click();
-  await page.getByRole('textbox', { name: 'New name for position accrued' }).fill('accrued_interest');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Transactions' }).click();
-  await expect(page.getByRole('textbox', { name: 'Amount of interestCapitalized' })).toHaveValue('account.accrued_interest');
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
-  await expect(page.getByRole('textbox', { name: 'Label for position accrued_interest' })).toHaveValue('Accrued interest');
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue(/renamed position accrued to accrued_interest/);
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Open account' }).click();
+  await openDraft(page, 'fixed-mortgage-v1');
+  const positions = page.getByRole('table', { name: 'Positions' });
+  await positions.getByRole('button', { name: 'Rename accrued' }).click();
+  const name = page.getByLabel('New name for accrued');
+  await name.fill('accrued_interest');
+  await name.press('Enter');
+  await expect(positions.getByLabel('Label of accrued_interest')).toHaveValue('Accrued interest');
+  await goTo(page, /Transactions & rules/);
+  await page.locator('[data-tour="rule:interestCapitalized"]').click();
+  const amount = page.locator('[data-tour="rule:interestCapitalized:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await expect(amount.getByRole('textbox')).toHaveValue('account.accrued_interest');
+  await page.locator('[data-tour="studio:publish"]').click();
+  await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/renamed position accrued to accrued_interest/);
+  await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+
+  await page.locator('[data-tour="studio:open-account"]').click();
   await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Renamed mortgage');
   await page.getByLabel('Opening date').fill('2027-01-01');
@@ -161,237 +172,159 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   await expect(page.getByText('USD 1,104.76').first()).toBeVisible();
 });
 
-test('a refused rename names the problem and leaves the JSON unchanged', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
-  const before = await json.inputValue();
-  await config.getByRole('tab', { name: 'Names' }).click();
-  await page.getByRole('button', { name: 'Rename position accrued' }).click();
-  await page.getByRole('textbox', { name: 'New name for position accrued' }).fill('principal');
-  await page.getByRole('button', { name: 'Save' }).click();
+test('a refused rename names the problem and leaves the draft unchanged', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1', /^JSON/);
+  const before = await jsonOf(page).innerText();
+  await goTo(page, /Overview/);
+  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'Rename accrued' }).click();
+  const name = page.getByLabel('New name for accrued');
+  await name.fill('principal');
+  await name.press('Enter');
   await expect(page.getByRole('alert').filter({ hasText: 'Another position is named principal.' })).toBeVisible();
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(json).toHaveValue(before);
+  await name.press('Escape');
+  await goTo(page, /^JSON/);
+  expect(await jsonOf(page).innerText()).toBe(before);
 });
 
-test('names, replay minimums and settings are edited in the Names tab', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await page.getByRole('button', { name: 'Add position' }).click();
-  await page.getByRole('textbox', { name: 'Replay minimum for position1' }).fill('0.01');
-  await page.getByRole('textbox', { name: 'Back-value days' }).fill('30');
-  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(json).toContainText('"position1": "0.01"');
-  await config.getByRole('tab', { name: 'Names' }).click();
-  await page.getByRole('button', { name: 'Remove position position1' }).click();
-  await expect(page.getByRole('button', { name: 'Rename position position1' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add rate' }).click();
-  await expect(page.getByRole('link', { name: 'Edit rate tiers' })).toBeVisible();
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(json).toContainText('"max_back_value_days": 30');
-  await config.getByRole('tab', { name: 'Names' }).click();
-  // Only non-negative whole numbers are accepted, so a minus sign is ignored.
-  await page.getByRole('textbox', { name: 'Back-value days' }).fill('-5');
-  await expect(page.getByRole('textbox', { name: 'Back-value days' })).toHaveValue('30');
-  await page.getByRole('textbox', { name: 'Back-value days' }).fill('');
-  const version = page.getByRole('textbox', { name: 'Version', exact: true });
+test('names, replay minimums and settings are edited in Overview', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1');
+  const positions = page.getByRole('table', { name: 'Positions' });
+  await positions.getByRole('button', { name: 'Add position' }).or(page.getByRole('button', { name: 'Add position' })).click();
+  const minimum = positions.getByLabel('Replay minimum of position1');
+  await minimum.fill('0.01');
+  await minimum.press('Enter');
+  const days = page.getByLabel('Max back-value days');
+  await days.fill('30');
+  await days.press('Tab');
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).toContainText('"position1": "0.01"');
+  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
+  await goTo(page, /Overview/);
+  // Only whole numbers are accepted: a minus sign is refused where it was typed and the setting stays.
+  await days.fill('-5');
+  await days.press('Tab');
+  await expect(page.getByText('Enter a whole number.')).toBeVisible();
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
+  await goTo(page, /Overview/);
+  await days.fill('');
+  await days.press('Tab');
+  const version = page.getByLabel('Version', { exact: true });
   await version.fill('2');
+  await version.press('Tab');
   await version.fill('');
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(json).not.toContainText('max_back_value_days');
-  await expect(json).not.toContainText('"version"');
-});
-
-test('Edit rate tiers is not offered on a new Account Type', async ({ page }) => {
-  await page.goto('#/studio/account-types/new');
-  await page.getByRole('button', { name: 'Add rate' }).click();
-  await expect(page.getByRole('button', { name: 'Rename rate rate1' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Edit rate tiers' })).toHaveCount(0);
-});
-
-test('Edit rate tiers asks before discarding unsaved edits', async ({ page }) => {
-  const edit = '#/studio/account-types/fixed-mortgage-v1/edit';
-  const link = page.getByRole('link', { name: 'Edit rate tiers' });
-  let asked = 0;
-  let answer = false;
-  page.on('dialog', dialog => { asked++; void (answer ? dialog.accept() : dialog.dismiss()); });
-  // Nothing edited: no question.
-  await page.goto(edit);
-  await link.click();
-  await expect(page).toHaveURL(/rates/);
-  expect(asked).toBe(0);
-  await page.goto(edit);
-  await page.getByRole('button', { name: 'Add position' }).click();
-  await link.click();
-  await expect.poll(() => asked).toBe(1);
-  await expect(page).toHaveURL(/\/edit$/);
-  await expect(page.getByRole('button', { name: 'Rename position position1' })).toBeVisible();
-  answer = true;
-  await link.click();
-  await expect(page).toHaveURL(/rates/);
-  await expect.poll(() => asked).toBe(2);
-  // The note alone is an unsaved edit too.
-  answer = false;
-  await page.goto(edit);
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
-  await link.click();
-  await expect.poll(() => asked).toBe(3);
-  await expect(page).toHaveURL(/\/edit$/);
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
-});
-
-test('a calendar preselected by bind is not an unsaved edit, but choosing another one is', async ({ page }) => {
-  let asked = 0;
-  page.on('dialog', dialog => { asked++; void dialog.dismiss(); });
-  await page.goto('#/studio/calendars');
-  await page.getByRole('link', { name: 'Bank fixture' }).click();
-  await page.getByLabel('Year', { exact: true }).selectOption('2025');
-  await page.getByRole('button', { name: /January 2nd, 2025/ }).click();
-  await page.getByLabel('Description for 2025-01-02').fill('Studio holiday');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bank fixture · revision 2');
-  await page.getByRole('link', { name: 'Use in a new Account Type revision' }).first().click();
-  await expect(page).toHaveURL(/\/edit\?bind=/);
-  const bound = page.url();
-  const select = page.getByLabel('Calendar Bank fixture');
-  const link = page.getByRole('link', { name: 'Edit rate tiers' });
-  await expect(select.locator('option:checked')).toHaveText('revision 2');
-  await link.click();
-  await expect(page).toHaveURL(/rates/);
-  expect(asked).toBe(0);
-  await page.goto(bound);
-  await select.selectOption({ label: 'revision 1' });
-  await link.click();
-  await expect.poll(() => asked).toBe(1);
-  await expect(page).toHaveURL(/\/edit\?bind=/);
+  await version.press('Tab');
+  await positions.getByRole('row').filter({ has: page.getByRole('button', { name: 'Rename position1' }) }).getByRole('button', { name: /More for row/ }).click();
+  await page.getByRole('menuitem', { name: /Delete/ }).click();
+  await expect(page.getByRole('button', { name: 'Rename position1' })).toHaveCount(0);
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).not.toContainText('max_back_value_days');
+  await expect(jsonOf(page)).not.toContainText('"version"');
+  await expect(jsonOf(page)).not.toContainText('position1');
 });
 
 test('a property rename reaches the presentation labels', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('button', { name: 'Rename property margin' }).click();
-  await page.getByRole('textbox', { name: 'New name for property margin' }).fill('bonus_margin');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
-  await expect(page.getByRole('textbox', { name: 'Label for property bonus_margin' })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Label for property margin' })).toHaveCount(0);
+  await openDraft(page, 'tiered-savings-v2');
+  const properties = page.getByRole('table', { name: 'Properties' });
+  await properties.getByRole('button', { name: 'Rename margin' }).click();
+  const name = page.getByLabel('New name for margin');
+  await name.fill('bonus_margin');
+  await name.press('Enter');
+  await expect(properties.getByLabel('Label of bonus_margin')).toBeVisible();
+  await expect(properties.getByLabel('Label of margin')).toHaveCount(0);
 });
 
-test('a name diagnostic shows beside its name after Validate, also while renaming', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
-  const broken = JSON.parse(await json.inputValue());
-  broken.positions[1] = broken.positions[0];
-  await json.fill(JSON.stringify(broken));
+test('a name the engine refuses is counted on Overview and listed in the problems', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1');
+  const broken = await applyConfiguration(page, c => { c.positions[1] = c.positions[0]; });
   await page.getByRole('button', { name: 'Validate' }).click();
-  await config.getByRole('tab', { name: 'Names' }).click();
-  const row = page.getByRole('region', { name: 'Positions' }).getByRole('listitem').nth(1);
-  await expect(row.locator('.field-error')).toBeVisible();
-  const message = await row.locator('.field-error').innerText();
-  await row.getByRole('button', { name: `Rename position ${broken.positions[1]}` }).click();
-  await expect(row.locator('.field-error')).toHaveText(message);
+  await expect(page.locator('[data-tour="studio:nav:overview"]')).toContainText('problem');
+  const problems = page.getByLabel('Problems');
+  await expect(problems).toContainText(`Another position is named ${broken.positions[0]}.`);
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
 });
 
 test('a month-end interest schedule and a savings constraint publish and read back', async ({ page }) => {
-  const tabs = page.getByRole('tablist', { name: 'Configuration sections' });
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  await tabs.getByRole('tab', { name: 'Schedules' }).click();
-  await page.getByRole('combobox', { name: 'Frequency of interest' }).selectOption({ label: 'Month end' });
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
-  await expect(page.getByText(/interest: at month end every 1 month\(s\)/)).toBeVisible();
+  await openDraft(page, 'fixed-mortgage-v1', /Schedules/);
+  await page.getByLabel('Frequency of interest').selectOption({ label: 'Month end' });
+  await publishDraft(page);
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+  await page.locator('[data-tour="studio:nav:schedules"]').click();
+  await expect(page.getByLabel('Frequency of interest')).toHaveValue('MonthEnd');
 
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await tabs.getByRole('tab', { name: 'Instalment & constraints' }).click();
+  await openDraft(page, 'tiered-savings-v2', /Instalment/);
   await page.getByRole('button', { name: 'Add constraint' }).click();
-  await expect(page.getByRole('table', { name: 'Constraints' })).toBeVisible();
-  await page.getByRole('textbox', { name: 'Name of constraint 1' }).fill('floor');
-  await page.getByRole('textbox', { name: 'Expression of constraint 1' }).fill('account.balance >= 0');
-  await page.getByRole('textbox', { name: 'Reason of constraint 1' }).fill('No overdraft');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
   const table = page.getByRole('table', { name: 'Constraints' });
-  await expect(table.getByText('floor')).toBeVisible();
-  await expect(table.getByText('No overdraft')).toBeVisible();
+  await table.getByLabel('Name of constraint 2').fill('floor');
+  await table.getByLabel('Name of constraint 2').press('Enter');
+  await table.getByLabel('Message of constraint 2').fill('No overdraft');
+  await table.getByLabel('Message of constraint 2').press('Enter');
+  await table.getByRole('row').last().getByRole('button', { name: 'Show as text' }).click();
+  await table.getByLabel('Rule of constraint 2').fill('account.balance >= 0');
+  await table.getByLabel('Rule of constraint 2').press('Enter');
+  await publishDraft(page);
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+  await page.locator('[data-tour="studio:nav:instalment"]').click();
+  const published = page.getByRole('table', { name: 'Constraints' });
+  await expect(published).toContainText('floor');
+  await expect(published).toContainText('No overdraft');
+  await expect(published.getByRole('row').filter({ hasText: 'floor' })).toContainText('Balance >= 0');
 });
 
-test('a new Account Type is named in the Names tab and an existing one is read-only', async ({ page }) => {
-  // Leaving the named draft asks first; this test is not about that.
-  page.on('dialog', dialog => void dialog.accept());
+test('a new Account Type is named in Overview and an existing one cannot be renamed', async ({ page }) => {
   await page.goto('#/studio/account-types/new');
-  await page.getByRole('textbox', { name: 'Account Type name' }).fill('gold-saver');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  await expect(page.getByRole('textbox', { name: 'Account Type configuration JSON' })).toContainText('"name": "gold-saver"');
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  const name = page.getByRole('textbox', { name: 'Account Type name' });
-  await expect(name).toHaveAttribute('readonly', '');
-  await expect(page.getByText('The name is the lineage; it cannot change in a new revision.')).toBeVisible();
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('gold-saver');
+  await name.press('Tab');
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).toContainText('"name": "gold-saver"');
+  await openDraft(page, 'tiered-savings-v2');
+  await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Identity' })).toContainText('tiered_savings');
 });
 
 test('renaming a transaction type follows the instalment and the presentation label without JSON', async ({ page }) => {
-  const tabs = page.getByRole('tablist', { name: 'Configuration sections' });
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  await tabs.getByRole('tab', { name: 'Transactions' }).click();
-  await page.getByRole('button', { name: 'Rename transaction type redemption' }).click();
-  await page.getByRole('textbox', { name: 'New name for transaction type redemption' }).fill('repayment');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('group', { name: 'Transaction type repayment' })).toBeVisible();
-  await tabs.getByRole('tab', { name: 'Instalment & constraints' }).click();
-  await expect(page.getByRole('combobox', { name: 'Transaction type', exact: true })).toHaveValue('repayment');
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Labels' }).click();
-  await expect(page.getByRole('textbox', { name: 'Label for transaction type repayment' })).toHaveValue('Repayment');
-  await expect(page.getByRole('textbox', { name: 'Label for transaction type redemption' })).toHaveCount(0);
+  await openDraft(page, 'fixed-mortgage-v1', /Transactions & rules/);
+  const row = page.locator('[data-tour="transaction-type:redemption"]');
+  await row.getByRole('button', { name: 'Rename redemption' }).click();
+  const name = page.getByLabel('New name for redemption');
+  await name.fill('repayment');
+  await name.press('Enter');
+  await expect(page.locator('[data-tour="transaction-type:repayment"]').getByLabel('Label of repayment')).toHaveValue('Repayment');
+  await expect(page.getByLabel('Label of redemption')).toHaveCount(0);
+  await goTo(page, /Instalment/);
+  await expect(page.getByLabel('Posts', { exact: true })).toHaveValue('repayment');
 });
 
-test('a rename is refused while the presentation JSON has an error and nothing changes', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
-  await page.getByRole('tablist', { name: 'Presentation sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const presentation = page.getByRole('textbox', { name: 'Presentation document JSON' });
-  await presentation.fill('{ broken');
-  await page.getByRole('button', { name: 'Rename position accrued' }).click();
-  await page.getByRole('textbox', { name: 'New name for position accrued' }).fill('accrued_interest');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'Fix the presentation JSON before renaming.' })).toBeVisible();
-  await expect(presentation).toHaveValue('{ broken');
-  await expect(page.getByRole('button', { name: 'Rename position accrued' })).toHaveCount(0);
-  await expect(page.getByRole('textbox', { name: 'New name for position accrued' })).toBeVisible();
-});
-
-test('a trigger cycle and a frozen and internal type show at their rows', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  const config = page.getByRole('tablist', { name: 'Configuration sections' });
-  await config.getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const json = page.getByRole('textbox', { name: 'Account Type configuration JSON' });
-  const broken = JSON.parse(await json.inputValue());
-  const [first, second] = broken.transaction_types.map((type: { name: string }) => type.name);
-  Object.assign(broken.transaction_types[0], { frozen: true, internal: true });
-  broken.triggered_transactions = [
-    { name: 'loopA', trigger: first, generated: second, amount_expression: '1' },
-    { name: 'loopB', trigger: second, generated: first, amount_expression: '1' },
-  ];
-  await json.fill(JSON.stringify(broken));
+test('a trigger cycle, and a type that is frozen and internal, are counted and marked where they are fixed', async ({ page }) => {
+  await openDraft(page, 'tiered-savings-v2');
+  let first = '';
+  await applyConfiguration(page, c => {
+    const [one, two] = c.transaction_types.map((type: { name: string }) => type.name);
+    first = one;
+    Object.assign(c.transaction_types[0], { frozen: true, internal: true });
+    c.triggered_transactions = [
+      { name: 'loopA', trigger: one, generated: two, amount_expression: '1' },
+      { name: 'loopB', trigger: two, generated: one, amount_expression: '1' },
+    ];
+  });
   await page.getByRole('button', { name: 'Validate' }).click();
-  await config.getByRole('tab', { name: 'Transactions' }).click();
-  const type = page.getByRole('group', { name: `Transaction type ${first}`, exact: true });
-  await expect(type.locator('.field-error')).toContainText('cannot be both frozen and internal');
-  await expect(type.getByRole('combobox', { name: `Kind of ${first}` })).toHaveAttribute('aria-invalid', 'true');
-  // loopA is the first row; loopB's selects are not marked, so the row is picked by its own select.
-  const row = page.getByRole('table', { name: 'Triggered transactions' }).getByRole('row')
-    .filter({ has: page.getByRole('combobox', { name: 'When of loopA' }) });
-  await expect(row.locator('.field-error')).toContainText('form a cycle');
-  await expect(row.getByRole('combobox', { name: 'When of loopA' })).toHaveAttribute('aria-invalid', 'true');
-  await expect(row.getByRole('combobox', { name: 'Posts of loopA' })).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('[data-tour="studio:nav:rules"]')).toContainText('problem');
+  await goTo(page, /Transactions & rules/);
+  await page.getByRole('button', { name: `Details of ${first}` }).click();
+  const panel = page.getByRole('complementary', { name: `Transaction type ${first}` });
+  await expect(panel.getByLabel('Internal')).toHaveAttribute('aria-invalid', 'true');
+  await expect(panel.getByText('cannot be both frozen and internal')).toBeVisible();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.locator('[data-tour="rule:loopA"]').click();
+  const rule = page.getByRole('complementary', { name: 'Rule loopA' });
+  await expect(rule.getByText(/form a cycle/).first()).toBeVisible();
 });
 
-test('page-chrome badges keep their own style, not the Terms badge style', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('tablist', { name: 'Configuration sections' }).getByRole('tab', { name: 'Advanced (JSON)' }).click();
-  const badge = page.locator('.badge', { hasText: 'JSON' });
+test('the header badge keeps the page-chrome style, not the Terms badge style', async ({ page }) => {
+  await openDraft(page, 'tiered-savings-v2');
+  const badge = page.locator('.studio-title .badge');
   await expect(badge).toBeVisible();
   await expect(badge).toHaveCSS('border-radius', '5px');
   await expect(badge).toHaveCSS('font-weight', '740');

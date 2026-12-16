@@ -62,3 +62,22 @@ export async function confirmOpening(page: Page) {
   await page.getByRole('button', { name: 'Open account', exact: true }).click();
   await actionDialog(page, 'Open account').getByRole('button', { name: 'Open account', exact: true }).click();
 }
+
+/** Opens the edit draft of a revision, as the old …/edit link does, and optionally goes to one of its sections. */
+export async function openDraft(page: Page, revision: string, section?: RegExp) {
+  await page.goto(`#/studio/account-types/${revision}/edit`);
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
+  await expect(page.locator('[data-tour="studio:draft-state"]')).toBeVisible();
+  if (section) await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: section }).click();
+}
+
+/** Publish… then Publish in the dialog, optionally with a note. The dialog's own title says what is published. */
+export async function publishDraft(page: Page, note?: string) {
+  await page.locator('[data-tour="studio:publish"]').click();
+  const dialog = page.getByRole('dialog');
+  if (note !== undefined) await dialog.getByLabel('Note').fill(note);
+  await dialog.locator('[data-tour="studio:publish-confirm"]').click();
+}
+
+/** What the browser holds for drafts, as one string, for waiting until an edit has been saved. */
+export const storedDrafts = (page: Page) => page.evaluate(() => localStorage.getItem('studio.drafts.v1') ?? '');

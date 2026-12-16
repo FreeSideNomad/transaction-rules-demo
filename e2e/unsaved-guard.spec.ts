@@ -1,70 +1,67 @@
 import type { Page } from '@playwright/test';
-import { expect, resetWorkspace, test } from './fixtures';
+import { expect, resetWorkspace, storedDrafts, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
-const message = 'You have unsaved edits. Leave and discard them?';
-
-// Records every dialog and answers it; `answer` decides whether a question is accepted.
+// Drafts are saved in this browser as they are edited, so leaving a draft by any route never asks: the Studio has no
+// "unsaved edits" question any more, and what it kept is what the old guard asked about. Every dialog is recorded and
+// dismissed; a test that sees one has failed.
 function dialogs(page: Page) {
-  const seen = { asked: [] as string[], answer: false };
+  const asked: string[] = [];
   page.on('dialog', dialog => {
-    seen.asked.push(dialog.type() === 'beforeunload' ? 'beforeunload' : dialog.message());
-    void (seen.answer ? dialog.accept() : dialog.dismiss());
+    asked.push(dialog.type() === 'beforeunload' ? 'beforeunload' : dialog.message());
+    void dialog.dismiss();
   });
-  return seen;
+  return asked;
 }
 const nav = (page: Page, name: string) => page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('link', { name });
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+const drafts = (page: Page) => page.getByRole('region', { name: 'Drafts in this browser' });
+const added = (page: Page) => page.getByRole('button', { name: 'Rename position1' });
 
-// Clicked through, so there is an in-app entry behind the editor.
+// Clicked through, so there is an in-app entry behind the draft.
 async function openEditor(page: Page) {
   await page.goto('#/studio/account-types');
-  // A hash change keeps the accounts list up for a moment, and it lists two Tiered savings
-  // accounts; wait for the Account Types page before choosing one.
   await expect(heading(page)).toHaveText('Account types');
-  await page.getByRole('link', { name: 'Tiered savings' }).click();
-  await page.getByRole('link', { name: 'Edit as new revision' }).click();
-  await expect(page.getByRole('textbox', { name: 'Account Type name' })).toBeVisible();
+  await page.locator('[data-tour="studio:edit:tiered_savings"]').click();
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
+  await expect(page.locator('[data-tour="studio:draft-state"]')).toBeVisible();
+}
+/** Adds a position, which is an edit nothing else does, and waits until the browser holds it. */
+async function edit(page: Page) {
+  await page.getByRole('button', { name: 'Add position' }).click();
+  await expect(added(page)).toBeVisible();
+  await expect.poll(() => storedDrafts(page)).toContain('position1');
 }
 
-test('a sidebar link asks: declined keeps the URL and the draft, accepted leaves', async ({ page }) => {
-  const seen = dialogs(page);
+test('a sidebar link leaves a draft with edits without asking, and the draft is kept', async ({ page }) => {
+  const asked = dialogs(page);
   await openEditor(page);
-  await page.getByRole('button', { name: 'Add position' }).click();
-  await nav(page, 'Account types').click();
-  await expect.poll(() => seen.asked).toEqual([message]);
-  await expect(page).toHaveURL(/tiered-savings-v2\/edit$/);
-  await expect(page.getByRole('button', { name: 'Rename position position1' })).toBeVisible();
-  seen.answer = true;
+  await edit(page);
   await nav(page, 'Account types').click();
   await expect(heading(page)).toHaveText('Account types');
   await expect(page).toHaveURL(/studio\/account-types$/);
-  expect(seen.asked.length).toBe(2);
+  await expect(drafts(page).getByRole('link', { name: 'Tiered savings' })).toBeVisible();
+  await page.getByRole('link', { name: 'Continue draft' }).click();
+  await expect(added(page)).toBeVisible();
+  expect(asked).toEqual([]);
 });
 
-test('Back asks: declined keeps the URL and the draft, accepted goes back', async ({ page }) => {
-  const seen = dialogs(page);
+test('Back and Forward leave a draft with edits without asking, and it is kept', async ({ page }) => {
+  const asked = dialogs(page);
   await openEditor(page);
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
+  await edit(page);
   await page.goBack();
-  await expect.poll(() => seen.asked).toEqual([message]);
-  await expect(page).toHaveURL(/tiered-savings-v2\/edit$/);
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
-  seen.answer = true;
-  await page.goBack();
-  await expect(heading(page)).toHaveText('Tiered savings · revision 1');
-  await expect(page).toHaveURL(/account-types\/tiered-savings-v2$/);
-  expect(seen.asked.length).toBe(2);
-  // The history is intact: Forward returns to a fresh editor, and nothing asks.
+  await expect(heading(page)).toHaveText('Account types');
+  await expect(page).toHaveURL(/studio\/account-types$/);
   await page.goForward();
-  await expect(heading(page)).toHaveText('Edit Account Type');
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('');
-  expect(seen.asked.length).toBe(2);
+  await expect(page).toHaveURL(/#\/studio\/drafts\//);
+  await expect(added(page)).toBeVisible();
+  expect(asked).toEqual([]);
 });
 
-test('clean editors ask nothing', async ({ page }) => {
-  const seen = dialogs(page);
+test('clean drafts and pages ask nothing', async ({ page }) => {
+  const asked = dialogs(page);
   await openEditor(page);
   await nav(page, 'Account types').click();
   await expect(heading(page)).toHaveText('Account types');
@@ -77,146 +74,117 @@ test('clean editors ask nothing', async ({ page }) => {
   await expect(heading(page)).toHaveText('Bank fixture · revision 1');
   await nav(page, 'Calendars').click();
   await expect(heading(page)).toHaveText('Calendars');
-  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
-  await expect(heading(page)).toHaveText('Rates · Tiered savings revision 1');
+  await page.goto('#/studio/account-types/tiered-savings-v2?section=rates');
+  await expect(page.locator('[data-tour="rate:interest:preview"]')).toBeVisible();
   await nav(page, 'Account types').click();
   await expect(heading(page)).toHaveText('Account types');
-  expect(seen.asked).toEqual([]);
+  expect(asked).toEqual([]);
 });
 
-test('a new Account Type with edits asks', async ({ page }) => {
-  const seen = dialogs(page);
+test('a new Account Type with a name is kept and found again in the catalog', async ({ page }) => {
+  const asked = dialogs(page);
   await page.goto('#/studio/account-types/new');
-  await page.getByRole('textbox', { name: 'Account Type name' }).fill('gold-saver');
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('gold-saver');
+  await name.press('Tab');
+  await expect.poll(() => storedDrafts(page)).toContain('gold-saver');
   await nav(page, 'Account types').click();
-  await expect.poll(() => seen.asked).toEqual([message]);
-  await expect(page.getByRole('textbox', { name: 'Account Type name' })).toHaveValue('gold-saver');
+  await expect(drafts(page)).toContainText('gold-saver');
+  await drafts(page).getByRole('link', { name: /gold-saver/ }).first().click();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('gold-saver');
+  expect(asked).toEqual([]);
 });
 
-test('a dirty calendar asks, and publishing it does not', async ({ page }) => {
-  const seen = dialogs(page);
-  await page.goto('#/studio/calendars');
-  await page.getByRole('link', { name: 'Bank fixture' }).click();
-  await page.getByLabel('Year', { exact: true }).selectOption('2025');
-  await page.getByRole('button', { name: /January 2nd, 2025/ }).click();
+test('a holiday changed in a draft is kept when the draft is left and opened again', async ({ page }) => {
+  const asked = dialogs(page);
+  await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
+  await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /Schedules/ }).click();
+  const card = page.locator('[data-tour="calendar:bank_fixture"]');
+  await card.locator('[data-tour="calendar:bank_fixture:edit"]').click();
+  await card.getByLabel('Month').selectOption('2026-06');
+  await card.locator('[data-tour="calendar:bank_fixture:day:2026-06-15"]').click();
+  await expect(card).toContainText('edited in this draft');
+  await expect.poll(() => storedDrafts(page)).toContain('"calendar_edits":{"bank_fixture"');
   await nav(page, 'Account types').click();
-  await expect.poll(() => seen.asked).toEqual([message]);
-  await expect(page.getByLabel('Description for 2025-01-02')).toBeVisible();
-  await page.getByLabel('Description for 2025-01-02').fill('Studio holiday');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(heading(page)).toHaveText('Bank fixture · revision 2');
-  expect(seen.asked.length).toBe(1);
+  await expect(heading(page)).toHaveText('Account types');
+  await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
+  await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /Schedules/ }).click();
+  await expect(page.locator('[data-tour="calendar:bank_fixture"]')).toContainText('edited in this draft');
+  expect(asked).toEqual([]);
 });
 
-test('a dirty rate grid asks, and publishing it does not', async ({ page }) => {
-  const seen = dialogs(page);
+test('a changed rate is kept when the draft is left, and publishing it asks nothing and removes the draft', async ({ page }) => {
+  const asked = dialogs(page);
   await page.goto('#/studio/account-types/tiered-savings-v2/rates');
-  const rate = page.getByLabel('Rate (%) tier 2, 2026-01-01, interest');
+  const rate = page.locator('[data-tour="rate:interest:tier:2:rate"]');
   await rate.fill('4');
+  await rate.press('Enter');
+  await expect.poll(() => storedDrafts(page)).toContain('"rate":"0.04"');
   await nav(page, 'Account types').click();
-  await expect.poll(() => seen.asked).toEqual([message]);
-  await expect(rate).toHaveValue('4');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(heading(page)).toHaveText('Tiered savings · revision 2');
-  expect(seen.asked.length).toBe(1);
+  await expect(heading(page)).toHaveText('Account types');
+  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
+  await expect(page.locator('[data-tour="rate:interest:tier:2:rate"]')).toHaveValue('4');
+  await page.locator('[data-tour="studio:publish"]').click();
+  await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+  await nav(page, 'Account types').click();
+  await expect(drafts(page)).toHaveCount(0);
+  expect(asked).toEqual([]);
 });
 
-test('publishing an Account Type does not ask', async ({ page }) => {
-  const seen = dialogs(page);
+test('an edit moves from one section to another and back without being lost', async ({ page }) => {
+  const asked = dialogs(page);
   await openEditor(page);
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
-  await page.getByRole('button', { name: 'Publish revision' }).click();
-  await expect(heading(page)).toHaveText('Tiered savings · revision 2');
-  expect(seen.asked).toEqual([]);
+  await edit(page);
+  const sections = page.getByRole('navigation', { name: 'Draft sections' });
+  await sections.getByRole('link', { name: /Rates/ }).click();
+  await sections.getByRole('link', { name: /Overview/ }).click();
+  await expect(added(page)).toBeVisible();
+  expect(asked).toEqual([]);
 });
 
-test('reloading a dirty draft raises the browser warning', async ({ page }) => {
-  const seen = dialogs(page);
+test('reloading a draft with edits raises no browser warning and keeps the edit', async ({ page }) => {
+  const asked = dialogs(page);
   await openEditor(page);
-  // A click, not only a fill: the browser warns only after the user has interacted with the page.
-  await page.getByRole('button', { name: 'Add position' }).click();
-  seen.answer = true;
+  // A click, not only a fill: a browser warns only after the user has interacted with the page.
+  await edit(page);
   await page.reload();
-  await expect.poll(() => seen.asked).toEqual(['beforeunload']);
+  await expect(added(page)).toBeVisible();
+  expect(asked).toEqual([]);
 });
 
-// Traversals that arrive while the guard's own step back has not landed yet.
-async function expectOneQuestionAndDraft(page: Page, seen: ReturnType<typeof dialogs>) {
-  await expect.poll(() => seen.asked).toEqual([message]);
-  // Long enough for a second question or an overshooting step to show.
-  await page.waitForTimeout(1000);
-  expect(seen.asked).toEqual([message]);
-  await expect(page).toHaveURL(/tiered-savings-v2\/edit$/);
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
-}
-
-test('two Backs at once ask once and keep the draft', async ({ page }) => {
-  const seen = dialogs(page);
+test('a page going into the back-forward cache leaves nothing to warn about, so restoring can reload it', async ({ page }) => {
+  const asked = dialogs(page);
   await openEditor(page);
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
-  await page.evaluate(() => { history.back(); history.back(); });
-  await expectOneQuestionAndDraft(page, seen);
-  seen.answer = true;
-  await page.goBack();
-  await expect(heading(page)).toHaveText('Tiered savings · revision 1');
-});
-
-test('two Backs at once, with entries ahead, ask once and keep the draft', async ({ page }) => {
-  const seen = dialogs(page);
-  await openEditor(page);
-  await nav(page, 'Calendars').click();
-  await page.getByRole('link', { name: 'Bank fixture' }).click();
-  await expect(heading(page)).toHaveText('Bank fixture · revision 1');
-  await page.goBack();
-  await expect(heading(page)).toHaveText('Calendars');
-  await page.goBack();
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
-  await page.evaluate(() => { history.back(); history.back(); });
-  await expectOneQuestionAndDraft(page, seen);
-});
-
-// The Back may run only once the question about the link is answered: Firefox delivers that
-// hashchange before the timer, and then lands the guard's step back and the Back one after the
-// other. The Back is then a second attempt to leave and is asked about too. Either way nothing
-// overshoots and the draft stays.
-test('a link then Back straight away ends on the editor with the draft', async ({ page }) => {
-  const seen = dialogs(page);
-  await openEditor(page);
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
-  await page.evaluate(() => { location.hash = '#/accounts'; setTimeout(() => history.back(), 0); });
-  await expect.poll(() => seen.asked.length).toBeGreaterThan(0);
-  // Long enough for a further question or an overshooting step to show.
-  await page.waitForTimeout(1000);
-  expect(seen.asked.length).toBeLessThanOrEqual(2);
-  expect(new Set(seen.asked)).toEqual(new Set([message]));
-  await expect(page).toHaveURL(/tiered-savings-v2\/edit$/);
-  await expect(page.getByRole('textbox', { name: 'Note' })).toHaveValue('Why this revision');
-  await expect(heading(page)).toHaveText('Edit Account Type');
-});
-
-test('Forward asks: declined keeps the URL and the draft', async ({ page }) => {
-  const seen = dialogs(page);
-  await openEditor(page);
-  // Leaves an entry ahead of the editor.
-  await nav(page, 'Calendars').click();
-  await expect(heading(page)).toHaveText('Calendars');
-  await page.goBack();
-  await page.getByRole('textbox', { name: 'Note' }).fill('Why this revision');
-  await page.goForward();
-  await expectOneQuestionAndDraft(page, seen);
-  seen.answer = true;
-  await page.goForward();
-  await expect(heading(page)).toHaveText('Calendars');
-});
-
-test('a page going into the back-forward cache no longer warns, so restoring can reload it', async ({ page }) => {
-  const seen = dialogs(page);
-  await openEditor(page);
-  await page.getByRole('button', { name: 'Add position' }).click();
-  // Accepted, so that a warning fails the assertion rather than holding the reload forever.
-  seen.answer = true;
+  await edit(page);
   await page.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); });
   await page.reload();
-  await expect(page.getByRole('textbox', { name: 'Account Type name' })).toBeVisible();
-  expect(seen.asked).toEqual([]);
+  await expect(added(page)).toBeVisible();
+  expect(asked).toEqual([]);
+});
+
+// Traversals that arrive together must not overshoot, ask, or lose the draft.
+test('two Backs at once end on an earlier page without a question, and the draft is kept', async ({ page }) => {
+  const asked = dialogs(page);
+  await openEditor(page);
+  await edit(page);
+  await page.evaluate(() => { history.back(); history.back(); });
+  await expect(page).not.toHaveURL(/studio/);
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  await page.goto('#/studio/account-types');
+  await drafts(page).getByRole('link', { name: 'Tiered savings' }).click();
+  await expect(added(page)).toBeVisible();
+});
+
+test('a link then Back straight away ends on the draft, with the edit, and asks nothing', async ({ page }) => {
+  const asked = dialogs(page);
+  await openEditor(page);
+  await edit(page);
+  await page.evaluate(() => { location.hash = '#/accounts'; setTimeout(() => history.back(), 0); });
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
+  await page.waitForTimeout(500);
+  await expect(added(page)).toBeVisible();
+  expect(asked).toEqual([]);
 });
