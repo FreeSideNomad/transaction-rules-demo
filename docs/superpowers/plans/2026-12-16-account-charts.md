@@ -62,7 +62,8 @@
   - **Projected point:** `#/accounts/detail/{id}/schedule?at=<period start>`. On a type with no schedule, a projected point has the tooltip only.
 - **Playwright:** copy `playwright.config.ts` to an untracked `playwright.local.config.ts` with `const port = 4377;`, then run `bunx playwright test -c playwright.local.config.ts --project chromium <spec>`. Never commit it. Run `bun run build:engine` before any Playwright run that needs engine changes.
 - **Commits** end with a blank line and `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Before the push to `main`:** a Claude whole-branch review and a Codex review. Run `codex exec review --base origin/main "<focus>"`, verify each Critical and Important finding, fix the real ones, and log the rest with a reason. If `codex` cannot run, stop and report.
+- **Before the push to `main`:** a Claude whole-branch review and a Codex review, at most two Codex passes (the whole branch, then the fix commits). Run Codex in its own worktree copy. `--base` and a prompt cannot be combined. Verify each finding, fix the real ones, and log the rest with a reason. If `codex` cannot run, stop and report.
+- **WebKit:** while local WebKit cannot open OPFS on this machine (disk nearly full), run Chromium and Firefox locally, and run WebKit with `gh workflow run browsers.yml --ref <pushed branch>`. It must be green before `main`.
 
 ## Files
 
@@ -1139,8 +1140,9 @@ test('a type without a chart shows none', async ({ page }) => {
 
 - [ ] **Step 1: Run the whole-branch reviews.**
   - Run a Claude final review on the most capable model. Give it `review-package <base> HEAD` and the ledger's Minor list.
-  - In parallel, run `codex exec review --base origin/main "Review this branch for correctness bugs in the chart configuration and validation, the point and cumulative calculation, the projection run on a copy, the chart endpoint, the SVG chart's scales and interaction, and the ledger and schedule jumps. Report file:line, severity and a failure scenario." > .superpowers/sdd/codex-review.md 2>&1`.
-  - Verify each Critical and Important finding against the code. Fix the real ones in one fix subagent and re-run the covering tests. Log the rest with reasons.
+  - In parallel, run Codex from its own worktree copy (`git worktree add ../charts-codex HEAD`), so that its sandbox cannot touch this folder's `test-results/`. Do not start a local Playwright run here while it runs. `--base` cannot be combined with a prompt, so pass the base inside the prompt: `codex exec "Review the diff between origin/main and HEAD for correctness bugs in the chart configuration and validation, the point and cumulative calculation, the projection run on a copy, the chart endpoint, the SVG chart's scales and interaction, and the ledger and schedule jumps. Report file:line, severity and a failure scenario." > .superpowers/sdd/codex-review.md 2>&1`. macOS has no `timeout`, so run it in the background.
+  - Verify every finding from either review against the code. Fix the real ones in one fix subagent and re-run the covering tests. Log the rest with reasons.
+  - Run a second Codex pass on the fix commits only: `codex exec review --base <commit before the fixes>`. Stop after that pass. A third pass on the same work finds only small edge cases, so log what it would cover instead.
 
 - [ ] **Step 2: Document.** In `PLAN.md`, add a **Shipped** note to the Accounts *Overview* bullet. Give the date and a spec link, say that every Account Type has a chart, and record the measured chart time. In `INFORMATION-ARCHITECTURE.md`, add the chart to the account overview and the `?from&to` and `?at` query parameters to the account routes.
 
