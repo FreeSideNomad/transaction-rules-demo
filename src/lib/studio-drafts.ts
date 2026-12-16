@@ -1,0 +1,86 @@
+import type { PublishedAccountType } from '../account-api';
+import { asConfiguration, type Configuration } from './configuration-doc';
+import { withoutCalendars } from './configuration-calendars';
+import type { Presentation } from './presentation-doc';
+
+export type DraftOrigin = 'edit' | 'duplicate' | 'new';
+export interface CalendarEdit { base_revision: string; calendar: Record<string, unknown> }
+export interface Draft {
+  id: string; origin: DraftOrigin; base_revision?: string;
+  configuration: Configuration; presentation?: Presentation;
+  bindings: { name: string; revision: string }[];
+  calendar_edits: Record<string, CalendarEdit>;
+  note?: string; updated_at: string;
+}
+export interface DraftStore {
+  list(): Draft[]; get(id: string): Draft | undefined; save(draft: Draft): Draft; remove(id: string): void;
+  editDraftFor(lineage: string): Draft | undefined;
+  /** Entries dropped as unreadable since the store was created. */
+  dropped: number;
+}
+export const DRAFTS_KEY = 'studio.drafts.v1';
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
+export const lineageOf = (draft: Pick<Draft, 'configuration'>) => draft.configuration.name;
+
+function readable(value: unknown): value is Draft {
+  if (!value || typeof value !== 'object') return false;
+  const d = value as Partial<Draft>;
+  return typeof d.id === 'string' && (d.origin === 'edit' || d.origin === 'duplicate' || d.origin === 'new')
+    && !!d.configuration && typeof d.configuration === 'object' && Array.isArray(d.bindings)
+    && !!d.calendar_edits && typeof d.calendar_edits === 'object' && typeof d.updated_at === 'string';
+}
+
+export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, now = () => new Date().toISOString(), _newId = randomId): DraftStore {
+  let dropped = 0;
+  let drafts: Record<string, Draft> = {};
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(DRAFTS_KEY) ?? '{}');
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      for (const [key, value] of Object.entries(parsed)) {
+        if (readable(value) && value.id === key) drafts[key] = { ...value, configuration: asConfiguration(value.configuration as unknown as Record<string, unknown>) };
+        else dropped += 1;
+      }
+    } else dropped += 1;
+  } catch { dropped += 1; drafts = {}; }
+  const write = () => storage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  if (dropped) write();
+  return {
+    get dropped() { return dropped; },
+    list: () => Object.values(drafts).sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+    get: id => drafts[id],
+    save: draft => { const saved = { ...draft, updated_at: now() }; drafts = { ...drafts, [saved.id]: saved }; write(); return saved; },
+    remove: id => { const { [id]: _gone, ...rest } = drafts; drafts = rest; write(); },
+    editDraftFor: lineage => Object.values(drafts).find(d => d.origin === 'edit' && lineageOf(d) === lineage),
+  };
+}
+
+function fromRevision(revision: PublishedAccountType) {
+  const bound = revision.calendars ?? [];
+  return {
+    configuration: asConfiguration(withoutCalendars(revision.configuration as unknown as Record<string, unknown>, true)),
+    presentation: (revision.presentation ?? undefined) as Presentation | undefined,
+    bindings: bound.map(binding => ({ name: binding.name, revision: binding.revision })),
+    calendar_edits: {},
+  };
+}
+
+export function editDraft(revision: PublishedAccountType, newId = randomId): Omit<Draft, 'updated_at'> {
+  return { id: newId(), origin: 'edit', base_revision: revision.product_revision, ...fromRevision(revision) };
+}
+
+export function duplicateDraft(revision: PublishedAccountType, name: string, label: string, newId = randomId): Omit<Draft, 'updated_at'> {
+  const base = fromRevision(revision);
+  const presentation = { ...(base.presentation ?? { presentation_version: 1 }), account_type: { ...base.presentation?.account_type, label } } as Presentation;
+  return { id: newId(), origin: 'duplicate', base_revision: revision.product_revision, ...base, configuration: { ...base.configuration, name }, presentation };
+}
+
+export function blankDraft(newId = randomId): Omit<Draft, 'updated_at'> {
+  return { id: newId(), origin: 'new', configuration: asConfiguration({ name: '' }), presentation: { presentation_version: 1 }, bindings: [], calendar_edits: {} };
+}
+
+export function duplicateNameProblem(name: string, lineages: string[]): string | undefined {
+  if (!name.trim()) return 'Enter a name.';
+  if (!/^[a-z][a-z0-9_]*$/.test(name)) return 'Use lower-case letters, digits and underscores, starting with a letter.';
+  if (lineages.includes(name)) return 'An Account Type called ' + name + ' already exists.';
+  return undefined;
+}
