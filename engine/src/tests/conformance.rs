@@ -389,9 +389,9 @@ fn flat_rate(rate: &str) -> Value {
     json!([{ "from": "0", "to": "1000000000000", "rate": rate }])
 }
 
-fn solve(first_instalment: &str) -> Value {
+fn solve(from: &str, first_instalment: &str) -> Value {
     json!({
-        "kind": "solve", "from": "2025-01-15",
+        "kind": "solve", "from": from,
         "fixed": { first_instalment: "3000" }, "adjust_final": true
     })
 }
@@ -891,25 +891,26 @@ fn forecast_views_and_terms_conform() {
     let page = api.get(POSTINGS, &format!("/accounts/{savings}/postings"));
     assert_eq!(page["total"], 0);
 
-    for (mortgage, first) in [
-        ("fixed-mortgage", "2026-02-15"),
-        ("calendar-mortgage", "2026-02-17"),
+    // The forecast twin, and the live calendar mortgage at its business date 2026-12-31.
+    for (mortgage, terms, from, first, to, changed) in [
+        ("fixed-mortgage-forecast", "2026-02-01", "2025-01-15", "2026-02-15", "2026-04-15", "2026-03-15"),
+        ("calendar-mortgage", "2027-01-01", "2027-01-01", "2027-01-15", "2027-04-15", "2027-03-15"),
     ] {
-        api.terms(mortgage, "2026-02-01");
-        let solved = api.act(mortgage, solve(first));
+        api.terms(mortgage, terms);
+        let solved = api.act(mortgage, solve(from, first));
         assert!(solved["projection"]["payment"].is_string());
-        let projected = api.act(mortgage, json!({ "kind": "forecast", "to": "2026-04-15" }));
+        let projected = api.act(mortgage, json!({ "kind": "forecast", "to": to }));
         let rows = projected["projection"]["postings"].as_array().unwrap();
         assert!(!rows.is_empty());
         api.change(
             mortgage,
-            "2026-03-15",
+            changed,
             None,
             json!({ "type": "rate", "name": "interest", "tiers": flat_rate("0.04") }),
         );
         api.change(
             mortgage,
-            "2026-03-15",
+            changed,
             None,
             json!({
                 "type": "add_scheduled_transaction", "name": "overpayment",
@@ -924,7 +925,7 @@ fn forecast_views_and_terms_conform() {
     schedule["calendar_names"] = json!(["bank_fixture"]);
     let terms = api.change(
         "calendar-mortgage",
-        "2026-02-01",
+        "2027-01-01",
         None,
         json!({ "type": "add_schedule", "definition": schedule }),
     );

@@ -55,7 +55,7 @@ macro_rules! bundle {
 #[rustfmt::skip]
 pub(crate) const BUNDLES: &[Bundle] = &[
     bundle!("tiered-savings-v2.json", ["tiered-savings.seed.json", "tiered-savings-forecast.seed.json"], "tiered-savings.presentation.json"),
-    bundle!("mortgage.json", ["mortgage.seed.json"], "mortgage.presentation.json"),
+    bundle!("mortgage.json", ["mortgage.seed.json", "mortgage-forecast.seed.json"], "mortgage.presentation.json"),
     bundle!("calendar-mortgage.json", ["calendar-mortgage.seed.json"], "calendar-mortgage.presentation.json"),
     bundle!("credit-card.json", ["credit-card.seed.json", "credit-card-twin.seed.json"], "credit-card.presentation.json"),
     bundle!("catalog/01-everyday-checking.json", ["catalog/01-everyday-checking.seed.json"], "catalog/01-everyday-checking.presentation.json"),

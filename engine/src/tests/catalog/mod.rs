@@ -87,15 +87,22 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("everyday-checking", "balance", "13865.62"),
     // opened 2026-01-02, maturity 2026-12-01 (was 2027-01-01 to 2027-01-11, 8996.67): 1,000 out in April, then eleven months of interest
     ("certificate-of-deposit", "payouts", "9289.54"),
-    ("balloon-mortgage", "principal", "0"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): eleven payments of 8206.18 posted
+    ("balloon-mortgage", "principal", "432211.55"),
     // opened 2026-01-02 with monthly deposits and three withdrawal months (was 2027-01-01, USD 10,047.11)
     ("goal-saver", "balance", "14399.54"),
-    ("interest-only-mortgage", "principal", "0"),
-    ("tracker-mortgage", "principal", "0"),
-    ("personal-loan", "principal", "0"),
-    ("equipment-lease", "lease_receivable", "0"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): six interest-only months, then five repayments of 3311.79
+    ("interest-only-mortgage", "principal", "289642.21"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): margin 0.01 from 2026-07-31 re-solves 2211.95 to 2463.01
+    ("tracker-mortgage", "principal", "395099.30"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): repayments suppressed 2026-04-15 to 2026-06-15, re-solved to 1134.56
+    ("personal-loan", "principal", "1125.89"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): eleven rentals of 1027.06 posted
+    ("equipment-lease", "lease_receivable", "36123.96"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): paid off in the promotion, 76.08 waived
     ("deferred-interest-financing", "interest_charged", "0"),
-    ("student-loan", "principal", "0"),
+    // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): repayment start moved to 2026-07-01, five payments of 590.06
+    ("student-loan", "principal", "18041.37"),
     // opened 2026-01-02, five overdrawn months, still overdrawn at year end (was 2027-01-01, USD -1,016.66)
     ("overdraft", "balance", "-879.42"),
     // opened 2026-01-02 (was 2027-01-01, 2500.00): 100,000 drawn 2026-03-02, 150,000 repaid 2026-06-01, four quarterly bills (the p15 builder's quarterly_bill now starts 2026-02-28, was 2027-02-28)
@@ -129,12 +136,16 @@ fn every_bundle_seeds_its_expected_outcome() {
     }
 }
 
-/// (seed account id, date, instalment) per forecast bundle, from the forecast view's
+/// (seed account id, date, instalment) per instalment bundle, from the account view's
 /// `instalments`. Every bundle has its first instalment, which is what the Accounts list shows.
 /// Rows marked "catalog" are figures PRODUCTS.md fixes as inputs (the catalog asserts them).
 /// Rows marked "regression" are the engine's own solve for the seeded scenario, pinned here
 /// because the catalog asserts only inequalities for them.
 const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
+    // regression: first instalments of the live mortgages, equal to the forecast solve of the
+    // same form (`fixed-mortgage-forecast`; opening.rs checks the calendar mortgage's)
+    ("fixed-mortgage", "2026-02-15", "2761.79"),
+    ("calendar-mortgage", "2026-02-17", "2761.97"),
     // regression: first solved payment of the tracker mortgage (opened 2026-01-30, was 2025-01-31; was 2025-02-28 at 2209.02; 2211.97 before the holiday calendars, which pull month-end payments back a day). Month-end GB bank holidays over the 30-year term (Summer Bank Holiday Mon 2026-08-31, Good Friday 2029-03-30, ...) pull payments back a day
     ("tracker-mortgage", "2026-02-27", "2211.95"),
     // regression: first repayment after the interest-only phase (opened 2026-01-15 with io_months 6, was 2025-01-15 with 1 year; was 2026-02-17 at 3454.94; 3311.76 before the holiday calendars). Ontario's Family Day and Good Friday move repayments a day later
@@ -162,7 +173,7 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
 ];
 
 #[test]
-fn every_forecast_bundle_seeds_its_catalog_instalments() {
+fn every_instalment_bundle_seeds_its_catalog_instalments() {
     let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     for (id, date, amount) in SEEDED_INSTALMENTS {
@@ -175,5 +186,16 @@ fn every_forecast_bundle_seeds_its_catalog_instalments() {
             .find(|item| item["date"] == *date)
             .unwrap_or_else(|| panic!("{id} has no instalment on {date}"));
         assert_eq!(found["amount"], *amount, "{id} {date}");
+    }
+}
+
+#[test]
+fn every_instalment_seed_is_live_at_year_end() {
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
+    block_on(service.ensure_seeded()).unwrap();
+    for id in ["fixed-mortgage", "calendar-mortgage", "tracker-mortgage", "interest-only-mortgage", "balloon-mortgage",
+        "personal-loan", "equipment-lease", "deferred-interest-financing", "deferred-interest-financing-carried", "student-loan"] {
+        let snapshot = &block_on(service.get_account(id)).unwrap()["record"]["snapshot"];
+        assert_eq!((snapshot["mode"].as_str(), snapshot["businessDate"].as_str()), (Some("live"), Some("2026-12-31")), "{id}");
     }
 }

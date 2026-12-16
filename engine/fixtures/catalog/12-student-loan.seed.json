@@ -2,10 +2,11 @@
   "id": "student-loan",
   "label": "Student Loan",
   "product_revision": "student-loan-v1",
-  "form": { "mode": "forecast", "opened_on": "2026-01-02", "currency": "USD", "values": { "loan_amount": "20000", "repayment_start": "2026-04-01", "maturity": "2029-09-04" } },
+  "form": { "mode": "live", "opened_on": "2026-01-02", "currency": "USD", "values": { "loan_amount": "20000", "repayment_start": "2026-04-01", "maturity": "2029-09-04" } },
   "actions": [
-    { "kind": "solve", "from": "2026-01-02", "fixed": {}, "adjust_final": true },
+    { "kind": "advance", "to": "2026-03-01" },
     { "kind": "date", "name": "repayment_start", "from": "2026-03-01", "value": "2026-07-01" },
-    { "kind": "solve", "from": "2026-03-01", "fixed": {}, "adjust_final": true }
+    { "kind": "solve", "from": "2026-03-01", "fixed": {}, "adjust_final": true },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }

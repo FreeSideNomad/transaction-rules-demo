@@ -2,6 +2,6 @@
   "id": "balloon-mortgage",
   "label": "Balloon Mortgage",
   "product_revision": "balloon-mortgage-v1",
-  "form": { "mode": "forecast", "opened_on": "2026-01-30", "currency": "USD", "values": { "loan_amount": "500000", "maturity": "2030-06-30" } },
-  "actions": []
+  "form": { "mode": "live", "opened_on": "2026-01-30", "currency": "USD", "values": { "loan_amount": "500000", "maturity": "2030-06-30" } },
+  "actions": [ { "kind": "advance", "to": "2026-12-31" } ]
 }

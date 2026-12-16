@@ -2,10 +2,11 @@
   "id": "personal-loan",
   "label": "Personal Loan",
   "product_revision": "personal-loan-v1",
-  "form": { "mode": "forecast", "opened_on": "2026-01-15", "currency": "USD", "values": { "loan_amount": "10000", "fee_rate_percent": "3", "maturity": "2027-01-15" } },
+  "form": { "mode": "live", "opened_on": "2026-01-15", "currency": "USD", "values": { "loan_amount": "10000", "fee_rate_percent": "3", "maturity": "2027-01-15" } },
   "actions": [
-    { "kind": "solve", "from": "2026-01-15", "fixed": {}, "adjust_final": true },
+    { "kind": "advance", "to": "2026-04-01" },
     { "kind": "override", "id": "hol-2m", "from": "2026-04-15", "to": "2026-06-15",
-      "change": { "type": "suppress", "kind": "Schedule", "name": "repay" } }
+      "change": { "type": "suppress", "kind": "Schedule", "name": "repay" } },
+    { "kind": "advance", "to": "2026-12-31" }
   ]
 }

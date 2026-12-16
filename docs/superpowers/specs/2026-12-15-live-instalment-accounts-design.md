@@ -283,3 +283,17 @@ D1–D4 below were settled by default in the plan. D5 is new from the review.
 ## Re-pinned figures
 
 Filled in during implementation, one line per changed pin with its reason.
+
+### Live instalment seeds (Task 8)
+
+`SEEDED` rows are now 2026-12-31 positions of live accounts (each was 0, a forecast opening value). `SEEDED_INSTALMENTS` rows are all unchanged; every solved schedule equals its forecast solve.
+
+- `balloon-mortgage` principal 0 → 432211.55: eleven payments of 8206.18 posted.
+- `interest-only-mortgage` principal 0 → 289642.21: six interest-only months, then five repayments of 3311.79.
+- `tracker-mortgage` principal 0 → 395099.30: the margin change to 0.01 on 2026-07-31 re-solves 2211.95 to 2463.01 from 2026-08-28.
+- `personal-loan` principal 0 → 1125.89: repayments suppressed 2026-04-15 to 2026-06-15, re-solved to 1134.56 (final 1134.49 on 2027-01-15).
+- `equipment-lease` lease_receivable 0 → 36123.96: eleven rentals of 1027.06 posted.
+- `deferred-interest-financing` interest_charged 0 → 0 (unchanged figure, now a live value): paid off within the promotion, 76.08 waived.
+- `student-loan` principal 0 → 18041.37: repayment start moved to 2026-07-01, five payments of 590.06 posted.
+- `SEEDED_INSTALMENTS` gains `fixed-mortgage` 2026-02-15 at 2761.79 and `calendar-mortgage` 2026-02-17 at 2761.97, equal to forecast openings of the same forms (`live_mortgages_post_the_forecast_first_instalment`).
+- `opening_baseline.json` now holds the four instalment forms opened live with no actions: the same schedules as before, with opening positions (balloon principal 500000, interest-only 300000, lease receivable 45000, deferred-interest principal 1200) instead of zeros. Its three non-instalment entries moved, unchanged, to `seeded_baseline.json`, which also holds the four instalment accounts at 2026-12-31.

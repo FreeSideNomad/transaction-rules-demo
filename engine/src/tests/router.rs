@@ -443,7 +443,7 @@ fn a_stale_apply_is_a_revision_conflict() {
     let preview = send(
         &app,
         "POST",
-        "/api/v1/accounts/fixed-mortgage/previews",
+        "/api/v1/accounts/fixed-mortgage-forecast/previews",
         &[JSON, ("if-match", "\"1\"")],
         &json!({ "action": {
             "kind": "solve", "from": "2026-01-15",
@@ -453,7 +453,7 @@ fn a_stale_apply_is_a_revision_conflict() {
     );
     assert_eq!(preview.status, 201, "{}", preview.body);
     let uri = format!(
-        "/api/v1/accounts/fixed-mortgage/previews/{}/apply",
+        "/api/v1/accounts/fixed-mortgage-forecast/previews/{}/apply",
         preview.body["id"].as_str().unwrap()
     );
     failed(

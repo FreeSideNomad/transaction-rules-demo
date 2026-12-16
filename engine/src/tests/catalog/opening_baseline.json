@@ -375,7 +375,7 @@
   ],
   "positions": [
    {
-    "amount": "0",
+    "amount": "500000",
     "fullPrecision": false,
     "name": "principal"
    },
@@ -388,41 +388,6 @@
     "amount": "0",
     "fullPrecision": false,
     "name": "interest_capitalized"
-   }
-  ]
- },
- "brokerage-margin": {
-  "instalments": null,
-  "positions": [
-   {
-    "amount": "50000",
-    "fullPrecision": false,
-    "name": "cash"
-   },
-   {
-    "amount": "30000",
-    "fullPrecision": false,
-    "name": "margin_loan"
-   },
-   {
-    "amount": "3.0000",
-    "fullPrecision": true,
-    "name": "accrued_margin_interest"
-   },
-   {
-    "amount": "13.549354838709677419354838134",
-    "fullPrecision": true,
-    "name": "accrued_custody_fee"
-   },
-   {
-    "amount": "1414.00",
-    "fullPrecision": false,
-    "name": "settled_margin_interest"
-   },
-   {
-    "amount": "4813.87",
-    "fullPrecision": false,
-    "name": "settled_custody_fee"
    }
   ]
  },
@@ -515,7 +480,7 @@
   ],
   "positions": [
    {
-    "amount": "0",
+    "amount": "1200",
     "fullPrecision": false,
     "name": "principal"
    },
@@ -793,7 +758,7 @@
   ],
   "positions": [
    {
-    "amount": "0",
+    "amount": "45000",
     "fullPrecision": false,
     "name": "lease_receivable"
    },
@@ -1612,7 +1577,7 @@
   ],
   "positions": [
    {
-    "amount": "0",
+    "amount": "300000",
     "fullPrecision": false,
     "name": "principal"
    },
@@ -1630,56 +1595,6 @@
     "amount": "0",
     "fullPrecision": false,
     "name": "interest_capitalized"
-   }
-  ]
- },
- "revolving-credit-facility": {
-  "instalments": null,
-  "positions": [
-   {
-    "amount": "350000",
-    "fullPrecision": false,
-    "name": "drawn"
-   },
-   {
-    "amount": "1193.50000",
-    "fullPrecision": true,
-    "name": "accrued_interest"
-   },
-   {
-    "amount": "403.0000",
-    "fullPrecision": true,
-    "name": "accrued_commitment"
-   },
-   {
-    "amount": "14644.00",
-    "fullPrecision": false,
-    "name": "billed_interest"
-   },
-   {
-    "amount": "3984.00",
-    "fullPrecision": false,
-    "name": "billed_commitment"
-   }
-  ]
- },
- "treasury-sweep": {
-  "instalments": null,
-  "positions": [
-   {
-    "amount": "10000",
-    "fullPrecision": false,
-    "name": "operating"
-   },
-   {
-    "amount": "45000",
-    "fullPrecision": false,
-    "name": "sweep_reserve"
-   },
-   {
-    "amount": "3402.6000",
-    "fullPrecision": true,
-    "name": "accrued"
    }
   ]
  }

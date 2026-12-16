@@ -24,6 +24,12 @@ const TO: &str = "2026-12-31";
 const FORECAST: &str = "n/a in a forecast";
 const INTERNAL: &str = "n/a: internal, never stored";
 const SIBLING: &str = "n/a: fired by the sibling seed";
+const LIVE_SIBLING: &str = "n/a: fired by the live sibling";
+
+/// Forecast twins of a live seed, as (twin, live sibling). A twin fires nothing a forecast
+/// to year end does not reach; a rule it does not fire counts as covered when the live
+/// sibling fires it.
+const FORECAST_TWINS: &[(&str, &str)] = &[("fixed-mortgage-forecast", "fixed-mortgage")];
 
 /// Rules one seed cannot fire because a branch excludes them: cap_def and waive_def run on
 /// the one promo_check date, so a paid-off account never carries a balance and a carried
@@ -201,6 +207,16 @@ fn measure(configuration: &Value, id: &str, label: &str) -> Coverage {
         }
     }
 
+    if let Some((_, sibling)) = FORECAST_TWINS.iter().find(|(twin, _)| *twin == id) {
+        let live = measure(configuration, sibling, sibling);
+        for rule in rules.iter_mut().filter(|rule| rule.count == 0 && rule.exempt.is_none()) {
+            let fired = live.rules.iter().any(|r| r.kind == rule.kind && r.name == rule.name && r.count > 0);
+            if fired {
+                rule.exempt = Some(LIVE_SIBLING);
+            }
+        }
+    }
+
     Coverage { id: id.to_owned(), label: label.to_owned(), mode, rules }
 }
 
@@ -307,6 +323,7 @@ covered_tests! {
     balloon_mortgage => "balloon-mortgage",
     calendar_mortgage => "calendar-mortgage",
     fixed_mortgage => "fixed-mortgage",
+    fixed_mortgage_forecast => "fixed-mortgage-forecast",
     personal_loan => "personal-loan",
     equipment_lease => "equipment-lease",
     deferred_interest_financing => "deferred-interest-financing",

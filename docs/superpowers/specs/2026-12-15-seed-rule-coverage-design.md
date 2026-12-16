@@ -38,15 +38,14 @@ Every sample (seeded demo) account gets a one-year history from 2026-01-01 to 20
 
 The interest-only mortgage (#7) recipe takes whole years (`io_years` ≥ 1), so an account opened in 2026 would not amortise until 2027. The seed opens on 2026-01-15 and uses a `date` action that moves `io_end` to 2026-07-15. That is a borrower agreeing a shorter interest-only period, and the instalment re-solves. Then `io_payout`, `cap` and `redemption` all fire in 2026. No second account is needed.
 
-## Live and forecast accounts per type (user decision, 2026-12-15)
+## Live and forecast accounts per type (user decision, 2026-12-15; updated for 0.4.0)
 
 The user asked for every Account Type to have a live sample account, plus a forecast one where the type supports forecasting.
 
-- **Types with a live recipe** (`opening.modes` includes `live`): each has a live seed with a 2026 history. They are tiered savings, the credit card, everyday checking, the CD, the goal saver, overdraft, the revolving credit facility, invoice factoring, escrow, the treasury bond, brokerage and the treasury sweep.
-- **Tiered savings** is the only type whose recipe offers both modes. It gains a second seed, `tiered-savings-forecast` ("Tiered savings · forecast"), on the same revision.
-- **The nine instalment types** are the fixed, calendar, tracker, interest-only and balloon mortgages, the personal loan, the equipment lease, deferred-interest financing and the student loan. transaction-rules 0.3.1 refuses live accounts for any product with an instalment ("live accounts do not support instalments", `live.rs`). The user chose to **pause** live accounts for these until the engine supports them, which is a separate task in the `transaction-rules` repository. Until then they keep their forecast seeds, moved into 2026.
+- **Every type has a live seed** with a 2026 history, ending at business date 2026-12-31. transaction-rules 0.4.0 supports live accounts for products with an instalment, so the nine instalment types (the fixed, calendar, tracker, interest-only and balloon mortgages, the personal loan, the equipment lease, deferred-interest financing and the student loan) open live like the others.
+- **The forecast twins** are `tiered-savings-forecast` ("Tiered savings · forecast") and `fixed-mortgage-forecast` ("Fixed Mortgage · forecast"), each on the same revision as its live sibling. They keep the forecast screens in the demo.
 
-A forecast cannot post customer (external) transactions; the seed actions have no way to do it. In a forecast account, a transaction type that no rule generates and that is not the recipe's opening transaction is therefore reported as "n/a in a forecast", not as a failure. Today that applies only to `withdrawal` on `tiered-savings-forecast`.
+A forecast cannot post customer (external) transactions; the seed actions have no way to do it. In a forecast account, a transaction type that no rule generates and that is not the recipe's opening transaction is therefore reported as "n/a in a forecast", not as a failure. Today that applies only to `withdrawal` on `tiered-savings-forecast`; `fixed-mortgage-forecast` fires every rule of its type in its forecast.
 
 ## Coverage report: definition and test
 
@@ -84,21 +83,22 @@ All live accounts end at business date 2026-12-31. All forecast accounts are che
 |---|---|---|
 | tiered-savings | live | Open on 2026-01-02. Deposits and withdrawals across the year cross the rate tiers. Daily interest. |
 | tiered-savings-forecast *(new)* | forecast | Open on 2026-01-02 with the same deposit. Daily interest through the year. `withdrawal` is n/a in a forecast. |
-| fixed-mortgage | forecast | Open on 2026-01-15 (was 2025-01-15). |
-| calendar-mortgage | forecast | Open on 2026-01-15 (was 2025-01-15). |
+| fixed-mortgage | live | Open on 2026-01-15. Advances to 2026-12-31: the advance and eleven solved instalments post. |
+| fixed-mortgage-forecast *(new)* | forecast | Open on 2026-01-15 with the fixed mortgage's form; no actions. Checked by a forecast through 2026-12-31. |
+| calendar-mortgage | live | Open on 2026-01-15 on the branch calendar. Advances to 2026-12-31: the advance and eleven instalments post on rolled dates. |
 | credit-card | live | Open on 2026-01-01. Twelve cycles: purchases every month, a cash advance (`cash_fee`), a balance transfer, at least one cycle paid in full (`waive_purch`) and others part-paid (`cap_purch`, `cap_cash`, `cap_bt`). Payments big enough to reach every allocation bucket (`alloc_1`…`alloc_5`) and one missed due date (`late_fee`). |
 | credit-card-twin | live | The same opening. It follows the card's spending but makes different payment choices: it misses a different due date and never pays in full in one cycle. The comparison page then has differences to show. |
 | everyday-checking | live | Open on 2026-01-01. Salary deposits, withdrawals and monthly `rent` standing order. The monthly fee is waived for one month by the existing suppression override. |
 | certificate-of-deposit | live | Open on 2026-01-02 with maturity 2026-12-01. An early withdrawal in the spring fires `early_pen`. Maturity extended by a `date` action as today. |
-| balloon-mortgage | forecast | Open on 2026-01-30. The balloon on maturity stays as the recipe sets it. |
+| balloon-mortgage | live | Open on 2026-01-30. The balloon on maturity stays as the recipe sets it. Advances to 2026-12-31. |
 | goal-saver | live | Open on 2026-01-02. Monthly deposits. A withdrawal in some months fires `flag_wd` and forfeits that month's bonus; the other months earn `bonus_payout`. |
-| interest-only-mortgage | forecast | Open on 2026-01-15. A `date` action sets `io_end` to 2026-07-15. |
-| tracker-mortgage | forecast | Open on 2026-01-30. The margin `property` change moves to 2026-07-31. |
-| personal-loan | forecast | Open on 2026-01-15 with maturity 2027-01-15. The payment holiday override moves to 2026-04-15 to 2026-06-15. |
-| equipment-lease | forecast | Open on 2026-01-02 with maturity 2029-01-02. |
-| deferred-interest-financing | forecast | Open on 2026-01-02. Promotion end 2026-07-06 and maturity 2027-01-04. Paid off within the promotion, so `waive_def` fires. |
-| deferred-interest-financing-carried *(new)* | forecast | The same opening, with fewer promotional instalments, so a balance remains on promotion end. `cap_def` fires, then `post_promo_cap` monthly. |
-| student-loan | forecast | Open on 2026-01-02 with repayment start 2026-07-01. `grace_cap` fires before repayment and `repay_cap` after. The existing repayment-start `date` action plus re-solve is kept, inside 2026. |
+| interest-only-mortgage | live | Open on 2026-01-15 with six interest-only months (to 2026-07-15), then repayments. Advances to 2026-12-31. |
+| tracker-mortgage | live | Open on 2026-01-30. Advances to 2026-07-31, where the margin `property` change to 0.01 re-solves the future instalments. Advances to 2026-12-31. |
+| personal-loan | live | Open on 2026-01-15 with maturity 2027-01-15; the recipe solves. Advances to 2026-04-01, then the payment holiday override suppresses repayments from 2026-04-15 to 2026-06-15 and re-solves. Advances to 2026-12-31. |
+| equipment-lease | live | Open on 2026-01-02 with maturity 2029-01-02. Advances to 2026-12-31. |
+| deferred-interest-financing | live | Open on 2026-01-02. Promotion end 2026-07-06 and maturity 2027-01-04. Paid off within the promotion, so `waive_def` fires. Advances to 2026-12-31. |
+| deferred-interest-financing-carried *(new)* | live | The same opening, with fewer promotional instalments, so a balance remains on promotion end. `cap_def` fires, then `post_promo_cap` monthly. Advances to 2026-12-31. |
+| student-loan | live | Open on 2026-01-02 with repayment start 2026-04-01; the recipe solves. Advances to 2026-03-01, moves repayment start to 2026-07-01 by a `date` action and re-solves from 2026-03-01. Advances to 2026-12-31. `grace_cap` fires before repayment and `repay_cap` after. |
 | overdraft | live | Open on 2026-01-02. Withdrawals into the overdraft on several months, each firing `usage_fee_trig`. Deposits bring it back. Monthly `cap_od`. |
 | revolving-credit-facility | live | Open on 2026-01-02. Draws and repayments; four quarterly bills. |
 | invoice-factoring | live | Open on 2026-02-02 with settlement in mid-February, which fires `reserve_trig`, `comm_trig`, discount accrual and release. Then it advances to year end. |

@@ -221,13 +221,15 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
     assert_eq!(accounts[0]["label"], "Tiered Savings");
     // The seeded history runs to the end of 2026.
     assert_eq!(accounts[0]["snapshot"]["businessDate"], "2026-12-31");
-    // accounts[1] is the savings forecast, which has no instalments.
-    for mortgage in &accounts[2..4] {
+    // accounts[1] is the savings forecast, which has no instalments; then the fixed mortgage,
+    // its forecast twin and the calendar mortgage.
+    for mortgage in &accounts[2..5] {
         let first = &mortgage["snapshot"]["instalments"][0];
         assert!(text(&first["amount"]).parse::<f64>().unwrap() > 0.0);
     }
+    assert_eq!(accounts[3]["id"], "fixed-mortgage-forecast");
     assert_eq!(
-        accounts[3]["snapshot"]["instalments"][0]["date"],
+        accounts[4]["snapshot"]["instalments"][0]["date"],
         "2026-02-17"
     );
 }
@@ -352,18 +354,19 @@ fn applying_a_preview_is_idempotent_and_refuses_stale_revisions() {
 fn a_forecast_preview_keeps_its_projection_until_applied() {
     let service = seeded();
     let preview = block_on(service.preview_action(
-        "fixed-mortgage",
+        "fixed-mortgage-forecast",
         1,
         json!({ "kind": "solve", "from": "2026-01-15", "fixed": { "2026-02-15": "3000" }, "adjust_final": true }),
     ))
     .unwrap();
     assert!(preview["snapshot"]["projection"]["payment"].is_string());
     let applied =
-        block_on(service.apply_action("fixed-mortgage", 1, text(&preview["id"]))).unwrap();
+        block_on(service.apply_action("fixed-mortgage-forecast", 1, text(&preview["id"]))).unwrap();
     assert!(applied["snapshot"].get("projection").is_none());
     assert!(applied["snapshot"].get("state").is_none());
     assert_eq!(applied["snapshot"]["instalments"][0]["amount"], "3000");
-    let replay = block_on(service.apply_action("fixed-mortgage", 1, text(&preview["id"]))).unwrap();
+    let replay =
+        block_on(service.apply_action("fixed-mortgage-forecast", 1, text(&preview["id"]))).unwrap();
     assert_eq!(replay, applied);
 }
 
@@ -476,7 +479,7 @@ fn postings_are_paged() {
     assert_eq!(page["total"], all.len());
     let next = block_on(service.postings("tiered-savings", 1, 1)).unwrap();
     assert_eq!(next["items"], json!([all[1]]));
-    let forecast = block_on(service.postings("fixed-mortgage", 0, 50)).unwrap();
+    let forecast = block_on(service.postings("fixed-mortgage-forecast", 0, 50)).unwrap();
     assert_eq!(forecast, json!({ "items": [], "offset": 0, "total": 0 }));
 }
 
@@ -647,7 +650,7 @@ fn seeded_accounts_equal_the_raw_input_openings() {
     let snapshot =
         |id: &str| block_on(service.get_account(id)).unwrap()["record"]["snapshot"].clone();
 
-    let seeded = snapshot("fixed-mortgage");
+    let seeded = snapshot("fixed-mortgage-forecast");
     let opened = open_raw(
         &service,
         "fixed-mortgage-v1",
@@ -947,16 +950,20 @@ fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
 
     let (store, service) = stored();
     block_on(service.ensure_seeded()).unwrap();
-    let opened = open_raw(
+    // The seed opens live and runs to 2026-12-31.
+    let opened = open_raw_through(
         &service,
         "calendar-mortgage-v1",
         json!({
-            "mode": "forecast", "opened_on": "2026-01-15", "currency": "USD",
+            "mode": "live", "opened_on": "2026-01-15", "currency": "USD",
             "properties": { "advance": "500000", "payment": "0" },
             "dates": { "end_date": "2056-01-15" },
             "calendars": ["branch_fixture"]
         }),
-        json!({ "kind": "solve", "from": "2026-01-15", "fixed": {}, "adjust_final": true }),
+        &[
+            json!({ "kind": "solve", "from": "2026-01-15", "fixed": {}, "adjust_final": true }),
+            json!({ "kind": "advance", "to": "2026-12-31" }),
+        ],
     );
     let accounts = block_on(store.accounts()).unwrap();
     let state = |label: &str| {
@@ -1888,21 +1895,23 @@ fn a_date_action_moves_a_forecasts_end_date() {
         let rows = snapshot["instalments"].as_array().unwrap();
         text(&rows[rows.len() - 1]["date"]).to_owned()
     };
-    let before =
-        block_on(service.get_account("fixed-mortgage")).unwrap()["record"]["snapshot"].clone();
+    let before = block_on(service.get_account("fixed-mortgage-forecast")).unwrap()["record"]
+        ["snapshot"]
+        .clone();
     assert!(
         last_due(&before).starts_with("2056"),
         "{}",
         last_due(&before)
     );
     let preview = block_on(service.preview_action(
-        "fixed-mortgage",
+        "fixed-mortgage-forecast",
         1,
         json!({ "kind": "date", "name": "end_date", "from": "2026-01-15", "value": "2058-01-15" }),
     ))
     .unwrap();
     let applied =
-        block_on(service.apply_action("fixed-mortgage", 1, text(&preview["id"]))).unwrap();
+        block_on(service.apply_action("fixed-mortgage-forecast", 1, text(&preview["id"])))
+            .unwrap();
     assert!(
         last_due(&applied["snapshot"]).starts_with("2058"),
         "{}",

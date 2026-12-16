@@ -2,6 +2,6 @@
   "id": "equipment-lease",
   "label": "Equipment Lease",
   "product_revision": "equipment-lease-v1",
-  "form": { "mode": "forecast", "opened_on": "2026-01-02", "currency": "USD", "values": { "equipment_cost": "50000", "down_payment": "5000", "admin_fee": "15", "maturity": "2029-01-02" } },
-  "actions": []
+  "form": { "mode": "live", "opened_on": "2026-01-02", "currency": "USD", "values": { "equipment_cost": "50000", "down_payment": "5000", "admin_fee": "15", "maturity": "2029-01-02" } },
+  "actions": [ { "kind": "advance", "to": "2026-12-31" } ]
 }

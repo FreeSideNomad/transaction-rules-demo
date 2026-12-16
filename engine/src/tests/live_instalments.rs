@@ -68,7 +68,7 @@ fn a_live_mortgage_opens_solved_and_lists_its_whole_schedule() {
     let rows = instalments(&view);
     assert_eq!(rows.len(), 360);
     // The live solve equals the forecast solve of the same form: compare with the seeded forecast account.
-    let forecast = block_on(service.get_account("fixed-mortgage")).unwrap(); // `fixed-mortgage-forecast` after Task 8
+    let forecast = block_on(service.get_account("fixed-mortgage-forecast")).unwrap();
     let forecast_rows = forecast["record"]["snapshot"]["instalments"]
         .as_array()
         .unwrap();
@@ -193,8 +193,7 @@ fn a_live_solve_fixes_a_future_instalment_and_re_solves_the_rest() {
 #[test]
 fn forecast_instalments_carry_posted_false() {
     let service = service();
-    let view = block_on(service.get_account("fixed-mortgage")).unwrap();
-    // Until Task 8 the seed is a forecast account; Task 8 switches this to fixed-mortgage-forecast (D1).
+    let view = block_on(service.get_account("fixed-mortgage-forecast")).unwrap();
     let rows = view["record"]["snapshot"]["instalments"]
         .as_array()
         .unwrap();

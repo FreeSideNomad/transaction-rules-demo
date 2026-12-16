@@ -1,6 +1,7 @@
 import savings from '../engine/fixtures/tiered-savings.seed.json';
 import savingsForecast from '../engine/fixtures/tiered-savings-forecast.seed.json';
 import mortgage from '../engine/fixtures/mortgage.seed.json';
+import mortgageForecast from '../engine/fixtures/mortgage-forecast.seed.json';
 import calendarMortgage from '../engine/fixtures/calendar-mortgage.seed.json';
 import creditCard from '../engine/fixtures/credit-card.seed.json';
 import creditCardTwin from '../engine/fixtures/credit-card-twin.seed.json';
@@ -41,6 +42,7 @@ export const demoAccountIds: string[] = [
   savings.id,
   savingsForecast.id,
   mortgage.id,
+  mortgageForecast.id,
   calendarMortgage.id,
   creditCard.id,
   creditCardTwin.id,
