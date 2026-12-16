@@ -119,8 +119,9 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   // Each step routes to its screen.
   const target = step && progress ? stepPath(step, progress) : undefined;
   useEffect(() => {
-    // A hash that differs only in its query (the publish dialog's ?published=1) already shows the target.
-    if (target && location.hash !== target && location.hash.split('?')[0] !== target.split('?')[0]) location.hash = target;
+    // The publish dialog's ?published=1 on the revision view already shows a query-less target.
+    // Other queries (an account tour's compare?with=) still count.
+    if (target && location.hash !== target && location.hash !== `${target}?published=1`) location.hash = target;
   }, [target]);
 
   const start = useCallback(async (id: string) => {
