@@ -938,6 +938,52 @@ fn forecast_views_and_terms_conform() {
 
 /// The nullable and empty shapes the demo accounts do not reach.
 #[test]
+fn a_live_instalment_account_conforms_in_the_list_and_its_previews() {
+    let api = Api::new();
+    let preview = api.post(
+        OPENING,
+        "/account-opening-previews",
+        json!({
+            "productRevision": "fixed-mortgage-v1",
+            "form": {
+                "mode": "live", "opened_on": "2026-01-15",
+                "values": { "loan_amount": "500000", "term_years": "30" }
+            }
+        }),
+    );
+    assert_eq!(preview["snapshot"]["mode"], "live");
+    let account = api.post(
+        OPEN,
+        "/accounts",
+        json!({ "label": "Conformance", "previewId": preview["id"] }),
+    );
+    let id = account["id"].as_str().unwrap();
+    api.act(id, json!({ "kind": "advance", "to": "2026-04-16" }));
+    let solved = api.act(
+        id,
+        json!({
+            "kind": "solve", "from": "2026-04-16",
+            "fixed": { "2026-07-15": "3000" }, "adjust_final": true
+        }),
+    );
+    assert!(solved["projection"]["payment"].is_string());
+    let forecast = api.act(id, json!({ "kind": "forecast", "to": "2026-09-15" }));
+    assert!(forecast["projection"]["postings"].is_array());
+
+    let list = api.get(ACCOUNTS, "/accounts");
+    let row = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == id)
+        .expect("the live mortgage is listed");
+    assert!(
+        row["snapshot"]["instalments"].is_array(),
+        "the list row keeps the schedule"
+    );
+}
+
+#[test]
 fn a_published_type_conforms() {
     let api = Api::new();
     let mut configuration = reserve();

@@ -1124,12 +1124,18 @@ components:
     Instalment:
       type: object
       additionalProperties: false
-      required: [date, amount, fixed, adjusted]
+      required: [date, amount, fixed, adjusted, posted]
       properties:
         date: { type: string, format: date }
         amount: { type: string }
         fixed: { type: boolean }
         adjusted: { type: boolean }
+        posted:
+          type: boolean
+          description: >-
+            On or before the business date: the instalment is history (posted, or, with end-of-day
+            timing, posting at today's day end) and cannot be fixed or re-solved. Always false on a
+            forecast account.
 
     LiveView:
       type: object
@@ -1144,6 +1150,12 @@ components:
         positions: { type: array, items: { $ref: '#/components/schemas/Position' } }
         postings: { type: array, items: { $ref: '#/components/schemas/AccountPosting' } }
         operations: { type: array, items: { $ref: '#/components/schemas/AccountOperation' } }
+        instalments:
+          type: array
+          description: >-
+            Present when the Account Type has an instalment rule: the whole schedule, posted rows
+            first.
+          items: { $ref: '#/components/schemas/Instalment' }
 
     ForecastView:
       type: object
@@ -1204,15 +1216,44 @@ components:
         finalPayment: { type: string }
         endingPosition: { type: string }
 
+    LivePreview:
+      type: object
+      description: >-
+        A LiveView with the optional result of the previewed action. Repeats the LiveView fields
+        because a closed schema cannot be extended with allOf.
+      additionalProperties: false
+      required: [mode, productRevision, currency, openedOn, businessDate, positions, postings, operations]
+      properties:
+        mode: { type: string, const: live }
+        productRevision: { type: string }
+        currency: { type: string }
+        openedOn: { type: string, format: date }
+        businessDate: { type: string, format: date }
+        positions: { type: array, items: { $ref: '#/components/schemas/Position' } }
+        postings: { type: array, items: { $ref: '#/components/schemas/AccountPosting' } }
+        operations: { type: array, items: { $ref: '#/components/schemas/AccountOperation' } }
+        instalments:
+          type: array
+          description: >-
+            Present when the Account Type has an instalment rule: the whole schedule, posted rows
+            first.
+          items: { $ref: '#/components/schemas/Instalment' }
+        projection:
+          oneOf:
+            - { $ref: '#/components/schemas/ForecastProjection' }
+            - { $ref: '#/components/schemas/SolveProjection' }
+
     AccountPreviewView:
-      description: Only forecast previews carry a projection.
+      description: >-
+        A forecast or solve preview carries a projection; so does a dated change that re-solved
+        instalments.
       oneOf:
-        - { $ref: '#/components/schemas/LiveView' }
+        - { $ref: '#/components/schemas/LivePreview' }
         - { $ref: '#/components/schemas/ForecastPreview' }
       discriminator:
         propertyName: mode
         mapping:
-          live: '#/components/schemas/LiveView'
+          live: '#/components/schemas/LivePreview'
           forecast: '#/components/schemas/ForecastPreview'
 
     LiveSummary:
@@ -1226,6 +1267,12 @@ components:
         openedOn: { type: string, format: date }
         businessDate: { type: string, format: date }
         positions: { type: array, items: { $ref: '#/components/schemas/Position' } }
+        instalments:
+          type: array
+          description: >-
+            Present when the Account Type has an instalment rule: the whole schedule, posted rows
+            first.
+          items: { $ref: '#/components/schemas/Instalment' }
 
     AccountSummary:
       oneOf:
@@ -1590,7 +1637,9 @@ components:
 
     AdvanceAction:
       type: object
-      description: advance rolls a live account; forecast projects a forecast account.
+      description: >-
+        advance rolls a live account. forecast projects either mode; on a live account it projects
+        a copy from the business date and leaves the account unchanged.
       required: [kind, to]
       properties:
         kind: { type: string, enum: [advance, forecast] }
@@ -1598,6 +1647,9 @@ components:
 
     SolveAction:
       type: object
+      description: >-
+        On a live account, `from` must be on or after the business date and every fixed date after
+        it; the instalments re-solve from the day after the business date.
       required: [kind, from, fixed, adjust_final]
       properties:
         kind: { type: string, const: solve }
@@ -2051,10 +2103,10 @@ components:
     PresentationSummaryInstalment:
       type: object
       description: >-
-        Shown by the account list in place of the summary position when the account is in forecast
-        mode, because a forecast run is a projection and its positions stay at the opening values.
-        The list shows the amount of the first instalment under this label. Needs a non-blank label
-        and an Account Type whose opening offers the forecast mode.
+        Shown by the account list and overview in place of the summary position. A live account
+        shows its next unposted instalment; a forecast account shows its first, because a forecast
+        run is a projection and its positions stay at the opening values. Needs a non-blank label
+        and an Account Type with an instalment rule.
       additionalProperties: false
       required: [label]
       properties:

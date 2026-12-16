@@ -742,6 +742,8 @@ export interface components {
             amount: string;
             fixed: boolean;
             adjusted: boolean;
+            /** @description On or before the business date: the instalment is history (posted, or, with end-of-day timing, posting at today's day end) and cannot be fixed or re-solved. Always false on a forecast account. */
+            posted: boolean;
         };
         LiveView: {
             /**
@@ -758,6 +760,8 @@ export interface components {
             positions: components["schemas"]["Position"][];
             postings: components["schemas"]["AccountPosting"][];
             operations: components["schemas"]["AccountOperation"][];
+            /** @description Present when the Account Type has an instalment rule: the whole schedule, posted rows first. */
+            instalments?: components["schemas"]["Instalment"][];
         };
         ForecastView: {
             /**
@@ -799,8 +803,28 @@ export interface components {
             finalPayment: string;
             endingPosition: string;
         };
-        /** @description Only forecast previews carry a projection. */
-        AccountPreviewView: components["schemas"]["LiveView"] | components["schemas"]["ForecastPreview"];
+        /** @description A LiveView with the optional result of the previewed action. Repeats the LiveView fields because a closed schema cannot be extended with allOf. */
+        LivePreview: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "live";
+            productRevision: string;
+            currency: string;
+            /** Format: date */
+            openedOn: string;
+            /** Format: date */
+            businessDate: string;
+            positions: components["schemas"]["Position"][];
+            postings: components["schemas"]["AccountPosting"][];
+            operations: components["schemas"]["AccountOperation"][];
+            /** @description Present when the Account Type has an instalment rule: the whole schedule, posted rows first. */
+            instalments?: components["schemas"]["Instalment"][];
+            projection?: components["schemas"]["ForecastProjection"] | components["schemas"]["SolveProjection"];
+        };
+        /** @description A forecast or solve preview carries a projection; so does a dated change that re-solved instalments. */
+        AccountPreviewView: components["schemas"]["LivePreview"] | components["schemas"]["ForecastPreview"];
         LiveSummary: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -814,6 +838,8 @@ export interface components {
             /** Format: date */
             businessDate: string;
             positions: components["schemas"]["Position"][];
+            /** @description Present when the Account Type has an instalment rule: the whole schedule, posted rows first. */
+            instalments?: components["schemas"]["Instalment"][];
         };
         AccountSummary: components["schemas"]["LiveSummary"] | components["schemas"]["ForecastView"];
         RateTier: {
@@ -1085,7 +1111,7 @@ export interface components {
             /** Format: date */
             value_date: string;
         };
-        /** @description advance rolls a live account; forecast projects a forecast account. */
+        /** @description advance rolls a live account. forecast projects either mode; on a live account it projects a copy from the business date and leaves the account unchanged. */
         AdvanceAction: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1095,6 +1121,7 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        /** @description On a live account, `from` must be on or after the business date and every fixed date after it; the instalments re-solve from the day after the business date. */
         SolveAction: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1380,7 +1407,7 @@ export interface components {
             summary_instalment?: components["schemas"]["PresentationSummaryInstalment"];
             chart?: components["schemas"]["Chart"];
         };
-        /** @description Shown by the account list in place of the summary position when the account is in forecast mode, because a forecast run is a projection and its positions stay at the opening values. The list shows the amount of the first instalment under this label. Needs a non-blank label and an Account Type whose opening offers the forecast mode. */
+        /** @description Shown by the account list and overview in place of the summary position. A live account shows its next unposted instalment; a forecast account shows its first, because a forecast run is a projection and its positions stay at the opening values. Needs a non-blank label and an Account Type with an instalment rule. */
         PresentationSummaryInstalment: {
             label: string;
         };
