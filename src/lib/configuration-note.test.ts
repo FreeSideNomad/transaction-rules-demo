@@ -47,6 +47,12 @@ describe('configuration note', () => {
     const b = setConstraints(a, [{ name: 'floor', expression: '2', reason: 'r' }, { name: 'cap', expression: '1', reason: 'r' }]);
     expect(configurationNote(a, b)).toBe('Constraints: added cap; changed floor; removed x');
   });
+  test('a changed rate table is named, an added one is only a name, a reordered one is silent', () => {
+    const [first, ...rest] = mortgage.rates;
+    const tiers = Object.fromEntries(Object.entries(first.tiers).map(([date, rows]) => [date, rows.map(row => ({ ...row, rate: '0.1234' }))]));
+    expect(configurationNote(mortgage, { ...mortgage, rates: [{ ...first, tiers }, ...rest] })).toBe('Rates: ' + first.name);
+    expect(configurationNote(mortgage, { ...mortgage, rates: [...mortgage.rates, { name: 'r2', tiers: {} }] })).toBe('Names: added rate r2');
+  });
   test('names of properties, dates and rates; unchanged instalment and settings are silent', () => {
     const c = addName(addName(mortgage, 'properties'), 'dates');
     expect(configurationNote(mortgage, c)).toBe('Names: added property property1; added date date1');

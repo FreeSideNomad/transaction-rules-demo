@@ -122,7 +122,11 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
         <DropdownMenu.Portal>
           <DropdownMenu.Content className="studio-menu expression-menu" align="start" sideOffset={4}
             onCloseAutoFocus={event => { if (text) event.preventDefault(); }}>
-            {failure && <p className="studio-muted">The palette is unavailable. {failure.message}</p>}
+            {failure && <>
+              <p className="studio-muted">The palette is unavailable. {failure.message}</p>
+              {/* Kept open, so that a second failure is seen to be a new one. */}
+              <DropdownMenu.Item className="studio-menu-item" onSelect={event => { event.preventDefault(); failure.retry(); }}>Retry the palette</DropdownMenu.Item>
+            </>}
             {!vocabulary && !failure && <p className="studio-muted">Loading…</p>}
             {vocabulary && groupsOf(vocabulary, place).map(group => <DropdownMenu.Group key={group.name}>
               <DropdownMenu.Label className="expression-menu-title">{group.name}</DropdownMenu.Label>

@@ -31,7 +31,8 @@ export function InlineName({ label, value, onRename, readOnly, tour }:
     <input aria-label={'New name for ' + label} className="mono" value={draft} autoFocus aria-invalid={problem ? true : undefined}
       onChange={event => { setDraft(event.target.value); setProblem(undefined); }}
       onKeyDown={event => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); commit(true); }
+        // Inside a table the row's own Enter handling would blur the input at once and close it over a problem.
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); commit(true); }
         if (event.key === 'Escape') { event.preventDefault(); close(true); }
       }}
       onBlur={() => commit(false)} />

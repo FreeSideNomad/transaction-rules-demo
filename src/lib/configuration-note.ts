@@ -1,5 +1,6 @@
 import type { Configuration } from './configuration-doc';
 import { same } from './presentation-doc';
+import { changedTables } from './rate-tables';
 
 const LISTS = ['transaction_types', 'scheduled_transactions', 'triggered_transactions'] as const;
 const NAME_KINDS = [['positions', 'position'], ['properties', 'property'], ['dates', 'date']] as const;
@@ -39,7 +40,7 @@ function transactionsNote(before: Configuration | undefined, after: Configuratio
   return phrases.length ? `Transactions: ${phrases.join('; ')}` : '';
 }
 
-/** Describes added, removed and changed names, schedules, transactions, instalment, constraints and settings. */
+/** Describes added, removed and changed names, schedules, transactions, rates, instalment, constraints and settings. */
 export function configurationNote(before: Configuration | undefined, after: Configuration): string {
   if (!before) return transactionsNote(undefined, after);
   const clauses: string[] = [];
@@ -49,6 +50,10 @@ export function configurationNote(before: Configuration | undefined, after: Conf
   if (schedules.length) clauses.push(`Schedules: ${schedules.join('; ')}`);
   const transactions = transactionsNote(before, after);
   if (transactions) clauses.push(transactions);
+  // A table that is new is only a name above; one that exists on both sides and differs is named here.
+  const known = new Set((before.rates ?? []).map(rate => rate.name));
+  const rates = changedTables(before.rates, after.rates).filter(name => known.has(name));
+  if (rates.length) clauses.push(`Rates: ${rates.join(', ')}`);
   if (!same(before?.instalment ?? null, after.instalment ?? null)) clauses.push('Instalment: changed');
   const constraints = listNote(before?.constraints ?? [], after.constraints ?? [], 'changed-first');
   if (constraints.length) clauses.push(`Constraints: ${constraints.join('; ')}`);
