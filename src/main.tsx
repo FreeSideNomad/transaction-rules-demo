@@ -179,7 +179,7 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }) {
   // Task 23 deletes the branch and the old switch below.
   if (studioNext()) {
-    if (route.page === 'catalog' || route.page === 'draft' || route.page === 'legacy-edit' || route.page === 'legacy-new') return <StudioPage route={route} api={browserAccountApi} />;
+    if (route.page === 'catalog' || route.page === 'draft' || route.page === 'legacy-edit' || route.page === 'legacy-new') return <StudioPage route={route} api={browserAccountApi} bind={bind} />;
     if (route.page === 'primitives') return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
   }
   switch (route.page) {
