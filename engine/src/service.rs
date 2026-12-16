@@ -34,6 +34,14 @@ pub enum OpeningRequest {
     Form(OpeningForm),
 }
 
+fn tour_not_found() -> ApiError {
+    ApiError::new(
+        StatusCode::NOT_FOUND,
+        "tour_not_found",
+        "This tour is unavailable.",
+    )
+}
+
 fn rejected(message: String) -> ApiError {
     ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "engine_rejected", message)
 }
@@ -670,25 +678,72 @@ impl Service {
             .await?;
         for seed in seeds {
             // The seed actions are part of the opening: a demo account starts at revision 1.
-            let (mut view, _) = candidate(&kind, OpeningRequest::Form(seed.form))
+            self.open_seeded(&kind, seed.form, seed.actions, seed.label, Some(seed.id))
+                .await
                 .map_err(|_| ApiError::internal())?;
-            if !seed.actions.is_empty() {
-                let arguments = json!({ "state": view["state"], "actions": seed.actions });
-                view = on_type("preview_account_actions", &kind, arguments)
-                    .map_err(|_| ApiError::internal())?;
-            }
-            let preview = self.store_opening(&kind, view).await?;
-            self.store
-                .commit_preview(
-                    &preview,
-                    Commit::Opening {
-                        label: seed.label,
-                        account_id: Some(seed.id),
-                    },
-                )
-                .await?;
         }
         Ok(())
+    }
+
+    /// Opens an account from an opening form and the actions that follow it, as one
+    /// revision-1 commit: nothing is stored when any step fails.
+    async fn open_seeded(
+        &self,
+        kind: &AccountTypeRecord,
+        form: OpeningForm,
+        actions: Vec<Value>,
+        label: String,
+        account_id: Option<String>,
+    ) -> ApiResult<Value> {
+        let (mut view, _) = candidate(kind, OpeningRequest::Form(form))?;
+        if !actions.is_empty() {
+            let arguments = json!({ "state": view["state"], "actions": actions });
+            view = on_type("preview_account_actions", kind, arguments).map_err(rejected)?;
+        }
+        let preview = self.store_opening(kind, view).await?;
+        self.commit(&preview, Commit::Opening { label, account_id })
+            .await
+    }
+
+    pub fn list_tours(&self) -> Vec<Value> {
+        crate::tours::all()
+            .iter()
+            .map(|tour| {
+                json!({
+                    "id": tour.id, "title": tour.title, "summary": tour.summary,
+                    "order": tour.order, "steps": tour.steps.len(),
+                })
+            })
+            .collect()
+    }
+
+    pub fn get_tour(&self, id: &str) -> ApiResult<Value> {
+        let tour = crate::tours::find(id).ok_or_else(tour_not_found)?;
+        serde_json::to_value(tour).map_err(|_| ApiError::internal())
+    }
+
+    pub async fn open_tour_account(&self, id: &str) -> ApiResult<Value> {
+        let tour = crate::tours::find(id).ok_or_else(tour_not_found)?;
+        let (_, seed) = seed::find_seed(&tour.seed).ok_or_else(ApiError::internal)?;
+        let kind = self.account_type(&seed.product_revision).await?;
+        let prefix = format!("Tour · {} · ", tour.title);
+        // One more than the highest number in use, so a deleted account's number
+        // is never reused while a higher one exists.
+        let highest = self
+            .store
+            .accounts()
+            .await?
+            .iter()
+            .filter_map(|account| account.label.strip_prefix(&prefix)?.parse::<u32>().ok())
+            .max()
+            .unwrap_or(0);
+        let label = format!("{prefix}{}", highest + 1);
+        self.open_seeded(&kind, seed.form, seed.actions, label, None)
+            .await
+    }
+
+    pub async fn delete_account(&self, id: &str, revision: i64) -> ApiResult<()> {
+        Ok(self.store.delete_account(id, revision).await?)
     }
 
     pub async fn reset(&self) -> ApiResult<()> {

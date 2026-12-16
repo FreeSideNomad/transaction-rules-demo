@@ -77,3 +77,62 @@ fn no_tour_has_unpinned_figures() {
         );
     }
 }
+
+use crate::service::Service;
+use futures::executor::block_on;
+use http::StatusCode;
+use std::sync::Arc;
+
+fn service() -> Service {
+    Service::new(Arc::new(crate::tests::seeded_store()))
+}
+
+#[test]
+fn listing_tours_gives_a_summary_of_each() {
+    let listed = service().list_tours();
+    assert_eq!(listed[0]["id"], "tiered-savings-backdate");
+    assert_eq!(listed[0]["steps"], 6);
+    assert!(listed[0].get("seed").is_none());
+}
+
+#[test]
+fn a_tour_account_matches_its_seed_and_counts_up_its_label() {
+    let service = service();
+    let first = block_on(service.open_tour_account("tiered-savings-backdate")).unwrap();
+    let second = block_on(service.open_tour_account("tiered-savings-backdate")).unwrap();
+    assert_eq!(first["label"], "Tour · Back-value a deposit · 1");
+    assert_eq!(second["label"], "Tour · Back-value a deposit · 2");
+    assert_ne!(first["id"], second["id"]);
+    assert_eq!(first["revision"], 1);
+    let seeded =
+        block_on(service.get_account("tiered-savings")).unwrap()["record"]["snapshot"].clone();
+    assert_eq!(first["snapshot"]["positions"], seeded["positions"]);
+    assert_eq!(first["snapshot"]["businessDate"], seeded["businessDate"]);
+}
+
+#[test]
+fn an_unknown_tour_is_not_found() {
+    let error = block_on(service().open_tour_account("nope")).unwrap_err();
+    assert_eq!(
+        (error.status, error.code),
+        (StatusCode::NOT_FOUND, "tour_not_found")
+    );
+    let error = service().get_tour("nope").unwrap_err();
+    assert_eq!(error.code, "tour_not_found");
+}
+
+#[test]
+fn deleting_a_tour_account_leaves_the_others() {
+    let service = service();
+    let before = block_on(service.list_accounts()).unwrap().len();
+    let opened = block_on(service.open_tour_account("tiered-savings-backdate")).unwrap();
+    let id = opened["id"].as_str().unwrap();
+    let stale = block_on(service.delete_account(id, 2)).unwrap_err();
+    assert_eq!(stale.status, StatusCode::PRECONDITION_FAILED);
+    block_on(service.delete_account(id, 1)).unwrap();
+    assert_eq!(block_on(service.list_accounts()).unwrap().len(), before);
+    assert_eq!(
+        block_on(service.get_account(id)).unwrap_err().status,
+        StatusCode::NOT_FOUND
+    );
+}

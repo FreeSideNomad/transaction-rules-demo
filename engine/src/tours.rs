@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) const SCREENS: &[&str] = &["history", "terms", "compare"];
 
 macro_rules! tour {
@@ -69,6 +70,7 @@ pub fn find(id: &str) -> Option<Tour> {
 }
 
 /// What is wrong with a tour, as one line per problem.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn problems(tour: &Tour) -> Vec<String> {
     let Some((bundle, _)) = seed::find_seed(&tour.seed) else {
         return vec![format!("unknown seed {}", tour.seed)];
