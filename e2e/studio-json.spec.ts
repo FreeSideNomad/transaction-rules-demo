@@ -42,6 +42,11 @@ test('a presentation the sections could not show is refused', async ({ page }) =
   await presentation.getByRole('textbox', { name: 'Presentation JSON text' }).fill('{"presentation_version":1,"opening":{"fields":[null]}}');
   await expect(presentation.getByRole('alert')).toContainText('opening.fields: entry 1 must be an object');
   await expect(presentation.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  // Text the heading would render is checked too, so the editor stays usable.
+  await presentation.getByRole('textbox', { name: 'Presentation JSON text' }).fill('{"presentation_version":1,"account_type":{"label":{}}}');
+  await expect(presentation.getByRole('alert')).toContainText('account_type.label must be text');
+  await expect(presentation.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
 test('applying valid JSON edits the draft', async ({ page }) => {

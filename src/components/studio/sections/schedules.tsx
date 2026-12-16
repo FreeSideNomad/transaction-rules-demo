@@ -6,6 +6,7 @@ import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSch
 import { isRealDate } from '../../../lib/rate-tables';
 import { rename } from '../../../lib/configuration-rename';
 import { isoDay, toggleHoliday, weekendDays, type Holiday } from '../../../lib/calendar-days';
+import { effectiveCalendar } from '../../../lib/calendar-resolve';
 import { scheduleDates, type PreviewCalendar } from '../../../lib/schedule-preview';
 import { changeCount, editCalendar, editHolidays, holidaysOf, isDefaultCalendar, switchRevision } from '../../../lib/studio-calendar-edits';
 import type { Draft } from '../../../lib/studio-drafts';
@@ -254,9 +255,12 @@ export function SchedulesSection(props: SectionProps) {
   ];
 
   const shown = c.schedule_types.find(s => s.name === selected) ?? c.schedule_types[0];
-  const calendarFor = (s: ScheduleType): PreviewCalendar | undefined => {
-    const body = (s.calendar_names ?? []).map(bodyOf).find(Boolean);
-    return body && { holidays: holidaysOf(body), weekends: weekendDays(body) };
+  // The calendar the engine would adjust this schedule's dates by: the ones it names, else the default ones.
+  const adjustedBy = (s: ScheduleType) => effectiveCalendar(s.calendar_names, bindings.map(b => ({ name: b.name, body: bodyOf(b.name) })));
+  const previewNote = (s: ScheduleType) => {
+    const { missing } = adjustedBy(s);
+    return missing.length ? `These dates are not moved off non-business days: ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not loaded or not bound.`
+      : bindings.length ? undefined : 'These dates are not moved off non-business days: no calendar is bound.';
   };
   const open = c.schedule_types.findIndex(s => s.name === panel);
   const panelFields = open >= 0 && controls(c.schedule_types[open], open, f => f);
@@ -269,8 +273,7 @@ export function SchedulesSection(props: SectionProps) {
         onAdd={() => edit(cc => ({ configuration: addSchedule(cc) }))}
         rowMenu={(s, i) => [{ label: 'Delete', disabled: usedBy(s.name).length > 0, reason: 'Used by ' + usedBy(s.name).join(', '),
           onSelect: () => { if (panel === s.name) setPanel(undefined); edit(cc => ({ configuration: removeSchedule(cc, i) })); } }]} />
-      {shown && <Preview key={shown.name} schedule={shown} calendar={calendarFor(shown)}
-        note={bindings.length ? undefined : 'These dates are not moved off non-business days: no calendar is bound.'} />}
+      {shown && <Preview key={shown.name} schedule={shown} calendar={adjustedBy(shown).calendar} note={previewNote(shown)} />}
     </SectionCard>
     <SidePanel title={panel ? 'Schedule ' + panel : 'Schedule'} open={open >= 0} onClose={() => setPanel(undefined)}>
       {panelFields && <div className="studio-panel-fields">

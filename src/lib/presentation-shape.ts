@@ -35,19 +35,38 @@ const keys = (parent: Record<string, unknown>, path: Path, checks: Record<string
     if (bad) return bad;
   }
 };
-// Inside a row the path is relative to the row, so a problem reads "entry 1: options entry 1 must be an object."
+const text = (value: unknown, path: Path): string | undefined => typeof value === 'string' ? undefined : path + ' must be text.';
+const texts = (value: unknown, path: Path): string | undefined => {
+  const problem = list(value, path);
+  if (problem) return problem;
+  const index = (value as unknown[]).findIndex(entry => typeof entry !== 'string');
+  return index >= 0 ? `${path}: entry ${index + 1} must be text.` : undefined;
+};
+/** An object whose named members, when present, are text. */
+const withText = (...names: string[]) => (value: unknown, path: Path): string | undefined =>
+  object(value, path) ?? keys(value as Record<string, unknown>, path, Object.fromEntries(names.map(name => [name, text])));
+/** An object of labels by name, each with its text members. */
+const labels = (...names: string[]) => (value: unknown, path: Path): string | undefined =>
+  map(value, path) ?? keys(value as Record<string, unknown>, path, Object.fromEntries(Object.keys(value as object).map(name => [name, withText(...names)])));
+const textKeys = (...names: string[]) => Object.fromEntries(names.map(name => [name, text]));
+
+// Inside a row the path is relative to the row, so a problem reads "entry 1: options: entry 1 must be an object."
 const rowKeys = (row: Record<string, unknown>, checks: Record<string, (value: unknown, path: Path) => string | undefined>) =>
   keys(row, '', checks);
 
 export function presentationShapeProblem(document: Record<string, unknown>): string | undefined {
   return keys(document, '', {
-    account_type: object, positions: map, properties: map, dates: map, transaction_types: map,
+    account_type: withText('label', 'description'),
+    positions: labels('label', 'description', 'unit'), properties: labels('label', 'description', 'unit'), dates: labels('label', 'description', 'unit'),
+    transaction_types: labels('label', 'description'),
     opening: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, {
-      modes: list,
-      currency: object,
-      fields: (v, p) => rows(v, p, row => rowKeys(row, { options: (o, q) => rows(o, q) })),
+      modes: texts,
+      currency: withText('default', 'fixed'),
+      opened_on_default: text,
+      fields: (v, p) => rows(v, p, row => rowKeys(row, { ...textKeys('id', 'label', 'type', 'unit', 'default', 'fixed', 'min', 'max', 'help'),
+        options: (o, q) => rows(o, q, option => rowKeys(option, textKeys('value', 'label'))) })),
       layout: (v, p) => {
-        const bad = rows(v, p);
+        const bad = rows(v, p, row => rowKeys(row, { title: text, ...(Array.isArray(row.fields) ? { fields: texts } : {}) }));
         if (bad) return bad;
         const index = (v as Record<string, unknown>[]).findIndex(group => !Array.isArray(group.fields));
         return index >= 0 ? `${p}: entry ${index + 1} needs a list of fields.` : undefined;
@@ -58,17 +77,17 @@ export function presentationShapeProblem(document: Record<string, unknown>): str
         fixed: (f, q) => rows(f, q),
         change: (c, q) => object(c, q) ?? keys(c as Record<string, unknown>, q, { tiers: (t, r) => rows(t, r) }),
       })),
-      calendars: (v, p) => object(v, p) ?? keys(v as Record<string, unknown>, p, { default: list }),
+      calendars: (v, p) => object(v, p) ?? keys(v as Record<string, unknown>, p, { default: texts }),
     }),
     overview: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, {
-      featured_positions: list, summary_instalment: object,
-      chart: (c, p) => object(c, p) ?? keys(c as Record<string, unknown>, p, { series: (s, q) => rows(s, q) }),
+      featured_positions: texts, summary_position: text, summary_instalment: withText('label'),
+      chart: (c, p) => object(c, p) ?? keys(c as Record<string, unknown>, p, { series: (s, q) => rows(s, q, row => rowKeys(row, textKeys('position'))) }),
     }),
-    actions: (value, path) => rows(value, path, row => rowKeys(row, { inputs: map })),
+    actions: (value, path) => rows(value, path, row => rowKeys(row, { ...textKeys('id', 'kind', 'label', 'placement', 'transaction_type', 'property', 'date'), inputs: map })),
     ledger: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, {
-      columns: list,
-      default_filters: (f, p) => object(f, p) ?? keys(f as Record<string, unknown>, p, { origins: list }),
+      columns: texts,
+      default_filters: (f, p) => object(f, p) ?? keys(f as Record<string, unknown>, p, { origins: texts }),
     }),
-    schedule: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, { columns: list }),
+    schedule: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, { columns: texts }),
   });
 }

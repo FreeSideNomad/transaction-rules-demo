@@ -26,9 +26,13 @@ export function RevisionActions({ api, found, history, emphasiseOpen }:
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const editAsDraft = () => {
     setFailure('');
-    openEditDraft(api, found.product_revision, () => mounted.current).then(
-      draft => { if (draft && mounted.current) window.location.hash = studioPaths.draft(draft.id); },
-      () => { if (mounted.current) setFailure('The draft could not be opened.'); });
+    // Still here means this component is showing and the address is the one the click was made on: the page follows hashchange,
+    // so a link followed meanwhile has changed the address before this component is gone.
+    const started = window.location.hash;
+    const here = () => mounted.current && window.location.hash === started;
+    openEditDraft(api, found.product_revision, here).then(
+      draft => { if (draft && here()) window.location.hash = studioPaths.draft(draft.id); },
+      () => { if (here()) setFailure('The draft could not be opened.'); });
   };
   const duplicate = () => {
     setFailure('');

@@ -120,17 +120,22 @@ describe('collapseFieldProblems', () => {
 
 describe('unfinishedTableProblem', () => {
   const typed = { interest: { name: 'interest', versions: [{ date: '2027-01-01', tiers: [{ from: '0', to: '', percent: '' }] }] } };
-  test('a table that still exists is fine', () => {
-    expect(unfinishedTableProblem(typed, [{ name: 'interest', tiers: {} }])).toBeUndefined();
+  const table = (rate: string) => ({ name: 'interest', tiers: { '2027-01-01': [{ from: '0', to: '1000', rate }] } });
+  const gone = 'Finish or clear the unfinished rows in interest first.';
+  test('a table that is submitted as it is stays fine', () => {
+    expect(unfinishedTableProblem(typed, [table('0.01')], [table('0.01')])).toBeUndefined();
+  });
+  test('changing a table with unfinished rows is refused, naming it', () => {
+    expect(unfinishedTableProblem(typed, [table('0.01')], [table('0.02')])).toBe('Finish or clear the unfinished rows in interest before changing it.');
   });
   test('removing or renaming a table with unfinished rows is refused, naming it', () => {
-    const message = 'Finish or clear the unfinished rows in interest first.';
-    expect(unfinishedTableProblem(typed, [])).toBe(message);
-    expect(unfinishedTableProblem(typed, [{ name: 'renamed', tiers: {} }])).toBe(message);
-    expect(unfinishedTableProblem(typed, undefined)).toBe(message);
+    expect(unfinishedTableProblem(typed, [table('0.01')], [])).toBe(gone);
+    expect(unfinishedTableProblem(typed, [table('0.01')], [{ ...table('0.01'), name: 'renamed' }])).toBe(gone);
+    expect(unfinishedTableProblem(typed, [table('0.01')], undefined)).toBe(gone);
   });
-  test('nothing typed, nothing to refuse', () => {
-    expect(unfinishedTableProblem(undefined, [])).toBeUndefined();
-    expect(unfinishedTableProblem({}, [])).toBeUndefined();
+  test('other tables may change freely, and nothing typed means nothing to refuse', () => {
+    expect(unfinishedTableProblem(typed, [table('0.01'), { name: 'other', tiers: {} }], [table('0.01'), { name: 'other', tiers: { x: [] } }])).toBeUndefined();
+    expect(unfinishedTableProblem(undefined, [], [])).toBeUndefined();
+    expect(unfinishedTableProblem({}, [], [])).toBeUndefined();
   });
 });

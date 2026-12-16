@@ -176,7 +176,7 @@ function SideCard({ which, side, state, other, result, bothLive }: {
   // The payments this side's account has, whether or not the other side differs, or has them at all.
   const payments = result ? result.outcomes.flatMap(row => {
     const own = row[which];
-    return row.kind === 'position' || own === null ? [] : [{ key: row.kind, label: measureLabel(row.kind, row.name, name => name, bothLive), text: formatMoney(own, currency) }];
+    return row.kind === 'position' || own === null ? [] : [{ key: row.kind, label: measureLabel(row.kind, row.name, name => name, snapshot?.mode === 'live'), text: formatMoney(own, currency) }];
   }) : [];
   return <section className="studio-card" aria-label={state.label} data-tour={`compare:side:${which}`}>
     <header><div><h2>{state.label}</h2><p>{state.lineage ?? ''}</p></div></header>

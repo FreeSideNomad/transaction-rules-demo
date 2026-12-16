@@ -35,20 +35,23 @@ function LegacyEdit({ api, revision, section, bind }: { api: AccountApi; revisio
   const [unbound, setUnbound] = useState<string>();
   useEffect(() => {
     let active = true;
+    const started = window.location.hash;
+    // The route this opens from: a link followed meanwhile changes the address before this is gone.
+    const here = () => active && window.location.hash === started;
     (async () => {
-      const draft = await openEditDraft(api, revision, () => active);
+      const draft = await openEditDraft(api, revision, here);
       if (!draft) return;
       if (bind) {
-        try { await bindCalendar(api, draft.id, bind, () => active); }
+        try { await bindCalendar(api, draft.id, bind, here); }
         catch {
           // The draft is fine; only the calendar choice was lost, so say so and let the person carry on.
-          if (active) setUnbound(draft.id);
+          if (here()) setUnbound(draft.id);
           return;
         }
       }
-      if (active) open(draft.id, section);
+      if (here()) open(draft.id, section);
     })().catch(error => {
-      if (active) setFailure(error instanceof AccountHttpError && error.status === 404 ? 'This revision is not in this workspace.' : 'The revision could not be opened.');
+      if (here()) setFailure(error instanceof AccountHttpError && error.status === 404 ? 'This revision is not in this workspace.' : 'The revision could not be opened.');
     });
     return () => { active = false; };
   }, [api, revision, section, bind]);

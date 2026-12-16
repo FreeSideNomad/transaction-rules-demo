@@ -107,7 +107,7 @@ export function JsonSection({ configuration, presentation, readOnly, api, draft,
       const taken = duplicateNameProblem(value.name as string, [...lineages, ...draftStore.list().filter(d => d.id !== draft.id && d.origin !== 'edit').map(lineageOf).filter(Boolean)]);
       if (taken) return taken;
     }
-    const unfinished = unfinishedTableProblem(draft?.typed_rates, value.rates);
+    const unfinished = unfinishedTableProblem(draft?.typed_rates, draft?.configuration.rates, value.rates);
     if (unfinished) return unfinished;
     if ('calendars' in value && !same(value.calendars, assembled?.calendars)) return 'The calendars differ from the ones chosen. Choose calendars in Schedules, not here.';
     return undefined;

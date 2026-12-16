@@ -103,16 +103,18 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
   const chooseYear = (next: number) => { setYear(next); setMonth(next + '-01'); };
 
   const edit = async (type: PublishedAccountType) => {
+    const started = window.location.hash;
+    const here = () => mounted.current && window.location.hash === started;
     try {
-      const draft = await openEditDraft(api, type.product_revision, () => mounted.current);
-      if (!draft || !mounted.current) return;
+      const draft = await openEditDraft(api, type.product_revision, here);
+      if (!draft || !here()) return;
       const bound = bindRevision(draft, revision, hasEdits => confirm(
         `This draft of ${typeLabel(type)} binds another revision of ${revision.lineage}. Bind revision ${revision.number} instead?`
         + (hasEdits ? ` The changes in this draft for ${revision.lineage} will be discarded.` : '')));
       if (bound !== draft) draftStore.save(bound);
       setError('');
       window.location.hash = studioPaths.draft(draft.id, 'schedules');
-    } catch (failure) { if (mounted.current) setError(`The draft of ${typeLabel(type)} could not be opened. ${String(failure)}`); }
+    } catch (failure) { if (here()) setError(`The draft of ${typeLabel(type)} could not be opened. ${String(failure)}`); }
   };
 
   return <>

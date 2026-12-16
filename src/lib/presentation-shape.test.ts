@@ -33,3 +33,17 @@ test('maps of labels must hold objects', () => {
   expect(presentationShapeProblem({ ...ok, opening: [] })).toBe('opening must be an object.');
   expect(presentationShapeProblem({ ...ok, opening: { properties: { a: 1 } } })).toBe('opening.properties.a must be an object.');
 });
+
+test('text the workspace renders directly must be text', () => {
+  expect(presentationShapeProblem({ ...ok, account_type: { label: {} } })).toBe('account_type.label must be text.');
+  expect(presentationShapeProblem({ ...ok, account_type: { description: 3 } })).toBe('account_type.description must be text.');
+  expect(presentationShapeProblem({ ...ok, positions: { balance: { label: [] } } })).toBe('positions.balance.label must be text.');
+  expect(presentationShapeProblem({ ...ok, transaction_types: { deposit: { label: 1 } } })).toBe('transaction_types.deposit.label must be text.');
+  expect(presentationShapeProblem({ ...ok, opening: { fields: [{ id: 'a', label: {} }] } })).toBe('opening.fields: entry 1: label must be text.');
+  expect(presentationShapeProblem({ ...ok, opening: { fields: [{ id: 'a', options: [{ value: 'x', label: 4 }] }] } })).toBe('opening.fields: entry 1: options: entry 1: label must be text.');
+  expect(presentationShapeProblem({ ...ok, opening: { layout: [{ title: {}, fields: [] }] } })).toBe('opening.layout: entry 1: title must be text.');
+  expect(presentationShapeProblem({ ...ok, actions: [{ id: 'a', label: {} }] })).toBe('actions: entry 1: label must be text.');
+  expect(presentationShapeProblem({ ...ok, overview: { summary_instalment: { label: {} } } })).toBe('overview.summary_instalment.label must be text.');
+  expect(presentationShapeProblem({ ...ok, overview: { featured_positions: [{}] } })).toBe('overview.featured_positions: entry 1 must be text.');
+  expect(presentationShapeProblem({ ...ok, ledger: { columns: [1] } })).toBe('ledger.columns: entry 1 must be text.');
+});

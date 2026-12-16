@@ -108,6 +108,15 @@ test('a published revision shows its bound calendars and previews with them', as
   await expect(card).toBeVisible();
   await expect(card).toContainText('Bound: revision');
   await expect(card.getByRole('button', { name: 'View holidays' })).toBeEnabled();
-  // The preview applies the revision's calendar, so the "not moved" note no longer applies.
-  await expect(page.getByText('these dates are not moved off non-business days')).toHaveCount(0);
+  // The interest schedule names settlement_fixture, which closes Monday 2025-03-17: the date moves to the next business day.
+  await page.locator('[data-tour="schedule:interest"]').getByRole('button', { name: 'Details' }).click();
+  const preview = page.locator('[data-tour="schedule:interest:preview"]');
+  await preview.getByLabel('Preview from').fill('2025-03-17');
+  await expect(preview).toContainText('↷ 2025-03-18');
+  await expect(preview).not.toContainText('not moved off non-business days');
+  // The redemption schedule names none, so the default calendar of the bound set (bank_fixture, closed on 2025-01-01) applies.
+  await page.locator('[data-tour="schedule:redemption"]').getByRole('button', { name: 'Details' }).click();
+  const redemption = page.locator('[data-tour="schedule:redemption:preview"]');
+  await redemption.getByLabel('Preview from').fill('2025-01-01');
+  await expect(redemption).toContainText('↷ 2025-01-02');
 });

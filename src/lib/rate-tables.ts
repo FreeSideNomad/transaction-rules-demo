@@ -210,9 +210,17 @@ export function collapseFieldProblems(problems: RateProblem[]): RateProblem[] {
   });
 }
 
-/** Typed rows not yet sound live beside the configuration, by table name: replacing the rates without that table would hide them. */
-export function unfinishedTableProblem(typed: Record<string, RateTable> | undefined, rates: unknown): string | undefined {
-  const names = new Set(toRateTables(rates).map(table => table.name));
-  const lost = Object.keys(typed ?? {}).find(name => !names.has(name));
-  return lost === undefined ? undefined : `Finish or clear the unfinished rows in ${lost} first.`;
+/**
+ * Typed rows not yet sound live beside the configuration, by table name, and the Rates section shows them over the stored table.
+ * Replacing the rates would hide them (a removed or renamed table) or be undone when they are finished (a changed one),
+ * so a table with typed rows must come back as it is.
+ */
+export function unfinishedTableProblem(typed: Record<string, RateTable> | undefined, current: unknown, next: unknown): string | undefined {
+  const find = (rates: unknown, name: string) => toRateTables(rates).find(table => table.name === name);
+  for (const name of Object.keys(typed ?? {})) {
+    const after = find(next, name);
+    if (!after) return `Finish or clear the unfinished rows in ${name} first.`;
+    if (JSON.stringify(after) !== JSON.stringify(find(current, name))) return `Finish or clear the unfinished rows in ${name} before changing it.`;
+  }
+  return undefined;
 }
