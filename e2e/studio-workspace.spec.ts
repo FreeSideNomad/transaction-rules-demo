@@ -29,8 +29,20 @@ test('validation counts problems per section', async ({ page }) => {
   await page.getByRole('button', { name: 'Rename balance' }).click();
   await page.getByLabel('New name for balance').fill('balance2');
   await page.getByLabel('New name for balance').press('Enter');
+  const state = page.locator('[data-tour="studio:draft-state"]');
   await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.getByRole('region', { name: 'Draft actions' })).toContainText(/Valid|problem/);
+  await expect(state).toHaveText('Valid');
+  await expect(page.locator('[data-tour="studio:nav:rules"]')).not.toContainText('problem');
+  // A wrong amount in a rule is a problem the engine reports, counted on that section.
+  await page.getByRole('link', { name: /Transactions & rules/ }).click();
+  await page.locator('[data-tour="rule:interest"]').click();
+  const amount = page.locator('[data-tour="rule:interest:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await amount.getByRole('textbox').fill('account.nothing * 2');
+  await amount.getByRole('textbox').press('Enter');
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await expect(page.locator('[data-tour="studio:nav:rules"]')).toContainText('problem');
+  await expect(state).not.toHaveText('Valid');
 });
 
 test('a position that rules use cannot be deleted, and the menu says why', async ({ page }) => {

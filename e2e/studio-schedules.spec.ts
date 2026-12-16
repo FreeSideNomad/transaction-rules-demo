@@ -7,6 +7,16 @@ test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
 });
 
+/** A weekday about a month ahead, so it is in the month list whatever today is, and a holiday there moves a business-day date. */
+function holidayCandidate() {
+  const day = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 15);
+  while (day.getDay() === 0 || day.getDay() === 6) day.setDate(day.getDate() + 1);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+  return { date, month: date.slice(0, 7) };
+}
+const stored = (page: Page, text: string) => page.evaluate(text => localStorage.getItem('studio.drafts.v1')?.includes(text) ?? false, text);
+
 /** Opens the edit draft of a revision and goes to its Schedules section through the nav. */
 async function openSchedules(page: Page, revision: string) {
   await page.goto(`#/studio/account-types/${revision}/edit`);
@@ -20,10 +30,12 @@ test('toggling a holiday edits the calendar inside the draft and moves the previ
   const name = await page.locator('[data-tour^="calendar:"]').first().getAttribute('data-tour');
   const calendar = name!.split(':')[1];
   await page.locator(`[data-tour="calendar:${calendar}:edit"]`).click();
-  const day = page.locator(`[data-tour="calendar:${calendar}:day:2027-03-15"]`);
-  await page.getByLabel('Month').selectOption('2027-03');
+  const { date, month } = holidayCandidate();
+  const day = page.locator(`[data-tour="calendar:${calendar}:day:${date}"]`);
+  await page.getByLabel('Month').selectOption(month);
   await day.click();
   await expect(page.locator(`[data-tour="calendar:${calendar}"]`)).toContainText('edited in this draft');
+  await expect.poll(() => stored(page, '"calendar_edits":{"' + calendar + '"')).toBe(true);
   await page.reload();
   await expect(page.locator(`[data-tour="calendar:${calendar}"]`)).toContainText('edited in this draft');
 });
@@ -58,12 +70,13 @@ test('a holiday toggle moves a previewed date', async ({ page }) => {
   await rule.selectOption('NextBusinessDay');
   const preview = page.locator('[data-tour="schedule:interest:preview"]');
   await page.locator('[data-tour="schedule:interest"]').getByRole('button', { name: 'Details' }).click();
-  await preview.getByLabel('Preview from').fill('2027-03-15');
+  const { date, month } = holidayCandidate();
+  await preview.getByLabel('Preview from').fill(date);
   await preview.getByLabel('Preview from').press('Enter');
   const name = 'settlement_fixture'; // the calendar the interest schedule names
   const before = await preview.innerText();
   await page.locator(`[data-tour="calendar:${name}:edit"]`).click();
-  await page.getByLabel('Month').selectOption('2027-03');
-  await page.locator(`[data-tour="calendar:${name}:day:2027-03-15"]`).click();
+  await page.getByLabel('Month').selectOption(month);
+  await page.locator(`[data-tour="calendar:${name}:day:${date}"]`).click();
   await expect.poll(() => preview.innerText()).not.toBe(before);
 });

@@ -35,6 +35,7 @@ test('savings shows instalment off and a constraint can be added and edited', as
   await expect(table.getByRole('row')).toHaveCount(3);
   await table.getByLabel('Message of constraint 2').fill('Balance must stay positive');
   await table.getByLabel('Message of constraint 2').press('Enter');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('Balance must stay positive'))).toBe(true);
   await page.reload();
   await expect(page.getByRole('table', { name: 'Constraints' }).getByLabel('Message of constraint 2')).toHaveValue('Balance must stay positive');
 });

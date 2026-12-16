@@ -69,7 +69,7 @@ test('recording a validation is not an edit', async ({ page }) => {
   await expect(bar).toContainText('Saved');
   const before = (await stored(page))[0].updated_at;
   await expect.poll(async () => (await stored(page))[0].last_validation).toBeTruthy();
-  await expect(bar).toContainText('Valid');
+  await expect(bar.locator('[data-tour="studio:draft-state"]')).toHaveText('Valid');
   await expect(bar).toContainText('Saved');
   await expect(bar).not.toContainText('Saving');
   expect((await stored(page))[0].updated_at).toBe(before);
