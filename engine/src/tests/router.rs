@@ -545,11 +545,7 @@ fn a_workspace_exports_and_imports_over_rest() {
         get(&app, REVISIONS).body.as_array().unwrap().len(),
         crate::seed::BUNDLES.len()
     );
-    let refused = post(
-        &app,
-        "/api/v1/workspace/import",
-        json!({ "format": "other" }),
-    );
+    let refused = post(&app, "/api/v1/workspace/import", json!({ "format": "other" }));
     assert_eq!(refused.status, 422);
     assert_eq!(refused.body["code"], "invalid_workspace");
 }
@@ -868,22 +864,12 @@ fn a_holiday_set_lists_its_dates_through_a_year() {
     assert_eq!(reply.body["from"], "2025-01-01");
     assert_eq!(reply.body["through"], "2066-12-31");
     let holidays = reply.body["holidays"].as_array().unwrap();
-    assert!(
-        holidays.last().unwrap()["value"]
-            .as_str()
-            .unwrap()
-            .starts_with("2066-")
-    );
+    assert!(holidays.last().unwrap()["value"].as_str().unwrap().starts_with("2066-"));
     assert!(holidays[0]["description"].is_string());
 
     let longer = get(&app, "/api/v1/holiday-sets/il-bank-of-israel?through=2070");
     assert_eq!(longer.body["through"], "2070-12-31");
-    let last = longer.body["holidays"]
-        .as_array()
-        .unwrap()
-        .last()
-        .unwrap()
-        .clone();
+    let last = longer.body["holidays"].as_array().unwrap().last().unwrap().clone();
     assert!(last["value"].as_str().unwrap().starts_with("2070-"));
 }
 
@@ -891,14 +877,8 @@ fn a_holiday_set_lists_its_dates_through_a_year() {
 fn a_holiday_set_year_must_be_2025_to_2099() {
     let app = app();
     for through in ["2024", "2100", "x", ""] {
-        let reply = get(
-            &app,
-            &format!("/api/v1/holiday-sets/target2?through={through}"),
-        );
-        assert_eq!(
-            reply.body["diagnostics"][0]["path"], "/through",
-            "{through}"
-        );
+        let reply = get(&app, &format!("/api/v1/holiday-sets/target2?through={through}"));
+        assert_eq!(reply.body["diagnostics"][0]["path"], "/through", "{through}");
         let detail = failed(reply, 422, "invalid_parameter");
         assert_eq!(detail, "Choose a year from 2025 to 2099.");
     }
@@ -906,11 +886,7 @@ fn a_holiday_set_year_must_be_2025_to_2099() {
 
 #[test]
 fn an_unknown_holiday_set_is_not_found() {
-    let detail = failed(
-        get(&app(), "/api/v1/holiday-sets/nope"),
-        404,
-        "holiday_set_not_found",
-    );
+    let detail = failed(get(&app(), "/api/v1/holiday-sets/nope"), 404, "holiday_set_not_found");
     assert_eq!(detail, "This holiday set is unavailable.");
 }
 

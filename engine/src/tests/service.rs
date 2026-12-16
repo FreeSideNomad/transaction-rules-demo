@@ -1413,6 +1413,25 @@ fn an_invalid_draft_side_carries_its_error_and_the_other_side_still_opens() {
             .is_some_and(|d| !d.is_empty())
     );
     assert_eq!(result["outcomes"], json!([]));
+    assert!(result["changes"].is_array());
+}
+
+#[test]
+fn a_draft_carrying_its_revisions_calendars_shows_no_calendar_change() {
+    let service = seeded();
+    let base = block_on(service.get_type("calendar-mortgage-v1")).unwrap();
+    assert!(!base["calendars"].as_array().unwrap().is_empty());
+    let result = block_on(service.compare(
+        ComparisonTarget::Revision("calendar-mortgage-v1".into()),
+        ComparisonTarget::Draft {
+            configuration: base["configuration"].clone(),
+            presentation: Some(base["presentation"].clone()),
+        },
+        mortgage_form(),
+        None,
+    ))
+    .unwrap();
+    assert_eq!(result["changes"], json!([]));
 }
 
 #[test]
@@ -1851,22 +1870,13 @@ fn the_seeded_cards_compare_with_their_payment_differences() {
     let positions = report["positions"].as_array().unwrap();
     let row = |name: &str| positions.iter().find(|row| row["name"] == name).unwrap();
     // Difference is the twin minus the card.
-    assert_eq!(
-        decimal(&row("purchases")["difference"]),
-        Decimal::from_str("393.55").unwrap()
-    );
-    assert_eq!(
-        decimal(&row("balance_transfers")["difference"]),
-        Decimal::from_str("43.37").unwrap()
-    );
+    assert_eq!(decimal(&row("purchases")["difference"]), Decimal::from_str("393.55").unwrap());
+    assert_eq!(decimal(&row("balance_transfers")["difference"]), Decimal::from_str("43.37").unwrap());
     assert_eq!(decimal(&row("fees")["difference"]), Decimal::ZERO);
     assert_eq!(report["overrides"], json!([]));
     // Each card missed a different due date.
     let late = |side: &str| {
-        report["postings"]
-            .as_array()
-            .unwrap()
-            .iter()
+        report["postings"].as_array().unwrap().iter()
             .filter(|p| p["type"] == "late_fee" && p["side"] == side)
             .map(|p| text(&p["valueDate"]))
             .collect::<Vec<_>>()
@@ -1886,11 +1896,7 @@ fn a_suppressed_late_fee_shows_as_an_override_and_a_posting() {
     });
     act_on(&service, "credit-card", suppress);
     for id in ["credit-card", "credit-card-twin"] {
-        act_on(
-            &service,
-            id,
-            json!({ "kind": "advance", "to": "2027-01-18" }),
-        );
+        act_on(&service, id, json!({ "kind": "advance", "to": "2027-01-18" }));
     }
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
     assert_eq!(report["left"]["businessDate"], "2027-01-18");
@@ -1928,11 +1934,7 @@ fn the_same_override_on_both_cards_matches_whatever_its_id() {
         "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
     });
     // The twin takes an earlier action, so the two overrides get different ids.
-    act_on(
-        &service,
-        "credit-card-twin",
-        json!({ "kind": "advance", "to": "2027-02-11" }),
-    );
+    act_on(&service, "credit-card-twin", json!({ "kind": "advance", "to": "2027-02-11" }));
     act_on(&service, "credit-card", suppress.clone());
     act_on(&service, "credit-card-twin", suppress);
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
@@ -1945,10 +1947,7 @@ fn the_same_override_on_both_cards_matches_whatever_its_id() {
 #[test]
 fn different_overrides_with_the_same_id_stay_one_per_side() {
     let service = seeded();
-    for (id, to) in [
-        ("credit-card", "2027-03-01"),
-        ("credit-card-twin", "2027-03-15"),
-    ] {
+    for (id, to) in [("credit-card", "2027-03-01"), ("credit-card-twin", "2027-03-15")] {
         act_on(
             &service,
             id,
@@ -2013,12 +2012,7 @@ fn a_date_action_moves_a_live_accounts_dated_date() {
         .unwrap();
     // The restored state holds the new date itself, not only the journal's record of it.
     let state: Value = serde_json::from_str(&stored.state).unwrap();
-    assert_eq!(
-        state["snapshot"]["dates"],
-        json!(["2027-09-01"]),
-        "{}",
-        stored.state
-    );
+    assert_eq!(state["snapshot"]["dates"], json!(["2027-09-01"]), "{}", stored.state);
     assert_eq!(
         state["snapshot"]["dated_dates"],
         json!([{ "2027-01-03": "2027-09-01" }]),
@@ -2351,10 +2345,7 @@ fn an_exported_workspace_imports_back_unchanged() {
     assert!(document["tables"].get("previews").is_none());
     block_on(service.reset()).unwrap();
     block_on(service.import_workspace(document)).unwrap();
-    assert_eq!(
-        block_on(service.get_account("tiered-savings")).unwrap(),
-        before
-    );
+    assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
     assert_eq!(before["record"]["revision"], 2);
 }
 
@@ -2373,22 +2364,13 @@ fn a_workspace_that_cannot_be_loaded_is_refused_and_changes_nothing() {
     unreadable["tables"]["account_types"][0]["configuration"] = json!("{}");
     let mut no_tables = good.clone();
     no_tables["tables"] = json!(null);
-    for document in [
-        other_format,
-        other_version,
-        other_schema,
-        unreadable,
-        no_tables,
-    ] {
+    for document in [other_format, other_version, other_schema, unreadable, no_tables] {
         failure(
             block_on(service.import_workspace(document)),
             422,
             "invalid_workspace",
         );
-        assert_eq!(
-            block_on(service.get_account("tiered-savings")).unwrap(),
-            before
-        );
+        assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
     }
     assert_eq!(block_on(service.export_workspace()).unwrap(), good);
 }
@@ -2424,8 +2406,8 @@ fn importing_clears_the_stored_previews() {
     .unwrap();
     let document = block_on(service.export_workspace()).unwrap();
     block_on(service.import_workspace(document)).unwrap();
-    let error =
-        block_on(service.apply_action("tiered-savings", 1, text(&preview["id"]))).unwrap_err();
+    let error = block_on(service.apply_action("tiered-savings", 1, text(&preview["id"])))
+        .unwrap_err();
     assert_eq!(error.status.as_u16(), 404, "{}", error.detail);
 }
 

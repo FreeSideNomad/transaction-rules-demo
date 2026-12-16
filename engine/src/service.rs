@@ -813,13 +813,7 @@ impl Service {
 
     /// Replaces the workspace with a document from `export_workspace`, or changes nothing.
     pub async fn import_workspace(&self, document: Value) -> ApiResult<()> {
-        let invalid = |detail: &str| {
-            ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_workspace",
-                detail,
-            )
-        };
+        let invalid = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_workspace", detail);
         if document["format"] != WORKSPACE_FORMAT {
             return Err(invalid("This file is not a workspace export."));
         }
@@ -891,10 +885,7 @@ impl Service {
         let diagnostics = scope.check(&expression, place, "");
         let valid = diagnostics.is_empty();
         let mut answer = json!({ "valid": valid, "diagnostics": diagnostics });
-        if let Some(kind) = valid
-            .then(|| scope.reported_type(&expression, place))
-            .flatten()
-        {
+        if let Some(kind) = valid.then(|| scope.reported_type(&expression, place)).flatten() {
             answer["type"] = json!(kind);
         }
         Ok(answer)
@@ -1187,13 +1178,25 @@ impl Service {
             (Some(left), Some(right)) => comparison_outcomes(left, right),
             _ => Vec::new(),
         };
+        // A draft is bound to no calendar revisions; its calendars are the bodies in its
+        // configuration, which are compared. So bindings are not compared when a side is a draft.
+        let drafted = [&left_source, &right_source].iter().any(|source| {
+            matches!(
+                source,
+                ComparisonSource::Record { draft: true, .. } | ComparisonSource::Rejected(_)
+            )
+        });
         let document = |source: &ComparisonSource, raw: &Value| -> ApiResult<Value> {
-            match source {
+            let mut document = match source {
                 ComparisonSource::Record { record, .. } => {
-                    Ok(comparable(&published(record, &calendars)?))
+                    comparable(&published(record, &calendars)?)
                 }
-                ComparisonSource::Rejected(_) => Ok(comparable(raw)),
+                ComparisonSource::Rejected(_) => comparable(raw),
+            };
+            if drafted {
+                document["calendars"] = Value::Null;
             }
+            Ok(document)
         };
         let changes = crate::diff::changes(
             &document(&left_source, &left_raw)?,
@@ -1317,10 +1320,7 @@ impl Service {
             if let Some(i) = found {
                 matched[i] = true;
             }
-            overrides.push(override_row(
-                rule,
-                if found.is_some() { "both" } else { "left" },
-            ));
+            overrides.push(override_row(rule, if found.is_some() { "both" } else { "left" }));
         }
         for (i, rule) in rules[1].iter().enumerate() {
             if !matched[i] {
