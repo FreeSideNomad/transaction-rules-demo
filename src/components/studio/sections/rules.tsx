@@ -20,11 +20,11 @@ type Panel = { kind: 'type' | 'scheduled' | 'triggered'; name: string };
 type RuleKind = 'scheduled' | 'triggered';
 const LIST: Record<RuleKind, ListKey> = { scheduled: 'scheduled_transactions', triggered: 'triggered_transactions' };
 
-function Choice({ label, value, options, onChange, disabled, pointer }:
-  { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer?: string }) {
+function Choice({ label, value, options, onChange, disabled, pointer, tour }:
+  { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer?: string; tour?: string }) {
   const { props } = useDiagnostics(pointer);
   return <>
-    <select aria-label={label} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
+    <select aria-label={label} data-tour={tour} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
       {!options.some(([v]) => v === value) && <option value={value}>{value}</option>}
       {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </select>
@@ -65,14 +65,14 @@ export function RulesSection(props: SectionProps) {
   };
 
   const typeColumns: Column<TransactionType>[] = [
-    { key: 'name', header: 'Name', width: '22%', cell: t => <InlineName label={t.name} value={t.name} readOnly={readOnly} onRename={renameAs('transaction_type', t.name)} /> },
-    { key: 'label', header: 'Label', width: '28%', cell: t => <TextCell label={'Label of ' + t.name} readOnly={readOnly}
+    { key: 'name', header: 'Name', width: '22%', cell: t => <InlineName label={t.name} value={t.name} tour={`transaction-type:${t.name}:name`} readOnly={readOnly} onRename={renameAs('transaction_type', t.name)} /> },
+    { key: 'label', header: 'Label', width: '28%', cell: t => <TextCell label={'Label of ' + t.name} tour={`transaction-type:${t.name}:label`} readOnly={readOnly}
       value={p?.transaction_types?.[t.name]?.label ?? ''} pointer={`/transaction_types/${t.name}/label`}
       onCommit={value => patchLabel(t.name, { label: value || undefined })} /> },
-    { key: 'accrual', header: 'Accrual', width: '12%', cell: t => <input type="checkbox" aria-label={'Accrual of ' + t.name} disabled={readOnly}
+    { key: 'accrual', header: 'Accrual', width: '12%', cell: t => <input type="checkbox" aria-label={'Accrual of ' + t.name} data-tour={`transaction-type:${t.name}:accrual`} disabled={readOnly}
       checked={Boolean(p?.transaction_types?.[t.name]?.accrual)} onChange={event => patchLabel(t.name, { accrual: event.target.checked || undefined })} /> },
     { key: 'outside', header: 'Posted from outside', width: '20%', cell: t => <span>{names ? (names.externalTypes.includes(t.name) ? 'Yes' : 'No') : ''}</span> },
-    { key: 'details', header: 'Details', width: '12%', cell: t => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + t.name}
+    { key: 'details', header: 'Details', width: '12%', cell: t => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + t.name} data-tour={`transaction-type:${t.name}:details`}
       onClick={() => setPanel({ kind: 'type', name: t.name })}>Details</Button> },
   ];
 
@@ -121,19 +121,19 @@ export function RulesSection(props: SectionProps) {
     const item = c[list][index] as unknown as Record<string, string>;
     const patch = (change: Record<string, string>) => edit(cc => ({ configuration: updateItem(cc, list, index, change as never) }));
     return <div className="studio-panel-fields">
-      <Field title="Name"><InlineName label={item.name} value={item.name} readOnly={readOnly}
+      <Field title="Name"><InlineName label={item.name} value={item.name} tour={`rule:${item.name}:name`} readOnly={readOnly}
         onRename={renameAs(panel.kind === 'scheduled' ? 'scheduled_transaction' : 'triggered_transaction', item.name)} /></Field>
       {panel.kind === 'scheduled' ? <>
-        <Field title="Schedule"><Choice label="Schedule" value={item.schedule} options={c.schedule_types.map((s): [string, string] => [s.name, s.name])}
+        <Field title="Schedule"><Choice label="Schedule" tour={`rule:${item.name}:schedule`} value={item.schedule} options={c.schedule_types.map((s): [string, string] => [s.name, s.name])}
           disabled={readOnly} pointer={base + '/schedule'} onChange={schedule => patch({ schedule })} /></Field>
-        <Field title="Timing"><Choice label="Timing" value={item.timing} options={TIMINGS} disabled={readOnly} pointer={base + '/timing'}
+        <Field title="Timing"><Choice label="Timing" tour={`rule:${item.name}:timing`} value={item.timing} options={TIMINGS} disabled={readOnly} pointer={base + '/timing'}
           onChange={timing => patch({ timing })} /></Field>
-        <Field title="Posts"><Choice label="Posts" value={item.transaction_type} options={typeOptions} disabled={readOnly}
+        <Field title="Posts"><Choice label="Posts" tour={`rule:${item.name}:posts`} value={item.transaction_type} options={typeOptions} disabled={readOnly}
           pointer={base + '/transaction_type'} onChange={transaction_type => patch({ transaction_type })} /></Field>
       </> : <>
-        <Field title="Trigger"><Choice label="Trigger" value={item.trigger} options={typeOptions} disabled={readOnly}
+        <Field title="Trigger"><Choice label="Trigger" tour={`rule:${item.name}:trigger`} value={item.trigger} options={typeOptions} disabled={readOnly}
           pointer={base + '/trigger'} onChange={trigger => patch({ trigger })} /><DiagnosticBadge pointer={base} /></Field>
-        <Field title="Posts"><Choice label="Posts" value={item.generated} options={typeOptions} disabled={readOnly}
+        <Field title="Posts"><Choice label="Posts" tour={`rule:${item.name}:posts`} value={item.generated} options={typeOptions} disabled={readOnly}
           pointer={base + '/generated'} onChange={generated => patch({ generated })} /></Field>
       </>}
       <Field title="Amount"><ExpressionField label={'Amount of ' + item.name} value={item.amount_expression} readOnly={readOnly}
@@ -148,7 +148,7 @@ export function RulesSection(props: SectionProps) {
   return <>
     <SectionCard title="Transaction types" tour="transaction-types" summary="What can be posted, which positions it moves, and what must hold for it.">
       <EditableTable label="Transaction types" columns={typeColumns} rows={c.transaction_types} rowKey={(_, i) => String(i)}
-        rowTour={t => 'transaction-type:' + t.name} readOnly={readOnly} empty="No transaction types yet." addLabel="Add transaction type"
+        rowTour={t => 'transaction-type:' + t.name} readOnly={readOnly} empty="No transaction types yet." addLabel="Add transaction type" addTour="transaction-types:add"
         onAdd={() => edit(cc => ({ configuration: addItem(cc, 'transaction_types') }))}
         rowMenu={(t, i) => [{ label: 'Delete', disabled: typeUses(t.name).length > 0, reason: 'Used by ' + typeUses(t.name).join(', '),
           onSelect: () => deleteType(t.name, i) }]} />
@@ -162,11 +162,11 @@ export function RulesSection(props: SectionProps) {
           <option value="">All transaction types</option>{typeOptions.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
         </select>
         {!readOnly && <DropdownMenu.Root>
-          <DropdownMenu.Trigger asChild><Button type="button" variant="outline"><Plus />Add rule</Button></DropdownMenu.Trigger>
+          <DropdownMenu.Trigger asChild><Button type="button" variant="outline" data-tour="studio:add-rule"><Plus />Add rule</Button></DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content className="studio-menu" align="end" sideOffset={4}>
-              <DropdownMenu.Item className="studio-menu-item" onSelect={() => addRule('scheduled')}>Scheduled</DropdownMenu.Item>
-              <DropdownMenu.Item className="studio-menu-item" onSelect={() => addRule('triggered')}>Triggered</DropdownMenu.Item>
+              <DropdownMenu.Item className="studio-menu-item" data-tour="studio:add-rule:scheduled" onSelect={() => addRule('scheduled')}>Scheduled</DropdownMenu.Item>
+              <DropdownMenu.Item className="studio-menu-item" data-tour="studio:add-rule:triggered" onSelect={() => addRule('triggered')}>Triggered</DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>}
@@ -195,8 +195,8 @@ function TypePanel(props: SectionProps & { index: number }) {
   return <div className="studio-panel-fields">
     <h3>Position rules</h3>
     {type.rules.map(([op, position], at) => <div className="studio-rule-row" key={at}>
-      <Choice label={`Operation of rule ${at + 1}`} value={op} options={OPS.map((o): [string, string] => [o, o])} disabled={readOnly} onChange={value => setRule(at, [value as Op, position])} />
-      <Choice label={`Position of rule ${at + 1}`} value={position} options={c.positions.map((n): [string, string] => [n, presentation?.positions?.[n]?.label || n])}
+      <Choice label={`Operation of rule ${at + 1}`} tour={`transaction-type:${type.name}:rule:${at + 1}:op`} value={op} options={OPS.map((o): [string, string] => [o, o])} disabled={readOnly} onChange={value => setRule(at, [value as Op, position])} />
+      <Choice label={`Position of rule ${at + 1}`} tour={`transaction-type:${type.name}:rule:${at + 1}:position`} value={position} options={c.positions.map((n): [string, string] => [n, presentation?.positions?.[n]?.label || n])}
         disabled={readOnly} pointer={`${base}/rules/${at}/1`} onChange={value => setRule(at, [op, value])} />
       {!readOnly && <>
         <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move rule ${at + 1} up`} disabled={at === 0}
@@ -208,7 +208,7 @@ function TypePanel(props: SectionProps & { index: number }) {
       </>}
     </div>)}
     <DiagnosticBadge pointer={base + '/rules'} />
-    {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => edit(cc => ({ configuration: setRules(cc, index, [...type.rules, ['Credit', c.positions[0] ?? '']]) }))}>
+    {!readOnly && <Button type="button" variant="outline" size="sm" data-tour={`transaction-type:${type.name}:add-rule`} onClick={() => edit(cc => ({ configuration: setRules(cc, index, [...type.rules, ['Credit', c.positions[0] ?? '']]) }))}>
       <Plus />Add position rule</Button>}
     <h3>Validations</h3>
     {validations.map((rule, at) => <div className="studio-validation" key={at}>
@@ -222,7 +222,7 @@ function TypePanel(props: SectionProps & { index: number }) {
     {!readOnly && <Button type="button" variant="outline" size="sm" onClick={() => edit(cc => ({ configuration: setValidations(cc, index, [...validations, { name: 'validation' + (validations.length + 1), reason: '', expression: 'true' }]) }))}>
       <Plus />Add validation</Button>}
     <h3>Behaviour</h3>
-    <label className="studio-check"><input type="checkbox" checked={Boolean(type.maximum_precision)} disabled={readOnly}
+    <label className="studio-check"><input type="checkbox" checked={Boolean(type.maximum_precision)} data-tour={`transaction-type:${type.name}:maximum-precision`} disabled={readOnly}
       onChange={event => patch({ maximum_precision: event.target.checked || undefined })} />Maximum precision</label>
     <label className="studio-check"><input type="checkbox" checked={Boolean(type.frozen)} disabled={readOnly}
       onChange={event => patch({ frozen: event.target.checked || undefined })} />Frozen</label>

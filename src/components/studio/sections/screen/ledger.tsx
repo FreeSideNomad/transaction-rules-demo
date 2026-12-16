@@ -50,7 +50,7 @@ export function ScheduleCard({ presentation, display, readOnly, edit }: SectionP
           onChange={items => apply(p => setSchedule(p, { columns: items }))} />
         <DiagnosticText pointer="/schedule/columns" deep /></div>
       <div className="studio-field"><span className="studio-field-label">Instalments can be fixed</span>
-        <select aria-label="Instalments can be fixed" disabled={readOnly} {...dFixable.props}
+        <select aria-label="Instalments can be fixed" data-tour="studio:schedule-view:fixable" disabled={readOnly} {...dFixable.props}
           value={schedule.fixable === undefined ? '' : String(schedule.fixable)}
           onChange={event => apply(p => setSchedule(p, { fixable: event.target.value === '' ? undefined : event.target.value === 'true' }))}>
           <option value="">Default{display ? ` (${display.schedule.fixable ? 'Yes' : 'No'})` : ''}</option><option value="true">Yes</option><option value="false">No</option></select>

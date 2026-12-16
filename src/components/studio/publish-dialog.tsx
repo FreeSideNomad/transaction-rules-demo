@@ -175,7 +175,7 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
         <li>{editing ? `Revision ${next} of ${label}` : `${label}, revision 1`}</li>
       </ul>
       <label className="studio-field"><span className="studio-field-label">Note</span>
-        <input value={note} maxLength={NOTE_LIMIT} onChange={event => setNote(event.target.value)} onKeyDown={noEnter} disabled={busy} />
+        <input data-tour="studio:publish-note" value={note} maxLength={NOTE_LIMIT} onChange={event => setNote(event.target.value)} onKeyDown={noEnter} disabled={busy} />
       </label>
       {taken && <div role="alert" className="notice error"><span>{taken} Rename the Account Type in the overview before publishing.</span></div>}
       {nameState === 'failed' && <div role="alert" className="notice error">

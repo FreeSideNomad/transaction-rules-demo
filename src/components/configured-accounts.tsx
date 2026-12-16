@@ -165,7 +165,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
     <header className="page-title"><div><h1>Open account</h1>
       {display && <p>{display.account_type.label}</p>}</div></header>
     <AccountAlert error={error} />
-    {display && <OpeningForm display={display} busy={busy} errors={fieldErrors} onEdit={clear}
+    {display && <OpeningForm display={display} busy={busy} errors={fieldErrors} onEdit={clear} submitTour="opening:review"
       onSubmit={(label, form) => void review(label, form)} />}
     {display && candidate && snapshot && <section className="panel">
       <div className="panel-head"><h2>Opening preview</h2></div>
@@ -175,7 +175,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
         {hasSchedule(snapshot) && <OpeningSchedule instalments={instalmentsOf(snapshot)} currency={snapshot.currency} />}
       </div>
       {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} display={display} currency={snapshot.currency} />}
-      <div className="panel-footer"><Button type="button" disabled={busy}
+      <div className="panel-footer"><Button type="button" disabled={busy} data-tour="opening:confirm"
         onClick={event => { event.currentTarget.focus(); setConfirming(true); }}>Open account</Button></div>
     </section>}
     {display && candidate && snapshot && confirming && <ActionDialog open title="Open account" busy={busy} error={confirmError}

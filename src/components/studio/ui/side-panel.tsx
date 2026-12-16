@@ -47,7 +47,7 @@ export function SidePanel({ title, open, onClose, children }: { title: string; o
   }, [open]);
   if (!open) return null;
   const heading = <div className="studio-panel-head"><h2>{title}</h2>
-    <Button ref={closeButton} type="button" variant="ghost" size="icon-sm" aria-label={'Close ' + title} onClick={onClose}><X /></Button></div>;
+    <Button ref={closeButton} type="button" variant="ghost" size="icon-sm" aria-label={'Close ' + title} data-tour="studio:panel:close" onClick={onClose}><X /></Button></div>;
   if (narrow) return <Dialog.Root open onOpenChange={next => { if (!next) onClose(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="studio-sheet-overlay" />

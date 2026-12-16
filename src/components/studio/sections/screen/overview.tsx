@@ -22,17 +22,17 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
   return <SectionCard title="Overview" tour="screen-overview" summary="The positions the account screen features, its summary and its chart.">
     <div className="studio-panel-fields">
       <div className="studio-field"><span className="studio-field-label">Featured positions</span>
-        <OrderedList label="Featured positions" items={featured} options={options} readOnly={readOnly} empty="No positions are featured."
+        <OrderedList label="Featured positions" tour="studio:overview:featured" items={featured} options={options} readOnly={readOnly} empty="No positions are featured."
           onChange={items => apply(p => setOverview(p, { featured_positions: items }))} />
         <DiagnosticText pointer="/overview/featured_positions" deep /></div>
       <div className="studio-field"><span className="studio-field-label">Summary position</span>
-        <select aria-label="Summary position" value={overview.summary_position ?? ''} disabled={readOnly} {...dSummary.props}
+        <select aria-label="Summary position" data-tour="studio:overview:summary-position" value={overview.summary_position ?? ''} disabled={readOnly} {...dSummary.props}
           onChange={event => apply(p => setOverview(p, { summary_position: event.target.value || undefined }))}>
           <option value="">{display ? `Default (${labelOf(display.positions, display.overview.summary_position)})` : 'Default'}</option>
           {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         <DiagnosticText pointer="/overview/summary_position" /></div>
       {names?.instalments && <div className="studio-field"><span className="studio-field-label">Summary instalment label</span>
-        <TextCell label="Summary instalment label" value={overview.summary_instalment?.label ?? ''} readOnly={readOnly}
+        <TextCell label="Summary instalment label" tour="studio:overview:summary-instalment-label" value={overview.summary_instalment?.label ?? ''} readOnly={readOnly}
           pointer="/overview/summary_instalment/label"
           onCommit={value => apply(p => setOverview(p, { summary_instalment: value ? { label: value } : undefined }))} />
         <small className="studio-muted">A live account shows its next unposted instalment under this label, a forecast account its first.</small>

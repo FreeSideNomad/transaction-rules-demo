@@ -21,21 +21,21 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
   const patch = (index: number, change: Partial<Field>) => apply(p => updateField(p, index, change));
 
   const columns: Column<Field>[] = [
-    { key: 'label', header: 'Label', width: '17%', cell: (f, i) => <TextCell label={'Label of ' + f.id} value={f.label} readOnly={readOnly}
+    { key: 'label', header: 'Label', width: '17%', cell: (f, i) => <TextCell label={'Label of ' + f.id} tour={`opening-field:${f.id}:label`} value={f.label} readOnly={readOnly}
       pointer={`/opening/fields/${i}/label`} onCommit={label => patch(i, { label })} /> },
-    { key: 'type', header: 'Type', width: '14%', cell: (f, i) => <select aria-label={'Type of ' + f.id} value={f.type} disabled={readOnly}
+    { key: 'type', header: 'Type', width: '14%', cell: (f, i) => <select aria-label={'Type of ' + f.id} data-tour={`opening-field:${f.id}:type`} value={f.type} disabled={readOnly}
       onChange={event => patch(i, { type: event.target.value as Field['type'] })}>
       {FIELD_TYPES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select> },
-    { key: 'unit', header: 'Unit', width: '11%', cell: (f, i) => <select aria-label={'Unit of ' + f.id} value={f.unit ?? ''} disabled={readOnly}
+    { key: 'unit', header: 'Unit', width: '11%', cell: (f, i) => <select aria-label={'Unit of ' + f.id} data-tour={`opening-field:${f.id}:unit`} value={f.unit ?? ''} disabled={readOnly}
       onChange={event => patch(i, { unit: (event.target.value || undefined) as Field['unit'] })}>
       <option value="">None</option>{UNITS.map(unit => <option key={unit} value={unit}>{unit}</option>)}</select> },
-    { key: 'required', header: 'Required', width: '8%', cell: (f, i) => <input type="checkbox" aria-label={'Required for ' + f.id} disabled={readOnly}
+    { key: 'required', header: 'Required', width: '8%', cell: (f, i) => <input type="checkbox" aria-label={'Required for ' + f.id} data-tour={`opening-field:${f.id}:required`} disabled={readOnly}
       checked={Boolean(f.required)} onChange={event => patch(i, { required: event.target.checked || undefined })} /> },
     { key: 'limits', header: 'Limits', width: '16%', cell: (f, i) => <span className="studio-limits">
-      <TextCell label={'Minimum of ' + f.id} value={f.min ?? ''} readOnly={readOnly} inputMode="decimal" pointer={`/opening/fields/${i}/min`} onCommit={min => patch(i, { min })} />
+      <TextCell label={'Minimum of ' + f.id} tour={`opening-field:${f.id}:min`} value={f.min ?? ''} readOnly={readOnly} inputMode="decimal" pointer={`/opening/fields/${i}/min`} onCommit={min => patch(i, { min })} />
       <TextCell label={'Maximum of ' + f.id} value={f.max ?? ''} readOnly={readOnly} inputMode="decimal" pointer={`/opening/fields/${i}/max`} onCommit={max => patch(i, { max })} />
     </span> },
-    { key: 'default', header: 'Default', width: '12%', cell: (f, i) => <TextCell label={'Default of ' + f.id} value={f.default ?? ''} readOnly={readOnly}
+    { key: 'default', header: 'Default', width: '12%', cell: (f, i) => <TextCell label={'Default of ' + f.id} tour={`opening-field:${f.id}:default`} value={f.default ?? ''} readOnly={readOnly}
       pointer={`/opening/fields/${i}/default`} onCommit={value => patch(i, { default: value })} /> },
     { key: 'group', header: 'Group', width: '14%', cell: f => {
       const at = layout.findIndex(g => g.fields.includes(f.id));
@@ -50,13 +50,13 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
   const detailIndex = detail === undefined ? -1 : fields.findIndex(f => f.id === detail);
   return <SectionCard title="Fields" tour="opening-fields" summary="What the person opening the account fills in.">
     <EditableTable label="Fields" columns={columns} rows={fields} rowKey={(_, i) => String(i)} readOnly={readOnly}
-      rowTour={f => 'opening-field:' + f.id} empty="No fields yet." addLabel="Add field"
+      rowTour={f => 'opening-field:' + f.id} rowMenuTour={f => `opening-field:${f.id}:menu`} empty="No fields yet." addLabel="Add field" addTour="opening-fields:add"
       onAdd={() => apply(p => addField(p, { id: newFieldId(p), label: '', type: 'decimal' }))}
       rowMenu={(f, i) => [
         { label: 'Move up', disabled: i === 0, onSelect: () => apply(p => moveField(p, i, -1)) },
         { label: 'Move down', disabled: i === fields.length - 1, onSelect: () => apply(p => moveField(p, i, 1)) },
         { label: 'Remove', onSelect: () => { if (detail === f.id) setDetail(undefined); apply(p => removeField(p, i)); } },
-        { label: 'Details', onSelect: () => setDetail(f.id) },
+        { label: 'Details', tour: `opening-field:${f.id}:details`, onSelect: () => setDetail(f.id) },
       ]} />
     <SidePanel title={detailIndex >= 0 ? 'Field ' + fields[detailIndex].id : 'Field'} open={detailIndex >= 0} onClose={() => setDetail(undefined)}>
       {detailIndex >= 0 && <FieldPanel field={fields[detailIndex]} index={detailIndex} readOnly={readOnly} patch={change => patch(detailIndex, change)}
@@ -85,7 +85,7 @@ function FieldPanel({ field, index, patch, rename, readOnly }:
   ];
   return <div className="studio-panel-fields">
     <div className="studio-field"><span className="studio-field-label">Id</span>
-      <InlineName label={'field ' + field.id} value={field.id} readOnly={readOnly} onRename={rename} /></div>
+      <InlineName label={'field ' + field.id} value={field.id} tour={`opening-field:${field.id}:name`} readOnly={readOnly} onRename={rename} /></div>
     <div className="studio-field"><span className="studio-field-label">Help text</span>
       <TextCell label={'Help of ' + field.id} value={field.help ?? ''} readOnly={readOnly} pointer={base + '/help'} onCommit={help => patch({ help })} /></div>
     <div className="studio-field"><span className="studio-field-label">Fixed value</span>

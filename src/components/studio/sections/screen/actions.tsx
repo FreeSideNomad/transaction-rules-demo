@@ -24,15 +24,15 @@ export function ActionsCard({ presentation, names, display, readOnly, edit }: Se
   while (used.has('action_' + k)) k++;
   const choose = (index: number, key: 'transaction_type' | 'property' | 'date', list: string[], labels: { name: string; label: string }[], authored?: Record<string, { label?: string }>) => {
     const current = actions[index][key];
-    return <select aria-label={`${key === 'transaction_type' ? 'Transaction type' : key === 'property' ? 'Property' : 'Date'} of ${actions[index].id}`}
+    return <select data-tour={`screen-action:${actions[index].id}:${key === 'transaction_type' ? 'transaction-type' : key}`} aria-label={`${key === 'transaction_type' ? 'Transaction type' : key === 'property' ? 'Property' : 'Date'} of ${actions[index].id}`}
       value={current ?? ''} disabled={readOnly} onChange={event => patch(index, { [key]: event.target.value || undefined })}>
       <option value="">Choose</option>
       {(current && !list.includes(current) ? [...list, current] : list).map(name => <option key={name} value={name}>{labelWithin(labels, authored, name)}</option>)}</select>;
   };
   const columns: Column<Action>[] = [
-    { key: 'label', header: 'Label', width: '22%', cell: (a, i) => <TextCell label={'Label of ' + a.id} value={a.label ?? ''} readOnly={readOnly}
+    { key: 'label', header: 'Label', width: '22%', cell: (a, i) => <TextCell label={'Label of ' + a.id} tour={`screen-action:${a.id}:label`} value={a.label ?? ''} readOnly={readOnly}
       pointer={`/actions/${i}/label`} onCommit={label => patch(i, { label: label || undefined })} /> },
-    { key: 'kind', header: 'Kind', width: '18%', cell: (a, i) => <select aria-label={'Kind of ' + a.id} value={a.kind} disabled={readOnly}
+    { key: 'kind', header: 'Kind', width: '18%', cell: (a, i) => <select aria-label={'Kind of ' + a.id} data-tour={`screen-action:${a.id}:kind`} value={a.kind} disabled={readOnly}
       onChange={event => write(actions.map((item, at) => at === i ? setActionKind(item, event.target.value as Action['kind']) : item))}>
       {KINDS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select> },
     { key: 'target', header: 'Applies to', width: '20%', cell: (a, i) => a.kind === 'post' ? choose(i, 'transaction_type', names?.externalTypes ?? [], display?.transaction_types ?? [], presentation?.transaction_types)
@@ -47,14 +47,14 @@ export function ActionsCard({ presentation, names, display, readOnly, edit }: Se
         onClick={() => write(moveItem(actions, i, -1))}><ArrowUp /></Button>
       <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${a.label || a.id} down`} disabled={i === actions.length - 1}
         onClick={() => write(moveItem(actions, i, 1))}><ArrowDown /></Button>
-      <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${a.label || a.id}`}
+      <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove ${a.label || a.id}`} data-tour={`screen-action:${a.id}:remove`}
         onClick={() => write(actions.filter((_, at) => at !== i))}><Trash2 /></Button></span> },
   ];
   return <SectionCard title="Actions" tour="screen-actions" summary="The buttons on the account screen, in order."
     actions={!readOnly && authored && <Button type="button" variant="outline" size="sm" onClick={() => apply(p => setActions(p, undefined))}>Use default actions</Button>}>
-    <EditableTable label="Actions" columns={columns} rows={actions} rowKey={a => a.id} readOnly={readOnly || (!authored && !display)}
+    <EditableTable label="Actions" columns={columns} rows={actions} rowKey={a => a.id} rowTour={a => `screen-action:${a.id}`} readOnly={readOnly || (!authored && !display)}
       empty={display || authored ? 'No actions are shown.' : 'The default actions appear once the draft is valid.'}
-      addLabel="Add action" onAdd={() => write([...actions, { id: 'action_' + k, kind: 'override', label: 'New action' }])} />
+      addLabel="Add action" addTour="screen-actions:add" onAdd={() => write([...actions, { id: 'action_' + k, kind: 'override', label: 'New action' }])} />
     <DiagnosticText pointer="/actions" deep />
   </SectionCard>;
 }

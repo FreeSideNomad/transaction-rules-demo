@@ -148,7 +148,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
       </div>
       {opening.modes.length > 1 && <div className="field">
         <label htmlFor="opening-mode">Account mode</label>
-        <select id="opening-mode" value={mode} disabled={busy} {...invalid('opening-mode', errors['/form/mode'])}
+        <select id="opening-mode" name="mode" value={mode} disabled={busy} {...invalid('opening-mode', errors['/form/mode'])}
           onChange={event => {
             setMode(event.target.value as AccountMode);
             setChosenType(transaction.type?.fixed ?? transaction.type?.default ?? '');

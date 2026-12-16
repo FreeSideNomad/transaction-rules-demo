@@ -104,9 +104,9 @@ function StepsCard({ presentation, configuration, readOnly, edit }: SectionProps
   };
   return <SectionCard title="Steps" tour="opening-steps" summary="What runs on the account right after it opens, in order."
     actions={!readOnly && <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild><Button type="button" variant="outline"><Plus />Add step</Button></DropdownMenu.Trigger>
+      <DropdownMenu.Trigger asChild><Button type="button" variant="outline" data-tour="studio:opening-steps:add"><Plus />Add step</Button></DropdownMenu.Trigger>
       <DropdownMenu.Portal><DropdownMenu.Content className="studio-menu" align="end" sideOffset={4}>
-        {STEP_KINDS.map(([kind, text]) => <DropdownMenu.Item key={kind} className="studio-menu-item" onSelect={() => add(kind)}>{text}</DropdownMenu.Item>)}
+        {STEP_KINDS.map(([kind, text]) => <DropdownMenu.Item key={kind} className="studio-menu-item" data-tour={`studio:opening-steps:add:${kind}`} onSelect={() => add(kind)}>{text}</DropdownMenu.Item>)}
       </DropdownMenu.Content></DropdownMenu.Portal>
     </DropdownMenu.Root>}>
     {steps.length === 0 ? <div className="studio-empty">No steps run after the account opens.</div>

@@ -5,17 +5,17 @@ import { Button } from '../../ui/button';
 import { DiagnosticBadge } from './diagnostic-badge';
 import { useDiagnostics } from '../diagnostics-context';
 
-export type MenuItem = { label: string; onSelect: () => void; disabled?: boolean; reason?: string };
+export type MenuItem = { label: string; onSelect: () => void; disabled?: boolean; reason?: string; tour?: string };
 export type Column<Row> = { key: string; header: string; width: string; cell: (row: Row, index: number) => ReactNode; numeric?: boolean };
 
-function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
+function RowMenu({ label, items, tour }: { label: string; items: MenuItem[]; tour?: string }) {
   return <DropdownMenu.Root>
     <DropdownMenu.Trigger asChild>
-      <Button type="button" variant="ghost" size="icon-sm" aria-label={label}><MoreHorizontal /></Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={label} data-tour={tour}><MoreHorizontal /></Button>
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
       <DropdownMenu.Content className="studio-menu" align="end" sideOffset={4}>
-        {items.map(item => <DropdownMenu.Item key={item.label} className="studio-menu-item" disabled={item.disabled}
+        {items.map(item => <DropdownMenu.Item key={item.label} className="studio-menu-item" disabled={item.disabled} data-tour={item.tour}
           onSelect={item.onSelect}>
           <span>{item.label}</span>
           {item.disabled && item.reason && <small>{item.reason}</small>}
@@ -25,9 +25,9 @@ function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
   </DropdownMenu.Root>;
 }
 
-export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, onAdd, addLabel = 'Add', rowMenu, readOnly, empty }:
-  { label: string; columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row, i: number) => string; rowTour?: (row: Row) => string;
-    onAdd?: () => void; addLabel?: string; rowMenu?: (row: Row, i: number) => MenuItem[]; readOnly?: boolean; empty?: ReactNode }) {
+export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, rowMenuTour, onAdd, addLabel = 'Add', addTour, rowMenu, readOnly, empty }:
+  { label: string; columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row, i: number) => string; rowTour?: (row: Row) => string; rowMenuTour?: (row: Row) => string;
+    onAdd?: () => void; addLabel?: string; addTour?: string; rowMenu?: (row: Row, i: number) => MenuItem[]; readOnly?: boolean; empty?: ReactNode }) {
   const onKeyDown = (event: KeyboardEvent<HTMLTableSectionElement>) => {
     const input = event.target as HTMLElement;
     if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) return;
@@ -41,14 +41,14 @@ export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, onAd
     const next = target?.cells[cell!.cellIndex]?.querySelector<HTMLElement>('input, select');
     if (next) { event.preventDefault(); next.focus(); }
   };
-  const add = onAdd && !readOnly && <Button type="button" variant="outline" onClick={onAdd}><Plus />{addLabel}</Button>;
+  const add = onAdd && !readOnly && <Button type="button" variant="outline" onClick={onAdd} data-tour={addTour}><Plus />{addLabel}</Button>;
   if (!rows.length && empty) return <div className="studio-empty">{empty}{add}</div>;
   return <div className="table-scroll"><table className="studio-table" aria-label={label}>
     <thead><tr>{columns.map(c => <th key={c.key} scope="col" style={{ width: c.width }} className={c.numeric ? 'numeric' : undefined}>{c.header}</th>)}
       {rowMenu && !readOnly && <th scope="col" style={{ width: '48px' }}><span className="sr-only">Actions</span></th>}</tr></thead>
     <tbody onKeyDown={onKeyDown}>{rows.map((row, i) => <tr key={rowKey(row, i)} data-tour={rowTour?.(row)}>
       {columns.map(c => <td key={c.key} className={c.numeric ? 'numeric' : undefined}>{c.cell(row, i)}</td>)}
-      {rowMenu && !readOnly && <td><RowMenu label={'More for row ' + (i + 1)} items={rowMenu(row, i)} /></td>}
+      {rowMenu && !readOnly && <td><RowMenu label={'More for row ' + (i + 1)} items={rowMenu(row, i)} tour={rowMenuTour?.(row)} /></td>}
     </tr>)}</tbody>
   </table>{add && <div className="studio-table-add">{add}</div>}</div>;
 }

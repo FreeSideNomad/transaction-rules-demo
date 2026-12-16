@@ -8,11 +8,11 @@ import type { SectionProps } from './types';
 
 const TIMINGS: [Timing, string][] = [['StartOfDay', 'start of day'], ['EndOfDay', 'end of day']];
 
-function Choice({ label, value, options, onChange, disabled, pointer }:
-  { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer: string }) {
+function Choice({ label, value, options, onChange, disabled, pointer, tour }:
+  { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer: string; tour?: string }) {
   const { props } = useDiagnostics(pointer);
   return <>
-    <select aria-label={label} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
+    <select aria-label={label} data-tour={tour} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
       {!options.some(([v]) => v === value) && <option value={value}>{value}</option>}
       {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </select>
@@ -37,12 +37,12 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
   const setRule = (at: number, change: Partial<Rule>) =>
     edit(cc => ({ configuration: setConstraints(cc, (cc.constraints ?? []).map((r, i) => i === at ? { ...r, ...change } : r)) }));
   const columns: Column<Rule>[] = [
-    { key: 'name', header: 'Name', width: '20%', cell: (r, i) => <TextCell label={`Name of constraint ${i + 1}`} value={r.name} readOnly={readOnly}
+    { key: 'name', header: 'Name', width: '20%', cell: (r, i) => <TextCell label={`Name of constraint ${i + 1}`} tour={`constraint:${r.name}:name`} value={r.name} readOnly={readOnly}
       pointer={`/configuration/constraints/${i}/name`} onCommit={name => setRule(i, { name })} /> },
     { key: 'expression', header: 'Rule', width: '45%', cell: (r, i) => <ExpressionField label={`Rule of constraint ${i + 1}`} value={r.expression} readOnly={readOnly}
-      place="constraint" pointer={`/configuration/constraints/${i}/expression`} configuration={c} presentation={p} api={api}
+      place="constraint" tour={`constraint:${r.name}:expression`} pointer={`/configuration/constraints/${i}/expression`} configuration={c} presentation={p} api={api}
       onCommit={expression => setRule(i, { expression })} /> },
-    { key: 'reason', header: 'Message', width: '35%', cell: (r, i) => <TextCell label={`Message of constraint ${i + 1}`} value={r.reason} readOnly={readOnly}
+    { key: 'reason', header: 'Message', width: '35%', cell: (r, i) => <TextCell label={`Message of constraint ${i + 1}`} tour={`constraint:${r.name}:reason`} value={r.reason} readOnly={readOnly}
       pointer={`/configuration/constraints/${i}/reason`} onCommit={reason => setRule(i, { reason })} /> },
   ];
   const base = '/configuration/instalment';
@@ -50,28 +50,28 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
   return <>
     <SectionCard title="Instalment" tour="instalment" summary="A repayment that is solved so a position reaches zero, and paid on a schedule.">
       <div className="studio-fields">
-        <label className="studio-check"><input type="checkbox" aria-label="Instalment on" checked={Boolean(instalment)} disabled={readOnly}
+        <label className="studio-check"><input type="checkbox" aria-label="Instalment on" data-tour="studio:instalment:enabled" checked={Boolean(instalment)} disabled={readOnly}
           onChange={event => turn(event.target.checked)} />Instalment on</label>
       </div>
       {!instalment ? <div className="studio-empty">This account type has no instalment. Turn it on to solve a repayment for a position and pay it on a schedule.</div>
         : <div className="studio-fields">
-          <Field title="Timing"><Choice label="Timing" value={instalment.timing} options={TIMINGS} disabled={readOnly} pointer={base + '/timing'}
+          <Field title="Timing"><Choice label="Timing" tour="studio:instalment:timing" value={instalment.timing} options={TIMINGS} disabled={readOnly} pointer={base + '/timing'}
             onChange={timing => patch({ timing: timing as Timing })} /></Field>
-          <Field title="Paid on schedule"><Choice label="Paid on schedule" value={instalment.schedule} disabled={readOnly} pointer={base + '/schedule'}
+          <Field title="Paid on schedule"><Choice label="Paid on schedule" tour="studio:instalment:schedule" value={instalment.schedule} disabled={readOnly} pointer={base + '/schedule'}
             options={c.schedule_types.map((s): [string, string] => [s.name, s.name])} onChange={schedule => patch({ schedule })} /></Field>
-          <Field title="Posts"><Choice label="Posts" value={instalment.transaction_type} disabled={readOnly} pointer={base + '/transaction_type'}
+          <Field title="Posts"><Choice label="Posts" tour="studio:instalment:transaction-type" value={instalment.transaction_type} disabled={readOnly} pointer={base + '/transaction_type'}
             options={c.transaction_types.map((t): [string, string] => [t.name, label('transaction_types', t.name)])}
             onChange={transaction_type => patch({ transaction_type })} /></Field>
-          <Field title="Solve so this position reaches zero"><Choice label="Solve so this position reaches zero" value={instalment.solve_for_zero_position}
+          <Field title="Solve so this position reaches zero"><Choice label="Solve so this position reaches zero" tour="studio:instalment:position" value={instalment.solve_for_zero_position}
             options={names(c.positions, 'positions')} disabled={readOnly} pointer={base + '/solve_for_zero_position'}
             onChange={solve_for_zero_position => patch({ solve_for_zero_position })} /></Field>
-          <Field title="Solve for date"><Choice label="Solve for date" value={instalment.solve_for_date} options={names(c.dates, 'dates')}
+          <Field title="Solve for date"><Choice label="Solve for date" tour="studio:instalment:date" value={instalment.solve_for_date} options={names(c.dates, 'dates')}
             disabled={readOnly} pointer={base + '/solve_for_date'} onChange={solve_for_date => patch({ solve_for_date })} /></Field>
         </div>}
     </SectionCard>
     <SectionCard title="Constraints" tour="constraints" summary="What must hold for every posting. The message is shown when a rule fails.">
       <EditableTable label="Constraints" columns={columns} rows={constraints} rowKey={(_, i) => String(i)} readOnly={readOnly}
-        empty="No constraints yet." addLabel="Add constraint"
+        rowTour={r => `constraint:${r.name}`} empty="No constraints yet." addLabel="Add constraint" addTour="constraints:add"
         onAdd={() => edit(cc => ({ configuration: setConstraints(cc, [...(cc.constraints ?? []), { name: 'constraint' + ((cc.constraints?.length ?? 0) + 1), expression: 'true', reason: '' }]) }))}
         rowMenu={(_, i) => [{ label: 'Delete', onSelect: () => edit(cc => ({ configuration: setConstraints(cc, (cc.constraints ?? []).filter((_, at) => at !== i)) })) }]} />
     </SectionCard>

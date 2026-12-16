@@ -45,7 +45,7 @@ function Identity({ configuration: c, presentation: p, readOnly, edit, draft }: 
     edit(cc => ({ configuration: setSettings(cc, { compatible_versions: parts.length ? list as number[] : null }) }));
   };
   const ro = readOnly;
-  return <SectionCard title="Identity" summary="What this Account Type is called, and which versions it works with.">
+  return <SectionCard title="Identity" tour="studio:identity" summary="What this Account Type is called, and which versions it works with.">
     <div className="studio-fields">
       <Field title="Name">
         <TextCell label="Name" mono value={c.name} pointer="/configuration/name" readOnly={ro || draft?.origin === 'edit'}
@@ -54,7 +54,7 @@ function Identity({ configuration: c, presentation: p, readOnly, edit, draft }: 
       <Field title="Label"><TextCell label="Label" value={p?.account_type?.label ?? ''} readOnly={ro}
         pointer="/account_type/label" onCommit={value => label({ label: value || undefined })} /></Field>
       <Field title="Description"><TextCell label="Description" value={p?.account_type?.description ?? ''} readOnly={ro}
-        pointer="/account_type/description" onCommit={value => label({ description: value || undefined })} /></Field>
+        pointer="/account_type/description" tour="studio:identity:description" onCommit={value => label({ description: value || undefined })} /></Field>
       <Field title="Version" problem={problems.version}><TextCell label="Version" inputMode="numeric" value={c.version == null ? '' : String(c.version)}
         readOnly={ro} pointer="/configuration/version" onCommit={number('version')} /></Field>
       <Field title="Compatible versions" problem={problems.compatible}><TextCell label="Compatible versions"
@@ -87,25 +87,25 @@ function NamesTable({ kind, units, replayMinimum, props }: { kind: Kind; units: 
   });
   const columns: Column<string>[] = [
     { key: 'name', header: 'Name', width: '26%', cell: (name, index) => <>
-      <InlineName label={name} value={name} readOnly={readOnly} onRename={onRename(name)} />
+      <InlineName label={name} value={name} tour={`${kind}:${name}:name`} readOnly={readOnly} onRename={onRename(name)} />
       <DiagnosticBadge pointer={`/configuration/${list}/${index}`} />
     </> },
     { key: 'label', header: 'Label', width: '30%', cell: name =>
-      <TextCell label={'Label of ' + name} value={labelOf(p, labels, name)?.label ?? ''} readOnly={readOnly}
+      <TextCell label={'Label of ' + name} tour={`${kind}:${name}:label`} value={labelOf(p, labels, name)?.label ?? ''} readOnly={readOnly}
         pointer={`/${labels}/${name}/label`} onCommit={value => patchLabel(name, { label: value || undefined })} /> },
     ...(units ? [{ key: 'unit', header: 'Unit', width: '16%', cell: (name: string) => readOnly
       ? <span>{labelOf(p, labels, name)?.unit ?? ''}</span>
-      : <select aria-label={'Unit of ' + name} value={labelOf(p, labels, name)?.unit ?? ''}
+      : <select aria-label={'Unit of ' + name} data-tour={`${kind}:${name}:unit`} value={labelOf(p, labels, name)?.unit ?? ''}
         onChange={event => patchLabel(name, { unit: (event.target.value || undefined) as Label['unit'] })}>
         <option value="">Default</option>{UNITS.map(unit => <option key={unit} value={unit}>{unit}</option>)}
       </select> }] : []),
     ...(replayMinimum ? [{ key: 'replay', header: 'Replay minimum', width: '18%', numeric: true, cell: (name: string) =>
-      <TextCell label={'Replay minimum of ' + name} mono inputMode="decimal" value={c.replay_minimums?.[name] ?? ''} readOnly={readOnly}
+      <TextCell label={'Replay minimum of ' + name} tour={`${kind}:${name}:replay-minimum`} mono inputMode="decimal" value={c.replay_minimums?.[name] ?? ''} readOnly={readOnly}
         pointer={`/configuration/replay_minimums/${name}`} onCommit={value => edit(cc => ({ configuration: setReplayMinimum(cc, name, value.trim() || undefined) }))} /> }] : []),
   ];
-  return <SectionCard title={title} summary={`${names.length} defined`}>
+  return <SectionCard title={title} tour={`studio:${list}`} summary={`${names.length} defined`}>
     <EditableTable label={title} columns={columns} rows={names} rowKey={name => name} rowTour={name => `${kind}:${name}`}
-      readOnly={readOnly} addLabel={add} empty={`No ${title.toLowerCase()} yet.`}
+      readOnly={readOnly} addLabel={add} addTour={`studio:${list}:add`} empty={`No ${title.toLowerCase()} yet.`}
       onAdd={() => edit(cc => ({ configuration: addName(cc, list) }))}
       rowMenu={(name, index) => {
         const uses = usesOf(c, kind, name);

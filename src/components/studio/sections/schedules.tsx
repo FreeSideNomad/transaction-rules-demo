@@ -21,11 +21,11 @@ import type { SectionProps } from './types';
 const FREQUENCIES: [Frequency, string][] = [['Daily', 'Daily'], ['Monthly', 'Monthly'], ['MonthEnd', 'Month end']];
 const END_TYPES: [EndType, string][] = [['NoEnd', 'No end'], ['EndDate', 'End date'], ['EndRepeats', 'Number of repeats']];
 
-function Pick({ label, value, options, onChange, disabled, pointer }:
-  { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer?: string }) {
+function Pick({ label, value, options, onChange, disabled, pointer, tour }:
+  { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer?: string; tour?: string }) {
   const { props } = useDiagnostics(pointer);
   return <>
-    <select aria-label={label} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
+    <select aria-label={label} data-tour={tour} value={value} disabled={disabled} {...props} onChange={event => onChange(event.target.value)}>
       {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
     </select>
     {pointer && <DiagnosticBadge pointer={pointer} />}
@@ -158,11 +158,11 @@ function AddCalendar({ props }: { props: SectionProps }) {
   };
   return <SectionCard title="Add calendar" summary="Bind a published calendar, or start a new one with no holidays.">
     <div className="studio-cal-tools">
-      <select aria-label="Calendar to bind" value={choice} onChange={event => setChoice(event.target.value)}>
+      <select aria-label="Calendar to bind" data-tour="studio:add-calendar:choice" value={choice} onChange={event => setChoice(event.target.value)}>
         <option value="">Choose a calendar…</option>
         {latest.map(r => <option key={r.lineage} value={r.lineage}>{r.lineage}</option>)}
       </select>
-      <Button type="button" variant="outline" disabled={!choice} onClick={bind}><Plus />Bind calendar</Button>
+      <Button type="button" variant="outline" data-tour="studio:add-calendar:bind" disabled={!choice} onClick={bind}><Plus />Bind calendar</Button>
       <input aria-label="New calendar name" className="mono" value={typed} placeholder="new_calendar" aria-invalid={problem ? true : undefined}
         onChange={event => { setTyped(event.target.value); setProblem(undefined); }}
         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); create(); } }} />
@@ -214,43 +214,45 @@ export function SchedulesSection(props: SectionProps) {
   });
 
   // The editable parts of a schedule, as table cells and again in the side panel; `label` names each control.
-  const controls = (s: ScheduleType, i: number, label: (field: string) => string) => {
+  // `where` picks which copy carries the anchors: the table row has the first five, the side panel the end controls.
+  const controls = (s: ScheduleType, i: number, label: (field: string) => string, where_: 'row' | 'panel') => {
+    const key = (name: string, on: 'row' | 'panel') => where_ === on ? `schedule:${s.name}:${name}` : undefined;
     const where = `/configuration/schedule_types/${i}`;
-    const text = (field: string, member: keyof ScheduleType, value: string | null | undefined, place: ExpressionPlace) =>
+    const text = (field: string, member: keyof ScheduleType, value: string | null | undefined, place: ExpressionPlace, tour?: string) =>
       <ExpressionField label={label(field)} value={value ?? ''} readOnly={readOnly} place={place} pointer={`${where}/${member}`}
-        configuration={c} presentation={presentation} api={api} onCommit={next => patch(i, { [member]: next })} />;
+        configuration={c} presentation={presentation} api={api} tour={tour} onCommit={next => patch(i, { [member]: next })} />;
     const choices = calendarChoices(c, bound, s);
     const chosen = s.calendar_names ?? [];
     return {
       frequency: <Pick label={label('Frequency')} value={s.frequency} options={FREQUENCIES} disabled={readOnly}
-        pointer={`${where}/frequency`} onChange={v => patch(i, { frequency: v as Frequency })} />,
-      every: text('Every', 'interval_expression', s.interval_expression, 'schedule_interval'),
-      starts: text('Starts', 'start_date_expression', s.start_date_expression, 'schedule_start'),
+        pointer={`${where}/frequency`} tour={key('frequency', 'row')} onChange={v => patch(i, { frequency: v as Frequency })} />,
+      every: text('Every', 'interval_expression', s.interval_expression, 'schedule_interval', key('interval', 'row')),
+      starts: text('Starts', 'start_date_expression', s.start_date_expression, 'schedule_start', key('start', 'row')),
       rule: <Pick label={label('Business-day rule')} value={s.business_day_adjustment ?? 'AnyDay'} disabled={readOnly}
-        options={ADJUSTMENTS.map(a => [a, ADJUSTMENT_LABELS[a]])} pointer={`${where}/business_day_adjustment`}
+        options={ADJUSTMENTS.map(a => [a, ADJUSTMENT_LABELS[a]])} pointer={`${where}/business_day_adjustment`} tour={key('adjustment', 'row')}
         onChange={v => patch(i, { business_day_adjustment: v === 'AnyDay' ? undefined : v as Adjustment })} />,
       calendars: choices.length === 0 ? <span className="studio-muted">None bound</span>
         : <div className="studio-cals">{choices.map(name => <label key={name}>
-          <input type="checkbox" checked={chosen.includes(name)} disabled={readOnly} aria-label={label('Calendar ' + name)}
+          <input type="checkbox" checked={chosen.includes(name)} disabled={readOnly} aria-label={label('Calendar ' + name)} data-tour={key('calendar:' + name, 'row')}
             onChange={event => edit(cc => ({ configuration: toggleCalendar(cc, i, name, event.target.checked) }))} />{name}
           {chosen.includes(name) && <DiagnosticBadge pointer={`${where}/calendar_names/${chosen.indexOf(name)}`} />}</label>)}</div>,
       end: <Pick label={label('End')} value={s.end_type} options={END_TYPES} disabled={readOnly}
-        pointer={`${where}/end_type`} onChange={v => patch(i, { end_type: v as EndType })} />,
-      endDate: s.end_type === 'EndDate' ? text('End date', 'end_date_expression', s.end_date_expression, 'schedule_end') : undefined,
-      repeats: s.end_type === 'EndRepeats' ? text('Repeats', 'number_of_repeats_expression', s.number_of_repeats_expression, 'schedule_repeats') : undefined,
+        pointer={`${where}/end_type`} tour={key('end-type', 'panel')} onChange={v => patch(i, { end_type: v as EndType })} />,
+      endDate: s.end_type === 'EndDate' ? text('End date', 'end_date_expression', s.end_date_expression, 'schedule_end', key('end', 'panel')) : undefined,
+      repeats: s.end_type === 'EndRepeats' ? text('Repeats', 'number_of_repeats_expression', s.number_of_repeats_expression, 'schedule_repeats', key('end', 'panel')) : undefined,
     };
   };
 
   // Each row's controls are built once per render and shared by its cells.
-  const rowControls = c.schedule_types.map((s, i) => controls(s, i, f => f.startsWith('Calendar ') ? `${f} for ${s.name}` : `${f} of ${s.name}`));
+  const rowControls = c.schedule_types.map((s, i) => controls(s, i, f => f.startsWith('Calendar ') ? `${f} for ${s.name}` : `${f} of ${s.name}`, 'row'));
   const columns: Column<ScheduleType>[] = [
-    { key: 'name', header: 'Name', width: '15%', cell: s => <InlineName label={s.name} value={s.name} readOnly={readOnly} onRename={renameSchedule(s.name)} /> },
+    { key: 'name', header: 'Name', width: '15%', cell: s => <InlineName label={s.name} value={s.name} tour={`schedule:${s.name}:name`} readOnly={readOnly} onRename={renameSchedule(s.name)} /> },
     { key: 'frequency', header: 'Frequency', width: '11%', cell: (_, i) => rowControls[i].frequency },
     { key: 'every', header: 'Every', width: '12%', cell: (_, i) => rowControls[i].every },
     { key: 'starts', header: 'Starts', width: '20%', cell: (_, i) => rowControls[i].starts },
     { key: 'rule', header: 'Business-day rule', width: '18%', cell: (_, i) => rowControls[i].rule },
     { key: 'calendar', header: 'Calendar', width: '14%', cell: (_, i) => rowControls[i].calendars },
-    { key: 'details', header: 'Details', width: '10%', cell: s => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + s.name}
+    { key: 'details', header: 'Details', width: '10%', cell: s => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + s.name} data-tour={`schedule:${s.name}:details`}
       onClick={() => { setPanel(s.name); setSelected(s.name); }}>Details</Button> },
   ];
 
@@ -265,13 +267,13 @@ export function SchedulesSection(props: SectionProps) {
       : bindings.length ? undefined : 'These dates are not moved off non-business days: no calendar is bound.';
   };
   const open = c.schedule_types.findIndex(s => s.name === panel);
-  const panelFields = open >= 0 && controls(c.schedule_types[open], open, f => f);
+  const panelFields = open >= 0 && controls(c.schedule_types[open], open, f => f, 'panel');
 
   return <>
     <SectionCard title="Schedule types" tour="schedules"
       summary="When recurring dates fall, and which calendars move them off non-business days.">
       <EditableTable label="Schedule types" columns={columns} rows={c.schedule_types} rowKey={(_, i) => String(i)}
-        rowTour={s => 'schedule:' + s.name} readOnly={readOnly} empty="No schedules yet." addLabel="Add schedule"
+        rowTour={s => 'schedule:' + s.name} readOnly={readOnly} empty="No schedules yet." addLabel="Add schedule" addTour="schedules:add"
         onAdd={() => edit(cc => ({ configuration: addSchedule(cc) }))}
         rowMenu={(s, i) => [{ label: 'Delete', disabled: usedBy(s.name).length > 0, reason: 'Used by ' + usedBy(s.name).join(', '),
           onSelect: () => { if (panel === s.name) setPanel(undefined); edit(cc => ({ configuration: removeSchedule(cc, i) })); } }]} />

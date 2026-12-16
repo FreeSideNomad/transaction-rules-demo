@@ -30,7 +30,7 @@ export function OpeningTransactionEditor({ document, names, display, onChange, d
   const types = names?.externalTypes ?? [];
   const current = tx && typeof tx.transaction_type === 'string' ? tx.transaction_type : undefined;
   return <>
-    <select aria-label="Opening transaction" value={mode} disabled={disabled} onChange={event => choose(event.target.value)}>
+    <select aria-label="Opening transaction" data-tour="studio:opening-transaction" value={mode} disabled={disabled} onChange={event => choose(event.target.value)}>
       <option value="">None</option>
       {(current && !types.includes(current) ? [...types, current] : types).map(type => <option key={type} value={type}>{labelWithin(labels, document.transaction_types, type)}</option>)}
       {choices.length > 0 && <option value="@field">Chosen by a choice field</option>}
@@ -41,7 +41,7 @@ export function OpeningTransactionEditor({ document, names, display, onChange, d
       <option value="">Choose a field</option>
       {choices.map(field => <option key={field.id} value={field.id}>{field.label || field.id}</option>)}
     </select>}
-    {tx && <SourcePicker want="decimal" label="Amount of the opening transaction" pointer="/opening/opening_transaction/amount"
+    {tx && <SourcePicker want="decimal" label="Amount of the opening transaction" tour="studio:opening-transaction:amount" pointer="/opening/opening_transaction/amount"
       fields={fields} disabled={disabled} value={tx.amount}
       onChange={next => onChange(setOpeningTransaction(document, { ...tx, amount: next ?? amount }))} />}
     <DiagnosticText pointer="/opening/opening_transaction" />

@@ -59,7 +59,7 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
       </DialogHeader>
       <DialogBody ref={body}>
         {children}
-        {error && <p className="notice error" role="alert">{error}</p>}
+        {error && <p className="notice error" role="alert" data-tour="dialog:error">{error}</p>}
       </DialogBody>
       <DialogFooter>
         <Button ref={cancelButton} type="button" variant="outline" data-tour="dialog:close" className={busyClass} aria-disabled={busy || undefined}

@@ -102,7 +102,7 @@ function RateCard({ table, index, props, base, problems, selected, onSelect, onT
     {uses.length > 0 && <small className="studio-muted">Used by {uses.join(', ')}</small>}
   </>;
   return <SectionCard title={table.name} tour={`rate:${table.name}`} actions={actions}
-    summary={<InlineName label={table.name} value={table.name} readOnly={readOnly} onRename={onRename} />}>
+    summary={<InlineName label={table.name} value={table.name} tour={`rate:${table.name}:name`} readOnly={readOnly} onRename={onRename} />}>
     <div className="studio-rate-body">
       <div className="studio-rate-main">
         <div role="tablist" aria-label={'Effective dates of ' + table.name} className="studio-rate-tabs">
@@ -231,7 +231,7 @@ export function RatesSection(props: SectionProps) {
       base={draft?.origin === 'edit' && base ? { table: baseTables.find(t => t.name === table.name), number: base.number } : undefined}
       onTable={next => setTable(index, next)} onRename={renameTable(index)} onDelete={() => deleteTable(index)} />)}
     {!readOnly && <SectionCard title="Add rate table" summary="A rate table is a named set of tiers by effective date. Rules read it, for example to price interest by balance.">
-      <div className="studio-empty"><Button type="button" variant="outline" onClick={() => edit(c => ({ configuration: addRate(c) }))}><Plus />Add rate table</Button></div>
+      <div className="studio-empty"><Button type="button" variant="outline" data-tour="studio:rates:add" onClick={() => edit(c => ({ configuration: addRate(c) }))}><Plus />Add rate table</Button></div>
     </SectionCard>}
     {readOnly && shown.length === 0 && <SectionCard title="Rates" empty="This Account Type has no rate tables." />}
   </>;
