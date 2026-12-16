@@ -228,14 +228,15 @@ test('the mortgage tour plays with Next alone', async ({ page }) => {
   for (let i = 1; i < 8; i++) {
     await expect(card).toContainText(`${i} of 8`);
     if (i === 3) {
-      // The forecast runs on a copy: the heading's revision and the ledger are the same after it plays.
+      // The forecast runs on a copy: the stored revision and the ledger are the same after it plays.
+      const id = page.url().match(/#\/accounts\/detail\/([^/?]+)/)![1];
+      const stored = () => page.evaluate(async accountId => (await window.__getApi!('accounts/' + accountId)).body.record.revision, id);
       const ledger = page.locator('[data-tour="ledger"]');
-      const heading = page.getByRole('heading', { level: 1 });
-      const before = { heading: await heading.textContent(), ledger: await ledger.innerText() };
+      const before = { revision: await stored(), ledger: await ledger.innerText() };
       await card.getByRole('button', { name: 'Next' }).click();
       await expect(card).toContainText('4 of 8');
       await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
-      expect({ heading: await heading.textContent(), ledger: await ledger.innerText() }).toEqual(before);
+      expect({ revision: await stored(), ledger: await ledger.innerText() }).toEqual(before);
       continue;
     }
     await card.getByRole('button', { name: 'Next' }).click();
@@ -272,7 +273,19 @@ test('the card tour plays with Next alone', async ({ page }) => {
   const card = page.getByRole('dialog', { name: 'Guided tour' });
   for (let i = 1; i < 7; i++) {
     await expect(card).toContainText(`${i} of 7`);
-    if (i === 5) await expect(page.locator('[data-tour="position:fees"]')).toContainText(/\b0(\.00)?\b/);
+    // After the day ends the waiver has lapsed: the 15 February fee is on the card.
+    if (i === 5) await expect(page.locator('[data-tour="position:fees"] strong')).toHaveText(/^USD\s35\.00$/);
+    // The waterfall step: the payment is the newest row. Page to it and open its postings in the order the text names.
+    if (i === 6) {
+      const pager = page.locator('.panel-footer').filter({ hasText: /Page \d+ of \d+/ });
+      while (await pager.getByRole('button', { name: 'Next' }).isEnabled()) await pager.getByRole('button', { name: 'Next' }).click();
+      const row = page.locator('[data-tour="ledger"] tr').filter({ hasText: 'Triggered postings (5)' });
+      await row.locator('summary').filter({ hasText: 'Triggered postings' }).click();
+      await expect(row.locator('li')).toHaveText([
+        /^Payment to billed interest USD\s24\.98/, /^Payment to fees USD\s35\.00/, /^Payment to cash advances USD\s0\.00/,
+        /^Payment to purchases USD\s440\.02/, /^Payment to balance transfers USD\s0\.00/,
+      ]);
+    }
     await card.getByRole('button', { name: 'Next' }).click();
   }
   await card.getByRole('button', { name: 'Finish' }).click();

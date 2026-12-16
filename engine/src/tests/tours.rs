@@ -385,3 +385,36 @@ fn instalment_expectations_need_an_instalment_type() {
         .iter()
         .any(|p| p.contains("has no instalments")));
 }
+
+#[test]
+fn the_twin_posts_the_late_fee_the_compare_step_describes() {
+    let service = service();
+    block_on(service.ensure_seeded()).unwrap();
+    let twin = block_on(service.get_account("credit-card-twin")).unwrap();
+    assert_eq!(twin["record"]["snapshot"]["businessDate"], "2026-12-31");
+    let revision = twin["record"]["revision"].as_i64().unwrap();
+    let before = twin["record"]["snapshot"]["postings"]
+        .as_array()
+        .unwrap()
+        .len();
+    let action = json!({ "kind": "advance", "to": "2027-01-18" });
+    let preview = block_on(service.preview_action("credit-card-twin", revision, action)).unwrap();
+    let applied = block_on(service.apply_action(
+        "credit-card-twin",
+        revision,
+        preview["id"].as_str().unwrap(),
+    ))
+    .unwrap();
+    let fees: Vec<&serde_json::Value> = applied["snapshot"]["postings"].as_array().unwrap()
+        [before..]
+        .iter()
+        .filter(|row| row["type"] == "late_fee")
+        .collect();
+    assert_eq!(fees.len(), 1);
+    assert_eq!(
+        Decimal::from_str(fees[0]["amount"].as_str().unwrap())
+            .unwrap()
+            .normalize(),
+        Decimal::from(35)
+    );
+}

@@ -286,6 +286,11 @@ if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
   }));
   Object.assign(window, {
     __resetWorkspace: async () => (await post('workspace/reset')).status,
+    // Reads a resource, for tests that check what the store holds.
+    __getApi: async (path: string) => {
+      const response = await workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/' + path, location.origin)));
+      return { status: response.status, body: await response.json() as unknown };
+    },
     // For requests no screen makes, such as publishing a presentation document.
     __postApi: async (path: string, body: unknown, headers?: Record<string, string>) => {
       const response = await post(path, body, headers);
