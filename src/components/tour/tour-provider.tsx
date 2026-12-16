@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { AccountApi, AccountResource, Tour, TourStep } from '../../account-api';
+import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
 import { meetsExpectation, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
 import { configuredAccountPath } from '../account-paths';
 
@@ -11,9 +11,17 @@ export type ActiveTour = {
   mismatch: boolean; missing: boolean; continueAnyway(): void;
   prefill: { control: string; values: Record<string, string> } | undefined;
 };
-export type TourContext = { start(tourId: string): Promise<void>; active?: ActiveTour };
+export type TourContext = {
+  start(tourId: string): Promise<void>; active?: ActiveTour;
+  /** Why the stored tour or its account could not load, when the cause may pass (a locked workspace, a worker error). */
+  failure?: string; exit(): void;
+};
 
-const Context = createContext<TourContext>({ start: async () => { throw new Error('No TourProvider'); } });
+const Context = createContext<TourContext>({ start: async () => { throw new Error('No TourProvider'); }, exit: () => undefined });
+
+// Only a definite 404 means the tour or its account is gone. Anything else may pass, so progress stays.
+const notFound = (failure: unknown) => failure instanceof AccountHttpError && failure.status === 404;
+const loadFailure = (failure: unknown) => 'The tour could not load: ' + (failure instanceof Error ? failure.message : String(failure));
 export const useTour = () => useContext(Context);
 
 const screenPath = (accountId: string, screen: TourStep['screen']) =>
@@ -24,6 +32,8 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   const [tour, setTour] = useState<Tour>();
   const [mismatch, setMismatch] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [tourFailure, setTourFailure] = useState<string>();
+  const [accountFailure, setAccountFailure] = useState<string>();
 
   const save = useCallback((next: TourProgress | undefined) => {
     writeProgress(localStorage, next);
@@ -33,19 +43,28 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
 
   const tourId = progress?.tourId, accountId = progress?.accountId;
   useEffect(() => {
+    setTourFailure(undefined);
     if (!tourId) { setTour(undefined); return; }
     let active = true;
-    void api.getTour(tourId).then(value => { if (active) setTour(value); })
-      .catch(() => { if (active) save(undefined); });
+    void api.getTour(tourId).then(value => { if (active) setTour(value); }).catch(failure => {
+      if (!active) return;
+      if (notFound(failure)) save(undefined);
+      else setTourFailure(loadFailure(failure));
+    });
     return () => { active = false; };
   }, [api, tourId, save]);
 
   useEffect(() => {
     setMissing(false);
+    setAccountFailure(undefined);
     if (!accountId) return;
     let active = true;
     // A tour account that was deleted elsewhere is offered a reset.
-    void api.getAccount(accountId).catch(() => { if (active) setMissing(true); });
+    void api.getAccount(accountId).catch(failure => {
+      if (!active) return;
+      if (notFound(failure)) setMissing(true);
+      else setAccountFailure(loadFailure(failure));
+    });
     return () => { active = false; };
   }, [api, accountId]);
 
@@ -92,6 +111,8 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
     };
   }, [current, progress, step, mismatch, missing, save, start, api]);
 
-  const value = useMemo<TourContext>(() => ({ start, active }), [start, active]);
+  const exit = useCallback(() => save(undefined), [save]);
+  const failure = progress ? tourFailure ?? accountFailure : undefined;
+  const value = useMemo<TourContext>(() => ({ start, active, failure, exit }), [start, active, failure, exit]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

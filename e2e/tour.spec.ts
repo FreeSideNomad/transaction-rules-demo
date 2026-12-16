@@ -28,6 +28,10 @@ test('a visitor starts a tour and walks it by hand', async ({ page }) => {
   const dialog = page.locator('[data-tour="dialog"]');
   await expect(dialog.getByLabel('Amount')).toHaveValue('1000');
   await expect(dialog.getByLabel('Value date')).toHaveValue('2026-12-18');
+  // The tour steps aside for the open dialog: no spotlight dims it, and the card leaves focus with it.
+  await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toBeVisible();
+  await expect(page.locator('.tour-spotlight')).toHaveCount(0);
+  await expect(page.locator('.tour-card')).not.toBeFocused();
   await dialog.locator('[data-tour="dialog:preview"]').click();
   await dialog.locator('[data-tour="dialog:apply"]').click();
   await expect(card).toContainText('4 of 6');

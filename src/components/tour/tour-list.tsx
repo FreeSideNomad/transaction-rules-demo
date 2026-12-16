@@ -7,6 +7,7 @@ export function TourList({ api }: { api: AccountApi }) {
   const { start } = useTour();
   const [tours, setTours] = useState<TourSummary[]>([]);
   const [error, setError] = useState('');
+  const [starting, setStarting] = useState<string>();
   useEffect(() => {
     let active = true;
     void api.listTours().then(value => { if (active) setTours(value); })
@@ -19,9 +20,10 @@ export function TourList({ api }: { api: AccountApi }) {
     {error && <p role="alert" className="panel-body">{error}</p>}
     <ul className="panel-body tour-list">{tours.map(item => <li key={item.id}>
       <div><strong>{item.title}</strong> <span>{item.steps} steps</span><p>{item.summary}</p></div>
-      <Button aria-label={'Start ' + item.title} onClick={() => {
+      <Button aria-label={'Start ' + item.title} disabled={starting !== undefined} onClick={() => {
         setError('');
-        void start(item.id).catch(failure => setError(String(failure)));
+        setStarting(item.id);
+        void start(item.id).catch(failure => setError(String(failure))).finally(() => setStarting(undefined));
       }}>Start</Button>
     </li>)}</ul>
   </section>;
