@@ -35,7 +35,7 @@ Rebuild Product Studio so that a person who never reads JSON can create, duplica
 | Route | Page |
 |---|---|
 | `#/studio/account-types` | **Catalog.** A table of lineages: label, latest revision, revisions, accounts, and a *Draft* badge when this browser holds a draft for the lineage. Row actions are Open, Edit and Duplicate. The header holds **New Account Type**, which creates a `new` draft. |
-| `#/studio/account-types/:rev[/:section]` | **Revision view.** The workspace layout in read-only mode, plus a history rail listing the lineage's revisions with notes. Header actions: **Edit as draft**, **Duplicate**, **Compare…** (pick another revision), **Open account**. When the revision is not the latest, a notice links to the latest. |
+| `#/studio/account-types/:rev?section=` | **Revision view.** The workspace layout in read-only mode, plus a history rail listing the lineage's revisions with notes. Header actions: **Edit as draft**, **Duplicate**, **Compare…** (pick another revision), **Open account**. When the revision is not the latest, a notice links to the latest. |
 | `#/studio/drafts/:id[/:section]` | **Draft workspace** (§3). |
 | `#/studio/drafts/:id/compare` | **Compare** the draft with its base revision (or any revision of the same lineage, for a duplicate the revision it was copied from) on the same opening inputs (§5). |
 | `#/studio/compare?left=&right=` | The same compare view for two published revisions. |

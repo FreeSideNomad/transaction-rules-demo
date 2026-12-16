@@ -26,6 +26,7 @@ test.each([
   ['#/studio/account-types/r1?section=bogus', { page: 'revision', revision: 'r1', section: 'overview' }],
   ['#/studio/account-types/r1/', { page: 'revision', revision: 'r1', section: 'overview' }],
   ['#/studio/account-types/r1/bogus', { page: 'revision', revision: 'r1', section: 'overview' }],
+  ['#/studio/account-types/r1/rules?section=schedules', { page: 'revision', revision: 'r1', section: 'schedules' }],
   ['#/studio/drafts/abc/', { page: 'draft', draft: 'abc', section: 'overview' }],
   ['#/studio/account-types/new/x', { page: 'catalog' }],
   ['#/studio/drafts/%E0%A4%A', { page: 'catalog' }],

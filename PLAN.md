@@ -88,6 +88,8 @@ Publish each verified slice to `main`, wait for the Pages action, and exercise t
 
 Status as of 2026-12-16: every release in the table, through *Live instalment accounts on transaction-rules 0.4.0*, is shipped.
 
+In progress, not a release: a new Product Studio ([plan](docs/superpowers/plans/2026-12-15-product-studio-revamp.md), Tasks 1–14: catalog, drafts, overview, rates, schedules and calendars, rules and expressions, instalment and constraints) exists behind `?studio=next` and is off by default. It is unfinished: no publish, opening form, account screen, JSON or compare yet. The old Studio is what ships until it is replaced.
+
 | Release | User-facing acceptance |
 |---|---|
 | Live savings | Open and reopen a savings account, post deposits and withdrawals, review a backdated adjustment, and preview and confirm multiple day ends. |
