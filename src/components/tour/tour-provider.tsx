@@ -21,8 +21,27 @@ const Context = createContext<TourContext>({ start: async () => { throw new Erro
 
 // Only a definite 404 means the tour or its account is gone. Anything else may pass, so progress stays.
 const notFound = (failure: unknown) => failure instanceof AccountHttpError && failure.status === 404;
-const loadFailure = (failure: unknown) => 'The tour could not load: ' + (failure instanceof Error ? failure.message : String(failure));
+const message = (failure: unknown) => failure instanceof Error ? failure.message : String(failure);
+const loadFailure = (failure: unknown) => 'The tour could not load: ' + message(failure);
 export const useTour = () => useContext(Context);
+
+// A workspace reset or import replaces every account, the tour's included.
+const WORKSPACE_REPLACED = 'workspace-replaced';
+export const announceWorkspaceReplaced = () => dispatchEvent(new Event(WORKSPACE_REPLACED));
+
+/** A count that goes up whenever the tour account may have gone: the workspace was replaced, or the visitor came back to the account. */
+function useAccountRecheck(accountId: string | undefined) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!accountId) return;
+    const bump = () => setCount(value => value + 1);
+    const onHash = () => { if (location.hash.startsWith(configuredAccountPath(accountId))) bump(); };
+    addEventListener(WORKSPACE_REPLACED, bump);
+    addEventListener('hashchange', onHash);
+    return () => { removeEventListener(WORKSPACE_REPLACED, bump); removeEventListener('hashchange', onHash); };
+  }, [accountId]);
+  return count;
+}
 
 const screenPath = (accountId: string, screen: TourStep['screen']) =>
   configuredAccountPath(accountId) + (screen === 'history' ? '' : '/' + screen);
@@ -57,19 +76,29 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
     return () => { active = false; };
   }, [api, tourId, save]);
 
+  // A new tour account starts with no notice. A re-check of the same one keeps its notice until it answers.
+  const checked = useRef(accountId);
+  const recheck = useAccountRecheck(accountId);
   useEffect(() => {
-    setMissing(false);
-    setAccountFailure(undefined);
+    if (checked.current !== accountId) {
+      checked.current = accountId;
+      setMissing(false);
+      setAccountFailure(undefined);
+    }
     if (!accountId) return;
     let active = true;
     // A tour account that was deleted elsewhere is offered a reset.
-    void api.getAccount(accountId).catch(failure => {
+    void api.getAccount(accountId).then(() => {
+      if (!active) return;
+      setMissing(false);
+      setAccountFailure(undefined);
+    }, failure => {
       if (!active) return;
       if (notFound(failure)) setMissing(true);
       else setAccountFailure(loadFailure(failure));
     });
     return () => { active = false; };
-  }, [api, accountId]);
+  }, [api, accountId, recheck]);
 
   // Only the loaded tour that matches the stored progress counts: a reset briefly holds the old one.
   const current = tour && tour.id === tourId ? tour : undefined;
@@ -105,8 +134,12 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
       reset: async () => {
         const previous = progress.accountId;
         const old = await api.getAccount(previous).catch(() => undefined);
-        await start(current.id);
-        if (old) await api.deleteAccount(previous, old.record.revision).catch(() => undefined);
+        try { await start(current.id); }
+        catch (failure) { throw new Error('The scenario could not reset: ' + message(failure)); }
+        // The fresh account is open by now. An old one already gone is fine; any other failure is reported.
+        if (old) await api.deleteAccount(previous, old.record.revision).catch(failure => {
+          if (!notFound(failure)) throw new Error('The scenario restarted, but the old tour account could not be deleted: ' + message(failure));
+        });
       },
       applied: (before, after) => {
         if (!step.action || !isCurrent()) return;

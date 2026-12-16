@@ -84,7 +84,9 @@ impl SqliteStore {
         rusqlite::backup::Backup::new(&source, &mut copy)
             .and_then(|backup| backup.run_to_completion(i32::MAX, std::time::Duration::ZERO, None))
             .map_err(storage)?;
-        Ok(Self { db: Mutex::new(copy) })
+        Ok(Self {
+            db: Mutex::new(copy),
+        })
     }
 
     fn init(db: Connection) -> RepoResult<Self> {
@@ -896,7 +898,10 @@ impl Accounts for SqliteStore {
                 Some(current) if current != revision => return Err(RepoError::Conflict),
                 Some(_) => {}
             }
-            // postings, operations and previews cascade (foreign_keys is ON).
+            // An applied opening preview names the account only in applied_account_id, which the cascade misses.
+            tx.execute("DELETE FROM previews WHERE applied_account_id = ?1", [&id])
+                .map_err(storage)?;
+            // postings, operations and the account's action previews cascade (foreign_keys is ON).
             tx.execute("DELETE FROM accounts WHERE id = ?1", [&id])
                 .map_err(storage)?;
             tx.commit().map_err(storage)
@@ -1155,9 +1160,24 @@ mod tests {
                 )
                 .unwrap()
         };
+        // The opening preview names the account only as the one it was applied to.
+        let previews = || -> i64 {
+            store
+                .connection()
+                .query_row(
+                    "SELECT COUNT(*) FROM previews WHERE account_id = 'acct-1' OR applied_account_id = 'acct-1'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap()
+        };
         assert_eq!((rows("postings"), rows("operations")), (1, 1));
+        assert!(previews() > 0);
         block_on(store.delete_account("acct-1", 1)).unwrap();
-        assert_eq!((rows("postings"), rows("operations")), (0, 0));
+        assert_eq!(
+            (rows("postings"), rows("operations"), previews()),
+            (0, 0, 0)
+        );
     }
 
     #[test]

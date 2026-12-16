@@ -4,6 +4,7 @@ import { AccountHttpError, type AccountApi } from '../account-api';
 import { Notice, PageTitle } from './page-chrome';
 import { Button } from './ui/button';
 import { ActionDialog } from './action-dialog';
+import { announceWorkspaceReplaced } from './tour/tour-provider';
 
 function ResetSection({ api, onDone }: {
   api: AccountApi; onDone: (message: string) => void;
@@ -16,6 +17,7 @@ function ResetSection({ api, onDone }: {
     setError('');
     try {
       await api.resetWorkspace();
+      announceWorkspaceReplaced();
       setConfirming(false);
       onDone('Workspace reset. The demo accounts and product revisions are restored.');
     } catch (failure) {
@@ -96,6 +98,7 @@ function ImportSection({ api, onDone }: Pick<Report, 'onDone'> & { api: AccountA
         return;
       }
       await api.importWorkspace(parsed);
+      announceWorkspaceReplaced();
       setConfirming(false);
       // The chosen file stays chosen, so the button that opened the dialog is still there to take focus back.
       onDone('Workspace imported.');

@@ -67,6 +67,72 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
   await card.getByRole('button', { name: 'Reset scenario' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour · Back-value a deposit · 2');
   await expect(card).toContainText('1 of 6');
+  // The reset is done once its button is back; it deleted the old tour account.
+  await expect(card.getByRole('button', { name: 'Reset scenario' })).toBeEnabled();
+  await expect(card.getByRole('alert')).toHaveCount(0);
+  await page.goto('#/accounts');
+  await expect(page.getByRole('link', { name: 'Open Tour · Back-value a deposit · 2', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Tour · Back-value a deposit · 1', exact: true })).toHaveCount(0);
+});
+
+for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) {
+  test(`at ${size.width} px the card stays clear of the open action dialog`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await resetWorkspace(page);
+    await page.goto('#/accounts');
+    await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+    const card = page.getByRole('dialog', { name: 'Guided tour' });
+    for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Next' }).click();
+    await expect(card).toContainText('3 of 6');
+    await page.locator('[data-tour="action:deposit"]').click();
+    const dialog = page.locator('[data-tour="dialog"]');
+    await dialog.locator('[data-tour="dialog:preview"]').click();
+    const apply = dialog.locator('[data-tour="dialog:apply"]');
+    await expect(apply).toBeEnabled();
+    await expect(apply).toBeInViewport();
+    // Nothing of the tour lies over the dialog's primary button. Radix makes the page behind click-through,
+    // so elementFromPoint alone would look past the card: compare the boxes as well.
+    await expect.poll(() => apply.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const card = document.querySelector('.tour-card')!.getBoundingClientRect();
+      const overlaps = card.left < rect.right && rect.left < card.right && card.top < rect.bottom && rect.top < card.bottom;
+      return top !== null && button.contains(top) && !overlaps;
+    })).toBe(true);
+    await apply.click();
+    await expect(card).toContainText('4 of 6');
+    await expect(card).toBeInViewport();
+  });
+}
+
+test('after a played step the next anchor is scrolled into view', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 0; i < 3; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('4 of 6');
+  await expect(card).toBeFocused();
+  // Most of it, not a sliver at the bottom edge.
+  await expect(page.locator('[data-tour="ledger"]')).toBeInViewport({ ratio: 0.9 });
+});
+
+test('a workspace reset mid-tour brings up the missing-account notice', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await expect(card).toContainText('1 of 6');
+  const account = page.url();
+  await page.getByRole('link', { name: 'Workspace' }).click();
+  await page.getByRole('button', { name: 'Reset to demo data' }).click();
+  await page.getByRole('dialog', { name: 'Reset to demo data' }).getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Workspace reset');
+  await page.goto(account);
+  await expect(card).toContainText("This tour's account is gone");
+  await expect(card.getByRole('button', { name: 'Next' })).toBeDisabled();
 });
 
 test('Next plays an action step through the real dialog', async ({ page }) => {

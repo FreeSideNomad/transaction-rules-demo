@@ -3,6 +3,8 @@ import type { AccountApi, TourSummary } from '../../account-api';
 import { Button } from '../ui/button';
 import { useTour } from './tour-provider';
 
+const message = (failure: unknown) => failure instanceof Error ? failure.message : String(failure);
+
 export function TourList({ api }: { api: AccountApi }) {
   const { start } = useTour();
   const [tours, setTours] = useState<TourSummary[]>([]);
@@ -11,7 +13,7 @@ export function TourList({ api }: { api: AccountApi }) {
   useEffect(() => {
     let active = true;
     void api.listTours().then(value => { if (active) setTours(value); })
-      .catch(failure => { if (active) setError(String(failure)); });
+      .catch(failure => { if (active) setError(message(failure)); });
     return () => { active = false; };
   }, [api]);
   if (!tours.length) return error ? <p role="alert">{error}</p> : null;
@@ -23,7 +25,7 @@ export function TourList({ api }: { api: AccountApi }) {
       <Button aria-label={'Start ' + item.title} disabled={starting !== undefined} onClick={() => {
         setError('');
         setStarting(item.id);
-        void start(item.id).catch(failure => setError(String(failure))).finally(() => setStarting(undefined));
+        void start(item.id).catch(failure => setError(message(failure))).finally(() => setStarting(undefined));
       }}>Start</Button>
     </li>)}</ul>
   </section>;

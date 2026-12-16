@@ -42,7 +42,7 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
       onInteractOutside={event => event.preventDefault()}
       onCloseAutoFocus={event => {
         event.preventDefault();
-        if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) { opener.focus(); return; }
+        if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) { opener.focus({ preventScroll: true }); return; }
         // The opener is gone (the page re-rendered without it): land on the page heading rather than nowhere.
         const heading = document.querySelector<HTMLElement>('main h1');
         heading?.setAttribute('tabindex', '-1');
