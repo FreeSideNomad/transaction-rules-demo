@@ -104,6 +104,8 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("equipment-lease", "lease_receivable", "36123.96"),
     // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): paid off in the promotion, 76.08 waived
     ("deferred-interest-financing", "interest_charged", "0"),
+    // live since 0.4.0, business date 2026-12-31: the carried twin has eight instalments posted (three of 200, five of 78.91) and 78.91 principal left for the last
+    ("deferred-interest-financing-carried", "principal", "78.91"),
     // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): repayment start moved to 2026-07-01, five payments of 590.06
     ("student-loan", "principal", "18041.37"),
     // opened 2026-01-02, five overdrawn months, still overdrawn at year end (was 2027-01-01, USD -1,016.66)
@@ -174,6 +176,8 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
     // the carried twin fixes only three promotional instalments, so the solved instalment after them is 78.91
     ("deferred-interest-financing-carried", "2026-04-02", "200"),
     ("deferred-interest-financing-carried", "2026-05-04", "78.91"),
+    // regression: the first unposted instalment of the carried twin at business date 2026-12-31
+    ("deferred-interest-financing-carried", "2027-01-04", "78.91"),
     // regression: first student loan payment (repayment start moved to 2026-07-01 from 2026-04-01, opened 2026-01-02, was 2025-09-01 with start 2026-06-01; was 2026-07-01 at 583.99); maturity 2029-09-04. Sat 2026-08-01 moves it to Mon 2026-08-03; New Year's Day 2027 and 2029 move later payments
     ("student-loan", "2026-08-03", "590.06"),
 ];

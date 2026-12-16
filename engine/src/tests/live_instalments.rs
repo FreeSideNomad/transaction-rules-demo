@@ -6,6 +6,7 @@ use crate::presentation::recipe::OpeningForm;
 use crate::service::{OpeningRequest, Service};
 use futures::executor::block_on;
 use serde_json::{Value, json};
+use rust_decimal::Decimal;
 use std::sync::Arc;
 
 fn service() -> Service {
@@ -166,6 +167,19 @@ fn a_live_solve_refuses_posted_instalments() {
 }
 
 #[test]
+fn a_live_solve_names_a_past_date_that_is_not_an_instalment() {
+    let service = service();
+    let view = open_live_mortgage(&service, "2026-05-01");
+    let id = view["id"].as_str().unwrap();
+    let revision = view["revision"].as_i64().unwrap();
+    let refused = block_on(service.preview_action(id, revision,
+        json!({ "kind": "solve", "from": "2026-05-01", "fixed": { "2026-04-20": "0" }, "adjust_final": true })));
+    let message = format!("{:?}", refused.unwrap_err());
+    assert!(message.contains("There is no instalment on 2026-04-20."), "{message}");
+    assert!(!message.contains("already posted"), "{message}");
+}
+
+#[test]
 fn a_live_solve_fixes_a_future_instalment_and_re_solves_the_rest() {
     let service = service();
     let view = open_live_mortgage(&service, "2026-05-01");
@@ -188,6 +202,26 @@ fn a_live_solve_fixes_a_future_instalment_and_re_solves_the_rest() {
         after[4]["amount"], before[4]["amount"],
         "later instalments re-solve around the holiday"
     );
+}
+
+#[test]
+fn a_live_fixed_instalment_keeps_its_amount_and_moves_the_others() {
+    let service = service();
+    let view = open_live_mortgage(&service, "2026-05-01");
+    let id = view["id"].as_str().unwrap();
+    let revision = view["revision"].as_i64().unwrap();
+    let before = instalments(&view).clone();
+    let preview = block_on(service.preview_action(id, revision,
+        json!({ "kind": "solve", "from": "2026-05-01", "fixed": { "2027-03-15": "1234.56" }, "adjust_final": true }))).unwrap();
+    let rows = instalments(&preview);
+    let row = |rows: &Vec<Value>, date: &str| {
+        let row = rows.iter().find(|r| r["date"] == date).unwrap();
+        (row["amount"].clone(), row["fixed"].clone())
+    };
+    assert_eq!(row(&before, "2027-03-15").1, json!(false));
+    assert_eq!(row(rows, "2027-03-15"), (json!("1234.56"), json!(true)));
+    assert_eq!(row(&before, "2027-02-15").0, json!("2761.79"));
+    assert_eq!(row(rows, "2027-02-15").0, json!("2769.90"));
 }
 
 #[test]
@@ -335,11 +369,12 @@ fn a_dated_change_on_a_live_mortgage_re_solves_its_future_instalments() {
         before[..posted],
         "posted instalments are frozen"
     );
+    let amount = |row: &Value| row["amount"].as_str().unwrap().parse::<Decimal>().unwrap();
     assert!(
-        after[posted..]
-            .iter()
-            .zip(&before[posted..])
-            .any(|(a, b)| a["amount"] != b["amount"])
+        amount(&after[posted]) > amount(&before[posted]),
+        "a higher margin raises the next payment: {} to {}",
+        before[posted]["amount"],
+        after[posted]["amount"]
     );
 }
 
@@ -438,6 +473,6 @@ fn a_dated_change_that_removes_a_fixed_slot_still_applies_and_re_solves() {
     .unwrap_or_else(|error| panic!("the shorter term was rejected: {error:?}"));
     assert!(change["snapshot"]["projection"]["payment"].is_string());
     let rows = instalments(&change);
-    assert!(rows.len() < 340, "the shorter term has fewer slots");
+    assert_eq!(rows.len(), 239, "a 20-year term has 239 slots from the first month end");
     assert!(rows.iter().all(|row| row["date"] != last_year.as_str()));
 }

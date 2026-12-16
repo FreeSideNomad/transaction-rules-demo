@@ -734,7 +734,8 @@ fn apply(
                         adjust_final,
                         fixed_instalments,
                     )?;
-                    journal.record(runtime, &mut account, action_date, Some(("solve", from, None)))?;
+                    let solve = Some(("solve", from, None));
+                    journal.record(runtime, &mut account, action_date, solve)?;
                     projection = Some(solved);
                 }
                 AccountAction::Forecast { to } => {
@@ -953,7 +954,16 @@ fn solve_slots<A: ChangeableAccount>(
                 .into());
             }
             if let Some(date) = fixed.keys().find(|date| **date <= today) {
-                return Err(format!("The instalment on {date} is already posted.").into());
+                let is_slot = runtime
+                    .instalments(account)
+                    .iter()
+                    .any(|(slot, _)| slot == date);
+                return Err(if is_slot {
+                    format!("The instalment on {date} is already posted.")
+                } else {
+                    format!("There is no instalment on {date}.")
+                }
+                .into());
             }
             from.max(next_day(today)?)
         }

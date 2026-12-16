@@ -2399,3 +2399,20 @@ fn importing_a_0_3_1_export_is_refused() {
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
     assert_eq!(block_on(service.export_workspace()).unwrap(), before);
 }
+
+#[test]
+fn importing_an_export_without_the_seeded_marker_is_refused() {
+    let service = seeded();
+    let before = block_on(service.export_workspace()).unwrap();
+    let accounts = block_on(service.list_accounts()).unwrap();
+    let mut no_table = before.clone();
+    no_table["tables"].as_object_mut().unwrap().remove("workspace");
+    let mut no_marker = before.clone();
+    no_marker["tables"]["workspace"] = json!([{ "name": "other", "value": "1" }]);
+    for document in [no_table, no_marker] {
+        let detail = failure(block_on(service.import_workspace(document)), 422, "invalid_workspace");
+        assert_eq!(detail, OLD_EXPORT_DETAIL);
+    }
+    assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
+    assert_eq!(block_on(service.export_workspace()).unwrap(), before);
+}

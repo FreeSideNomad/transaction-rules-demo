@@ -937,7 +937,7 @@ fn forecast_views_and_terms_conform() {
     assert!(kinds.contains("solve") && kinds.contains("forecast"));
 }
 
-/// The nullable and empty shapes the demo accounts do not reach.
+/// A live instalment account's list row and its solve and forecast previews.
 #[test]
 fn a_live_instalment_account_conforms_in_the_list_and_its_previews() {
     let api = Api::new();
@@ -984,6 +984,7 @@ fn a_live_instalment_account_conforms_in_the_list_and_its_previews() {
     );
 }
 
+/// The nullable and empty shapes the demo accounts do not reach.
 #[test]
 fn a_published_type_conforms() {
     let api = Api::new();
