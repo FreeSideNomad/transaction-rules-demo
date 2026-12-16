@@ -63,12 +63,14 @@ type Draft = {
   presentation?: Presentation;
   bindings: { name: string; revision: string }[];   // calendar revisions bound, in configuration order
   calendar_edits: Record<string, { base_revision: string; calendar: Record<string, unknown> }>;  // edited calendar bodies, by calendar name
+  typed_rates?: Record<string, RateTable>;          // rate grids as typed, including unfinished text, by table name; ignored when assembling and publishing
+  json_pending?: { configuration?: JsonPending; presentation?: JsonPending };  // JSON text typed in the JSON section but not yet applied
   note?: string;                      // user note; when absent the suggested note is used
   updated_at: string;
 };
 ```
 
-- Every change writes the draft back, debounced by 300 ms and flushed on `pagehide`. Leaving a draft never loses work, so the old unsaved-changes guard is not used in Studio.
+- Every change writes the draft back, debounced by 300 ms and flushed on `pagehide`. Leaving a draft never loses work (unfinished rate text and unapplied JSON text are saved in the draft too), so the app-wide unsaved-changes guard was removed.
 - A lineage has at most one `edit` draft. **Edit** opens it if it exists.
 - **Duplicate** opens a dialog asking for a new configuration name and label, then creates a `duplicate` draft. The name is the lineage, so it must not match an existing lineage. It publishes without `base_revision` and starts a new lineage at revision 1.
 - **New** starts from an empty configuration and an empty presentation document, with `origin: 'new'`.
@@ -98,7 +100,7 @@ Validation also runs automatically, debounced by 800 ms after each change. The *
 
 The note defaults to `joinNotes` of `calendarNote`, `configurationNote` and `presentationNote` against the base, and is editable in the publish dialog.
 
-A draft whose `base_revision` no longer exists, for example after a workspace reset, opens with a banner: *Keep as a new Account Type* (asks for a new name, then turns it into a `new` draft with no `base_revision`) or *Discard*.
+A draft whose `base_revision` no longer exists, for example after a workspace reset, opens with a banner: *Keep as a new Account Type* (asks for a new name, then makes a new draft with origin `new` and no `base_revision`) or *Discard*.
 
 ## 3. Draft workspace
 
@@ -141,11 +143,13 @@ Every control the Studio tour may point at carries a `data-tour` role key. Ancho
 | Area | Anchors |
 |---|---|
 | Catalog | `studio:new`, `studio:row:<lineage>`, `studio:edit:<lineage>`, `studio:duplicate:<lineage>` |
+| Calendars | `studio:calendar:<calendar lineage>` (a row of the calendars catalog), `studio:calendar-edit:<type lineage>` (the button on a calendar revision page that edits the calendar in a draft of that Account Type) |
 | Duplicate dialog | `studio:duplicate-name`, `studio:duplicate-label`, `studio:duplicate-confirm` |
 | Workspace | `studio:nav:<section>`, `studio:draft-state`, `studio:validate`, `studio:compare`, `studio:publish`, `studio:publish-confirm`, `studio:discard` |
 | Rates | `rate:<table>`, `rate:<table>:date:<yyyy-mm-dd>`, `rate:<table>:tier:<n>:from|to|rate`, `rate:<table>:add-tier`, `rate:<table>:preview` |
 | Schedules & calendars | `schedule:<name>`, `calendar:<name>`, `calendar:<name>:edit`, `calendar:<name>:day:<yyyy-mm-dd>`, `schedule:<name>:preview` |
 | Transactions & rules | `transaction-type:<name>`, `rule:<name>`, `rule:<name>:amount` |
+| Opening form | `step:<index>` |
 | Overview | `position:<name>`, `property:<name>`, `date:<name>` |
 | Compare | `compare:form`, `compare:through`, `compare:run`, `compare:diff`, `compare:side:left`, `compare:side:right` |
 | Revision view | `studio:open-account`, `studio:edit-draft` |

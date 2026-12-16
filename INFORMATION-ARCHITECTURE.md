@@ -23,18 +23,18 @@ Accounts
         └── Account rates           Replace a product table · Add an account-local table
 
 Product Studio
-├── Account types                   Search · Browse · Create · Duplicate
-│   └── Account type
-│       ├── Overview                Revisions · Opening fields · Usage
-│       ├── Model                   Positions · Properties · Dates
-│       ├── Transactions            Operations · Formulas · Triggers · Constraints
-│       ├── Schedules               Recurrence · Timing · Calendar · Instalment definition
-│       ├── Rate bindings           Select and inspect the tables used by formulas
-│       └── Test                    Sample account · Validation · Revision comparison
-├── Rate tables                     Search · Browse · Create · Duplicate
-│   └── Rate table                  Effective dates · Tiers · Lookup · Usage
-└── Calendars                       Search · Browse · Create · Duplicate
-    └── Calendar                    Holidays · Weekend rules · Joint calendars · Date preview
+├── Account types                   Search · Browse · New · Duplicate · Edit
+│   ├── Revision                    Read-only sections · Open account · Edit draft · Compare
+│   └── Draft                       Autosaved in the browser · Validate · Compare · Publish · Discard
+│       ├── Overview                Name · Positions · Properties · Dates
+│       ├── Rates                   Rate tables · Effective dates · Tiers · Preview
+│       ├── Schedules & calendars   Recurrence · Timing · Calendar bindings · Holidays · Preview
+│       ├── Transactions & rules    Transaction types · Rules · Triggers
+│       ├── Instalment & constraints
+│       ├── Opening form            Opening fields · Steps · Preview
+│       ├── Account screen          Featured positions · Actions · Preview
+│       └── JSON                    Read-only view · Edit JSON (advanced)
+└── Calendars                       Browse · Revision page (holidays · Used by · Default calendar)
 ```
 
 The default entry is All accounts. Detail pages keep the section index reachable, with a recent-account switcher in Accounts and entity navigation in Product Studio. On narrow screens the sidebar becomes a menu. Keep account and product actions in the relevant page header, with a dedicated screen for multi-step reviews.
@@ -108,7 +108,7 @@ Keep the same flow across the three catalogs. Find or create an item, edit a dra
 
 ## Route map
 
-Use stable IDs in paths, with view state in the query string where a link should reproduce it. Suggested routes are `/accounts`, `/accounts/new`, `/accounts/:id/history`, `/accounts/:id/history/:postingId`, `/accounts/:id/forecast/instalments`, and `/accounts/:id/terms/:section`. Product Studio uses `/studio/account-types`, `/studio/rate-tables`, and `/studio/calendars`, with `/:id/revisions/:revisionId` for exact revisions. Search and filters, the terms as-of date, and the selected forecast scenario can be linkable. Sensitive form inputs and unsaved edits stay in the local workspace.
+Use stable IDs in paths, with view state in the query string where a link should reproduce it. Suggested routes are `/accounts`, `/accounts/new`, `/accounts/:id/history`, `/accounts/:id/history/:postingId`, `/accounts/:id/forecast/instalments`, and `/accounts/:id/terms/:section`. Product Studio uses `#/studio/account-types` (with `/:revision`, and `?section=` for the revision's section), `#/studio/drafts/:draft/:section`, `#/studio/drafts/:draft/compare?against=`, `#/studio/compare?left=&right=`, and `#/studio/calendars` (with `/:revision`). The old `/edit` and `/rates` revision paths open or create the edit draft. Rate tables are edited inside a draft's Rates section; they have no catalog of their own. Search and filters, the terms as-of date, and the selected forecast scenario can be linkable. Sensitive form inputs stay in the local workspace, and Studio drafts autosave there, so leaving a draft never discards edits.
 
 The [transaction-rules 0.4.0 guide](https://github.com/FreeSideNomad/transaction-rules/blob/v0.4.0/GUIDE.md) documents the engine behavior behind live posting, back-valuation, effective rule resolution, and instalment solving.
 
