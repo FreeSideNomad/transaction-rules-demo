@@ -54,3 +54,8 @@ test('a 409 reported as an HTTP error is still a type conflict', async () => {
   const outcome = await publishDraft(api, { ...draft, calendar_edits: {} }, revisions, '');
   expect(outcome.kind).toBe('type_conflict');
 });
+test('a failure carries the error code so presentation pointers can be routed', async () => {
+  const { api } = fakeApi({ publishType: async () => { throw new AccountHttpError(422, 'presentation_invalid', 'bad', [{ path: '/account_type/label', code: 'c', message: 'm' }]); } });
+  const outcome = await publishDraft(api, draft, revisions, '');
+  expect(outcome.kind === 'failed' && outcome.code).toBe('presentation_invalid');
+});

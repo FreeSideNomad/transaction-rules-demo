@@ -70,7 +70,9 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
   const blocked = state.baseMissing ? 'The revision this draft started from no longer exists. Keep it as a new Account Type first.'
     : hasClientProblems ? 'Finish the entries marked as problems before publishing.'
     : validation.state === 'invalid' ? 'Fix the problems before publishing.'
-    : validation.state === 'unreachable' ? "The draft couldn't be validated. Retry the validation before publishing." : undefined;
+    : validation.state === 'unreachable' ? "The draft couldn't be validated. Retry the validation before publishing."
+    : validation.state === 'running' || validation.state === 'idle' ? 'Checking the draft…'
+    : state.draft?.origin === 'edit' && state.draft.base_revision && !base ? 'Loading the revision this draft started from…' : undefined;
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
   const stale = base && latest && latest.number > base.number ? latest : undefined;
   const discard = () => {
@@ -100,7 +102,7 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
       ? <Button type="button" variant="outline" data-tour="studio:compare" disabled title="Publish once to compare">Compare</Button>
       : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}>Compare</a></Button>}
     <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} onClick={() => setPublishing(true)}>Publish…</Button>
-    <PublishDialog api={api} state={state} latest={stale ?? latest} open={publishing} onOpenChange={setPublishing} />
+    <PublishDialog api={api} state={state} latest={latest} open={publishing} onOpenChange={setPublishing} />
   </StickyActionBar>;
 }
 

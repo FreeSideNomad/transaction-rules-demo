@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AccountApi, Diagnostic, PublishedAccountType } from '../../account-api';
 import { latestOf } from '../../lib/revisions';
 import { suggestedNote } from '../../lib/studio-assemble';
 import { switchRevision } from '../../lib/studio-calendar-edits';
-import { SECTIONS, groupBySection } from '../../lib/studio-diagnostics';
+import { SECTIONS, groupBySection, type SectionId } from '../../lib/studio-diagnostics';
 import { duplicateNameProblem, lineageOf, type Draft } from '../../lib/studio-drafts';
 import { publishDraft, type PublishOutcome } from '../../lib/studio-publish';
 import { requestFailure } from '../../lib/request-failure';
@@ -20,8 +20,22 @@ const noEnter = (event: React.KeyboardEvent) => { if (event.key === 'Enter') eve
 type Problem =
   | { kind: 'calendar'; name: string }
   | { kind: 'type'; latest?: PublishedAccountType }
-  | { kind: 'failed'; message: string; diagnostics: Diagnostic[] }
+  | { kind: 'failed'; message: string; diagnostics: Diagnostic[]; code?: string }
   | { kind: 'unexpected'; message: string };
+
+/** The problems the engine reported on publish, grouped by section, each group linking to where it is fixed. */
+export function PublishDiagnostics({ diagnostics, code, href, onNavigate }: {
+  diagnostics: Diagnostic[]; code?: string; href: (section: SectionId) => string; onNavigate?: () => void;
+}) {
+  const grouped = groupBySection(diagnostics, code);
+  if (!diagnostics.length) return null;
+  return <ul>
+    {SECTIONS.filter(section => grouped[section.id]?.length).map(section => <li key={section.id}>
+      <a href={href(section.id)} onClick={onNavigate}>{section.label}</a>
+      <ul>{grouped[section.id]!.map((item, index) => <li key={index}>{item.message}</li>)}</ul>
+    </li>)}
+  </ul>;
+}
 
 function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
   api: AccountApi; state: DraftState; latest?: PublishedAccountType; onOpenChange: (open: boolean) => void; onBusy: (busy: boolean) => void;
@@ -30,6 +44,19 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
   const [note, setNote] = useState(() => (draft ? suggestedNote(draft, base) : '').slice(0, NOTE_LIMIT));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>();
+  const navigating = useRef(false);
+  // A new Account Type's name may have been taken since the draft was made.
+  const [taken, setTaken] = useState<string>();
+  const publishesNew = draft?.origin !== 'edit';
+  const lineageName = draft?.configuration.name;
+  useEffect(() => {
+    if (!publishesNew || !lineageName) return;
+    let active = true;
+    api.listTypes().then(list => {
+      if (active) setTaken(duplicateNameProblem(lineageName, list.map(item => item.lineage)));
+    }, () => undefined);
+    return () => { active = false; };
+  }, [api, publishesNew, lineageName]);
   if (!draft) return null;
   const label = draft.presentation?.account_type?.label || draft.configuration.name;
   const edits = Object.keys(draft.calendar_edits);
@@ -39,6 +66,8 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
   const setWorking = (value: boolean) => { setBusy(value); onBusy(value); };
   const settle = async (outcome: PublishOutcome) => {
     if (outcome.kind === 'published') {
+      // Stay busy: a second click must not publish again before the page moves on.
+      navigating.current = true;
       draftStore.remove(draft.id);
       window.location.hash = studioPaths.revision(outcome.revision) + '?published=1';
       return;
@@ -49,13 +78,13 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
     else if (outcome.kind === 'type_conflict') {
       const found = outcome.latest ? await api.getType(outcome.latest).catch(() => undefined) : undefined;
       setProblem({ kind: 'type', latest: found });
-    } else setProblem({ kind: 'failed', message: outcome.message, diagnostics: outcome.diagnostics });
+    } else setProblem({ kind: 'failed', message: outcome.message, diagnostics: outcome.diagnostics, code: outcome.code });
   };
   const publish = async () => {
     setWorking(true); setProblem(undefined);
     try { await settle(await publishDraft(api, draft, state.calendars, note)); }
     catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); }
-    finally { setWorking(false); }
+    finally { if (!navigating.current) setWorking(false); }
   };
 
   const reloadCalendar = async (name: string) => {
@@ -70,7 +99,6 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
   };
   const rebase = (revision: string) => { state.replace(d => ({ ...d, base_revision: revision })); onOpenChange(false); };
 
-  const grouped = problem?.kind === 'failed' ? groupBySection(problem.diagnostics) : {};
   return <>
     <DialogHeader>
       <DialogTitle>{editing ? `Publish revision ${next} of ${label}` : `Publish ${label}`}</DialogTitle>
@@ -87,31 +115,27 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
       <label className="studio-field"><span className="studio-field-label">Note</span>
         <input value={note} maxLength={NOTE_LIMIT} onChange={event => setNote(event.target.value)} onKeyDown={noEnter} disabled={busy} />
       </label>
+      {taken && <div role="alert" className="notice error"><span>{taken} Rename the Account Type in the overview before publishing.</span></div>}
       {problem?.kind === 'calendar' && <div role="alert" className="notice error">
         <span>{`Calendar ${problem.name} changed since you started.`}</span>
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void reloadCalendar(problem.name)}>{`Reload ${problem.name} from its latest revision`}</Button>
       </div>}
       {problem?.kind === 'type' && <div role="alert" className="notice error">
         {problem.latest ? <>
-          <span>{`Revision ${problem.latest.number} is now the latest. Compare it with your draft, or rebase the draft on it to keep the lineage linear.`}</span>
+          <span>{`Revision ${problem.latest.number} is now the latest. Compare it with your draft first. Rebasing keeps your draft as it is, so publishing it replaces what revision ${problem.latest.number} says with your draft's content.`}</span>
           <Button asChild variant="outline" size="sm"><a href={studioPaths.draftCompare(draft.id, problem.latest.product_revision)}>{`Compare with revision ${problem.latest.number}`}</a></Button>
           <Button type="button" variant="outline" size="sm" onClick={() => rebase(problem.latest!.product_revision)}>{`Rebase draft on revision ${problem.latest.number}`}</Button>
         </> : <span>Another revision of this Account Type was published first.</span>}
       </div>}
       {problem?.kind === 'failed' && <div role="alert" className="notice error">
         <span>{problem.message}</span>
-        {problem.diagnostics.length > 0 && <ul>
-          {SECTIONS.filter(section => grouped[section.id]?.length).map(section => <li key={section.id}>
-            <a href={studioPaths.draft(draft.id, section.id)} onClick={() => onOpenChange(false)}>{section.label}</a>
-            <ul>{grouped[section.id]!.map((item, index) => <li key={index}>{item.message}</li>)}</ul>
-          </li>)}
-        </ul>}
+        <PublishDiagnostics diagnostics={problem.diagnostics} code={problem.code} href={section => studioPaths.draft(draft.id, section)} onNavigate={() => onOpenChange(false)} />
       </div>}
       {problem?.kind === 'unexpected' && <div role="alert" className="notice error"><span>{problem.message}</span></div>}
     </DialogBody>
     <DialogFooter>
       <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
-      <Button type="button" data-tour="studio:publish-confirm" disabled={busy} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish'}</Button>
+      <Button type="button" data-tour="studio:publish-confirm" disabled={busy || !!taken} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish'}</Button>
     </DialogFooter>
   </>;
 }

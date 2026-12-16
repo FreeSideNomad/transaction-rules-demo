@@ -113,3 +113,26 @@ test('a calendar changed elsewhere stops publishing and can be reloaded from its
   await page.locator('[data-tour="studio:publish-confirm"]').click();
   await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
 });
+
+test('Keep refuses a name that only another draft uses', async ({ page }) => {
+  await page.goto('#/studio/account-types/new');
+  await expect(page).toHaveURL(/drafts\//);
+  await page.evaluate(() => {
+    const drafts = JSON.parse(localStorage.getItem('studio.drafts.v1')!);
+    for (const draft of Object.values<any>(drafts)) draft.configuration.name = 'only_in_a_draft';
+    localStorage.setItem('studio.drafts.v1', JSON.stringify(drafts));
+  });
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await expect(page.getByText('Draft of revision 1')).toBeVisible();
+  await page.evaluate(() => {
+    const drafts = JSON.parse(localStorage.getItem('studio.drafts.v1')!);
+    for (const draft of Object.values<any>(drafts)) if (draft.origin === 'edit') draft.base_revision = 'gone-revision';
+    localStorage.setItem('studio.drafts.v1', JSON.stringify(drafts));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Keep as a new Account Type' }).click();
+  const dialog = page.getByRole('dialog', { name: /Name the new Account Type/ });
+  await dialog.getByLabel('Name').fill('only_in_a_draft');
+  await dialog.getByRole('button', { name: 'Keep' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('already exists');
+});

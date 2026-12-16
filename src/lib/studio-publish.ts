@@ -8,7 +8,7 @@ export type PublishOutcome =
   | { kind: 'published'; revision: string }
   | { kind: 'calendar_conflict'; name: string; draft: Draft }
   | { kind: 'type_conflict'; latest?: string; draft: Draft }
-  | { kind: 'failed'; message: string; diagnostics: Diagnostic[]; draft: Draft };
+  | { kind: 'failed'; message: string; diagnostics: Diagnostic[]; code?: string; draft: Draft };
 
 // The real client reports a 409 revision_conflict as LineageConflict; a bare 409 may still arrive as an HTTP error.
 const conflict = (failure: unknown) => failure instanceof LineageConflict || (failure instanceof AccountHttpError && failure.status === 409);
@@ -49,5 +49,6 @@ export async function publishDraft(api: AccountApi, draft: Draft, _revisions: Re
 function failed(failure: unknown, draft: Draft, calendarsPublished: boolean): PublishOutcome {
   const base = failure instanceof AccountHttpError ? failure.message : String(failure);
   return { kind: 'failed', draft, diagnostics: failure instanceof AccountHttpError ? failure.diagnostics : [],
+    ...(failure instanceof AccountHttpError && { code: failure.code }),
     message: calendarsPublished ? base + ' The new calendar revisions exist and are not yet used; publishing again reuses them.' : base };
 }

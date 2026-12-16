@@ -98,7 +98,7 @@ Validation also runs automatically, debounced by 800 ms after each change. The *
 
 The note defaults to `joinNotes` of `calendarNote`, `configurationNote` and `presentationNote` against the base, and is editable in the publish dialog.
 
-A draft whose `base_revision` no longer exists, for example after a workspace reset, opens with a banner: *Keep as a new Account Type* (turns it into a `duplicate` draft) or *Discard*.
+A draft whose `base_revision` no longer exists, for example after a workspace reset, opens with a banner: *Keep as a new Account Type* (asks for a new name, then turns it into a `new` draft with no `base_revision`) or *Discard*.
 
 ## 3. Draft workspace
 
