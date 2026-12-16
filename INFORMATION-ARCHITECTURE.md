@@ -104,6 +104,7 @@ Keep the same flow across the three catalogs. Find or create an item, edit a dra
 - Preserve unsaved inputs during validation and let users return from a preview to the editor. For direct links to missing or archived items, identify the item state and offer navigation back to its catalog.
 - Keep first-use navigation task-based. The account list, creation form, ledger, forecast, and terms editors are discoverable on their own. Optional walkthroughs can point to these same screens and actions.
 - **Guided tour.** Visitors start a tour from the Accounts page or the top bar's Tour link. A tour opens its own account, highlights each control, and prefills the action dialog. The visitor can act by hand or press Next to have the tour play the step through the real dialog. Progress survives a reload. Reset scenario discards the tour account and opens a fresh one; Exit keeps the account for further exploring. Three tours ship: back-value a deposit, change a mortgage's future, and waive a card's late fee.
+- **Intro.** A first-time visitor sees a six-scene overlay that sells the engine in business terms: a hook, then one page each for backdating, forecasting, account rules and products as data, then the tours. It plays while the workspace seeds and ends by starting a tour or letting the visitor explore. The top bar's **Intro** button replays it. Sound is off until the visitor turns it on. [Design](docs/superpowers/specs/2026-12-16-marketing-intro-design.md).
 
 ## Route map
 

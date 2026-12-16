@@ -34,7 +34,7 @@ The music is a committed MP3 excerpt under `public/intro/`, fetched only when th
   - No web fonts: use the app's font stack.
 - **Budget:**
   - The intro chunk is at most 25 KB minified, and it is a separate chunk.
-  - The always-loaded host adds at most 1.5 KB minified.
+  - The always-loaded host adds at most 1.5 KB minified, plus Vite's one-time dynamic-import preload helper (about 1.35 KB; accepted by the user 2026-12-16).
   - No new npm dependencies.
 - **Accessibility:**
   - Controls are at least 44 px.
@@ -1306,7 +1306,7 @@ git worktree remove --force ../intro-baseline
 
 Expected:
 - The intro JS chunk is at most 25,600 bytes.
-- The main `index-*.js` on this branch is at most 1,536 bytes larger than the baseline's.
+- The main `index-*.js` on this branch is at most 1,536 bytes larger than the baseline's, plus Vite's preload helper (about 1,345 bytes).
 
 Write down the chunk JS size, chunk CSS size, gzipped size and main-bundle growth for Step 3. If either budget is exceeded, stop and report it before going on.
 
