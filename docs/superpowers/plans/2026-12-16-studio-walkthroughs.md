@@ -84,12 +84,12 @@ Each lane branches from the tip of `claude/studio-walkthroughs` after F5, in its
 ```bash
 git fetch origin
 for f in src/components/studio/tour-drivers.ts src/components/studio/publish-dialog.tsx \
-         src/components/studio/sections/opening.tsx src/components/studio/sections/screen.tsx; do
+         src/components/studio/sections/opening src/components/studio/sections/screen; do
   git cat-file -e origin/main:$f && echo "ok $f" || echo "MISSING $f"
 done
 git grep -n 'studio:open-account' origin/main -- src | head -1
 git grep -n 'date_offset' origin/main -- src/components/studio | head -1
-git grep -n 'percent' origin/main -- src/components/studio/sections/opening.tsx | head -1
+git grep -n 'percent' origin/main -- src/components/studio/sections/opening.tsx src/components/studio/sections/opening/ | head -1
 git grep -n 'studioNext\|studio-flag' origin/main -- src | head -1
 ```
 
@@ -1683,7 +1683,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 The revamp's anchors cover rows, cards and a few cells. Playing pieces needs one anchor per control the tours use. This task only adds `data-tour` attributes, plus `name="mode"` on the opening form's mode select. It changes no behaviour. The components exist on `main` after revamp tasks 15–22, which this plan cannot quote line by line. Find each control by its `aria-label` (the revamp labels every input, for example `Label of balance`) and add the attribute next to it.
 
 **Files:**
-- Modify: `src/components/studio/sections/overview.tsx`, `rates.tsx`, `schedules.tsx`, `rules.tsx`, `instalment.tsx`, `opening.tsx`, `screen.tsx`
+- Modify: `src/components/studio/sections/overview.tsx`, `rates.tsx`, `schedules.tsx`, `rules.tsx`, `instalment.tsx`; the Opening form section, which revamp Task 15 split into `sections/opening.tsx` plus `sections/opening/*.tsx` (fields, sources and so on); the Account screen section, `sections/screen.tsx` plus `sections/screen/*.tsx` (overview, actions, ledger and so on). Run `ls src/components/studio/sections/opening src/components/studio/sections/screen` first, and add each anchor in whichever file renders its control.
 - Modify: `src/components/studio/ui/editable-table.tsx` (table and add-button anchors), `src/components/studio/ui/side-panel.tsx` (close anchor), `src/components/studio/ui/inline-name.tsx` (name input anchor), `src/components/studio/workspace.tsx` (section anchor), `src/components/studio/publish-dialog.tsx` (note anchor)
 - Modify: `src/components/opening-form.tsx` (`name="mode"`, review anchor), `src/components/configured-accounts.tsx` (confirm anchor), `src/components/action-dialog.tsx` (error anchor)
 - Test: `e2e/studio-anchors.spec.ts`
