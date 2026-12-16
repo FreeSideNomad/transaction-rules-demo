@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { hasSchedule, nextInstalment, openInstalments, type Scheduled } from './instalments';
+import { hasSchedule, instalmentRowClass, instalmentStatus, nextInstalment, openInstalments, type Scheduled } from './instalments';
 
 const row = (date: string, amount: string, posted: boolean) => ({ date, amount, fixed: false, adjusted: false, posted });
 const live = (rows: ReturnType<typeof row>[] | undefined): Scheduled => ({ mode: 'live', ...(rows ? { instalments: rows } : {}) });
@@ -26,5 +26,26 @@ describe('instalments', () => {
   test('only accounts with a schedule have one', () => {
     expect(hasSchedule(live(undefined))).toBe(false);
     expect(hasSchedule(live([row('2027-01-15', '11', false)]))).toBe(true);
+  });
+  test('the schedule table shows posted rows as Posted and muted, whatever else they carry', () => {
+    const fixedAndPosted = { ...row('2026-05-15', '0', true), fixed: true, adjusted: true };
+    expect(instalmentStatus(fixedAndPosted)).toBe('Posted');
+    expect(instalmentRowClass(fixedAndPosted)).toBe('muted');
+    expect(instalmentRowClass(row('2027-01-15', '11', false))).toBeUndefined();
+  });
+  test('an open row reads Fixed, Adjusted or Calculated in that order', () => {
+    expect(instalmentStatus({ ...row('2027-01-15', '11', false), fixed: true, adjusted: true })).toBe('Fixed');
+    expect(instalmentStatus({ ...row('2027-01-15', '11', false), adjusted: true })).toBe('Adjusted');
+    expect(instalmentStatus(row('2027-01-15', '11', false))).toBe('Calculated');
+  });
+  test('the Fix an instalment choices leave out every posted row, fixed or not', () => {
+    const view = live([
+      { ...row('2026-05-15', '0', true), fixed: true },
+      row('2026-06-15', '10', true),
+      { ...row('2026-07-15', '3000', false), fixed: true },
+      row('2026-08-15', '11', false),
+    ]);
+    expect(openInstalments(view).map(r => r.date)).toEqual(['2026-07-15', '2026-08-15']);
+    expect(openInstalments(view).filter(r => r.fixed).map(r => r.date)).toEqual(['2026-07-15']);
   });
 });

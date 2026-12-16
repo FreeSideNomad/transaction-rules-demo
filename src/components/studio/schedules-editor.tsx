@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { displayModelName } from '../../lib/model-name';
 import type { Adjustment, Configuration, EndType, Frequency, ScheduleType } from '../../lib/configuration-doc';
 import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSchedule } from '../../lib/configuration-edit';
 import type { AccountApi, ExpressionVocabulary } from '../../account-api';
@@ -16,13 +17,13 @@ const FREQUENCIES: { value: Frequency; label: string }[] = [
 const END_TYPES: { value: EndType; label: string }[] = [
   { value: 'NoEnd', label: 'No end' }, { value: 'EndDate', label: 'End date' }, { value: 'EndRepeats', label: 'Number of repeats' },
 ];
+const ADJUSTMENT_VALUES: Adjustment[] = [
+  'NextBusinessDay', 'PreviousBusinessDay', 'ClosestBusinessDayOrNext', 'NextBusinessDayThisMonthOrPrevious',
+];
 const ADJUSTMENTS: { value: Adjustment | ''; label: string }[] = [
   { value: '', label: 'Default (no adjustment)' },
   { value: 'AnyDay', label: 'No adjustment' },
-  { value: 'NextBusinessDay', label: 'Next working day' },
-  { value: 'PreviousBusinessDay', label: 'Previous working day' },
-  { value: 'ClosestBusinessDayOrNext', label: 'Closest working day' },
-  { value: 'NextBusinessDayThisMonthOrPrevious', label: 'Next working day this month, otherwise previous' },
+  ...ADJUSTMENT_VALUES.map(value => ({ value, label: displayModelName(value) })),
 ];
 
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure }

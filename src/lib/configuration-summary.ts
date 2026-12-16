@@ -1,15 +1,9 @@
+import { displayModelName } from './model-name';
 import type { Adjustment, Configuration, Instalment, Op, ScheduleType, Timing } from './configuration-doc';
 
 export type NameLabel = (kind: 'position' | 'property' | 'date' | 'transaction', name: string) => string;
 
 const code = (expression: string | null | undefined) => `\`${expression ?? ''}\``;
-
-const ADJUSTMENT_WORDS: Record<Exclude<Adjustment, 'AnyDay'>, string> = {
-  NextBusinessDay: 'moved to the next working day',
-  PreviousBusinessDay: 'moved to the previous working day',
-  ClosestBusinessDayOrNext: 'moved to the closest working day',
-  NextBusinessDayThisMonthOrPrevious: 'moved to the next working day in the month, else the previous one',
-};
 
 export function describeSchedule(schedule: ScheduleType): string {
   const interval = code(schedule.interval_expression);
@@ -25,7 +19,7 @@ export function describeSchedule(schedule: ScheduleType): string {
   let adjusted = 'no business-day adjustment';
   if (adjustment !== 'AnyDay') {
     const names = schedule.calendar_names ?? [];
-    adjusted = `${ADJUSTMENT_WORDS[adjustment]} using ${names.length > 0 ? names.join(', ') : "the account's calendars"}`;
+    adjusted = `adjusted to ${displayModelName(adjustment)} using ${names.length > 0 ? names.join(', ') : "the account's calendars"}`;
   }
   return `${schedule.name}: ${cadence} from ${code(schedule.start_date_expression)} ${end}; ${adjusted}.`;
 }

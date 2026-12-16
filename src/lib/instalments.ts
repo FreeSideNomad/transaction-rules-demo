@@ -16,3 +16,10 @@ export const openInstalments = (snapshot: Scheduled) => instalmentsOf(snapshot).
 /** The instalment an overview leads with: the next unposted, non-zero one. A paid-off loan has none. */
 export const nextInstalment = (snapshot: Scheduled) =>
   openInstalments(snapshot).find(row => normalizeDecimal(row.amount) !== '0');
+
+/** The Status column of the schedule table: history reads Posted whatever else the row carries. */
+export const instalmentStatus = (row: Instalment) =>
+  row.posted ? 'Posted' : row.fixed ? 'Fixed' : row.adjusted ? 'Adjusted' : 'Calculated';
+
+/** Posted rows are history, so the schedule table mutes them. */
+export const instalmentRowClass = (row: Instalment) => row.posted ? 'muted' : undefined;

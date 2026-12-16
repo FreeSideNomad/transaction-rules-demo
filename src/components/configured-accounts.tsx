@@ -22,7 +22,7 @@ import { studioRevisionPath } from './studio/studio-paths';
 import { actionsFor } from './account-actions';
 import { AccountActionDialog } from './account-action-dialog';
 import { OverrideSchedule, PagedRows, PositionSummary, PostingTable } from './posting-table';
-import { hasSchedule, instalmentsOf, nextInstalment, type Instalment } from '../lib/instalments';
+import { hasSchedule, instalmentRowClass, instalmentStatus, instalmentsOf, nextInstalment, type Instalment } from '../lib/instalments';
 import { Button } from './ui/button';
 import { ActionDialog } from './action-dialog';
 import { useTour } from './tour/tour-provider';
@@ -376,9 +376,9 @@ function ScheduleTable({ rows, display, currency }: { rows: Instalment[]; displa
     <PagedRows rows={rows} columns={<tr>
       {display.schedule.columns.map(column => <th key={column} className={column === 'amount' ? 'numeric' : undefined}>{scheduleHeadings[column]}</th>)}
     </tr>}>
-      {slot => <tr key={slot.date} className={slot.posted ? 'muted' : undefined}>
+      {slot => <tr key={slot.date} className={instalmentRowClass(slot)}>
         {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{slot.date}</td>
-          : column === 'status' ? <td key={column}>{slot.posted ? 'Posted' : slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td>
+          : column === 'status' ? <td key={column}>{instalmentStatus(slot)}</td>
             : <td key={column} className="numeric">{formatMoney(slot.amount, currency)}</td>)}
       </tr>}
     </PagedRows>

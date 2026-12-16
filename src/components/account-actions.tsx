@@ -31,6 +31,12 @@ const kindInputs: Record<DisplayAction['kind'], Input[]> = {
   override: [],
 };
 
+function initialValue(action: DisplayAction, input: Input, fallback: string | undefined, defaults: Defaults): string | undefined {
+  if (action.kind === 'solve' && input.name === 'from' && defaults.business_date) return defaults.business_date;
+  if (fallback === 'business_date' || fallback === 'opened_on' || fallback === 'as_of') return defaults[fallback];
+  return fallback;
+}
+
 function ActionInput({ action, input, defaults, currency, busy, initial }: {
   action: DisplayAction; input: Input; defaults: Defaults; currency: string; busy: boolean; initial?: Record<string, string>;
 }) {
@@ -46,7 +52,7 @@ function ActionInput({ action, input, defaults, currency, busy, initial }: {
     inputMode={type === 'decimal' ? 'decimal' : type === 'integer' ? 'numeric' : undefined}
     className={authored?.unit === 'currency' || input.name === 'amount' ? 'numeric-input' : undefined}
     required disabled={busy} aria-describedby={describedBy || undefined}
-    defaultValue={initial?.[input.name] ?? (action.kind === 'solve' && input.name === 'from' && defaults.business_date ? defaults.business_date : fallback === 'business_date' || fallback === 'opened_on' || fallback === 'as_of' ? defaults[fallback] : fallback)}
+    defaultValue={initial?.[input.name] ?? initialValue(action, input, fallback, defaults)}
     min={action.kind === 'solve' && input.name === 'from' ? defaults.business_date
       // The engine refuses a forecast of a live account that ends on or before its business date.
       : action.kind === 'forecast' && input.name === 'to' && defaults.business_date ? addDays(defaults.business_date, 1) : undefined}
