@@ -1,0 +1,17 @@
+/* A studio step's live checklist on the tour card. */
+.tour-checklist { margin: 8px 0 0; }
+.tour-checklist-count { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+.tour-checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.tour-checklist li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 13px; }
+.tour-checklist-mark { text-align: center; }
+.tour-checklist-label { overflow-wrap: anywhere; }
+/* Piece labels name things in the draft, so they read as code; the validity line is a sentence. */
+.tour-checklist li[data-kind="piece"] .tour-checklist-label { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.tour-checklist li[data-held="true"] .tour-checklist-mark { color: #15803d; font-weight: 700; }
+.tour-checklist li[data-held="false"] .tour-checklist-mark { color: var(--muted); }
+/* The design note: why the step is built this way. Also shown on steps with nothing to build. */
+.tour-why { margin: 8px 0 0; padding: 6px 8px; border-left: 3px solid var(--primary); border-radius: 0 6px 6px 0;
+  background: var(--workspace); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-checklist-mark { transition: color 200ms; }
+}
