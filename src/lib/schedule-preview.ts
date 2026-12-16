@@ -23,17 +23,17 @@ function adjust(date: Date, adjustment: Adjustment, closed: (d: Date) => boolean
     return undefined;
   };
   switch (adjustment) {
-    case 'NoAdjustment': return date;
-    case 'NextWorkingDay': return step(date, 1);
-    case 'PreviousWorkingDay': return step(date, -1);
-    case 'ClosestWorkingDay': {
+    case 'AnyDay': return date;
+    case 'NextBusinessDay': return step(date, 1);
+    case 'PreviousBusinessDay': return step(date, -1);
+    case 'ClosestBusinessDayOrNext': {
       // Engine (business-calendar): the previous day only when strictly closer; a tie goes to the next.
       const next = step(date, 1), previous = step(date, -1);
       if (!next || !previous) return next ?? previous;
       return date.getTime() - previous.getTime() < next.getTime() - date.getTime() ? previous : next;
     }
-    case 'NextWorkingDayThisMonthOrPrevious': {
-      const sameMonth = (d: Date | undefined) => d && d.getMonth() === date.getMonth() ? d : undefined;
+    case 'NextBusinessDayThisMonthOrPrevious': {
+      const sameMonth = (d: Date | undefined) => d && d.getFullYear() === date.getFullYear() && d.getMonth() === date.getMonth() ? d : undefined;
       return sameMonth(step(date, 1)) ?? sameMonth(step(date, -1));
     }
     default: {
@@ -59,7 +59,7 @@ export function scheduleDates(s: ScheduleType, start: string, count: number, cal
   const closed = (d: Date) => !!calendar && (calendar.weekends.includes(d.getDay()) || calendar.holidays.some(h => h.value === isoDay(d)));
   const out: { date: string; moved: boolean }[] = [];
   for (const date of raw) {
-    const adjusted = adjust(date, s.business_day_adjustment ?? 'NoAdjustment', closed);
+    const adjusted = adjust(date, s.business_day_adjustment ?? 'AnyDay', closed);
     if (!adjusted) return undefined;
     out.push({ date: isoDay(adjusted), moved: isoDay(adjusted) !== isoDay(date) });
   }
