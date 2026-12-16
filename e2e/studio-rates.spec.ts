@@ -28,7 +28,7 @@ test('an open-ended top tier is reported in place', async ({ page }) => {
   await card.locator('[data-tour="rate:interest:tier:2:to"]').fill('');
   await card.locator('[data-tour="rate:interest:tier:2:to"]').press('Enter');
   await expect(card.getByRole('alert')).toContainText('tier 2');
-  await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1');
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1 problem');
 });
 
 test('an edit draft compares the preview with the revision it was made from', async ({ page }) => {
@@ -51,4 +51,35 @@ test('a new rate table can be added and a used one cannot be deleted', async ({ 
   await expect(added).toBeVisible();
   await added.getByRole('button', { name: 'Delete rate1' }).click();
   await expect(added).toHaveCount(0);
+});
+
+test('a half-typed tier is marked in its cell, counted once and listed in the draft bar', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
+  const card = page.locator('[data-tour="rate:interest"]');
+  const rate = card.locator('[data-tour="rate:interest:tier:1:rate"]');
+  await rate.fill('abc');
+  await rate.press('Enter');
+  await expect(rate).toHaveAttribute('aria-invalid', 'true');
+  await expect(card.locator('[data-tour="rate:interest:tier:2:rate"]')).not.toHaveAttribute('aria-invalid', 'true');
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  await expect(bar.getByRole('button', { name: '1 problem' })).toBeVisible();
+  await expect(bar.locator('[data-tour="studio:draft-state"]')).not.toHaveText('Valid');
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1 problem');
+  await bar.getByRole('button', { name: '1 problem' }).click();
+  await expect(page.getByLabel('Problems')).toContainText('tier 1');
+});
+
+test('removing an effective date asks first and the last one stays', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
+  const card = page.locator('[data-tour="rate:interest"]');
+  await expect(card.getByRole('button', { name: 'Remove effective date' })).toBeDisabled();
+  await card.getByRole('button', { name: 'Add effective date' }).click();
+  await card.getByLabel('Effective from').fill('2027-01-01');
+  await card.getByLabel('Effective from').press('Enter');
+  page.once('dialog', dialog => void dialog.dismiss());
+  await card.getByRole('button', { name: 'Remove effective date' }).click();
+  await expect(card.getByRole('tab', { name: 'From 2027-01-01' })).toBeVisible();
+  page.once('dialog', dialog => void dialog.accept());
+  await card.getByRole('button', { name: 'Remove effective date' }).click();
+  await expect(card.getByRole('tab', { name: 'From 2027-01-01' })).toHaveCount(0);
 });

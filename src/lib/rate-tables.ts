@@ -3,7 +3,7 @@
 export type TierRow = { from: string; to: string; percent: string };
 export type RateVersion = { date: string; tiers: TierRow[] };
 export type RateTable = { name: string; versions: RateVersion[] };
-export type RateProblem = { table: string; date?: string; row?: number; message: string };
+export type RateProblem = { table: string; date?: string; row?: number; field?: 'from' | 'to' | 'rate'; message: string };
 
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 
@@ -118,9 +118,11 @@ export function rateProblems(tables: RateTable[]): RateProblem[] {
       const at = { table: table.name, date: version.date };
       version.tiers.forEach((row, index) => {
         if (!isDecimal(row.from) || !isDecimal(row.to) || !isDecimal(row.percent)) {
-          problems.push({ ...at, row: index, message: 'Enter a number.' });
+          for (const [field, text] of [['from', row.from], ['to', row.to], ['rate', row.percent]] as const) {
+            if (!isDecimal(text)) problems.push({ ...at, row: index, field, message: 'Enter a number.' });
+          }
         } else if (compareDecimal(row.to, row.from) <= 0) {
-          problems.push({ ...at, row: index, message: 'The upper bound must be above the lower bound.' });
+          problems.push({ ...at, row: index, field: 'to', message: 'The upper bound must be above the lower bound.' });
         }
       });
       if (seen.has(version.date)) problems.push({ ...at, message: 'Each effective date can appear once.' });

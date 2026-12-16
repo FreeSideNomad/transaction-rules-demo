@@ -49,8 +49,8 @@ test('problems name the table, date and row', () => {
   tables[0].versions.push({ date: '2027-01-01', tiers: [] });
   tables[0].versions.push({ date: '2027-02-30', tiers: [{ from: '0', to: '1', percent: '1' }] });
   expect(rateProblems(tables)).toEqual([
-    { table: 'interest', date: '2027-01-01', row: 0, message: 'Enter a number.' },
-    { table: 'interest', date: '2027-01-01', row: 1, message: 'The upper bound must be above the lower bound.' },
+    { table: 'interest', date: '2027-01-01', row: 0, field: 'rate', message: 'Enter a number.' },
+    { table: 'interest', date: '2027-01-01', row: 1, field: 'to', message: 'The upper bound must be above the lower bound.' },
     { table: 'interest', date: '2027-01-01', message: 'Each effective date can appear once.' },
     { table: 'interest', date: '2027-01-01', message: 'Add at least one tier.' },
     { table: 'interest', date: '2027-02-30', message: 'Use a date like 2027-01-01.' },

@@ -6,7 +6,7 @@ import { withoutCalendars } from '../../lib/configuration-calendars';
 import { engineNamesOf, type Presentation } from '../../lib/presentation-doc';
 import { latestOf } from '../../lib/revisions';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
-import { groupBySection, type SectionId } from '../../lib/studio-diagnostics';
+import { countBySection, type SectionId } from '../../lib/studio-diagnostics';
 import type { Draft } from '../../lib/studio-drafts';
 import { Notice } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -52,10 +52,12 @@ function Body({ section, props }: { section: SectionId; props: SectionProps }) {
   return Section ? <Section {...props} /> : <SectionCard title="Coming next" summary="This section arrives in a later step." />;
 }
 
-function DraftBar({ state, id, base, latest }: { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType }) {
+function DraftBar({ state, id, base, latest, problems, hasClientProblems }:
+  { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType; problems: Diagnostic[]; hasClientProblems: boolean }) {
   const { draft, validation, saved, validateNow } = state;
   const [open, setOpen] = useState(false);
-  useEffect(() => { if (validation.state !== 'invalid') setOpen(false); }, [validation.state]);
+  const invalid = validation.state === 'invalid' || hasClientProblems;
+  useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
   const stale = base && latest && latest.number > base.number ? latest : undefined;
   const discard = () => {
     if (!confirm('Discard this draft? Its changes are removed from this browser.')) return;
@@ -66,11 +68,11 @@ function DraftBar({ state, id, base, latest }: { state: DraftState; id: string; 
     <span>{saved ? 'Saved' : 'Saving…'}</span>
     <span aria-hidden="true"> · </span>
     <span data-tour="studio:draft-state">
-      {validation.state === 'valid' && 'Valid'}
-      {(validation.state === 'running' || validation.state === 'idle') && 'Checking…'}
-      {validation.state === 'invalid' && <ProblemPopover diagnostics={validation.diagnostics} code={validation.code}
+      {!invalid && validation.state === 'valid' && 'Valid'}
+      {!invalid && (validation.state === 'running' || validation.state === 'idle') && 'Checking…'}
+      {invalid && <ProblemPopover diagnostics={problems}
         href={section => studioPaths.draft(id, section)} open={open} onOpenChange={setOpen} />}
-      {validation.state === 'unreachable' && <>Couldn't validate <Button type="button" variant="outline" size="sm" onClick={() => void validateNow()}>Retry</Button></>}
+      {!invalid && validation.state === 'unreachable' && <>Couldn't validate <Button type="button" variant="outline" size="sm" onClick={() => void validateNow()}>Retry</Button></>}
     </span>
     {stale && <a className="badge studio-warn" href={studioPaths.draftCompare(id, stale.product_revision)}>Revision {stale.number} is now the latest</a>}
   </>;
@@ -104,13 +106,15 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
     return { ...previous, [source]: list };
   }), []);
   const ownList = useMemo(() => Object.values(own).flat(), [own]);
-  const counts = useMemo(() => {
-    const total: Partial<Record<SectionId, number>> = {};
-    for (const groups of [groupBySection(validation.diagnostics, validation.code), groupBySection(ownList)]) {
-      for (const [id, items] of Object.entries(groups)) total[id as SectionId] = (total[id as SectionId] ?? 0) + items.length;
-    }
-    return total;
-  }, [validation.diagnostics, validation.code, ownList]);
+  // One list for the nav counts, the bar and the popover. Engine pointers become absolute so the code no longer matters.
+  const merged = useMemo(() => [
+    ...validation.diagnostics.map(d => validation.code === 'presentation_invalid' && !d.path.startsWith('/presentation')
+      ? { ...d, path: '/presentation' + d.path } : d),
+    ...ownList,
+  ], [validation.diagnostics, validation.code, ownList]);
+  const counts = useMemo(() => countBySection(merged), [merged]);
+  /** True while a section holds values the engine has not seen because they are not sound yet; Publish must wait for it. */
+  const hasClientProblems = ownList.length > 0;
 
   // Diagnostics reach the fields with presentation pointers relative to the document and configuration ones prefixed.
   const diagnostics = useMemo(() => {
@@ -138,7 +142,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   return <DiagnosticsContext.Provider value={diagnostics}>
     <Layout current={section} href={s => studioPaths.draft(id, s)} counts={counts} banner={banner}
       header={<Header label={label} lineage={draft.configuration.name} chip={chip} crumb={draft.origin === 'new' ? 'New' : 'Draft'} />}
-      bar={<DraftBar state={state} id={id} base={base} latest={latest} />}>
+      bar={<DraftBar state={state} id={id} base={base} latest={latest} problems={merged} hasClientProblems={hasClientProblems} />}>
       <Body section={section} props={props} />
     </Layout>
   </DiagnosticsContext.Provider>;
