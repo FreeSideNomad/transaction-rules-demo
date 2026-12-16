@@ -6,6 +6,8 @@ export interface LeaveGuardHost {
   hash(): string;
   state(): unknown;
   replaceState(state: unknown): void;
+  /** Puts `hash` in the current entry's URL, keeping its state, without a hashchange. */
+  restore(hash: string): void;
   go(delta: number): void;
   confirm(message: string): boolean;
   /** Runs `callback` once the history has had time to settle; returns a cancel. */
@@ -36,6 +38,8 @@ export function createLeaveGuard(host: LeaveGuardHost) {
   // Set while the question is open. Firefox keeps delivering hashchanges then, so allow() can
   // run again inside confirm(); such a move is part of the same attempt to leave.
   let asking = false;
+  // Set by replacing(): the next new entry replaces the current one instead of following it.
+  let replaced = false;
 
   return {
     hold() {
@@ -44,13 +48,16 @@ export function createLeaveGuard(host: LeaveGuardHost) {
       return () => { holders.delete(holder); };
     },
     dirty: () => holders.size > 0,
+    /** Call just before location.replace(): the entry it makes takes the current one's place. */
+    replacing() { replaced = true; },
     /**
      * Call on every popstate. Every move raises one, also a move whose hashchange the app passes
      * over, and a jump between two entries with the same hash, which raises no hashchange.
      */
     popped() {
-      // A new entry comes directly after the one the browser last stood on.
-      if (positionOf() === undefined) stamp(here + 1);
+      // A new entry comes directly after the one the browser last stood on, or replaces it.
+      if (positionOf() === undefined) stamp(replaced ? here : here + 1);
+      replaced = false;
       here = positionOf()!;
       if (reverting === undefined) {
         if (host.hash() === shown) position = here;
@@ -73,24 +80,30 @@ export function createLeaveGuard(host: LeaveGuardHost) {
         if (stamped === position) {
           reverting = undefined;
           stopWaiting();
+          if (host.hash() === shown) return false;
+          // A link from an entry short of the shown one dropped the entries ahead and took its
+          // place: it is a new attempt to leave, asked about below.
+        } else {
+          // The user moved again first, or a move queued before the step back landed ahead of it.
+          // A browser applies go() relative to wherever it stands when the move's turn comes, so a
+          // step aimed now would add to the one still on its way and overshoot. Aim once more from
+          // wherever the history stands when it has settled, without asking twice.
+          reverting = here = stamped ?? reverting + 1;
+          if (stamped === undefined) stamp(reverting);
+          stopWaiting();
+          waiting = host.later(() => {
+            waiting = undefined;
+            // Nothing is held any more: wherever the browser is now is where the user goes.
+            if (!holders.size) reverting = undefined;
+            if (reverting === undefined) return;
+            const at = positionOf() ?? reverting;
+            // Landed already, though its hashchange was passed over for a later one. An entry
+            // that took the shown one's place is left to its hashchange, which asks.
+            if (at !== position) host.go(position - at);
+            else if (host.hash() === shown) reverting = undefined;
+          });
           return false;
         }
-        // The user moved again first, or a move queued before the step back landed ahead of it.
-        // A browser applies go() relative to wherever it stands when the move's turn comes, so a
-        // step aimed now would add to the one still on its way and overshoot. Aim once more from
-        // wherever the history stands when it has settled, without asking twice.
-        reverting = here = stamped ?? reverting + 1;
-        if (stamped === undefined) stamp(reverting);
-        stopWaiting();
-        waiting = host.later(() => {
-          waiting = undefined;
-          if (reverting === undefined) return;
-          const at = positionOf() ?? reverting;
-          // Landed already, though its hashchange was passed over for a later one.
-          if (at === position) reverting = undefined;
-          else host.go(position - at);
-        });
-        return false;
       }
       const hash = host.hash();
       if (hash === shown) return false;
@@ -107,6 +120,9 @@ export function createLeaveGuard(host: LeaveGuardHost) {
           if (at !== position) {
             reverting = at;
             host.go(position - at);
+          } else if (host.hash() !== shown) {
+            // The shown entry itself was replaced: there is nothing to step back to.
+            host.restore(shown);
           }
           return false;
         }
