@@ -57,7 +57,7 @@ function Body({ section, props }: { section: SectionId; props: SectionProps }) {
 
 function DraftBar({ state, id, base, latest, problems, hasClientProblems }:
   { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType; problems: Diagnostic[]; hasClientProblems: boolean }) {
-  const { draft, validation, saved, validateNow } = state;
+  const { draft, validation, saved, saveFailed, retrySave, validateNow } = state;
   const [open, setOpen] = useState(false);
   const invalid = validation.state === 'invalid' || hasClientProblems;
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
@@ -68,7 +68,9 @@ function DraftBar({ state, id, base, latest, problems, hasClientProblems }:
     window.location.hash = studioPaths.catalog;
   };
   const status = <>
-    <span>{saved ? 'Saved' : 'Saving…'}</span>
+    {saveFailed
+      ? <span role="alert">Couldn't save <Button type="button" variant="outline" size="sm" onClick={retrySave}>Retry</Button></span>
+      : <span>{saved ? 'Saved' : 'Saving…'}</span>}
     <span aria-hidden="true"> · </span>
     <span data-tour="studio:draft-state">
       {!invalid && validation.state === 'valid' && 'Valid'}
@@ -111,7 +113,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const ownList = useMemo(() => Object.values(own).flat(), [own]);
   // One list for the nav counts, the bar and the popover. Engine pointers become absolute so the code no longer matters.
   const merged = useMemo(() => [
-    ...validation.diagnostics.map(d => validation.code === 'presentation_invalid' && !d.path.startsWith('/presentation')
+    ...validation.diagnostics.map(d => validation.code === 'presentation_invalid' && !(d.path === '/presentation' || d.path.startsWith('/presentation/'))
       ? { ...d, path: '/presentation' + d.path } : d),
     ...ownList,
   ], [validation.diagnostics, validation.code, ownList]);

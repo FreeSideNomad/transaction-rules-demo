@@ -92,3 +92,46 @@ describe('draft store', () => {
     expect(duplicateNameProblem('bonus_saver', ['tiered_savings'])).toBeUndefined();
   });
 });
+
+describe('draft store with two tabs', () => {
+  const shared = () => { const map = new Map<string, string>();
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), map }; };
+  test('a save in one tab does not overwrite another tab\'s draft', () => {
+    const storage = shared();
+    const a = createDraftStore(storage, () => '2026-12-15T10:00:00Z', id), b = createDraftStore(storage, () => '2026-12-15T11:00:00Z', id);
+    const one = a.save({ ...blankDraft(id), updated_at: '' });
+    const two = b.save({ ...blankDraft(id), updated_at: '' });
+    expect(a.list().map(d => d.id).sort()).toEqual([one.id, two.id].sort());
+    a.recordValidation(one.id, { state: 'valid', count: 0 });
+    a.remove(one.id);
+    expect(b.list().map(d => d.id)).toEqual([two.id]);
+    expect(b.get(two.id)?.id).toBe(two.id);
+  });
+  test('two tabs cannot both create an edit draft for one lineage', () => {
+    const storage = shared();
+    const a = createDraftStore(storage, undefined, id), b = createDraftStore(storage, undefined, id);
+    expect(a.editDraftFor('tiered_savings')).toBeUndefined();
+    expect(b.editDraftFor('tiered_savings')).toBeUndefined();
+    a.save({ ...editDraft(revision, id), updated_at: '' });
+    expect(b.editDraftFor('tiered_savings')).toBeDefined();
+  });
+  test('a failed write leaves the stored drafts and the memory unchanged', () => {
+    const storage = shared();
+    const store = createDraftStore(storage, undefined, id);
+    const kept = store.save({ ...blankDraft(id), updated_at: '' });
+    const failing = { ...storage, setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } };
+    const full = createDraftStore(failing, undefined, id);
+    expect(() => full.save({ ...kept, note: 'changed' })).toThrow();
+    expect(full.get(kept.id)?.note).toBeUndefined();
+    expect(store.get(kept.id)?.note).toBeUndefined();
+  });
+  test('unusable bindings and presentation are dropped from an entry, not the draft', () => {
+    const good = { ...blankDraft(id), updated_at: '2026-12-15T10:00:00Z' };
+    const bad = { ...good, id: 'x1', bindings: [null, { name: 'uk', revision: 'cal-3' }, { name: 1 }], presentation: 'oops' };
+    const store = createDraftStore(memory(JSON.stringify({ x1: bad })), undefined, id);
+    const read = store.get('x1')!;
+    expect(read.bindings).toEqual([{ name: 'uk', revision: 'cal-3' }]);
+    expect(read.presentation).toBeUndefined();
+    expect(store.dropped).toBe(0);
+  });
+});

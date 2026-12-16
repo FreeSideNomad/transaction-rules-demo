@@ -42,28 +42,54 @@ function withReadableValidation(draft: Draft): Draft {
   return rest;
 }
 
+const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/** Only the bad parts go: an unusable binding entry or presentation does not cost the whole draft. */
+function withReadableParts(draft: Draft): Draft {
+  const bindings = draft.bindings.filter(b => isPlainObject(b) && typeof b.name === 'string' && typeof b.revision === 'string');
+  const { presentation, ...rest } = draft;
+  return { ...rest, bindings, ...(isPlainObject(presentation) ? { presentation } : {}) };
+}
+
 export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, now = () => new Date().toISOString(), _newId = randomId): DraftStore {
   let dropped = 0;
-  let drafts: Record<string, Draft> = {};
-  try {
-    const parsed: unknown = JSON.parse(storage.getItem(DRAFTS_KEY) ?? '{}');
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      for (const [key, value] of Object.entries(parsed)) {
-        if (readable(value) && value.id === key) drafts[key] = { ...withReadableValidation(value), configuration: asConfiguration(value.configuration as unknown as Record<string, unknown>) };
-        else dropped += 1;
-      }
-    } else dropped += 1;
-  } catch { dropped += 1; drafts = {}; }
-  const write = () => storage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
-  if (dropped) write();
+  let cache: { raw: string | null; drafts: Record<string, Draft> } | undefined;
+  /** Storage is the truth, since another tab may have changed it: it is parsed again whenever the stored text differs. */
+  const read = (): Record<string, Draft> => {
+    const raw = storage.getItem(DRAFTS_KEY);
+    if (cache && cache.raw === raw) return cache.drafts;
+    const drafts: Record<string, Draft> = {};
+    let lost = 0;
+    try {
+      const parsed: unknown = JSON.parse(raw ?? '{}');
+      if (isPlainObject(parsed)) {
+        for (const [key, value] of Object.entries(parsed)) {
+          if (readable(value) && value.id === key) drafts[key] = { ...withReadableParts(withReadableValidation(value)), configuration: asConfiguration(value.configuration as unknown as Record<string, unknown>) };
+          else lost += 1;
+        }
+      } else lost += 1;
+    } catch { lost += 1; }
+    dropped += lost;
+    cache = { raw, drafts };
+    return drafts;
+  };
+  /** Writes storage first; the cache follows only when that worked, so a full disk leaves memory and storage agreeing. */
+  const commit = (drafts: Record<string, Draft>) => {
+    const raw = JSON.stringify(drafts);
+    storage.setItem(DRAFTS_KEY, raw);
+    cache = { raw, drafts };
+  };
+  read();
+  // Tidying unreadable entries is best effort: a full disk must not stop the store from opening.
+  if (dropped) try { commit(read()); } catch { /* the next save tries again */ }
   return {
     get dropped() { return dropped; },
-    list: () => Object.values(drafts).sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
-    get: id => drafts[id],
-    save: draft => { const saved = { ...draft, updated_at: now() }; drafts = { ...drafts, [saved.id]: saved }; write(); return saved; },
-    remove: id => { const { [id]: _gone, ...rest } = drafts; drafts = rest; write(); },
-    recordValidation: (id, value) => { const d = drafts[id]; if (!d) return; drafts = { ...drafts, [id]: { ...d, last_validation: value } }; write(); },
-    editDraftFor: lineage => Object.values(drafts).find(d => d.origin === 'edit' && lineageOf(d) === lineage),
+    list: () => Object.values(read()).sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+    get: id => read()[id],
+    save: draft => { const saved = { ...draft, updated_at: now() }; commit({ ...read(), [saved.id]: saved }); return saved; },
+    remove: id => { const { [id]: _gone, ...rest } = read(); commit(rest); },
+    recordValidation: (id, value) => { const d = read()[id]; if (!d) return; commit({ ...read(), [id]: { ...d, last_validation: value } }); },
+    editDraftFor: lineage => Object.values(read()).find(d => d.origin === 'edit' && lineageOf(d) === lineage),
   };
 }
 

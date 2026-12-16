@@ -24,6 +24,9 @@ export interface DraftState {
   calendars: Record<string, CalendarRevision>; assembled?: Configuration;
   validation: DraftValidation;
   saved: boolean;
+  /** The last save failed (e.g. storage is full); the change is kept and `retrySave` tries again. */
+  saveFailed: boolean;
+  retrySave(): void;
   /** Autosaves after 300 ms and on `pagehide`. */
   update(change: (draft: Draft) => Draft): void;
   validateNow(): Promise<void>;
@@ -89,6 +92,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const latest = useRef(draft);
   const pending = useRef<Draft | undefined>(undefined);
   const [saved, setSaved] = useState(true);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [base, setBase] = useState<PublishedAccountType>();
   const [baseMissing, setBaseMissing] = useState(false);
   const { revisions: calendars, failed: failedCalendars, retry: retryCalendars } =
@@ -98,7 +102,10 @@ export function useDraft(api: AccountApi, id: string): DraftState {
     const next = pending.current;
     pending.current = undefined;
     // A draft discarded since the change must not come back.
-    if (next && draftStore.get(next.id)) { draftStore.save(next); setSaved(true); }
+    if (next && draftStore.get(next.id)) {
+      try { draftStore.save(next); setSaved(true); setSaveFailed(false); }
+      catch { pending.current ??= next; setSaveFailed(true); }
+    }
   }, []);
   useEffect(() => {
     const timer = setTimeout(flush, SAVE_DELAY);
@@ -133,9 +140,16 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const replace = useCallback((next: Draft | ((d: Draft) => Draft)) => {
     const current = latest.current;
     if (typeof next === 'function' && !current) return;
-    const stored = draftStore.save(typeof next === 'function' ? next(current!) : next);
-    latest.current = stored; pending.current = undefined;
-    setDraft(stored); setSaved(true);
+    const wanted = typeof next === 'function' ? next(current!) : next;
+    try {
+      const stored = draftStore.save(wanted);
+      latest.current = stored; pending.current = undefined;
+      setDraft(stored); setSaved(true); setSaveFailed(false);
+    } catch {
+      // Storage refused it: the change stays on screen and pending, and the bar offers a retry.
+      latest.current = wanted; pending.current = wanted;
+      setDraft(wanted); setSaved(false); setSaveFailed(true);
+    }
   }, []);
 
   // The catalog shows this status without describing every draft, so a settled validation is written into the draft.
@@ -153,14 +167,15 @@ export function useDraft(api: AccountApi, id: string): DraftState {
     latest.current = record(latest.current);
     if (pending.current) pending.current = record(pending.current);
     setDraft(latest.current);
-    draftStore.recordValidation(latest.current.id, value);
+    // Only a convenience for the catalog: a full disk must not take the workspace down.
+    try { draftStore.recordValidation(latest.current.id, value); } catch { /* recorded again on the next result */ }
   }, [settled, problems]);
 
   // A bound calendar that cannot be fetched means the draft can never be assembled: say so rather than wait.
   const unreachable = !assembled && failedCalendars.length > 0;
   const validateNow = useCallback(async () => { retryCalendars(); await validation.now(); }, [retryCalendars, validation.now]);
   return {
-    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, update, replace, validateNow,
+    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, saveFailed, retrySave: flush, update, replace, validateNow,
     validation: unreachable ? { state: 'unreachable' as const, diagnostics: [] } : validation.result,
   };
 }
