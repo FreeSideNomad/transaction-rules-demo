@@ -1,0 +1,51 @@
+import { expect, test } from 'bun:test';
+import { AccountHttpError } from '../account-api';
+import { publishDraft } from './studio-publish';
+
+function fakeApi(over: Partial<Record<'publishCalendar' | 'publishType' | 'listTypes', (...a: any[]) => Promise<any>>> = {}) {
+  const calls: string[] = [];
+  const api = {
+    publishCalendar: over.publishCalendar ?? (async (c: any, base: string) => { calls.push('cal ' + c.name + ' ' + base); return { revision: 'cal-new' }; }),
+    publishType: over.publishType ?? (async (_c: any, p: any) => { calls.push('type ' + JSON.stringify(p.calendars)); return { product_revision: 'r3' }; }),
+    listTypes: over.listTypes ?? (async () => [{ product_revision: 'r9', number: 9 }]),
+  } as any;
+  return { api, calls };
+}
+const draft = { id: 'd', origin: 'edit', base_revision: 'r2', configuration: { name: 's', positions: [], properties: [], dates: [], rates: [],
+  transaction_types: [], schedule_types: [], scheduled_transactions: [], triggered_transactions: [] },
+  bindings: [{ name: 'uk', revision: 'cal-3' }, { name: 'us', revision: 'cal-9' }],
+  calendar_edits: { uk: { base_revision: 'cal-3', calendar: { name: 'uk', holidays: [{ description: 'x', value: '2027-03-15' }] } } },
+  updated_at: 't' } as any;
+const revisions = { 'cal-3': { calendar: { name: 'uk', holidays: [] } }, 'cal-9': { calendar: { name: 'us', holidays: [] } } } as any;
+
+test('publishes edited calendars first and binds the new ids', async () => {
+  const { api, calls } = fakeApi();
+  expect(await publishDraft(api, draft, revisions, 'note')).toEqual({ kind: 'published', revision: 'r3' });
+  expect(calls).toEqual(['cal uk cal-3', 'type ["cal-new","cal-9"]']);
+});
+test('a calendar conflict stops before the type', async () => {
+  const { api, calls } = fakeApi({ publishCalendar: async () => { throw new AccountHttpError(409, 'revision_conflict', 'stale'); } });
+  const outcome = await publishDraft(api, draft, revisions, '');
+  expect(outcome.kind).toBe('calendar_conflict');
+  expect(calls).toEqual([]);
+});
+test('a type failure after calendars published records them on the draft', async () => {
+  const { api } = fakeApi({ publishType: async () => { throw new AccountHttpError(422, 'invalid', 'bad', [{ path: '/x', code: 'c', message: 'm' }]); } });
+  const outcome = await publishDraft(api, draft, revisions, '');
+  expect(outcome.kind).toBe('failed');
+  if (outcome.kind !== 'failed') return;
+  expect(outcome.draft.bindings[0]).toEqual({ name: 'uk', revision: 'cal-new' });
+  expect(outcome.draft.calendar_edits).toEqual({});
+  expect(outcome.message).toContain('calendar revisions');
+});
+test('a type conflict names the latest revision', async () => {
+  const { api } = fakeApi({ publishType: async () => { throw new AccountHttpError(409, 'revision_conflict', 'stale'); } });
+  const outcome = await publishDraft(api, { ...draft, calendar_edits: {} }, revisions, '');
+  expect(outcome).toMatchObject({ kind: 'type_conflict', latest: 'r9' });
+});
+test('duplicates publish without base_revision', async () => {
+  let publication: any;
+  const { api } = fakeApi({ publishType: async (_c, p) => { publication = p; return { product_revision: 'n1' }; } });
+  await publishDraft(api, { ...draft, origin: 'duplicate', calendar_edits: {} }, revisions, '');
+  expect(publication.base_revision).toBeUndefined();
+});
