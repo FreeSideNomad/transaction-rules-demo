@@ -1412,7 +1412,7 @@ export interface components {
             summary_instalment?: components["schemas"]["PresentationSummaryInstalment"];
             chart?: components["schemas"]["Chart"];
         };
-        /** @description Shown by the account list and overview in place of the summary position. A live account shows its next unposted instalment; a forecast account shows its first, because a forecast run is a projection and its positions stay at the opening values. Needs a non-blank label and an Account Type with an instalment rule. */
+        /** @description Shown by the account list and overview in place of the summary position. A live account shows its next unposted instalment; a forecast account shows its first, because a forecast run is a projection and its positions stay at the opening values. Needs a non-blank label and an Account Type with an instalment rule or the forecast mode. */
         PresentationSummaryInstalment: {
             label: string;
         };

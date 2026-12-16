@@ -657,7 +657,7 @@ fn overview_positions_must_exist() {
 }
 
 #[test]
-fn summary_instalment_needs_a_label_and_an_instalment_rule() {
+fn summary_instalment_needs_a_label_and_the_forecast_mode() {
     let found = codes(
         document(json!({ "overview": { "summary_instalment": { "label": "  " } } })),
         &mortgage_names(),
@@ -668,6 +668,7 @@ fn summary_instalment_needs_a_label_and_an_instalment_rule() {
     );
     let found = codes(
         document(json!({
+            "opening": { "modes": ["live"] },
             "overview": { "summary_instalment": { "label": "Monthly payment" } }
         })),
         &savings_names(),
@@ -678,7 +679,7 @@ fn summary_instalment_needs_a_label_and_an_instalment_rule() {
     );
     validate(
         &document(json!({ "overview": { "summary_instalment": { "label": "Monthly payment" } } })),
-        &mortgage_names(),
+        &savings_names(),
     )
     .unwrap();
     let extra = json!({ "label": "x", "extra": 1 });

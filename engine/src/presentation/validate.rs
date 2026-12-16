@@ -287,7 +287,7 @@ impl<'a> Checker<'a> {
             self.opening(opening, &offered, &document.properties);
         }
         if let Some(overview) = &document.overview {
-            self.overview(overview);
+            self.overview(overview, &offered);
         }
         let actions = document.actions.as_deref().unwrap_or_default();
         self.actions(actions, &offered, &document.properties);
@@ -709,7 +709,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn overview(&mut self, overview: &Overview) {
+    fn overview(&mut self, overview: &Overview, offered: &[Mode]) {
         let featured = overview.featured_positions.iter().flatten();
         for (i, name) in featured.enumerate() {
             self.position(name, format!("/overview/featured_positions/{i}"));
@@ -725,9 +725,9 @@ impl<'a> Checker<'a> {
                     "Give the summary instalment a label.",
                 );
             }
-            if !self.names.instalments {
+            if !self.names.instalments && !offered.contains(&Mode::Forecast) {
                 let message = format!(
-                    "The summary instalment needs an instalment rule, and {} has none.",
+                    "The summary instalment needs an instalment rule or the forecast mode, and {} has neither.",
                     self.names.name
                 );
                 self.push("/overview/summary_instalment", "mode_unavailable", message);
