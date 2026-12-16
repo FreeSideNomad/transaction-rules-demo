@@ -484,9 +484,13 @@ pub(crate) fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
             .collect()
     };
     let (left_payments, right_payments) = (payments(left), payments(right));
-    if !left_payments.is_empty() && !right_payments.is_empty() {
+    if !left_payments.is_empty() || !right_payments.is_empty() {
         let first = |payments: &[Decimal]| payments.first().copied();
+        // A side with nothing left to pay has no total, not a total of zero.
         let total = |payments: &[Decimal]| {
+            if payments.is_empty() {
+                return None;
+            }
             payments
                 .iter()
                 .try_fold(Decimal::ZERO, |sum, amount| sum.checked_add(*amount))

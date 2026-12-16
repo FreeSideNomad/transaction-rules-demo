@@ -1613,6 +1613,23 @@ fn a_position_on_one_side_has_no_difference() {
 }
 
 #[test]
+fn payment_rows_show_a_side_with_payments_against_one_with_none() {
+    use crate::service::comparison_outcomes;
+    let with = json!({ "mode": "live", "positions": [],
+        "instalments": [{ "amount": "5", "posted": false }, { "amount": "7", "posted": false }] });
+    let without = json!({ "mode": "live", "positions": [],
+        "instalments": [{ "amount": "5", "posted": true }] });
+    assert_eq!(
+        comparison_outcomes(&with, &without),
+        vec![
+            json!({ "kind": "first_payment", "name": "payment", "left": "5", "right": null, "difference": null }),
+            json!({ "kind": "total_payments", "name": "payment", "left": "12", "right": null, "difference": null }),
+        ]
+    );
+    assert!(comparison_outcomes(&without, &without).is_empty());
+}
+
+#[test]
 fn differences_keep_the_larger_scale_and_overflow_is_null() {
     use crate::service::comparison_outcomes;
     let one = |left: &str, right: &str| {

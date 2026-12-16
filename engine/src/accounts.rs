@@ -602,6 +602,7 @@ fn apply(
                         action_date,
                         Some((&name, from, Some(value.to_string()))),
                     )?;
+                    retain_existing_slots(runtime, &account, fixed_dates);
                     if applied.solved.is_some() {
                         projection = Some(resolve_live_after_change(
                             runtime,
@@ -635,6 +636,7 @@ fn apply(
                         action_date,
                         Some((&name, from, Some(value.to_string()))),
                     )?;
+                    retain_existing_slots(runtime, &account, fixed_dates);
                     if applied.solved.is_some() {
                         projection = Some(resolve_live_after_change(
                             runtime,
@@ -677,6 +679,7 @@ fn apply(
                         action_date,
                         Some((&name, from, None)),
                     )?;
+                    retain_existing_slots(runtime, &account, fixed_dates);
                     if applied.solved.is_some() {
                         projection = Some(resolve_live_after_change(
                             runtime,
@@ -878,6 +881,16 @@ fn next_day(date: Date) -> EngineResult<Date> {
         .map_err(|_| "The date is past the engine's horizon.")?)
 }
 
+/// Forgets fixed dates whose slot a change removed, whether or not the change re-solved.
+fn retain_existing_slots(
+    runtime: &AccountTypeRuntime,
+    account: &LiveAccount,
+    fixed_dates: &mut BTreeSet<Date>,
+) {
+    let slots = runtime.instalments(account);
+    fixed_dates.retain(|date| slots.iter().any(|(slot, _)| slot == date));
+}
+
 /// Re-solves a live account after a dated change that re-solved its schedule. Fixed slots after
 /// the business date keep their amounts; history is not re-fixed. The change re-derives the
 /// slots after the business date under the new terms, so a fixed date that no longer has a slot
@@ -926,6 +939,11 @@ fn solve_slots<A: ChangeableAccount>(
     adjust_final: bool,
     fixed_instalments: Vec<FixedInstalments>,
 ) -> EngineResult<Value> {
+    // A fixed date that is now history stays fixed and recorded; it is no longer the user's to
+    // unfix, and the engine freezes it.
+    let posted: BTreeSet<Date> = business_date
+        .map(|today| fixed_dates.iter().copied().filter(|d| *d <= today).collect())
+        .unwrap_or_default();
     let from = match business_date {
         Some(today) => {
             if from < today {
@@ -937,8 +955,6 @@ fn solve_slots<A: ChangeableAccount>(
             if let Some(date) = fixed.keys().find(|date| **date <= today) {
                 return Err(format!("The instalment on {date} is already posted.").into());
             }
-            // A fixed date that is now history stays as it is; it is no longer the user's to unfix.
-            fixed_dates.retain(|date| *date > today);
             from.max(next_day(today)?)
         }
         None => from,
@@ -969,7 +985,10 @@ fn solve_slots<A: ChangeableAccount>(
             }
         }
     }
-    for &date in fixed_dates.iter().filter(|date| !fixed.contains_key(date)) {
+    for &date in fixed_dates
+        .iter()
+        .filter(|date| !fixed.contains_key(date) && !posted.contains(date))
+    {
         runtime.unfix_instalment(account, date)?;
     }
     for (&date, &amount) in &fixed {
@@ -978,7 +997,7 @@ fn solve_slots<A: ChangeableAccount>(
         }
         runtime.fix_instalment(account, date, amount)?;
     }
-    *fixed_dates = fixed.into_keys().collect();
+    *fixed_dates = posted.into_iter().chain(fixed.into_keys()).collect();
     let solved = runtime.calculate_payment_from(account, from, adjust_final)?;
     *adjusted_on = runtime
         .instalments(account)

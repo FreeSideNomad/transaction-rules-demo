@@ -996,7 +996,7 @@ fn field_modes_follow_nested_sources_and_steps() {
     assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Live, Mode::Forecast]));
     assert_eq!(modes(&d, "years"), Some(vec![Mode::Live, Mode::Forecast]));
 
-    // No bundled type has both live and instalments, so widen the mortgage.
+    // The bundled mortgage is not live and forecast both here, so widen it.
     let mut names = mortgage_names();
     names.modes = vec![Mode::Live, Mode::Forecast];
     let p: Presentation = serde_json::from_value(document(json!({ "opening": {

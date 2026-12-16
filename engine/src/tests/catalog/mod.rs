@@ -87,6 +87,9 @@ const SEEDED: &[(&str, &str, &str)] = &[
     ("everyday-checking", "balance", "13865.62"),
     // opened 2026-01-02, maturity 2026-12-01 (was 2027-01-01 to 2027-01-11, 8996.67): 1,000 out in April, then eleven months of interest
     ("certificate-of-deposit", "payouts", "9289.54"),
+    // regression: live since 0.4.0, business date 2026-12-31, eleven payments of 2761.79 (fixed-mortgage) and 2761.97 (calendar-mortgage) posted
+    ("fixed-mortgage", "principal", "493568.32"),
+    ("calendar-mortgage", "principal", "493568.65"),
     // live since 0.4.0, business date 2026-12-31 (was 0, a forecast opening value): eleven payments of 8206.18 posted
     ("balloon-mortgage", "principal", "432211.55"),
     // opened 2026-01-02 with monthly deposits and three withdrawal months (was 2027-01-01, USD 10,047.11)
@@ -146,6 +149,9 @@ const SEEDED_INSTALMENTS: &[(&str, &str, &str)] = &[
     // same form (`fixed-mortgage-forecast`; opening.rs checks the calendar mortgage's)
     ("fixed-mortgage", "2026-02-15", "2761.79"),
     ("calendar-mortgage", "2026-02-17", "2761.97"),
+    // regression: the first unposted instalment at business date 2026-12-31
+    ("fixed-mortgage", "2027-01-15", "2761.79"),
+    ("calendar-mortgage", "2027-01-15", "2761.97"),
     // regression: first solved payment of the tracker mortgage (opened 2026-01-30, was 2025-01-31; was 2025-02-28 at 2209.02; 2211.97 before the holiday calendars, which pull month-end payments back a day). Month-end GB bank holidays over the 30-year term (Summer Bank Holiday Mon 2026-08-31, Good Friday 2029-03-30, ...) pull payments back a day
     ("tracker-mortgage", "2026-02-27", "2211.95"),
     // regression: first repayment after the interest-only phase (opened 2026-01-15 with io_months 6, was 2025-01-15 with 1 year; was 2026-02-17 at 3454.94; 3311.76 before the holiday calendars). Ontario's Family Day and Good Friday move repayments a day later

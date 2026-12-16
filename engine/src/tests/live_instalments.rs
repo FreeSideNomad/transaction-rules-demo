@@ -191,6 +191,33 @@ fn a_live_solve_fixes_a_future_instalment_and_re_solves_the_rest() {
 }
 
 #[test]
+fn a_posted_instalment_keeps_its_fixed_flag_through_a_later_re_solve() {
+    let service = service();
+    let view = open_live_mortgage(&service, "2026-05-01");
+    let id = view["id"].as_str().unwrap();
+    let revision = view["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(id, revision,
+        json!({ "kind": "solve", "from": "2026-05-01", "fixed": { "2026-05-15": "0" }, "adjust_final": true }))).unwrap();
+    let fixed =
+        block_on(service.apply_action(id, revision, preview["id"].as_str().unwrap())).unwrap();
+    let passed = advance(&service, id, "2026-06-01");
+    let revision = passed["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(id, revision,
+        json!({ "kind": "solve", "from": "2026-06-01", "fixed": {}, "adjust_final": true }))).unwrap();
+    let applied =
+        block_on(service.apply_action(id, revision, preview["id"].as_str().unwrap())).unwrap();
+    assert_eq!(fixed["id"], applied["id"]);
+    let row = instalments(&applied)
+        .iter()
+        .find(|r| r["date"] == "2026-05-15")
+        .unwrap();
+    assert_eq!(
+        (row["posted"].as_bool(), row["fixed"].as_bool(), row["amount"].as_str()),
+        (Some(true), Some(true), Some("0"))
+    );
+}
+
+#[test]
 fn forecast_instalments_carry_posted_false() {
     let service = service();
     let view = block_on(service.get_account("fixed-mortgage-forecast")).unwrap();
