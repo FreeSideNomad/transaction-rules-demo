@@ -158,7 +158,7 @@ fn engine_regression() {
     );
     assert_eq!(
         solved_generic["instalments"][0],
-        json!({ "date": "2025-02-15", "amount": "3000", "fixed": true, "adjusted": false })
+        json!({ "date": "2025-02-15", "amount": "3000", "fixed": true, "adjusted": false, "posted": false })
     );
 
     let savings_model = parse(SAVINGS);

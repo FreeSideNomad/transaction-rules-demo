@@ -7,6 +7,7 @@ mod credit_card;
 mod fixed_positions;
 #[cfg(not(target_family = "wasm"))]
 mod holiday_fixtures;
+mod live_instalments;
 mod regression;
 mod router;
 mod service;

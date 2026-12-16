@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use transaction_rules::{
-    AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Calendar, Date,
+    AccountChange, AccountCore, AccountState, AccountType, AccountTypeRuntime, Calendar,
+    ChangeableAccount, Date,
     ExternalTransaction, ForecastAccount, LiveAccount, Op, OpenParams, PostOutcome, RuntimeBuilder,
     Transaction,
     Value as RuleValue, per_account,
@@ -303,6 +304,10 @@ enum StoredMode {
         snapshot: Box<AccountState>,
         #[serde(flatten)]
         journal: Journal,
+        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        fixed_dates: BTreeSet<Date>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        adjusted_on: Option<Date>,
     },
     Forecast {
         snapshot: Box<ForecastAccount>,
@@ -402,6 +407,8 @@ pub(crate) fn open(
             StoredMode::Live {
                 snapshot: Box::new(runtime.save_state(&account)?),
                 journal,
+                fixed_dates: BTreeSet::new(),
+                adjusted_on: None,
             }
         }
         Mode::Forecast => {
@@ -518,7 +525,15 @@ fn apply(
     let runtime = runtime;
     let mut projection = None;
     match (&mut stored.account, action) {
-        (StoredMode::Live { snapshot, journal }, action) => {
+        (
+            StoredMode::Live {
+                snapshot,
+                journal,
+                fixed_dates,
+                adjusted_on,
+            },
+            action,
+        ) => {
             let mut account = runtime.load_state((**snapshot).clone())?;
             stored.extensions.attach_live(&mut account);
             let action_date = account.open_day();
@@ -669,7 +684,27 @@ fn apply(
                         )?;
                     }
                 }
-                _ => return Err("This action requires a forecast account.".into()),
+                AccountAction::Solve {
+                    from,
+                    fixed,
+                    adjust_final,
+                    fixed_instalments,
+                } => {
+                    let solved = solve_slots(
+                        runtime,
+                        &mut account,
+                        Some(action_date),
+                        fixed_dates,
+                        adjusted_on,
+                        from,
+                        fixed,
+                        adjust_final,
+                        fixed_instalments,
+                    )?;
+                    journal.record(runtime, &mut account, action_date, Some(("solve", from, None)))?;
+                    projection = Some(solved);
+                }
+                _ => return Err("This action is not available on a live account.".into()),
             }
             **snapshot = runtime.save_state(&account)?;
         }
@@ -774,63 +809,18 @@ fn apply(
                     adjust_final,
                     fixed_instalments,
                 } => {
-                    let mut fixed = fixed;
-                    if !fixed_instalments.is_empty() {
-                        let slots: Vec<Date> = runtime
-                            .instalments(&account)
-                            .into_iter()
-                            .map(|(date, _)| date)
-                            .filter(|date| *date >= from)
-                            .collect();
-                        for entry in fixed_instalments {
-                            if entry.count > slots.len() {
-                                return Err(format!(
-                                    "There are only {} instalments on or after {from}.",
-                                    slots.len()
-                                )
-                                .into());
-                            }
-                            let picked = match entry.at {
-                                InstalmentEnd::First => &slots[..entry.count],
-                                InstalmentEnd::Last => &slots[slots.len() - entry.count..],
-                            };
-                            for &date in picked {
-                                if fixed.insert(date, entry.amount).is_some() {
-                                    return Err(format!(
-                                        "The instalment on {date} is fixed twice."
-                                    )
-                                    .into());
-                                }
-                            }
-                        }
-                    }
-                    for &date in fixed_dates.iter().filter(|date| !fixed.contains_key(date)) {
-                        runtime.unfix_instalment(&mut account, date)?;
-                    }
-                    for (&date, &amount) in &fixed {
-                        if amount < Decimal::ZERO || amount.round_dp(2) != amount {
-                            return Err(format!(
-                                "Enter a non-negative amount in cents for {date}."
-                            )
-                            .into());
-                        }
-                        runtime.fix_instalment(&mut account, date, amount)?;
-                    }
-                    *fixed_dates = fixed.into_keys().collect();
-                    let solved =
-                        runtime.calculate_payment_from(&mut account, from, adjust_final)?;
-                    *adjusted_on = runtime
-                        .instalments(&account)
-                        .into_iter()
-                        .rev()
-                        .find(|(date, _)| *date >= from && !fixed_dates.contains(date))
-                        .filter(|(_, amount)| *amount != solved.payment)
-                        .map(|(date, _)| date);
-                    projection = Some(json!({
-                        "payment": solved.payment.to_string(),
-                        "finalPayment": solved.last_payment.to_string(),
-                        "endingPosition": solved.balance.to_string(),
-                    }));
+                    let solved = solve_slots(
+                        runtime,
+                        &mut account,
+                        None,
+                        fixed_dates,
+                        adjusted_on,
+                        from,
+                        fixed,
+                        adjust_final,
+                        fixed_instalments,
+                    )?;
+                    projection = Some(solved);
                     **snapshot = account;
                 }
                 _ => return Err("This action requires a live account.".into()),
@@ -840,22 +830,138 @@ fn apply(
     Ok(projection)
 }
 
+/// The day after `date`: on a live account, the first day whose instalment may still change.
+fn next_day(date: Date) -> EngineResult<Date> {
+    Ok(date
+        .tomorrow()
+        .map_err(|_| "The date is past the engine's horizon.")?)
+}
+
+/// Fixes, unfixes and re-solves the instalments from `from`. `business_date` is set on a live
+/// account: slots on or before it are history, so `from` must not be before it, every fixed
+/// date must be after it, and the solve starts the day after it. Forecast accounts pass `None`
+/// and keep the engine's own errors. These checks run before any engine call, so a live account
+/// never shows the engine's `InvalidParams` text.
+#[allow(clippy::too_many_arguments)]
+fn solve_slots<A: ChangeableAccount>(
+    runtime: &AccountTypeRuntime,
+    account: &mut A,
+    business_date: Option<Date>,
+    fixed_dates: &mut BTreeSet<Date>,
+    adjusted_on: &mut Option<Date>,
+    from: Date,
+    mut fixed: BTreeMap<Date, Decimal>,
+    adjust_final: bool,
+    fixed_instalments: Vec<FixedInstalments>,
+) -> EngineResult<Value> {
+    let from = match business_date {
+        Some(today) => {
+            if from < today {
+                return Err(format!(
+                    "Past instalments cannot change. Solve from {today} or later."
+                )
+                .into());
+            }
+            if let Some(date) = fixed.keys().find(|date| **date <= today) {
+                return Err(format!("The instalment on {date} is already posted.").into());
+            }
+            // A fixed date that is now history stays as it is; it is no longer the user's to unfix.
+            fixed_dates.retain(|date| *date > today);
+            from.max(next_day(today)?)
+        }
+        None => from,
+    };
+    if !fixed_instalments.is_empty() {
+        let slots: Vec<Date> = runtime
+            .instalments(account)
+            .into_iter()
+            .map(|(date, _)| date)
+            .filter(|date| *date >= from)
+            .collect();
+        for entry in fixed_instalments {
+            if entry.count > slots.len() {
+                return Err(format!(
+                    "There are only {} instalments on or after {from}.",
+                    slots.len()
+                )
+                .into());
+            }
+            let picked = match entry.at {
+                InstalmentEnd::First => &slots[..entry.count],
+                InstalmentEnd::Last => &slots[slots.len() - entry.count..],
+            };
+            for &date in picked {
+                if fixed.insert(date, entry.amount).is_some() {
+                    return Err(format!("The instalment on {date} is fixed twice.").into());
+                }
+            }
+        }
+    }
+    for &date in fixed_dates.iter().filter(|date| !fixed.contains_key(date)) {
+        runtime.unfix_instalment(account, date)?;
+    }
+    for (&date, &amount) in &fixed {
+        if amount < Decimal::ZERO || amount.round_dp(2) != amount {
+            return Err(format!("Enter a non-negative amount in cents for {date}.").into());
+        }
+        runtime.fix_instalment(account, date, amount)?;
+    }
+    *fixed_dates = fixed.into_keys().collect();
+    let solved = runtime.calculate_payment_from(account, from, adjust_final)?;
+    *adjusted_on = runtime
+        .instalments(account)
+        .into_iter()
+        .rev()
+        .find(|(date, _)| *date >= from && !fixed_dates.contains(date))
+        .filter(|(_, amount)| *amount != solved.payment)
+        .map(|(date, _)| date);
+    Ok(json!({
+        "payment": solved.payment.to_string(),
+        "finalPayment": solved.last_payment.to_string(),
+        "endingPosition": solved.balance.to_string(),
+    }))
+}
+
 fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Value> {
     let state = serde_json::to_string(&stored)?;
     let product_revision = stored.product_revision;
     let extensions = stored.extensions;
     let mut result = match stored.account {
-        StoredMode::Live { snapshot, journal } => {
+        StoredMode::Live {
+            snapshot,
+            journal,
+            fixed_dates,
+            adjusted_on,
+        } => {
             let mut account = runtime.load_state(*snapshot)?;
             extensions.attach_live(&mut account);
-            json!({
+            let mut live = json!({
                 "mode": "live",
                 "openedOn": account.start_date(),
                 "businessDate": account.open_day(),
                 "positions": positions(runtime, &account),
                 "postings": journal.rows(runtime.product())?,
                 "operations": journal.operations,
-            })
+            });
+            if runtime.product().instalment.is_some() {
+                let today = account.open_day();
+                live["instalments"] = runtime
+                    .instalments(&account)
+                    .into_iter()
+                    .map(|(date, amount)| {
+                        json!({
+                            "date": date,
+                            "amount": amount.to_string(),
+                            "fixed": fixed_dates.contains(&date),
+                            "adjusted": adjusted_on == Some(date),
+                            // History: posted, or (end-of-day timing) posting at today's day end.
+                            "posted": date <= today,
+                        })
+                    })
+                    .collect::<Vec<_>>()
+                    .into();
+            }
+            live
         }
         StoredMode::Forecast {
             snapshot,
@@ -867,7 +973,7 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
             let instalments = runtime
                 .instalments(&account)
                 .into_iter()
-                .map(|(date, amount)| json!({ "date": date, "amount": amount.to_string(), "fixed": fixed_dates.contains(&date), "adjusted": adjusted_on == Some(date) }))
+                .map(|(date, amount)| json!({ "date": date, "amount": amount.to_string(), "fixed": fixed_dates.contains(&date), "adjusted": adjusted_on == Some(date), "posted": false }))
                 .collect::<Vec<_>>();
             json!({
                 "mode": "forecast",
