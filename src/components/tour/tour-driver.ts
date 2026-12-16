@@ -117,8 +117,10 @@ function dismiss(dialog: HTMLElement) {
  * Resolves once the dialog has closed; rejects if an element does not appear within five seconds.
  * Aborting the signal stops the play (rejecting with an AbortError) and closes the dialog it opened.
  * Under prefers-reduced-motion the pointer stays hidden and values appear at once.
+ * A step that expects a refusal is never applied: `advanced` says whether the refusal moved the tour on. If it did not
+ * (the engine refused for another reason, or accepted the action), the play fails and leaves the dialog for the visitor.
  */
-export async function playStep(step: TourStep, options: { reducedMotion?: boolean; signal?: AbortSignal } = {}): Promise<void> {
+export async function playStep(step: TourStep, options: { reducedMotion?: boolean; signal?: AbortSignal; advanced?: () => boolean } = {}): Promise<void> {
   if (!step.control) return;
   const { signal } = options;
   const still = options.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -141,9 +143,14 @@ export async function playStep(step: TourStep, options: { reducedMotion?: boolea
       : refused && dialog.querySelector('[data-tour="dialog:error"]') ? 'error' : undefined, signal, 'the preview');
     if (!still) await sleep(1200, signal);
     if (outcome === 'error') {
-      // The engine refused, as the step expects. Close the dialog; the step advanced on the refusal.
+      // The engine refused. The tour moves on only for the refusal the step expects; any other leaves the dialog open with its message.
+      if (options.advanced && !options.advanced()) throw new Error('The engine refused this action, but not for the reason this step shows. See the message in the dialog.');
       await click(await find('[data-tour="dialog:close"]', signal, dialog), still, signal);
       return;
+    }
+    if (refused) {
+      // The engine accepted what the step expects it to refuse: never apply it.
+      throw new Error('The engine accepted this action, but this step expects it to be refused. The account now differs from the tour.');
     }
     if (isPreviewOnly(step)) {
       // Not Escape: that would stop the very play that is closing the dialog.

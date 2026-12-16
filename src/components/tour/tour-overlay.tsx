@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { fillText, isPreviewOnly } from '../../lib/tour';
+import { fillText, isPreviewOnly, onDraft } from '../../lib/tour';
 import { Button } from '../ui/button';
 import { useTour } from './tour-provider';
-import { isAbort, playStep } from './tour-driver';
+import { isAbort, playStep, until } from './tour-driver';
 import { playOpen, playPieces, playPublish } from './studio-play';
 import { TourChecklist } from './tour-checklist';
 
@@ -92,6 +92,14 @@ export function TourOverlay() {
   useEffect(() => stopPlay, []);
   const index = active?.index;
   const tourAccount = active?.accountId ?? active?.draftId;
+  // Which step of which run is showing, read by a play that is still running: a play that ends after its step
+  // moved on (the visitor finished it by hand, or a dialog advanced it) reports nothing on the step that followed.
+  const where = useRef<string>(undefined);
+  where.current = active ? `${active.tour.id}:${tourAccount}:${index}` : undefined;
+  const latestActive = useRef(active);
+  latestActive.current = active;
+  // A publish cannot be stopped half way: the draft is read-only until it finishes. Escape and Exit wait for it.
+  const lockedRef = useRef(false);
 
   // Each step moves focus to the card. A step that an action dialog advanced waits for the dialog to go:
   // Radix hands focus back to the dialog's trigger in a timeout queued as the dialog unmounts,
@@ -119,6 +127,7 @@ export function TourOverlay() {
     const onKey = (event: KeyboardEvent) => {
       // An open dialog takes Escape first and marks it handled. A field outside the card keeps its own Escape.
       if (event.key !== 'Escape') return;
+      if (lockedRef.current) return;
       // Escape that closed the dialog of a playing step stops the play quietly.
       if (event.defaultPrevented) { stopPlay(); return; }
       if (editable(event.target) && !card.current?.contains(event.target as Node)) return;
@@ -144,20 +153,41 @@ export function TourOverlay() {
   const playing = playingAt === at;
   // A publish cannot be stopped half way: the draft is read-only until it finishes.
   const locked = playing && active.kind === 'studio' && (step.action as { kind?: string } | undefined)?.kind === 'publish';
+  lockedRef.current = locked;
+  const mine = where.current;
+  const report = (failed: unknown) => {
+    if (!isAbort(failed) && where.current === mine) setPlayFailure(failed instanceof Error ? failed.message : String(failed));
+  };
   const onNext = async () => {
     if (playing) return;
     const studioKind = (step.action as { kind?: string } | undefined)?.kind;
     if (active.kind === 'studio' && (step.build?.length || studioKind === 'publish' || studioKind === 'open')) {
-      if (step.build?.length && active.checklist?.every(item => item.held) && (step.expect?.valid !== true || active.valid)) { active.next(); return; }
+      const checkpoint = step.expect?.valid === true;
+      const held = !!active.checklist?.length && active.checklist.every(item => item.held);
+      if (step.build?.length && held && (!checkpoint || active.valid)) { active.next(); return; }
+      // Building and publishing act on the draft on screen: only ever the tour's own. Elsewhere, Next goes back to it first.
+      if ((step.build?.length || studioKind === 'publish') && !onDraft(location.hash, active.draftId)) {
+        active.home();
+        setPlayFailure("Next went back to this tour's draft. Press Next again to play this step.");
+        return;
+      }
       setPlayingAt(at);
       setPlayFailure(undefined);
       const controller = play.current = new AbortController();
       try {
-        if (step.build?.length) await playPieces(step, { draftId: active.draftId!, signal: controller.signal });
-        else if (studioKind === 'publish') await playPublish(step);
+        if (step.build?.length) {
+          // A held checkpoint whose draft is still being checked: wait for the answer rather than play nothing.
+          if (checkpoint && held && active.valid === undefined) {
+            await until(() => where.current !== mine || latestActive.current?.valid !== undefined, controller.signal, 'the draft check');
+            if (where.current !== mine) return;
+            if (latestActive.current?.valid) { active.next(); return; }
+          }
+          await playPieces(step, { draftId: active.draftId!, signal: controller.signal });
+        }
+        else if (studioKind === 'publish') await playPublish(step, { draftId: active.draftId! });
         else await playOpen(step, { signal: controller.signal });
       }
-      catch (failed) { if (!isAbort(failed)) setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
+      catch (failed) { report(failed); }
       finally {
         if (play.current === controller) play.current = undefined;
         setPlayingAt(now => (now === at ? undefined : now));
@@ -170,10 +200,10 @@ export function TourOverlay() {
     const controller = play.current = new AbortController();
     // The account screen's onApplied calls active.applied, which advances or flags a mismatch.
     try {
-      await playStep(step, { signal: controller.signal });
+      await playStep(step, { signal: controller.signal, advanced: () => where.current !== mine });
       if (isPreviewOnly(step)) active.next();
     }
-    catch (failed) { if (!isAbort(failed)) setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
+    catch (failed) { report(failed); }
     finally {
       if (play.current === controller) play.current = undefined;
       setPlayingAt(now => (now === at ? undefined : now));
@@ -216,7 +246,7 @@ export function TourOverlay() {
       {active.mismatch && <div role="alert" className="tour-mismatch"><p>The account now differs from the tour.</p>
         <Button variant="outline" size="sm" onClick={active.continueAnyway}>Continue anyway</Button></div>}
       <div className="tour-buttons">
-        <Button variant="outline" onClick={() => { stopPlay(); active.back(); }} disabled={at === 0 || playing}>Back</Button>
+        <Button variant="outline" onClick={() => { stopPlay(); active.back(); }} disabled={!active.canBack || playing}>Back</Button>
         <Button onClick={() => void onNext()} disabled={playing || active.missing}>{at + 1 === tour.steps.length ? 'Finish' : 'Next'}</Button>
         <Button variant="outline" onClick={() => void onReset()} disabled={playing || resetting}>Reset scenario</Button>
         <Button variant="ghost" disabled={locked} onClick={() => { stopPlay(); active.exit(); }}>Exit</Button>

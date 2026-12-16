@@ -20,10 +20,12 @@ export const screenPath = (accountId: string, step: TourStep) =>
 
 export const isPreviewOnly = (step: TourStep) => step.action?.kind === 'forecast';
 
-/** A step finishes when its action is applied to the account. A preview-only step never does: it runs on a copy, so a write is someone else's. */
+/** A step finishes when its action is applied to the account. A preview-only step never does: it runs on a copy, so a write is someone else's.
+ *  Nor does a step that expects a refusal: an applied action is the very thing it shows cannot happen. */
 const STUDIO_ACTIONS = new Set(['publish', 'open']);
+export const expectsRefusal = (step: TourStep) => step.expect?.refused !== undefined;
 export const completesOnApply = (step: TourStep) =>
-  step.action !== undefined && !isPreviewOnly(step) && !STUDIO_ACTIONS.has((step.action as { kind: string }).kind);
+  step.action !== undefined && !isPreviewOnly(step) && !expectsRefusal(step) && !STUDIO_ACTIONS.has((step.action as { kind: string }).kind);
 
 /** Where a step happens, once the run has what it needs: a draft, a revision or an account. */
 export function stepPath(step: TourStep, progress: TourProgress): string | undefined {
@@ -35,6 +37,21 @@ export function stepPath(step: TourStep, progress: TourProgress): string | undef
   }
   return progress.accountId ? screenPath(progress.accountId, step) : undefined;
 }
+
+/** Whether a hash shows the given draft (any section of it), not another draft whose id merely starts the same. */
+export function onDraft(hash: string, draftId: string | undefined): boolean {
+  if (!draftId) return false;
+  const path = studioPaths.draft(draftId);
+  return hash.startsWith(path) && ['', '/', '?'].includes(hash.charAt(path.length));
+}
+
+/** The index of a studio tour's publish step, or -1. */
+export const publishIndex = (steps: readonly TourStep[]) =>
+  steps.findIndex(step => (step.action as { kind?: string } | undefined)?.kind === 'publish');
+
+/** Whether Back is open from step `index`. Once a studio run has published, the draft is gone, so Back stops after the publish step. */
+export const canGoBack = (steps: readonly TourStep[], index: number, published: boolean) =>
+  index > 0 && !(published && index - 1 <= publishIndex(steps));
 
 export function fillText(step: TourStep): string {
   const values = step.values ?? {};

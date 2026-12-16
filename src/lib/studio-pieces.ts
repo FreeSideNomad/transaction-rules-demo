@@ -197,3 +197,12 @@ export function constraintReason(tour: { steps: { build?: unknown[] }[] }, name:
   }
   return undefined;
 }
+
+/** What playback does to a featured-position list to make it `wanted`, in order: the shown entries to remove, then the names to add.
+ *  Adding appends, so the entries kept must already be `wanted`'s start; any other order is removed and added again. */
+export function featuredPlan(shown: readonly string[], wanted: readonly string[]): { remove: string[]; add: string[] } {
+  const kept = shown.filter(name => wanted.includes(name));
+  const prefix = kept.every((name, index) => wanted[index] === name);
+  const remove = prefix ? shown.filter(name => !wanted.includes(name)) : [...shown];
+  return { remove, add: wanted.slice(prefix ? kept.length : 0) };
+}

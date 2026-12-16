@@ -1,5 +1,6 @@
 import type { TourStep } from '../../account-api';
-import { pieceHeld, type Piece } from '../../lib/studio-pieces';
+import { featuredPlan, pieceHeld, type Piece } from '../../lib/studio-pieces';
+import { onDraft } from '../../lib/tour';
 import { draftStore } from '../studio/drafts-context';
 import { studioDrivers } from '../studio/tour-drivers';
 import { aborted, click, find, isAbort, moveTo, typeInto, until } from './tour-driver';
@@ -7,6 +8,29 @@ import { aborted, click, find, isAbort, moveTo, typeInto, until } from './tour-d
 export type PlayOptions = { draftId: string; reducedMotion?: boolean; signal?: AbortSignal };
 type Ctx = { still: boolean; signal?: AbortSignal };
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** Stops a play whose signal was aborted, before a step that does not take the signal (a Studio driver). */
+const live = (x: Ctx) => { if (x.signal?.aborted) throw aborted(); };
+
+export const LEFT_DRAFT = "This step plays on the tour's draft, and the Studio is showing another page. Press Next to go back to the draft.";
+
+/** A signal that aborts with `signal`, or as soon as the Studio leaves the draft. `left()` says which happened. */
+function onTheDraft(draftId: string, signal: AbortSignal | undefined) {
+  const controller = new AbortController();
+  let left = !onDraft(location.hash, draftId);
+  const check = () => { if (!onDraft(location.hash, draftId)) { left = true; controller.abort(); } };
+  const forward = () => controller.abort();
+  if (left || signal?.aborted) controller.abort();
+  addEventListener('hashchange', check);
+  signal?.addEventListener('abort', forward, { once: true });
+  return {
+    signal: controller.signal,
+    /** Throws the visitor-facing failure when the play stopped because the Studio left the draft. */
+    rethrow(failure: unknown): never { throw left && !signal?.aborted ? new Error(LEFT_DRAFT) : failure; },
+    check() { if (left || !onDraft(location.hash, draftId)) throw new Error(LEFT_DRAFT); },
+    stop() { removeEventListener('hashchange', check); signal?.removeEventListener('abort', forward); },
+  };
+}
 
 const at = (key: string) => `[data-tour="${CSS.escape(key)}"]`;
 const present = (key: string) => document.querySelector(at(key)) !== null;
@@ -173,12 +197,14 @@ async function playPiece(piece: Piece, x: Ctx) {
       return put(`date:${piece.name}:label`, piece.label, x);
     case 'rate': {
       await addRow('studio:rates:add', 'rate', piece.name, x);
-      if (!present(`rate:${piece.name}:date:${piece.effective}`)) await studioDrivers.addEffectiveDate(piece.name, piece.effective);
+      if (!present(`rate:${piece.name}:date:${piece.effective}`)) { live(x); await studioDrivers.addEffectiveDate(piece.name, piece.effective); }
       for (const [index, tier] of piece.tiers.entries()) {
         const n = index + 1;
         if (!present(`rate:${piece.name}:tier:${n}:to`)) await press(`rate:${piece.name}:add-tier`, x);
-        if (n === 1) await studioDrivers.setRateTier(piece.name, piece.effective, 1, 'from', tier.from);
+        if (n === 1) { live(x); await studioDrivers.setRateTier(piece.name, piece.effective, 1, 'from', tier.from); }
+        live(x);
         await studioDrivers.setRateTier(piece.name, piece.effective, n, 'to', tier.to);
+        live(x);
         await studioDrivers.setRateTier(piece.name, piece.effective, n, 'rate', tier.rate);
       }
       return;
@@ -237,6 +263,7 @@ async function playPiece(piece: Piece, x: Ctx) {
         await put(`${r}:trigger`, piece.trigger, x);
         await put(`${r}:posts`, piece.generated, x);
       }
+      live(x);
       await studioDrivers.setRuleAmount(piece.name, piece.amount);
       return closePanel(x);
     }
@@ -288,8 +315,10 @@ async function playPiece(piece: Piece, x: Ctx) {
     case 'overview': {
       const shown = () => Array.from(document.querySelectorAll('[data-tour^="studio:overview:featured:"][data-tour$=":remove"]'))
         .map(e => e.getAttribute('data-tour')!.split(':')[3]);
-      for (const name of shown().filter(n => !piece.featured_positions.includes(n))) await press(`studio:overview:featured:${name}:remove`, x);
-      for (const name of piece.featured_positions.filter(n => !shown().includes(n))) await put('studio:overview:featured:add', name, x);
+      // Right positions in the wrong order are taken out and added again in order: adding appends.
+      const plan = featuredPlan(shown(), piece.featured_positions);
+      for (const name of plan.remove) await press(`studio:overview:featured:${name}:remove`, x);
+      for (const name of plan.add) await put('studio:overview:featured:add', name, x);
       await put('studio:overview:summary-position', piece.summary_position, x);
       if (piece.summary_instalment_label !== undefined) await put('studio:overview:summary-instalment-label', piece.summary_instalment_label, x);
       return;
@@ -322,23 +351,31 @@ const heldNow = (pieces: Piece[], draftId: string) => {
 /** Plays a build step's pieces through the Studio controls, skipping pieces the draft already holds,
  *  and resolves once the saved draft holds them all (drafts autosave). */
 export async function playPieces(step: TourStep, options: PlayOptions): Promise<void> {
-  const x: Ctx = { still: reduced(options), signal: options.signal };
+  // Every control the play touches is the draft on screen's: it plays only while that is the tour's draft.
+  const guard = onTheDraft(options.draftId, options.signal);
+  const x: Ctx = { still: reduced(options), signal: guard.signal };
   const pieces = (step.build ?? []) as Piece[];
   try {
+    guard.check();
     for (const piece of pieces) {
-      if (options.signal?.aborted) throw aborted();
+      if (x.signal?.aborted) throw aborted();
       if (heldNow([piece], options.draftId)[0]) continue;
       await playPiece(piece, x);
     }
-    await until(() => heldNow(pieces, options.draftId).every(Boolean), options.signal, 'the draft save');
+    await until(() => heldNow(pieces, options.draftId).every(Boolean), x.signal, 'the draft save');
+  } catch (failure) {
+    guard.rethrow(failure);
   } finally {
+    guard.stop();
     document.querySelector('.tour-pointer')?.remove();
   }
 }
 
 /** Publishes through the revamp's driver. It resolves only when the publish has finished (the draft is read-only
- *  until then); the provider advances when the revision view shows. */
-export async function playPublish(step: TourStep): Promise<void> {
+ *  until then); the provider advances when the revision view shows. The driver publishes the draft on screen,
+ *  so it is called only while that is the tour's draft. */
+export async function playPublish(step: TourStep, options: { draftId: string }): Promise<void> {
+  if (!onDraft(location.hash, options.draftId)) throw new Error(LEFT_DRAFT);
   const note = (step.action as { note?: string } | undefined)?.note;
   await studioDrivers.publish(note);
 }

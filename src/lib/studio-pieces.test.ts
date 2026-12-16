@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { asConfiguration } from './configuration-doc';
-import { actionIds, checklist, constraintReason, nextRunNumber, pieceHeld, pieceLabel, type DraftLike, type Piece } from './studio-pieces';
+import { actionIds, checklist, constraintReason, featuredPlan, nextRunNumber, pieceHeld, pieceLabel, type DraftLike, type Piece } from './studio-pieces';
 
 const draft = (configuration: Record<string, unknown>, presentation: Record<string, unknown> = {}, bindings: DraftLike['bindings'] = []): DraftLike =>
   ({ configuration: asConfiguration({ name: 'x_1', ...configuration }), presentation: { presentation_version: 1, ...presentation } as DraftLike['presentation'], bindings });
@@ -61,4 +61,12 @@ test('a constraint reason is found by name', () => {
   const tour = { steps: [{ build: [{ kind: 'constraint', name: 'covered', expression: 'account.balance >= 0', reason: 'Insufficient funds' }] }] };
   expect(constraintReason(tour, 'covered')).toBe('Insufficient funds');
   expect(constraintReason(tour, 'nope')).toBeUndefined();
+});
+
+test('playback repairs a featured list with the right positions in the wrong order', () => {
+  expect(featuredPlan(['accrued_interest', 'balance'], ['balance', 'accrued_interest']))
+    .toEqual({ remove: ['accrued_interest', 'balance'], add: ['balance', 'accrued_interest'] });
+  expect(featuredPlan(['balance', 'fees'], ['balance', 'accrued_interest'])).toEqual({ remove: ['fees'], add: ['accrued_interest'] });
+  expect(featuredPlan(['balance', 'accrued_interest'], ['balance', 'accrued_interest'])).toEqual({ remove: [], add: [] });
+  expect(featuredPlan(['accrued_interest'], ['balance', 'accrued_interest'])).toEqual({ remove: ['accrued_interest'], add: ['balance', 'accrued_interest'] });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountResource, TourStep } from '../account-api';
-import { completesOnApply, fillText, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY } from './tour';
+import { canGoBack, completesOnApply, fillText, onDraft, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY } from './tour';
 
 const step: TourStep = {
   id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
@@ -96,6 +96,8 @@ describe('completesOnApply', () => {
   test('a step without an action does not', () => expect(completesOnApply({ ...step, action: undefined })).toBe(false));
   test('a preview-only step does not: an unrelated write must not advance it', () =>
     expect(completesOnApply({ ...step, action: { kind: 'forecast', to: '2027-12-31' }, expect: undefined })).toBe(false));
+  test('a step that expects a refusal does not: an applied action is not the refusal it waits for', () =>
+    expect(completesOnApply({ ...step, expect: { refused: 'covered' } } as TourStep)).toBe(false));
 });
 
 describe('studio progress and routing', () => {
@@ -127,5 +129,23 @@ describe('studio progress and routing', () => {
 
   test('publish and open do not complete on an account apply', () => {
     expect(completesOnApply({ id: 's', screen: 'studio:publish', anchor: 'a', text: '', action: { kind: 'publish' } } as never)).toBe(false);
+  });
+});
+
+describe('studio run guards', () => {
+  test('onDraft matches the draft and its sections, not another draft', () => {
+    expect(onDraft('#/studio/drafts/abc', 'abc')).toBe(true);
+    expect(onDraft('#/studio/drafts/abc/rules', 'abc')).toBe(true);
+    expect(onDraft('#/studio/drafts/abcd/rules', 'abc')).toBe(false);
+    expect(onDraft('#/studio/drafts/other', 'abc')).toBe(false);
+    expect(onDraft('#/studio/drafts/abc', undefined)).toBe(false);
+  });
+  test('Back stops at the step after publish once the run has published', () => {
+    const steps = [{ action: undefined }, { action: { kind: 'publish' } }, { action: { kind: 'open' } }, { action: undefined }] as unknown as TourStep[];
+    expect(canGoBack(steps, 0, false)).toBe(false);
+    expect(canGoBack(steps, 2, false)).toBe(true);
+    expect(canGoBack(steps, 2, true)).toBe(false);
+    expect(canGoBack(steps, 3, true)).toBe(true);
+    expect(canGoBack(steps, 1, true)).toBe(false);
   });
 });
