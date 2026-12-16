@@ -63,4 +63,4 @@ The database is seeded from `engine/fixtures` on first start. Data saved in Inde
 
 GitHub Actions runs the native tests, the OPFS repository contract test in headless Chrome, and the Chromium end-to-end suite, then builds the static app with the Pages base path and deploys it on pushes to `main`. A failing test stops the release. A deployment can also be triggered manually from the Actions tab.
 
-Third-party notices for the bundled mortgage fixture and shadcn/ui components are in `LICENSES/`.
+Third-party notices for the bundled mortgage fixture, shadcn/ui components and the intro music ("Easy Lemon" Kevin MacLeod (incompetech.com), CC BY 4.0) are in `LICENSES/`.

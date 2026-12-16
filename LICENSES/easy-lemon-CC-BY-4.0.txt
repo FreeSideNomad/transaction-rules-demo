@@ -1,0 +1,12 @@
+Intro music: public/intro/easy-lemon.mp3
+
+"Easy Lemon" Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0 License
+https://creativecommons.org/licenses/by/4.0/
+
+Source: https://incompetech.com/music/royalty-free/mp3-royaltyfree/Easy%20Lemon.mp3
+Fetched: 2026-12-16
+Changes: shortened to the first 60 seconds, faded in (0.5 s) and out (3 s), re-encoded as 96 kbps MP3.
+
+The intro's final scene shows this credit on screen:
+Music: “Easy Lemon” Kevin MacLeod (incompetech.com), CC BY 4.0, shortened
