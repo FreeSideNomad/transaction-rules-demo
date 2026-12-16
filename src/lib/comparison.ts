@@ -35,3 +35,9 @@ export function differenceNote(difference: string | null, rightLabel: string) {
   if (isPositiveAmount(difference)) return 'more on ' + rightLabel;
   return difference.startsWith('-') && /[1-9]/.test(difference) ? 'less on ' + rightLabel : 'no difference';
 }
+
+/** An amount with its sign turned, for reading a right-minus-left difference from the left side. */
+export function negateAmount(amount: string) {
+  if (!isPositiveAmount(amount) && !amount.startsWith('-')) return amount;
+  return amount.startsWith('-') ? amount.slice(1) : '-' + amount;
+}

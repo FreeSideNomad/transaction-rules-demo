@@ -58,7 +58,7 @@ function RecipeField({ field, isAmount = false, currency, emptyLabel, required, 
 }
 
 /** The opening form of an Account Type, as its resolved presentation describes it. */
-export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', preview = false, children }: {
+export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', submitTour, preview = false, children }: {
   display: AccountTypeDisplay;
   busy: boolean;
   onSubmit: (label: string, form: OpeningFormValues) => void;
@@ -68,6 +68,8 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
   /** Leaves out the account name; onSubmit then receives an empty label. */
   nameless?: boolean;
   submitLabel?: string;
+  /** The `data-tour` role key of the submit button. */
+  submitTour?: string;
   /** A preview inside the editor: the form cannot be submitted. */
   preview?: boolean;
   /** Extra controls placed before the submit button. */
@@ -174,7 +176,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
       </div>
     </fieldset>)}
     {children}
-    <div className="actions"><Button type={preview ? 'button' : 'submit'} variant="outline" disabled={busy || preview}>{preview ? 'Preview only' : submitLabel}</Button></div>
+    <div className="actions"><Button type={preview ? 'button' : 'submit'} variant="outline" data-tour={submitTour} disabled={busy || preview}>{preview ? 'Preview only' : submitLabel}</Button></div>
   </>;
   // A preview sits inside the editor's own form, so it must not be a form itself.
   return preview

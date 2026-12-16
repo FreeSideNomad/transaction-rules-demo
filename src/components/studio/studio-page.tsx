@@ -11,6 +11,7 @@ import { studioPaths, type StudioRoute } from './studio-routes';
 import type { SectionId } from '../../lib/studio-diagnostics';
 import { Workspace } from './workspace';
 import { Catalog } from './catalog';
+import { Compare, DraftCompare } from './compare';
 
 // The draft's route takes the old route's place in the history, and the guard keeps its position.
 const open = (id: string, section: SectionId) => {
@@ -79,6 +80,8 @@ export function StudioPage({ route, api, bind }: { route: StudioRoute; api: Acco
           <p>Drafts are kept in the browser that made them.</p><a href={studioPaths.catalog}>Back to Account types</a></section>;
     case 'legacy-edit': return <LegacyEdit api={api} revision={route.revision} section={route.section} bind={bind} key={route.revision + route.section + (bind ?? '')} />;
     case 'revision': return <Workspace api={api} mode={{ kind: 'revision', revision: route.revision, published: route.published }} section={route.section} />;
+    case 'draft-compare': return <DraftCompare api={api} draft={route.draft} against={route.against} />;
+    case 'compare': return <Compare api={api} left={{ revision: route.left }} right={{ revision: route.right }} key={route.left + route.right} />;
     case 'legacy-new': return <LegacyNew />;
     case 'catalog': return <Catalog api={api} />;
     default: return <Notice text="This page arrives in a later step." />;
