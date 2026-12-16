@@ -91,9 +91,10 @@ git grep -n 'studio:open-account' origin/main -- src | head -1
 git grep -n 'date_offset' origin/main -- src/components/studio | head -1
 git grep -n 'percent' origin/main -- src/components/studio/sections/opening.tsx src/components/studio/sections/opening/ | head -1
 git grep -n 'studioNext\|studio-flag' origin/main -- src | head -1
+for f in e2e/studio-walkthrough.spec.ts e2e/studio-no-json.spec.ts; do git cat-file -e origin/main:$f && echo "ok $f" || echo "MISSING $f"; done
 ```
 
-Expected: four `ok` lines. Each of the next three greps prints a line. The last grep prints nothing, because revamp task 23 removed the switch. If any check fails, **stop**: report which revamp task is missing to the controller and write no code.
+Expected: four `ok` lines, then two more for the specs at the end. Each of the three greps after the first loop prints a line. The last grep prints nothing, because revamp task 23 removed the switch. If any check fails, **stop**: report which revamp task is missing to the controller and write no code.
 
 - [ ] **Step 2: Check the deployed Pages site.**
 
@@ -106,12 +107,13 @@ Expected: the newest run is `completed success`, and its commit is `origin/main`
 - [ ] **Step 3: Create the base branch and worktree.**
 
 ```bash
-git worktree add ../studio-walkthroughs -b claude/studio-walkthroughs origin/main
+git fetch origin
+git worktree add ../studio-walkthroughs -b claude/studio-walkthroughs claude/vigilant-noether-906475
 cd ../studio-walkthroughs
-git cherry-pick <spec and plan commits from claude/vigilant-noether-906475> 
+git rebase origin/main
 ```
 
-(The spec and plan commits are listed in the report that came with this plan. If they are already on `main`, skip the cherry-pick.)
+`claude/vigilant-noether-906475` holds only the spec and this plan, on top of the revamp's `main` (a64a66d). The rebase is a no-op unless `main` has moved since.
 
 - [ ] **Step 4: Create `playwright.local.config.ts`** (untracked, port 4387):
 
@@ -170,7 +172,7 @@ Open `playwright.config.ts` first and match its `base` path and `webServer` shap
     { "id": "identity", "screen": "studio:overview", "anchor": "studio:identity:description", "title": "Say what it is",
       "text": "The tour has named the product for you. Add a one-line description, so anyone choosing a product knows what this one does.",
       "build": [ { "kind": "identity", "description": "A simple savings account that pays tiered interest at each month end." } ] },
-    { "id": "positions", "screen": "studio:overview", "anchor": "studio:table:positions", "title": "Where the money sits",
+    { "id": "positions", "screen": "studio:overview", "anchor": "studio:positions", "title": "Where the money sits",
       "text": "A position is a running total the engine keeps for each account. This product needs two.",
       "why": "Interest builds up in accrued_interest every day and moves into balance at month end, so the balance the customer sees only changes when interest is paid.",
       "build": [
@@ -197,7 +199,7 @@ Open `playwright.config.ts` first and match its `base` path and `webServer` shap
     { "id": "identity", "screen": "studio:overview", "anchor": "studio:identity:description", "title": "Say what it is",
       "text": "The tour has named the product for you. Add a one-line description.",
       "build": [ { "kind": "identity", "description": "A fixed-rate loan repaid in equal monthly payments, with a one-off origination fee." } ] },
-    { "id": "positions", "screen": "studio:overview", "anchor": "studio:table:positions", "title": "What the borrower owes",
+    { "id": "positions", "screen": "studio:overview", "anchor": "studio:positions", "title": "What the borrower owes",
       "text": "Three running totals: what is still owed, the interest building up since the last payment, and the fees charged.",
       "why": "Keeping fees in their own position lets the account screen show them apart, even though the fee is also added to what is owed.",
       "build": [
@@ -601,7 +603,10 @@ pub enum Piece {
         id: String, action: String, label: String,
         #[serde(default, skip_serializing_if = "Option::is_none")] transaction_type: Option<String>,
     },
-    ScheduleView { columns: Vec<String>, fixable: bool },
+    ScheduleView {
+        #[serde(default, skip_serializing_if = "Option::is_none")] columns: Option<Vec<String>>,
+        fixable: bool,
+    },
 }
 ```
 
@@ -804,8 +809,13 @@ fn piece_problems(piece: &Piece, d: &mut Declared) -> Vec<String> {
             }
         }
         Piece::OpeningStep { step } => {
-            if !step["kind"].is_string() {
-                out.push("an opening step needs a kind".to_owned());
+            // The Studio's "Add step" makes a step of a kind with its defaults, and a tour plays only that.
+            let defaults = [
+                json!({ "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }),
+                json!({ "kind": "advance", "to": { "source": "opened_on" } }),
+            ];
+            if !defaults.contains(step) {
+                out.push("an opening step is a solve or advance step as the Studio adds it".to_owned());
             }
         }
         Piece::Overview { featured_positions, summary_position, summary_instalment_label } => {
@@ -1108,7 +1118,12 @@ fn apply(piece: &Piece, c: &mut Value, p: &mut Value, calendars: &mut Vec<String
             }
             push(p, "actions", item);
         }
-        Piece::ScheduleView { columns, fixable } => p["schedule"] = json!({ "columns": columns, "fixable": fixable }),
+        Piece::ScheduleView { columns, fixable } => {
+            p["schedule"]["fixable"] = json!(fixable);
+            if let Some(columns) = columns {
+                p["schedule"]["columns"] = json!(columns);
+            }
+        }
     }
 }
 ```
@@ -1317,8 +1332,10 @@ export function pieceLabel(piece: Piece): string;
 export function checklist(pieces: readonly Piece[], draft: DraftLike | undefined): ChecklistItem[];
 export function nextRunNumber(prefix: string, lineages: readonly string[]): number;
 export function constraintReason(tour: { steps: { build?: unknown[] }[] }, name: string): string | undefined;
+export function actionMatches(piece: Extract<Piece, { kind: 'action' }>, action: { kind?: unknown; label?: unknown; transaction_type?: unknown }): boolean;
+export function actionIds(pieces: readonly Piece[], actions: readonly { id: string }[]): Record<string, string>;
 // src/lib/tour.ts
-export type TourProgress = { tourId: string; step: number; accountId?: string; draftId?: string; revision?: string; lineage?: string };
+export type TourProgress = { tourId: string; step: number; accountId?: string; draftId?: string; revision?: string; lineage?: string; controls?: Record<string, string> };
 export function stepPath(step: TourStep, progress: TourProgress): string | undefined;
 export const completesOnApply: (step: TourStep) => boolean; // false for publish and open
 ```
@@ -1328,7 +1345,7 @@ export const completesOnApply: (step: TourStep) => boolean; // false for publish
 ```ts
 import { expect, test } from 'bun:test';
 import { asConfiguration } from './configuration-doc';
-import { checklist, constraintReason, nextRunNumber, pieceHeld, pieceLabel, type DraftLike, type Piece } from './studio-pieces';
+import { actionIds, checklist, constraintReason, nextRunNumber, pieceHeld, pieceLabel, type DraftLike, type Piece } from './studio-pieces';
 
 const draft = (configuration: Record<string, unknown>, presentation: Record<string, unknown> = {}, bindings: DraftLike['bindings'] = []): DraftLike =>
   ({ configuration: asConfiguration({ name: 'x_1', ...configuration }), presentation: { presentation_version: 1, ...presentation } as DraftLike['presentation'], bindings });
@@ -1366,7 +1383,10 @@ test('a calendar is held when the draft binds it; sources and actions match thei
   const source: Piece = { kind: 'source', target: 'date:maturity', value: { source: 'date_offset', from: { source: 'opened_on' }, months: { source: 'field', field: 'term_months' } } };
   expect(pieceHeld(source, draft({}, { opening: { dates: { maturity: { months: { field: 'term_months', source: 'field' }, from: { source: 'opened_on' }, source: 'date_offset' } } } }))).toBe(true);
   const action: Piece = { kind: 'action', id: 'deposit', action: 'post', label: 'Deposit', transaction_type: 'deposit' };
-  expect(pieceHeld(action, draft({}, { actions: [{ id: 'deposit', kind: 'post', label: 'Deposit', transaction_type: 'deposit' }] }))).toBe(true);
+  expect(pieceHeld(action, draft({}, { actions: [{ id: 'action_1', kind: 'post', label: 'Deposit', transaction_type: 'deposit' }] }))).toBe(true);
+  expect(actionIds([action], [{ id: 'advance', kind: 'advance' }, { id: 'action_1', kind: 'post', label: 'Deposit', transaction_type: 'deposit' }])).toEqual({ deposit: 'action_1' });
+  const featured: Piece = { kind: 'overview', featured_positions: ['balance', 'accrued_interest'], summary_position: 'balance' };
+  expect(pieceHeld(featured, draft({ positions: ['balance', 'accrued_interest'] }, { overview: { summary_position: 'balance' } }))).toBe(true);
 });
 
 test('the checklist ticks each piece and treats a missing draft as nothing held', () => {
@@ -1454,7 +1474,7 @@ export type Piece =
   | { kind: 'opening_step'; step: Source }
   | { kind: 'overview'; featured_positions: string[]; summary_position: string; summary_instalment_label?: string }
   | { kind: 'action'; id: string; action: string; label: string; transaction_type?: string }
-  | { kind: 'schedule_view'; columns: string[]; fixable: boolean };
+  | { kind: 'schedule_view'; columns?: string[]; fixable: boolean };
 
 export type DraftLike = Pick<Draft, 'configuration' | 'presentation' | 'bindings'>;
 export type ChecklistItem = { label: string; held: boolean };
@@ -1549,15 +1569,14 @@ export function pieceHeld(piece: Piece, draft: DraftLike): boolean {
       return !!o && o.transaction_type === piece.transaction_type && same(o.amount, piece.amount);
     }
     case 'opening_step': return ((p.opening?.steps as unknown[] | undefined) ?? []).some(step => same(step, piece.step));
-    case 'overview': return same(p.overview?.featured_positions, piece.featured_positions)
+    // Until the author orders them, the engine features every position in order.
+    case 'overview': return same(p.overview?.featured_positions ?? c.positions, piece.featured_positions)
       && p.overview?.summary_position === piece.summary_position
       && (piece.summary_instalment_label === undefined || sameText(p.overview?.summary_instalment?.label, piece.summary_instalment_label));
-    case 'action': {
-      const a = (p.actions as Loose[] | undefined)?.find(item => item.id === piece.id);
-      return !!a && a.kind === piece.action && sameText(a.label, piece.label)
-        && (piece.transaction_type === undefined || a.transaction_type === piece.transaction_type);
-    }
-    case 'schedule_view': return same(p.schedule?.columns, piece.columns) && Boolean(p.schedule?.fixable) === piece.fixable;
+    // A piece's id is the tour's own key: the Studio names actions action_<k> and cannot rename them.
+    case 'action': return ((p.actions as Loose[] | undefined) ?? []).some(a => actionMatches(piece, a));
+    case 'schedule_view': return (piece.columns === undefined || same(p.schedule?.columns, piece.columns))
+      && Boolean(p.schedule?.fixable) === piece.fixable;
   }
 }
 
@@ -1596,8 +1615,24 @@ export function pieceLabel(piece: Piece): string {
     case 'overview': return `Overview: ${piece.featured_positions.join(', ')}; summary ${piece.summary_position}`
       + (piece.summary_instalment_label ? `; “${piece.summary_instalment_label}”` : '');
     case 'action': return `Action ${piece.label} (${piece.action}${piece.transaction_type ? ' ' + piece.transaction_type : ''})`;
-    case 'schedule_view': return `Schedule: ${piece.columns.join(', ')}${piece.fixable ? ', fixable' : ''}`;
+    case 'schedule_view': return `Schedule${piece.columns ? ': ' + piece.columns.join(', ') : ''}${piece.fixable ? ', instalments can be fixed' : ''}`;
   }
+}
+
+/** Whether an authored action is the one an action piece describes: same kind, label and transaction type. */
+export function actionMatches(piece: Extract<Piece, { kind: 'action' }>, action: { kind?: unknown; label?: unknown; transaction_type?: unknown }): boolean {
+  return action.kind === piece.action && sameText(action.label, piece.label)
+    && (piece.transaction_type === undefined || action.transaction_type === piece.transaction_type);
+}
+
+/** Maps each action piece's tour key to the id of the published action it became. */
+export function actionIds(pieces: readonly Piece[], actions: readonly { id: string; kind?: unknown; label?: unknown; transaction_type?: unknown }[]): Record<string, string> {
+  const ids: Record<string, string> = {};
+  for (const piece of pieces) if (piece.kind === 'action') {
+    const found = actions.find(action => actionMatches(piece, action));
+    if (found) ids[piece.id] = found.id;
+  }
+  return ids;
 }
 
 export function checklist(pieces: readonly Piece[], draft: DraftLike | undefined): ChecklistItem[] {
@@ -1629,6 +1664,8 @@ export type TourProgress = {
   accountId?: string;
   /** A studio run's draft, its lineage, and its published revision once published. */
   draftId?: string; lineage?: string; revision?: string;
+  /** A studio run's action keys mapped to the published action ids, set at the open step. */
+  controls?: Record<string, string>;
 };
 
 const STUDIO_ACTIONS = new Set(['publish', 'open']);
@@ -1655,6 +1692,7 @@ export function readProgress(storage: Storage): TourProgress | undefined {
     for (const key of ['accountId', 'draftId', 'lineage', 'revision'] as const) {
       if (typeof value[key] === 'string') progress[key] = value[key];
     }
+    if (value.controls && typeof value.controls === 'object') progress.controls = value.controls;
     return progress;
   } catch { return undefined; }
 }
@@ -1680,135 +1718,134 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ### Task F4: Studio, opening and dialog anchors
 
-The revamp's anchors cover rows, cards and a few cells. Playing pieces needs one anchor per control the tours use. This task only adds `data-tour` attributes, plus `name="mode"` on the opening form's mode select. It changes no behaviour. The components exist on `main` after revamp tasks 15–22, which this plan cannot quote line by line. Find each control by its `aria-label` (the revamp labels every input, for example `Label of balance`) and add the attribute next to it.
+The revamp shipped anchors on cards, rows, rate tiers, rule amounts, calendars, the bar and the revision view (revamp spec §4). Playing pieces also needs an anchor on each input the tours fill. This task **reuses every shipped anchor** and adds only the missing ones. It adds `data-tour` attributes, a `tour` prop on three shared primitives, `rowTour` on two tables, and `name="mode"` on the opening form's mode select. It changes no behaviour.
 
 **Files:**
-- Modify: `src/components/studio/sections/overview.tsx`, `rates.tsx`, `schedules.tsx`, `rules.tsx`, `instalment.tsx`; the Opening form section, which revamp Task 15 split into `sections/opening.tsx` plus `sections/opening/*.tsx` (fields, sources and so on); the Account screen section, `sections/screen.tsx` plus `sections/screen/*.tsx` (overview, actions, ledger and so on). Run `ls src/components/studio/sections/opening src/components/studio/sections/screen` first, and add each anchor in whichever file renders its control.
-- Modify: `src/components/studio/ui/editable-table.tsx` (table and add-button anchors), `src/components/studio/ui/side-panel.tsx` (close anchor), `src/components/studio/ui/inline-name.tsx` (name input anchor), `src/components/studio/workspace.tsx` (section anchor), `src/components/studio/publish-dialog.tsx` (note anchor)
-- Modify: `src/components/opening-form.tsx` (`name="mode"`, review anchor), `src/components/configured-accounts.tsx` (confirm anchor), `src/components/action-dialog.tsx` (error anchor)
+- Modify (shared primitives):
+  - `src/components/studio/ui/editable-table.tsx`: an `addTour?: string` prop on `EditableTable`, rendered as `data-tour` on its add button.
+  - `src/components/studio/ui/side-panel.tsx`: `data-tour="studio:panel:close"` on the close button (aria-label `Close …`).
+  - `src/components/studio/expression-field.tsx`: none, because it already takes `tour`.
+  - `src/components/studio/sections/opening/source-picker.tsx`: a `tour?: string` prop. It puts `<tour>:kind` on the kind select, `<tour>:field` on the `FieldSelect`, `<tour>:offset-from` on the offset's from select, `<tour>:offset-<unit>` on each `OffsetControl` select, and `<tour>:value` on the fixed-value input.
+- Modify (sections): `src/components/studio/sections/overview.tsx`, `rates.tsx`, `schedules.tsx`, `rules.tsx`, `instalment.tsx`, `opening.tsx`, `opening/fields.tsx`, `opening/sources.tsx`, `opening/opening-transaction-editor.tsx`, `screen/overview.tsx`, `screen/ordered.tsx`, `screen/actions.tsx`, `screen/ledger.tsx`, and `src/components/studio/publish-dialog.tsx`.
+- Modify (outside the Studio): `src/components/opening-form.tsx` (`name="mode"`), `src/components/configured-accounts.tsx` (`submitTour="opening:review"` on `OpenConfiguredAccount`'s `OpeningForm`, and `opening:confirm`), `src/components/action-dialog.tsx` (`dialog:error`).
 - Test: `e2e/studio-anchors.spec.ts`
 
-**Interfaces — the anchor contract.** `<n>` is a name or id, and `<i>` counts from 1. "Input" means the element that takes the value: an `input`, `textarea` or `select`, or a checkbox for yes/no.
+**Interfaces: the anchor contract.** `<n>` is a name or id, and `<i>` counts from 1 unless noted. "Shipped" anchors exist on `main` and must not be renamed.
 
-| Anchor | Element |
-|---|---|
-| `studio:section:<section>` | the section body, on every draft section |
-| `studio:identity:description` | the description input (Overview identity card) |
-| `studio:table:<t>`, `studio:table:<t>:add` | the table and its add button, for `positions`, `properties`, `dates`, `transaction-types`, `schedules`, `constraints`, `fields`, `actions` |
-| `position:<n>:name`, `:label`, `:unit`, `:replay-minimum` | Overview positions inputs (`:name` is the input that renames) |
-| `property:<n>:name`, `:label`, `:unit`; `date:<n>:name`, `:label` | Overview properties and dates inputs |
-| `studio:rates:add`; `rate:<n>:name`; `rate:<n>:effective` | add a rate table; rename it; the selected effective date's input |
-| `rate:<n>:tier:<i>:from|to|rate`, `rate:<n>:add-tier` | already in the revamp |
-| `studio:add-calendar`, `studio:add-calendar:lineage`, `studio:add-calendar:confirm` | bind a calendar lineage |
-| `schedule:<n>:details`; `schedule:<n>:name`, `:frequency`, `:interval`, `:start`, `:end-type`, `:end`, `:adjustment`, `:calendar` | the row's Details button; the side panel's inputs |
-| `transaction-type:<n>:name`, `:label`, `:accrual`, `:details` | row inputs and Details button |
-| `transaction-type:<n>:add-rule`, `transaction-type:<n>:rule:<i>:op`, `:position`, `transaction-type:<n>:maximum-precision` | side panel: posting rules and precision |
-| `studio:add-rule`, `studio:add-rule:scheduled`, `studio:add-rule:triggered` | the Add rule menu and its items |
-| `rule:<n>:name`, `:schedule`, `:timing`, `:posts`, `:trigger`, `:amount` | rule side panel (`:amount` exists) |
-| `constraint:<n>` (row), `constraint:<n>:name`, `:expression`, `:reason` | constraints table |
-| `studio:instalment:enabled`, `:schedule`, `:transaction-type`, `:position`, `:date`, `:timing` | instalment card |
-| `field:<id>` (row), `field:<id>:id`, `:label`, `:type`, `:unit`, `:required`, `:min`, `:default` | opening fields (`:id` may sit in the Details panel) |
-| `studio:source:<property|date>:<n>` | the "Comes from" select, with option values `field`, `fixed`, `opened_on`, `percent`, `date_offset` |
-| `…:field`, `…:value`, `…:of-field`, `…:offset-from`, `…:offset-years-field`, `…:offset-months-field`, `…:offset-days-field` | appended to a source anchor: the inputs each source kind shows |
-| `studio:opening-transaction:type`, `studio:opening-transaction:field` | opening transaction type, and its amount's field |
-| `studio:opening-steps:add`, `studio:opening-steps:add:solve`, `opening-step:<i>`, `opening-step:<i>:from`, `opening-step:<i>:adjust-final` | opening steps |
-| `studio:overview:featured:add`, `studio:overview:summary-position`, `studio:overview:summary-instalment-label` | account screen overview (the add select appends a position) |
-| `screen-action:<id>` (row), `screen-action:<id>:id`, `:kind`, `:label`, `:transaction-type` | account screen actions (not `action:`, which the account page uses) |
-| `studio:schedule-view:column:<column>`, `studio:schedule-view:fixable` | account screen schedule card |
-| `studio:panel:close` | the side panel's close button |
-| `studio:publish-note` | the publish dialog's note input |
-| `opening:review`, `opening:confirm` | Open account page: Review opening, and the confirm button |
-| `dialog:error` | the action dialog's error message |
+| Anchor | Control (shipped aria-label or text) | Status |
+|---|---|---|
+| `studio:new`, `studio:nav:<section>`, `studio:draft-state`, `studio:validate`, `studio:publish`, `studio:publish-confirm`, `studio:open-account` | catalog link, nav links, bar, publish dialog, revision view | shipped |
+| `transaction-types`, `rules`, `schedules`, `instalment`, `constraints`, `opening-fields`, `opening-sources`, `opening-steps`, `screen-overview`, `screen-actions`, `screen-schedule` | section cards | shipped |
+| `position:<n>`, `property:<n>`, `date:<n>`, `transaction-type:<n>`, `schedule:<n>`, `opening-field:<id>`, `rule:<n>`, `step:<index from 0>`, `rate:<t>`, `calendar:<n>` | rows, cards and rule/step cards | shipped |
+| `rate:<t>:date:<d>`, `rate:<t>:tier:<i>:from\|to\|rate`, `rate:<t>:add-tier`, `rule:<n>:amount`, `calendar:<n>:default` | rate tabs and tiers, rule amount, "Default calendar <n>" | shipped |
+| `studio:identity`, `studio:identity:description` | Identity card; "Description" | new |
+| `studio:positions`, `studio:properties`, `studio:dates`; `…:add` | the three Overview tables' cards; "Add position" and so on | new |
+| `<kind>:<n>:name` | the `InlineName` of a row, card or panel (its "Rename <n>" button and "New name for <n>" input sit inside), for `position`, `property`, `date`, `transaction-type`, `schedule`, `rate`, `rule`, `opening-field` | new |
+| `position:<n>:label\|unit\|replay-minimum`, `property:<n>:label\|unit`, `date:<n>:label` | "Label of <n>", "Unit of <n>", "Replay minimum of <n>" | new |
+| `studio:rates:add` | "Add rate table" | new |
+| `studio:add-calendar:choice`, `studio:add-calendar:bind` | "Calendar to bind", "Bind calendar" | new |
+| `schedules:add`; `schedule:<n>:frequency\|interval\|start\|end-type\|end\|adjustment`; `schedule:<n>:calendar:<c>` | "Add schedule"; the row's "Frequency of <n>", "Every of <n>", "Starts of <n>", "Ends of <n>", "End date of <n>" or "Repeats of <n>", "Business-day rule of <n>"; "Calendar <c> for <n>" | new; `interval`, `start` and `end` go on the `ExpressionField`s through their `tour` prop |
+| `transaction-types:add`; `transaction-type:<n>:label\|accrual\|details` | "Add transaction type"; "Label of <n>", "Accrual of <n>", "Details of <n>" | new |
+| `transaction-type:<n>:add-rule`, `transaction-type:<n>:rule:<i>:op\|position`, `transaction-type:<n>:maximum-precision` | side panel: "Add position rule", "Operation of rule <i>", "Position of rule <i>", the "Maximum precision" checkbox | new |
+| `studio:add-rule`, `studio:add-rule:scheduled\|triggered` | "Add rule" menu trigger and its "Scheduled" and "Triggered" items | new |
+| `rule:<n>:schedule\|timing\|posts\|trigger` | rule side panel: "Schedule", "Timing", "Posts", "Trigger" | new |
+| `constraints:add`; `constraint:<n>` (row, through `rowTour`); `constraint:<n>:name\|expression\|reason` | "Add constraint"; "Name of constraint <i>", "Rule of constraint <i>", "Message of constraint <i>" | new |
+| `studio:instalment:enabled\|timing\|schedule\|transaction-type\|position\|date` | "Instalment on", "Timing", "Paid on schedule", "Posts", "Solve so this position reaches zero", "Solve for date" | new |
+| `opening-fields:add`; `opening-field:<id>:details\|label\|type\|unit\|required\|min\|default` | "Add field"; the button that opens the field's side panel, "Label of <id>", "Type of <id>", "Unit of <id>", "Required for <id>", "Minimum of <id>", "Default of <id>" | new |
+| `source:<property\|date>:<n>` (row, through `rowTour`), `…:comes-from`, `…:field`, `…:value`, `…:formula` (the `SourcePicker`'s `tour`) | "Where values come from": "Comes from", "Field for <n>", "Fixed value for <n>", "Formula for <n>" | new |
+| `studio:opening-transaction`, `studio:opening-transaction:amount` (the `SourcePicker`'s `tour`) | "Opening transaction"; "Amount of the opening transaction" | new |
+| `studio:opening-steps:add`, `studio:opening-steps:add:<kind>` | "Add step" menu trigger and its items | new |
+| `studio:overview:featured:add`, `studio:overview:featured:<n>:remove`, `studio:overview:summary-position`, `studio:overview:summary-instalment-label` | "Add to Featured positions", "Remove <n> …" in the featured list, "Summary position", "Summary instalment label" | new |
+| `screen-actions:add`; `screen-action:<id>` (row, through `rowTour`); `screen-action:<id>:label\|kind\|transaction-type\|remove` | "Add action"; "Label of <id>", "Kind of <id>", "Transaction type of <id>", "Remove …" | new |
+| `studio:schedule-view:fixable` | "Instalments can be fixed" | new |
+| `studio:publish-note` | the publish dialog's Note input | new |
+| `opening:review`, `opening:confirm` | Open account page: "Review opening", then the page's "Open account" button. The confirm dialog's own "Open account" is the shipped `dialog:apply`. | new |
+| `dialog:error` | the action dialog's error notice (`role="alert"`) | new |
 
-A new table row's own anchor is `<kind>:<name>` for its default name. The play helpers find a new row by comparing the row anchors before and after **add**.
+Four things the shipped editors decide, which the play code in F5 follows:
+- **New rows get default names.** Adding gives `position1`, `property1`, `date1`, `rate1`, `schedule1`, `transaction1`, `scheduled1` or `triggered1`, `constraint1`, a generated field id, and `action_<k>`. The play code finds the new row by comparing the two-segment anchors of the row prefix before and after **add**, then renames it through `<kind>:<old>:name` (or, for a constraint, by typing into `constraint:<old>:name`).
+- **Action ids cannot be renamed.** The Actions table has no id column, and the first edit writes the engine's default actions (`post`, `advance`, `forecast`, `solve`, `override`, and `property` or `date` where they apply) before the new row. So a tour's `action` piece `id` is a **tour-local key**, not the published id. F3 matches action pieces by kind, label and transaction type, and F5 maps a step's `control` to the live action id.
+- **Featured positions default to every position.** Until the author orders them, the engine features every position in order. F3 matches an `overview` piece's `featured_positions` against that default when the presentation names none.
+- **Expressions sit behind "Show as text".** Schedule and rule expressions are `ExpressionField`s. The play code clicks "Show as text" inside the anchor when it is there, fills the textbox and presses Enter. Rule amounts go through the shipped `setRuleAmount` driver, and rate dates and tiers through `addEffectiveDate` and `setRateTier`.
 
 - [ ] **Step 1: Write the failing e2e** `e2e/studio-anchors.spec.ts`:
 
 ```ts
-import { expect, resetWorkspace, test } from './fixtures';
+import { confirmOpening, expect, resetWorkspace, test } from './fixtures';
 
-const anchors = (page: import('@playwright/test').Page, key: string) => page.locator(`[data-tour="${key}"]`);
+const at = (page: import('@playwright/test').Page, key: string) => page.locator(`[data-tour="${key}"]`);
 
 test('a blank draft carries the anchors the tours build with', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/studio/account-types');
-  await page.locator('[data-tour="studio:new"]').click();
+  await at(page, 'studio:new').click();
   await expect(page).toHaveURL(/#\/studio\/drafts\//);
-  await expect(anchors(page, 'studio:section:overview')).toBeVisible();
-  await expect(anchors(page, 'studio:identity:description')).toBeEditable();
-  await anchors(page, 'studio:table:positions:add').click();
-  const key = await page.locator('[data-tour^="position:"]').evaluateAll(list =>
-    list.map(el => el.getAttribute('data-tour')!).find(k => k.split(':').length === 2));
-  expect(key).toBeTruthy();
-  await expect(anchors(page, `${key}:name`)).toBeEditable();
-  await anchors(page, `${key}:name`).fill('balance');
-  await anchors(page, `${key}:name`).press('Enter');
-  await expect(anchors(page, 'position:balance')).toBeVisible();
-  await expect(anchors(page, 'position:balance:label')).toBeEditable();
-  await expect(anchors(page, 'position:balance:unit')).toBeVisible();
-  await expect(anchors(page, 'position:balance:replay-minimum')).toBeEditable();
-  for (const section of ['rates', 'schedules', 'rules', 'instalment', 'opening', 'screen']) {
-    await anchors(page, `studio:nav:${section}`).click();
-    await expect(anchors(page, `studio:section:${section}`)).toBeVisible();
-  }
-  await anchors(page, 'studio:nav:rules').click();
-  await expect(anchors(page, 'studio:table:transaction-types:add')).toBeVisible();
-  await expect(anchors(page, 'studio:add-rule')).toBeVisible();
-  await anchors(page, 'studio:nav:instalment').click();
-  await expect(anchors(page, 'studio:table:constraints:add')).toBeVisible();
-  await expect(anchors(page, 'studio:instalment:enabled')).toBeVisible();
-  await anchors(page, 'studio:nav:schedules').click();
-  await expect(anchors(page, 'studio:table:schedules:add')).toBeVisible();
-  await expect(anchors(page, 'studio:add-calendar')).toBeVisible();
-  await anchors(page, 'studio:nav:rates').click();
-  await expect(anchors(page, 'studio:rates:add')).toBeVisible();
-  await anchors(page, 'studio:nav:opening').click();
-  await expect(anchors(page, 'studio:table:fields:add')).toBeVisible();
-  await expect(anchors(page, 'studio:opening-steps:add')).toBeVisible();
-  await anchors(page, 'studio:nav:screen').click();
-  await expect(anchors(page, 'studio:table:actions:add')).toBeVisible();
-  await expect(anchors(page, 'studio:overview:featured:add')).toBeVisible();
+  await expect(at(page, 'studio:identity:description')).toBeEditable();
+  await at(page, 'studio:positions:add').click();
+  await expect(at(page, 'position:position1')).toBeVisible();
+  await at(page, 'position:position1:name').getByRole('button', { name: 'Rename position1' }).click();
+  await at(page, 'position:position1:name').getByRole('textbox').fill('balance');
+  await at(page, 'position:position1:name').getByRole('textbox').press('Enter');
+  for (const key of ['position:balance:label', 'position:balance:unit', 'position:balance:replay-minimum']) await expect(at(page, key)).toBeVisible();
+  const expectAnchors = async (section: string, keys: string[]) => {
+    await at(page, `studio:nav:${section}`).click();
+    for (const key of keys) await expect(at(page, key), key).toBeVisible();
+  };
+  await expectAnchors('rates', ['studio:rates:add']);
+  await expectAnchors('schedules', ['schedules:add', 'studio:add-calendar:choice', 'studio:add-calendar:bind']);
+  await at(page, 'schedules:add').click();
+  for (const key of ['frequency', 'interval', 'start', 'end-type', 'adjustment']) await expect(at(page, `schedule:schedule1:${key}`), key).toBeVisible();
+  await expectAnchors('rules', ['transaction-types:add', 'studio:add-rule']);
+  await at(page, 'transaction-types:add').click();
+  await at(page, 'transaction-type:transaction1:details').click();
+  await expect(at(page, 'transaction-type:transaction1:add-rule')).toBeVisible();
+  await expect(at(page, 'transaction-type:transaction1:maximum-precision')).toBeVisible();
+  await at(page, 'studio:panel:close').click();
+  await expectAnchors('instalment', ['studio:instalment:enabled', 'constraints:add']);
+  await expectAnchors('opening', ['opening-fields:add', 'studio:opening-transaction', 'studio:opening-steps:add']);
+  await expectAnchors('screen', ['studio:overview:summary-position']);
 });
 
 test('the open account page and the action dialog carry their anchors', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts/new/tiered-savings-v2');
-  await expect(anchors(page, 'opening:review')).toBeVisible();
   await expect(page.locator('select[name="mode"]')).toBeVisible();
-  await page.locator('[name="label"]').fill('Anchors');
-  await page.locator('[name="value:initial_deposit"]').fill('100');
-  await anchors(page, 'opening:review').click();
-  await expect(anchors(page, 'opening:confirm')).toBeVisible();
-  await page.goto('#/accounts/detail/tiered-savings');
-  await anchors(page, 'action:withdraw').click();
-  const dialog = anchors(page, 'dialog');
-  await dialog.locator('[name="amount"]').fill('99999999');
-  await dialog.locator('[data-tour="dialog:preview"]').click();
-  await expect(dialog.locator('[data-tour="dialog:error"]')).toContainText('Insufficient funds');
+  await page.getByLabel('Account name').fill('Anchors');
+  await page.getByLabel('Opening date').fill('2026-12-01');
+  await page.getByLabel(/deposit/i).first().fill('100');
+  await at(page, 'opening:review').click();
+  await expect(at(page, 'opening:confirm')).toBeVisible();
+  await confirmOpening(page);
+  await at(page, 'action:withdraw').click();
+  const dialog = at(page, 'dialog');
+  await dialog.getByLabel(/amount/i).first().fill('99999999');
+  await at(page, 'dialog:preview').click();
+  await expect(at(page, 'dialog:error')).toBeVisible();
 });
 ```
 
-Check the account opening route with `grep -n "accounts/new" src/main.tsx src/components/*.ts*`, and the seeded tiered savings account id and its withdraw action id with `grep -n '"id"' engine/fixtures/tiered-savings.presentation.json`. Adjust the two paths in the second test to match.
+Before running it, check the two things this spec assumes about the seed. The tiered savings opening path is `#/accounts/new/<revision>`: `grep -n "accounts/new" src/main.tsx e2e/*.ts | head`. The withdraw action id comes from `grep -n '"id"' engine/fixtures/tiered-savings.presentation.json`. Adjust the second test to what they print.
 
 - [ ] **Step 2: Run it to check that it fails.**
 
 Run: `bunx playwright test -c playwright.local.config.ts e2e/studio-anchors.spec.ts --project chromium`
-Expected: FAIL at the first missing anchor (`studio:section:overview`).
+Expected: FAIL at the first new anchor (`studio:identity:description`).
 
-- [ ] **Step 3: Add the anchors.** Work through the contract table top to bottom. The shared primitives carry most of them:
-  - `EditableTable` gets a `tour?: string` prop. It renders `data-tour={tour}` on the `<table>` and `data-tour={tour + ':add'}` on the add button. Each section passes `tour="studio:table:positions"` (and so on).
-  - `InlineName` gets a `tour?: string` prop for its input. Each table passes `tour={'position:' + name + ':name'}` (and so on).
-  - `TextCell` already takes `tour` (revamp Task 8). Pass it for every cell in the table.
-  - `SidePanel` puts `data-tour="studio:panel:close"` on its close button.
-  - `workspace.tsx`'s `Body` wraps the section in `<div data-tour={'studio:section:' + section}>`.
-  - In `opening-form.tsx`, add `name="mode"` to `<select id="opening-mode">` (the form keeps reading `mode` from state) and `data-tour="opening:review"` to the submit `Button`.
-  - In `configured-accounts.tsx` `OpenConfiguredAccount`, add `data-tour="opening:confirm"` to the button that calls `open()`.
-  - In `action-dialog.tsx`, add `data-tour="dialog:error"` to the element that renders `error` (`grep -n "error" src/components/action-dialog.tsx`).
+- [ ] **Step 3: Add the anchors.** Work down the table's "new" rows:
+  - `EditableTable`'s `addTour` covers every `…:add` on a table. Pass `addTour="studio:positions:add"` from `NamesTable`, and so on.
+  - `InlineName` already takes `tour`. Pass `<kind>:<name>:name` at each call site: `overview.tsx`, `rates.tsx` (card summary), `schedules.tsx`, `rules.tsx` (types table and rule panel), `opening/fields.tsx` (field panel).
+  - `TextCell` already takes `tour`. Pass it at each listed cell. For selects and checkboxes, add `data-tour` next to the existing `aria-label`.
+  - Give the Constraints, Where-values-come-from and Actions tables a `rowTour`. For the sources rows the key is `source:<property|date>:<name>`, where `<property|date>` is the singular of the row's kind.
+  - Pass `tour={'source:' + kind + ':' + name + ':formula'}` and `tour="studio:opening-transaction:amount"` to the two `SourcePicker` call sites.
+  - In `opening-form.tsx`, add `name="mode"` to `<select id="opening-mode">`. The form keeps reading `mode` from state.
+  - In `configured-accounts.tsx`'s `OpenConfiguredAccount`, pass `submitTour="opening:review"` to its `OpeningForm`, and put `data-tour="opening:confirm"` on the page's **Open account** button (the one that sets `confirming`).
+  - In `action-dialog.tsx`, put `data-tour="dialog:error"` on the `<p className="notice error" role="alert">`.
+  - In `publish-dialog.tsx`, put `data-tour="studio:publish-note"` on the Note input.
 
 - [ ] **Step 4: Run the tests to check that they pass.**
 
-Run: `bunx playwright test -c playwright.local.config.ts e2e/studio-anchors.spec.ts --project chromium && bunx playwright test -c playwright.local.config.ts e2e/studio*.spec.ts e2e/tour.spec.ts --project chromium`
-Expected: PASS. The revamp's own Studio specs still pass, because nothing but attributes changed.
+Run: `bunx playwright test -c playwright.local.config.ts e2e/studio-anchors.spec.ts e2e/studio-walkthrough.spec.ts e2e/studio-no-json.spec.ts e2e/tour.spec.ts --project chromium`
+Expected: PASS. The revamp's walkthrough and no-JSON specs still pass, because only attributes changed.
 
 - [ ] **Step 5: Commit.**
 
@@ -1883,7 +1920,7 @@ const pieces = [
   { kind: 'overview', featured_positions: ['principal'], summary_position: 'principal', summary_instalment_label: 'Monthly payment' },
   { kind: 'action', id: 'day_end', action: 'advance', label: 'Run day ends' },
   { kind: 'action', id: 'pay', action: 'post', label: 'Pay', transaction_type: 'repayment' },
-  { kind: 'schedule_view', columns: ['due_date', 'status', 'amount'], fixable: true },
+  { kind: 'schedule_view', fixable: true },
 ];
 
 test('every kind of piece plays through the real Studio controls', async ({ page }) => {
@@ -2033,50 +2070,80 @@ import { aborted, click, find, typeInto, until } from './tour-driver';
 
 export type PlayOptions = { draftId: string; reducedMotion?: boolean; signal?: AbortSignal };
 type Ctx = { still: boolean; signal?: AbortSignal };
+type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const at = (key: string) => `[data-tour="${CSS.escape(key)}"]`;
 const present = (key: string) => document.querySelector(at(key)) !== null;
+const ROW_DEFAULTS = new Set(['post', 'advance', 'forecast', 'solve', 'override', 'property', 'date']);
 
 async function press(key: string, x: Ctx) {
   await click(await find(at(key), x.signal), x.still, x.signal);
 }
 
-/** Types or chooses a value, then leaves the field, which commits a Studio cell. */
+/** Presses Enter on a field: a Studio cell, a rename and an expression all commit on Enter. */
+function enter(field: Element) {
+  for (const type of ['keydown', 'keyup'] as const) {
+    field.dispatchEvent(new KeyboardEvent(type, { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
+  }
+}
+
+/** The field an anchor names: the anchored element itself, or the one input, select or textarea inside it. */
+async function fieldAt(key: string, x: Ctx): Promise<Field> {
+  const element = await find(at(key), x.signal);
+  const field = element.matches('input, select, textarea') ? element : element.querySelector('input, select, textarea');
+  if (!field) throw new Error(`The tour found ${key} but no field in it.`);
+  return field as Field;
+}
+
+/** Types or chooses a value and commits it. */
 async function put(key: string, value: string, x: Ctx) {
-  const field = await find(at(key), x.signal) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+  const field = await fieldAt(key, x);
   if (field instanceof HTMLInputElement && field.type === 'checkbox') throw new Error(`${key} is a checkbox`);
   if (field.value !== value) await typeInto(field, value, x.still, x.signal);
+  if (!(field instanceof HTMLSelectElement)) enter(field);
   field.blur();
 }
 
 async function tick(key: string, on: boolean, x: Ctx) {
-  const box = await find(at(key), x.signal) as HTMLInputElement;
+  const box = await fieldAt(key, x) as HTMLInputElement;
   if (box.checked !== on) await click(box, x.still, x.signal);
+}
+
+/** Fills an ExpressionField: "Show as text" first when it shows a builder. */
+async function putExpression(key: string, value: string, x: Ctx) {
+  const holder = await find(at(key), x.signal);
+  const asText = [...holder.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Show as text'
+    || button.getAttribute('aria-label') === 'Show as text');
+  if (asText) await click(asText, x.still, x.signal);
+  await put(key, value, x);
+}
+
+/** Renames through an InlineName: its pencil, then its input, then Enter. */
+async function rename(key: string, to: string, x: Ctx) {
+  const holder = await find(at(key), x.signal);
+  const pencil = holder.querySelector('button[aria-label^="Rename "]');
+  if (pencil) await click(pencil as HTMLElement, x.still, x.signal);
+  const input = await until(() => holder.isConnected && holder.querySelector('input'), x.signal, 'the rename field') as HTMLInputElement;
+  await typeInto(input, to, x.still, x.signal);
+  enter(input);
 }
 
 const rowKeys = (prefix: string) => [...document.querySelectorAll(`[data-tour^="${CSS.escape(prefix)}:"]`)]
   .map(element => element.getAttribute('data-tour')!).filter(key => key.split(':').length === 2);
 
-/** Adds a row with `add` and renames the new row to `name` through its `rename` input. */
-async function addRow(add: string, prefix: string, name: string, x: Ctx, rename = 'name') {
-  if (present(`${prefix}:${name}`)) return;
+/** Presses `add` and returns the default name of the row it made. */
+async function addedRow(add: string | (() => Promise<void>), prefix: string, x: Ctx): Promise<string> {
   const before = new Set(rowKeys(prefix));
-  await press(add, x);
-  const added = await until(() => rowKeys(prefix).find(key => !before.has(key)), x.signal, 'the new row');
-  const old = added.slice(prefix.length + 1);
-  if (old !== name) await put(`${prefix}:${old}:${rename}`, name, x);
-  await find(at(`${prefix}:${name}`), x.signal);
+  if (typeof add === 'string') await press(add, x); else await add();
+  const key = await until(() => rowKeys(prefix).find(k => !before.has(k)), x.signal, 'the new row');
+  return key.slice(prefix.length + 1);
 }
 
-async function addFromMenu(menu: string, item: string, prefix: string, name: string, x: Ctx) {
+/** Adds a row and renames it to `name`, unless a row of that name is already there. */
+async function addRow(add: string, prefix: string, name: string, x: Ctx) {
   if (present(`${prefix}:${name}`)) return;
-  const before = new Set(rowKeys(prefix));
-  await press(menu, x);
-  await press(item, x);
-  const added = await until(() => rowKeys(prefix).find(key => !before.has(key)), x.signal, 'the new rule');
-  const old = added.slice(prefix.length + 1);
-  if (!present(`${prefix}:${old}:name`)) await press(added, x);
-  if (old !== name) await put(`${prefix}:${old}:name`, name, x);
+  const old = await addedRow(add, prefix, x);
+  if (old !== name) await rename(`${prefix}:${old}:name`, name, x);
   await find(at(`${prefix}:${name}`), x.signal);
 }
 
@@ -2085,71 +2152,86 @@ async function closePanel(x: Ctx) {
 }
 
 type Source = Record<string, unknown>;
-async function putSource(key: string, value: Source, x: Ctx) {
-  await put(key, String(value.source), x);
-  if (value.source === 'field') await put(key + ':field', String(value.field), x);
-  if (value.source === 'fixed') await put(key + ':value', String(value.value), x);
-  if (value.source === 'percent') await put(key + ':of-field', String((value.of as Source).field), x);
+const PICKER_KIND: Record<string, string> = { field: 'field', fixed: 'fixed', percent: 'percent', opened_on: 'opened_on', date_offset: 'offset' };
+
+/** Sets a SourcePicker whose controls carry `tour` (F4). */
+async function putPicker(tour: string, value: Source, x: Ctx) {
+  await put(`${tour}:kind`, PICKER_KIND[String(value.source)], x);
+  if (value.source === 'field') await put(`${tour}:field`, String(value.field), x);
+  if (value.source === 'fixed') await put(`${tour}:value`, String(value.value), x);
+  if (value.source === 'percent') await put(`${tour}:field`, String((value.of as Source).field), x);
   if (value.source === 'date_offset') {
-    await put(key + ':offset-from', String((value.from as Source).source), x);
+    const from = value.from as Source;
+    await put(`${tour}:offset-from`, from.source === 'field' ? String(from.field) : 'opened_on', x);
     for (const unit of ['years', 'months', 'days'] as const) {
       const part = value[unit] as Source | undefined;
-      if (part) await put(`${key}:offset-${unit}-field`, String(part.field), x);
+      if (part) await put(`${tour}:offset-${unit}`, part.source === 'field' ? 'field:' + String(part.field) : 'constant', x);
     }
   }
 }
+
+/** A property or date source row: a plain field or fixed value, else a formula. */
+async function putSource(target: string, value: Source, x: Ctx) {
+  const row = 'source:' + target;
+  if (value.source === 'field') { await put(`${row}:comes-from`, 'field', x); return put(`${row}:field`, String(value.field), x); }
+  if (value.source === 'fixed') { await put(`${row}:comes-from`, 'fixed', x); return put(`${row}:value`, String(value.value), x); }
+  await put(`${row}:comes-from`, 'formula', x);
+  return putPicker(`${row}:formula`, value, x);
+}
+
+const actionHeld = (piece: Extract<Piece, { kind: 'action' }>, row: string) =>
+  (document.querySelector(at(`screen-action:${row}:kind`)) as HTMLSelectElement | null)?.value === piece.action
+  && (document.querySelector(at(`screen-action:${row}:label`))?.querySelector('input') as HTMLInputElement | null)?.value.trim() === piece.label;
 
 async function playPiece(piece: Piece, x: Ctx) {
   switch (piece.kind) {
     case 'identity': return put('studio:identity:description', piece.description, x);
     case 'position':
-      await addRow('studio:table:positions:add', 'position', piece.name, x);
+      await addRow('studio:positions:add', 'position', piece.name, x);
       await put(`position:${piece.name}:label`, piece.label, x);
       await put(`position:${piece.name}:unit`, piece.unit, x);
       if (piece.replay_minimum !== undefined) await put(`position:${piece.name}:replay-minimum`, piece.replay_minimum, x);
       return;
     case 'property':
-      await addRow('studio:table:properties:add', 'property', piece.name, x);
+      await addRow('studio:properties:add', 'property', piece.name, x);
       await put(`property:${piece.name}:label`, piece.label, x);
       return put(`property:${piece.name}:unit`, piece.unit, x);
     case 'date':
-      await addRow('studio:table:dates:add', 'date', piece.name, x);
+      await addRow('studio:dates:add', 'date', piece.name, x);
       return put(`date:${piece.name}:label`, piece.label, x);
     case 'rate': {
       await addRow('studio:rates:add', 'rate', piece.name, x);
-      await put(`rate:${piece.name}:effective`, piece.effective, x);
+      if (!present(`rate:${piece.name}:date:${piece.effective}`)) await studioDrivers.addEffectiveDate(piece.name, piece.effective);
       for (const [index, tier] of piece.tiers.entries()) {
         const n = index + 1;
         if (!present(`rate:${piece.name}:tier:${n}:to`)) await press(`rate:${piece.name}:add-tier`, x);
-        if (n === 1) await put(`rate:${piece.name}:tier:1:from`, tier.from, x);
-        await put(`rate:${piece.name}:tier:${n}:to`, tier.to, x);
-        await put(`rate:${piece.name}:tier:${n}:rate`, tier.rate, x);
+        if (n === 1) await studioDrivers.setRateTier(piece.name, piece.effective, 1, 'from', tier.from);
+        await studioDrivers.setRateTier(piece.name, piece.effective, n, 'to', tier.to);
+        await studioDrivers.setRateTier(piece.name, piece.effective, n, 'rate', tier.rate);
       }
       return;
     }
     case 'calendar':
       if (present(`calendar:${piece.name}`)) return;
-      await press('studio:add-calendar', x);
-      await put('studio:add-calendar:lineage', piece.name, x);
-      await press('studio:add-calendar:confirm', x);
+      await put('studio:add-calendar:choice', piece.name, x);
+      await press('studio:add-calendar:bind', x);
       await find(at(`calendar:${piece.name}`), x.signal);
       return;
     case 'schedule': {
       const s = `schedule:${piece.name}`;
-      await addRow('studio:table:schedules:add', 'schedule', piece.name, x);
-      await press(`${s}:details`, x);
+      await addRow('schedules:add', 'schedule', piece.name, x);
       await put(`${s}:frequency`, piece.frequency, x);
-      await put(`${s}:interval`, piece.interval, x);
-      await put(`${s}:start`, piece.start, x);
+      await putExpression(`${s}:interval`, piece.interval, x);
+      await putExpression(`${s}:start`, piece.start, x);
       await put(`${s}:end-type`, piece.end_type, x);
-      if (piece.end !== undefined) await put(`${s}:end`, piece.end, x);
+      if (piece.end !== undefined) await putExpression(`${s}:end`, piece.end, x);
       await put(`${s}:adjustment`, piece.adjustment, x);
-      if (piece.calendar) await put(`${s}:calendar`, piece.calendar, x);
-      return closePanel(x);
+      if (piece.calendar) await tick(`${s}:calendar:${piece.calendar}`, true, x);
+      return;
     }
     case 'transaction_type': {
       const t = `transaction-type:${piece.name}`;
-      await addRow('studio:table:transaction-types:add', 'transaction-type', piece.name, x);
+      await addRow('transaction-types:add', 'transaction-type', piece.name, x);
       await put(`${t}:label`, piece.label, x);
       if (piece.accrual !== undefined) await tick(`${t}:accrual`, piece.accrual, x);
       await press(`${t}:details`, x);
@@ -2164,8 +2246,15 @@ async function playPiece(piece: Piece, x: Ctx) {
     }
     case 'rule': case 'trigger': {
       const r = `rule:${piece.name}`;
-      await addFromMenu('studio:add-rule', piece.kind === 'rule' ? 'studio:add-rule:scheduled' : 'studio:add-rule:triggered', 'rule', piece.name, x);
-      if (!present(`${r}:amount`)) await press(r, x);
+      if (!present(r)) {
+        const old = await addedRow(async () => {
+          await press('studio:add-rule', x);
+          await press(piece.kind === 'rule' ? 'studio:add-rule:scheduled' : 'studio:add-rule:triggered', x);
+        }, 'rule', x);
+        if (!present(`rule:${old}:name`)) await press(`rule:${old}`, x);
+        if (old !== piece.name) await rename(`rule:${old}:name`, piece.name, x);
+      }
+      if (!present(`${r}:posts`)) await press(r, x);
       if (piece.kind === 'rule') {
         await put(`${r}:schedule`, piece.schedule, x);
         await put(`${r}:timing`, piece.timing, x);
@@ -2174,13 +2263,19 @@ async function playPiece(piece: Piece, x: Ctx) {
         await put(`${r}:trigger`, piece.trigger, x);
         await put(`${r}:posts`, piece.generated, x);
       }
-      await put(`${r}:amount`, piece.amount, x);
+      await studioDrivers.setRuleAmount(piece.name, piece.amount);
       return closePanel(x);
     }
-    case 'constraint':
-      await addRow('studio:table:constraints:add', 'constraint', piece.name, x);
-      await put(`constraint:${piece.name}:expression`, piece.expression, x);
-      return put(`constraint:${piece.name}:reason`, piece.reason, x);
+    case 'constraint': {
+      const c = `constraint:${piece.name}`;
+      if (!present(c)) {
+        const old = await addedRow('constraints:add', 'constraint', x);
+        await put(`constraint:${old}:name`, piece.name, x);
+        await find(at(c), x.signal);
+      }
+      await put(`${c}:expression`, piece.expression, x);
+      return put(`${c}:reason`, piece.reason, x);
+    }
     case 'instalment':
       await tick('studio:instalment:enabled', true, x);
       await put('studio:instalment:schedule', piece.schedule, x);
@@ -2189,49 +2284,53 @@ async function playPiece(piece: Piece, x: Ctx) {
       await put('studio:instalment:date', piece.solve_for_date, x);
       return put('studio:instalment:timing', piece.timing, x);
     case 'field': {
-      const f = `field:${piece.id}`;
-      await addRow('studio:table:fields:add', 'field', piece.id, x, 'id');
+      const f = `opening-field:${piece.id}`;
+      if (!present(f)) {
+        const old = await addedRow('opening-fields:add', 'opening-field', x);
+        await press(`opening-field:${old}:details`, x);
+        await rename(`opening-field:${old}:name`, piece.id, x);
+        await closePanel(x);
+        await find(at(f), x.signal);
+      }
       await put(`${f}:label`, piece.label, x);
       await put(`${f}:type`, piece.type, x);
       if (piece.unit !== undefined) await put(`${f}:unit`, piece.unit, x);
       if (piece.required !== undefined) await tick(`${f}:required`, piece.required, x);
       if (piece.min !== undefined) await put(`${f}:min`, piece.min, x);
       if (piece.default !== undefined) await put(`${f}:default`, piece.default, x);
-      return closePanel(x);
+      return;
     }
-    case 'source': return putSource(`studio:source:${piece.target}`, piece.value, x);
+    case 'source': return putSource(piece.target, piece.value, x);
     case 'opening_transaction':
-      await put('studio:opening-transaction:type', piece.transaction_type, x);
-      return put('studio:opening-transaction:field', String(piece.amount.field), x);
+      await put('studio:opening-transaction', piece.transaction_type, x);
+      return putPicker('studio:opening-transaction:amount', piece.amount, x);
     case 'opening_step': {
-      const before = document.querySelectorAll('[data-tour^="opening-step:"]').length;
+      // "Add step" makes a step of the kind with its defaults; a piece names only steps whose defaults it wants (F1 checks this).
       await press('studio:opening-steps:add', x);
-      await press(`studio:opening-steps:add:${String(piece.step.kind)}`, x);
-      const n = await until(() => {
-        const keys = [...document.querySelectorAll('[data-tour^="opening-step:"]')].map(e => e.getAttribute('data-tour')!).filter(k => k.split(':').length === 2);
-        return keys.length > 0 && document.querySelectorAll('[data-tour^="opening-step:"]').length > before ? keys.length : undefined;
-      }, x.signal, 'the new opening step');
-      await put(`opening-step:${n}:from`, String((piece.step.from as Source).source), x);
-      if (piece.step.adjust_final !== undefined) await tick(`opening-step:${n}:adjust-final`, Boolean(piece.step.adjust_final), x);
-      return closePanel(x);
+      return press(`studio:opening-steps:add:${String(piece.step.kind)}`, x);
     }
-    case 'overview':
-      for (const position of piece.featured_positions) {
-        if (!present(`studio:overview:featured:${position}`)) await put('studio:overview:featured:add', position, x);
-      }
+    case 'overview': {
+      const shown = () => [...document.querySelectorAll('[data-tour^="studio:overview:featured:"][data-tour$=":remove"]')]
+        .map(e => e.getAttribute('data-tour')!.split(':')[3]);
+      for (const name of shown().filter(n => !piece.featured_positions.includes(n))) await press(`studio:overview:featured:${name}:remove`, x);
+      for (const name of piece.featured_positions.filter(n => !shown().includes(n))) await put('studio:overview:featured:add', name, x);
       await put('studio:overview:summary-position', piece.summary_position, x);
       if (piece.summary_instalment_label !== undefined) await put('studio:overview:summary-instalment-label', piece.summary_instalment_label, x);
       return;
+    }
     case 'action': {
-      const a = `screen-action:${piece.id}`;
-      await addRow('studio:table:actions:add', 'screen-action', piece.id, x, 'id');
-      await put(`${a}:kind`, piece.action, x);
-      await put(`${a}:label`, piece.label, x);
-      if (piece.transaction_type !== undefined) await put(`${a}:transaction-type`, piece.transaction_type, x);
+      const id = await addedRow('screen-actions:add', 'screen-action', x);
+      // The first edit writes the engine's default actions out too; a tour's screen shows only the actions it adds.
+      for (const row of rowKeys('screen-action').map(k => k.split(':')[1]).filter(r => ROW_DEFAULTS.has(r))) {
+        await press(`screen-action:${row}:remove`, x);
+      }
+      await put(`screen-action:${id}:kind`, piece.action, x);
+      await put(`screen-action:${id}:label`, piece.label, x);
+      if (piece.transaction_type !== undefined) await put(`screen-action:${id}:transaction-type`, piece.transaction_type, x);
+      if (!actionHeld(piece, id)) throw new Error(`The tour could not set up the ${piece.label} action.`);
       return;
     }
     case 'schedule_view':
-      for (const column of piece.columns) await tick(`studio:schedule-view:column:${column}`, true, x);
       return tick('studio:schedule-view:fixable', piece.fixable, x);
   }
 }
@@ -2245,7 +2344,7 @@ const heldNow = (pieces: Piece[], draftId: string) => {
 };
 
 /** Plays a build step's pieces through the Studio controls, skipping pieces the draft already holds,
- *  and resolves once the draft holds them all (it autosaves within a second). */
+ *  and resolves once the saved draft holds them all (drafts autosave). */
 export async function playPieces(step: TourStep, options: PlayOptions): Promise<void> {
   const x: Ctx = { still: reduced(options), signal: options.signal };
   const pieces = (step.build ?? []) as Piece[];
@@ -2261,23 +2360,25 @@ export async function playPieces(step: TourStep, options: PlayOptions): Promise<
   }
 }
 
-/** Publishes through the revamp's driver; the provider advances when the revision view shows. */
+/** Publishes through the revamp's driver. It resolves only when the publish has finished (the draft is read-only
+ *  until then); the provider advances when the revision view shows. */
 export async function playPublish(step: TourStep): Promise<void> {
   const note = (step.action as { note?: string } | undefined)?.note;
   await studioDrivers.publish(note);
 }
 
-/** Opens the account from the revision view: Open account, the form values, Review, then Open. */
+/** Opens the account from the revision view: Open account, the form values, Review opening, Open account, then confirm. */
 export async function playOpen(step: TourStep, options: Omit<PlayOptions, 'draftId'>): Promise<void> {
   const x: Ctx = { still: reduced(options), signal: options.signal };
   try {
-    await press('studio:open-account', x);
+    await studioDrivers.openAccount();
     for (const [name, value] of Object.entries(step.values ?? {})) {
       const field = await find(`[name="${CSS.escape(name)}"]`, x.signal) as HTMLInputElement | HTMLSelectElement;
       if (field.value !== value) await typeInto(field, String(value), x.still, x.signal);
     }
     await press('opening:review', x);
     await press('opening:confirm', x);
+    await press('dialog:apply', x);
   } finally {
     document.querySelector('.tour-pointer')?.remove();
   }
@@ -2292,7 +2393,7 @@ if (typeof window !== 'undefined' && typeof localStorage !== 'undefined' && loca
 `studio-play.ts` must be imported at app start for the debug hook to install, which happens because `tour-overlay.tsx` imports it (Step 9). If the hook is still missing in the e2e, move the `if` block into a function `installTourDebug()` and call it from `TourOverlay`'s first effect.
 
 - [ ] **Step 8: Teach the provider studio runs** (`src/components/tour/tour-provider.tsx`). Make these changes:
-  1. Import `stepPath` instead of `screenPath`, plus `constraintReason`, `startStudioRun`, `useStudioStep` and `draftStore`.
+  1. Import `stepPath` instead of `screenPath`, plus `constraintReason`, `actionIds` and the `Piece` type (`src/lib/studio-pieces.ts`), `startStudioRun`, `useStudioStep` and `draftStore`.
   2. `ActiveTour` becomes:
 
 ```ts
@@ -2305,6 +2406,8 @@ export type ActiveTour = {
   refused(message: string): void;
   mismatch: boolean; missing: boolean; continueAnyway(): void;
   prefill: { control: string; values: Record<string, string> } | undefined;
+  /** The step's anchor, with a studio tour's `action:<key>` turned into the published action's anchor. */
+  anchor: string;
   /** A build step's pieces, ticked from the draft; a checkpoint's validity (undefined while checking). */
   checklist?: ChecklistItem[]; valid?: boolean;
 };
@@ -2350,7 +2453,10 @@ export type ActiveTour = {
         if (!id) return;
         const account = await api.getAccount(decodeURIComponent(id)).catch(() => undefined);
         if (!active || account?.product.product_revision !== progress.revision) return;
-        save({ ...progress, accountId: account.record.id, step: progress.step + 1 });
+        // The Studio names actions action_<k>: map each action piece's key to the id it was published with.
+        const pieces = current.steps.flatMap(s => (s.build ?? []) as Piece[]);
+        const controls = actionIds(pieces, account.product.display.actions);
+        save({ ...progress, accountId: account.record.id, controls, step: progress.step + 1 });
         if (!meetsExpectation(step, account.record, account.record)) setMismatch(true);
       }
     };
@@ -2363,8 +2469,9 @@ export type ActiveTour = {
   `meetsExpectation(step, record, record)` checks the open step's positions and instalments; `new_postings` counts nothing when before and after are the same record, so an open step's `expect` names no `new_postings`. Call `setMismatch(true)` after `save`, because `save` clears it.
 
   8. `missing` for a studio run before publishing is `run.draftMissing`.
-  9. `reset()` for a studio run removes the run's draft if it still exists (`draftStore.remove(progress.draftId)`), then calls `start(current.id)`. It never deletes a published revision or account.
-  10. Add `refused` and the new fields to the `ActiveTour` value:
+  9. `reset()` for a studio run first calls `start(current.id)`, which saves the next run's draft and moves to it. Only then does it remove the old run's draft if it still exists (`draftStore.remove(oldDraftId)`). That is the account tours' order: open the new one, then delete the old. Removing a draft the workspace still shows would make it report a lost save. Reset never deletes a published revision or account. While a publish runs, Reset and Exit are disabled, like Next (step 9 of the overlay).
+  10. Map controls. Where the provider builds `prefill` and the value's anchor, a studio run translates its keys: `const live = (key: string) => progress.controls?.[key] ?? key;`. Then `prefill.control` is `live(step.control)`, and `anchor` is `step.anchor.replace(/^action:(.+)$/, (_, key) => 'action:' + live(key))`. For an account tour, `anchor` is `step.anchor` unchanged. `account.product` is the `PublishedAccountType`, and its `display.actions` hold each action's `id`, `kind`, `label` and `transaction_type`.
+  11. Add `refused` and the new fields to the `ActiveTour` value:
 
 ```ts
       refused: message => {
@@ -2408,6 +2515,8 @@ export type ActiveTour = {
 
   - The missing notice reads "This tour's draft is gone. Reset the scenario to start again." when `active.kind === 'studio'` and the run has no revision yet.
   - Change the focus effect's dependency from `tourAccount` to `active?.accountId ?? active?.draftId`.
+  - Spotlight `active.anchor` instead of `step.anchor`, so an account step of a studio tour finds the published action.
+  - While `playPublish` runs, the draft is read-only until the publish finishes. Keep **Next**, **Back**, **Reset** and **Exit** disabled while `playingAt === at`; the step advances only when the provider sees the revision view (step 8.7). A publish the visitor starts by hand is waited for the same way.
 
   Create the minimal `src/components/tour/tour-checklist.tsx` with its final props. Lane C replaces its body.
 
@@ -2468,14 +2577,14 @@ Tell the controller the foundation is done, with the commit SHA. The interfaces 
 - [ ] **Step 1: Append the remaining steps** to `steps` in `engine/fixtures/tours/build-simple-savings.tour.json`. Use `"PIN"` where a figure comes from the runner:
 
 ```json
-    { "id": "money", "screen": "studio:rules", "anchor": "studio:table:transaction-types", "title": "Money in and out",
+    { "id": "money", "screen": "studio:rules", "anchor": "transaction-types", "title": "Money in and out",
       "text": "A transaction type is a kind of posting. Each says which positions it moves. Add one for deposits and one for withdrawals.",
       "why": "Customers post these two themselves, from buttons on the account screen. The engine posts the others on a schedule.",
       "build": [
         { "kind": "transaction_type", "name": "deposit", "label": "Deposit", "rules": [["Credit", "balance"]] },
         { "kind": "transaction_type", "name": "withdrawal", "label": "Withdrawal", "rules": [["Debit", "balance"]] }
       ] },
-    { "id": "rate", "screen": "studio:rates", "anchor": "studio:section:rates", "title": "A tiered rate",
+    { "id": "rate", "screen": "studio:rates", "anchor": "studio:rates:add", "title": "A tiered rate",
       "text": "Add a rate table called interest, from 1 January 2026. The first 10,000 earns 2.50% a year, and anything above earns 3.00%. The preview shows the rate at any balance.",
       "why": "Each band earns its own rate, so a customer never earns less by saving more.",
       "build": [
@@ -2483,14 +2592,14 @@ Tell the controller the foundation is done, with the commit SHA. The interfaces 
           { "from": "0", "to": "10000", "rate": "2.50" },
           { "from": "10000", "to": "1000000000", "rate": "3.00" } ] }
       ] },
-    { "id": "schedules", "screen": "studio:schedules", "anchor": "studio:section:schedules", "title": "When things happen",
+    { "id": "schedules", "screen": "studio:schedules", "anchor": "schedules", "title": "When things happen",
       "text": "A schedule is a list of dates. Interest builds up every day and is paid at each month end. Bind the US calendar, so a month end on a weekend or holiday moves to the business day before it.",
       "build": [
         { "kind": "calendar", "name": "US" },
         { "kind": "schedule", "name": "daily", "frequency": "Daily", "interval": "1", "start": "account.start_date", "end_type": "NoEnd", "adjustment": "AnyDay" },
         { "kind": "schedule", "name": "month_end", "frequency": "MonthEnd", "interval": "1", "start": "account.start_date", "end_type": "NoEnd", "adjustment": "PreviousBusinessDay", "calendar": "US" }
       ] },
-    { "id": "accrual", "screen": "studio:rules", "anchor": "studio:section:rules", "title": "Interest every day",
+    { "id": "accrual", "screen": "studio:rules", "anchor": "rules", "title": "Interest every day",
       "text": "Add an accrual type that adds to accrued_interest, and a rule that posts it at the end of every day: the year's interest on the balance, divided by 365.",
       "why": "get_fee applies each band's rate to the part of the balance in that band. Keeping ten decimal places stops a cent being lost each day.",
       "build": [
@@ -2499,26 +2608,26 @@ Tell the controller the foundation is done, with the commit SHA. The interfaces 
           "amount": "round(accountType.interest.get_fee(value_date, 0, account.balance) / 365, 10)" }
       ],
       "expect": { "valid": true } },
-    { "id": "capitalise", "screen": "studio:rules", "anchor": "studio:section:rules", "title": "Pay it at month end",
+    { "id": "capitalise", "screen": "studio:rules", "anchor": "rules", "title": "Pay it at month end",
       "text": "At each month end, move everything in accrued_interest into balance. The draft should now be valid.",
       "build": [
         { "kind": "transaction_type", "name": "capitalise", "label": "Interest paid", "rules": [["Credit", "balance"], ["Debit", "accrued_interest"]] },
         { "kind": "rule", "name": "capitalise", "schedule": "month_end", "timing": "EndOfDay", "transaction_type": "capitalise", "amount": "account.accrued_interest" }
       ],
       "expect": { "valid": true } },
-    { "id": "constraint", "screen": "studio:instalment", "anchor": "studio:table:constraints", "title": "A safety check",
+    { "id": "constraint", "screen": "studio:instalment", "anchor": "constraints", "title": "A safety check",
       "text": "A constraint is checked after every posting. If it fails, the engine refuses the posting. This one keeps the balance from going below zero.",
       "build": [
         { "kind": "constraint", "name": "covered", "expression": "account.balance >= 0", "reason": "Insufficient funds" }
       ],
       "expect": { "valid": true } },
-    { "id": "opening", "screen": "studio:opening", "anchor": "studio:table:fields", "title": "The opening form",
+    { "id": "opening", "screen": "studio:opening", "anchor": "opening-fields", "title": "The opening form",
       "text": "Ask for an initial deposit, and post it as a deposit on the opening day. The preview on the right is the real form.",
       "build": [
         { "kind": "field", "id": "initial_deposit", "label": "Initial deposit", "type": "decimal", "unit": "currency", "required": true, "min": "1" },
         { "kind": "opening_transaction", "transaction_type": "deposit", "amount": { "source": "field", "field": "initial_deposit" } }
       ] },
-    { "id": "screen", "screen": "studio:screen", "anchor": "studio:section:screen", "title": "The account screen",
+    { "id": "screen", "screen": "studio:screen", "anchor": "screen-overview", "title": "The account screen",
       "text": "Show both positions, lead with the balance, and give the account three buttons: Deposit, Withdraw and Run day ends.",
       "build": [
         { "kind": "overview", "featured_positions": ["balance", "accrued_interest"], "summary_position": "balance" },
@@ -2553,7 +2662,7 @@ Placeholders such as `{to}` work only for value names made of letters, digits an
 - [ ] **Step 2: Run the native checks to find the figures.**
 
 Run: `cargo test -j 4 --manifest-path engine/Cargo.toml print_studio_tour_figures -- --ignored --nocapture --test-threads 4`
-Expected: lines for `build-simple-savings open`, `month-end` and `refused`. Copy the `month-end` amounts for `balance` and `accrued_interest` into the two `"PIN"`s. `refused` prints a message that contains "Insufficient funds". If `open` fails because the form needs a currency, add `"currency": "USD"` to the form and `"currency": "USD"` to `values` only if the opening page shows a currency input named `currency`. If `accrued_interest` after month end is not 0, change the step text so it doesn't say the interest "all" moves, and state what the figure shows.
+Expected: lines for `build-simple-savings open`, `month-end` and `refused`. Copy the `month-end` amounts for `balance` and `accrued_interest` into the two `"PIN"`s. `refused` prints a message that contains "Insufficient funds". If `open` fails because the form needs a currency, add `"currency": "USD"` to the form and `"currency": "USD"` to `values` only if the opening page shows a currency input named `currency`. The seeded `US` calendar is a default calendar (`is_default: true`, so the Studio's "Default calendar US" box is ticked). The opening page therefore starts with US chosen, and schedules that name no calendar are adjusted by it too. If `open` fails asking for calendars, add `"calendars": ["US"]` to the open step's `form`. If `accrued_interest` after month end is not 0, change the step text so it doesn't say the interest "all" moves, and state what the figure shows.
 
 - [ ] **Step 3: Run the native tests.**
 
@@ -2596,7 +2705,7 @@ test('a build step typed by hand ticks and moves on', async ({ page }) => {
   await card.getByRole('button', { name: 'Next' }).click();
   await expect(card).toContainText('2 of 15');
   await page.locator('[data-tour="studio:identity:description"]').fill('A simple savings account that pays tiered interest at each month end.');
-  await page.locator('[data-tour="studio:identity:description"]').blur();
+  await page.locator('[data-tour="studio:identity:description"]').press('Enter');
   await expect(card).toContainText('3 of 15');
 });
 
@@ -2611,8 +2720,8 @@ test('the refusal step moves on when the engine refuses the withdrawal', async (
     await card.getByRole('button', { name: 'Next' }).click();
     await expect(card).toContainText(`${step + 1} of 15`, { timeout: 60_000 });
   }
-  // By hand: the withdraw dialog opens prefilled, and Preview is refused.
-  await page.locator('[data-tour="action:withdraw"]').click();
+  // By hand: the withdraw dialog opens prefilled, and Preview is refused. The Studio named the action action_<k>, so find it by its label.
+  await page.getByRole('button', { name: 'Withdraw', exact: true }).click();
   const dialog = page.locator('[data-tour="dialog"]');
   await expect(dialog.locator('[name="amount"]')).toHaveValue('20000');
   await dialog.locator('[data-tour="dialog:preview"]').click();
@@ -2656,19 +2765,19 @@ git push -u origin claude/studio-walkthroughs-savings
 - [ ] **Step 1: Append the remaining steps** to `build-term-loan.tour.json`:
 
 ```json
-    { "id": "terms", "screen": "studio:overview", "anchor": "studio:table:properties", "title": "The loan's own numbers",
+    { "id": "terms", "screen": "studio:overview", "anchor": "studio:properties", "title": "The loan's own numbers",
       "text": "Properties are numbers fixed for each account when it opens: how much is lent and the fee rate. A date holds when the loan ends.",
       "build": [
         { "kind": "property", "name": "loan_amount", "label": "Loan amount", "unit": "currency" },
         { "kind": "property", "name": "fee_rate", "label": "Origination fee rate", "unit": "percent" },
         { "kind": "date", "name": "maturity", "label": "Maturity date" }
       ] },
-    { "id": "rate", "screen": "studio:rates", "anchor": "studio:section:rates", "title": "A fixed rate",
+    { "id": "rate", "screen": "studio:rates", "anchor": "studio:rates:add", "title": "A fixed rate",
       "text": "One band, 7.50% a year, from 1 January 2026.",
       "build": [
         { "kind": "rate", "name": "interest", "effective": "2026-01-01", "tiers": [ { "from": "0", "to": "1000000000", "rate": "7.50" } ] }
       ] },
-    { "id": "schedules", "screen": "studio:schedules", "anchor": "studio:section:schedules", "title": "When things happen",
+    { "id": "schedules", "screen": "studio:schedules", "anchor": "schedules", "title": "When things happen",
       "text": "Three schedules: once on the opening day, every day, and every month from one month after opening until maturity. Payments that fall on a weekend or US holiday move to the next business day.",
       "build": [
         { "kind": "calendar", "name": "US" },
@@ -2676,41 +2785,41 @@ git push -u origin claude/studio-walkthroughs-savings
         { "kind": "schedule", "name": "daily", "frequency": "Daily", "interval": "1", "start": "account.start_date", "end_type": "NoEnd", "adjustment": "AnyDay" },
         { "kind": "schedule", "name": "monthly", "frequency": "Monthly", "interval": "1", "start": "account.start_date + months(1)", "end_type": "EndDate", "end": "account.maturity", "adjustment": "NextBusinessDay", "calendar": "US" }
       ] },
-    { "id": "disburse", "screen": "studio:rules", "anchor": "studio:section:rules", "title": "Pay out the loan",
+    { "id": "disburse", "screen": "studio:rules", "anchor": "rules", "title": "Pay out the loan",
       "text": "At the start of the opening day, the loan amount is paid out and becomes what the borrower owes.",
       "build": [
         { "kind": "transaction_type", "name": "disburse", "label": "Loan advance", "rules": [["Credit", "principal"]] },
         { "kind": "rule", "name": "disburse", "schedule": "opening", "timing": "StartOfDay", "transaction_type": "disburse", "amount": "account.loan_amount" }
       ] },
-    { "id": "fee", "screen": "studio:rules", "anchor": "studio:section:rules", "title": "An origination fee",
+    { "id": "fee", "screen": "studio:rules", "anchor": "rules", "title": "An origination fee",
       "text": "A triggered rule runs whenever another posting happens. When the loan pays out, charge the fee rate on the amount, add it to what is owed, and record it under fees.",
       "why": "Because the fee is triggered by the payout, it can never be charged without one.",
       "build": [
         { "kind": "transaction_type", "name": "origination_fee", "label": "Origination fee", "rules": [["Credit", "principal"], ["Credit", "fees"]] },
         { "kind": "trigger", "name": "origination_fee", "trigger": "disburse", "generated": "origination_fee", "amount": "transaction.amount * account.fee_rate" }
       ] },
-    { "id": "accrual", "screen": "studio:rules", "anchor": "studio:section:rules", "title": "Interest every day",
+    { "id": "accrual", "screen": "studio:rules", "anchor": "rules", "title": "Interest every day",
       "text": "Each day, the year's interest on what is owed, divided by 365, builds up in accrued_interest.",
       "build": [
         { "kind": "transaction_type", "name": "accrual", "label": "Interest accrued", "rules": [["Credit", "accrued_interest"]], "accrual": true, "maximum_precision": true },
         { "kind": "rule", "name": "accrual", "schedule": "daily", "timing": "EndOfDay", "transaction_type": "accrual",
           "amount": "round(account.principal * accountType.interest.get_rate(value_date, account.principal) / 365, 10)" }
       ] },
-    { "id": "charge", "screen": "studio:rules", "anchor": "studio:section:rules", "title": "Interest first",
+    { "id": "charge", "screen": "studio:rules", "anchor": "rules", "title": "Interest first",
       "text": "On each payment date, the interest built up is added to what is owed. The payment then comes off what is owed.",
       "why": "Charging interest just before the payment is how a payment pays interest first and principal second.",
       "build": [
         { "kind": "transaction_type", "name": "charge_interest", "label": "Interest charged", "rules": [["Credit", "principal"], ["Debit", "accrued_interest"]] },
         { "kind": "rule", "name": "charge_interest", "schedule": "monthly", "timing": "EndOfDay", "transaction_type": "charge_interest", "amount": "account.accrued_interest" }
       ] },
-    { "id": "instalment", "screen": "studio:instalment", "anchor": "studio:section:instalment", "title": "Equal monthly payments",
+    { "id": "instalment", "screen": "studio:instalment", "anchor": "instalment", "title": "Equal monthly payments",
       "text": "Switch on the instalment. The engine solves one monthly amount that brings principal to exactly zero on the maturity date. The draft should now be valid.",
       "build": [
         { "kind": "transaction_type", "name": "repayment", "label": "Repayment", "rules": [["Debit", "principal"]] },
         { "kind": "instalment", "schedule": "monthly", "transaction_type": "repayment", "solve_for_zero_position": "principal", "solve_for_date": "maturity", "timing": "EndOfDay" }
       ],
       "expect": { "valid": true } },
-    { "id": "opening", "screen": "studio:opening", "anchor": "studio:table:fields", "title": "The opening form",
+    { "id": "opening", "screen": "studio:opening", "anchor": "opening-fields", "title": "The opening form",
       "text": "Ask for the amount, the fee and the term. The maturity date is the opening date plus the term, and opening solves the payments.",
       "build": [
         { "kind": "field", "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1" },
@@ -2721,13 +2830,13 @@ git push -u origin claude/studio-walkthroughs-savings
         { "kind": "source", "target": "date:maturity", "value": { "source": "date_offset", "from": { "source": "opened_on" }, "months": { "source": "field", "field": "term_months" } } },
         { "kind": "opening_step", "step": { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true } }
       ] },
-    { "id": "screen", "screen": "studio:screen", "anchor": "studio:section:screen", "title": "The account screen",
+    { "id": "screen", "screen": "studio:screen", "anchor": "screen-overview", "title": "The account screen",
       "text": "Lead with what is owed and the monthly payment, give two buttons, and show a schedule whose payments can be fixed.",
       "build": [
         { "kind": "overview", "featured_positions": ["principal", "fees"], "summary_position": "principal", "summary_instalment_label": "Monthly payment" },
         { "kind": "action", "id": "day_end", "action": "advance", "label": "Run day ends" },
         { "kind": "action", "id": "solve", "action": "solve", "label": "Re-solve instalments" },
-        { "kind": "schedule_view", "columns": ["due_date", "status", "amount"], "fixable": true }
+        { "kind": "schedule_view", "fixable": true }
       ],
       "expect": { "valid": true } },
     { "id": "publish", "screen": "studio:publish", "anchor": "studio:publish", "title": "Publish",
@@ -2921,18 +3030,19 @@ test('the checklist ticks as the visitor types, and a wrong value keeps the step
   await card.getByRole('button', { name: 'Next' }).click();
   await expect(card).toContainText('3 of');
   await expect(card).toContainText('0 of 2 done');
-  await page.locator('[data-tour="studio:table:positions:add"]').click();
-  const key = await page.locator('[data-tour^="position:"]').evaluateAll(list => list.map(e => e.getAttribute('data-tour')!).find(k => k.split(':').length === 2)!);
-  await page.locator(`[data-tour="${key}:name"]`).fill('balance');
-  await page.locator(`[data-tour="${key}:name"]`).press('Enter');
+  await page.locator('[data-tour="studio:positions:add"]').click();
+  const name = page.locator('[data-tour="position:position1:name"]');
+  await name.getByRole('button', { name: 'Rename position1' }).click();
+  await name.getByRole('textbox').fill('balance');
+  await name.getByRole('textbox').press('Enter');
   await page.locator('[data-tour="position:balance:label"]').fill('Balanse');
-  await page.locator('[data-tour="position:balance:label"]').blur();
+  await page.locator('[data-tour="position:balance:label"]').press('Enter');
   await expect(card).toContainText('0 of 2 done');
   await page.locator('[data-tour="position:balance:label"]').fill('Balance');
-  await page.locator('[data-tour="position:balance:label"]').blur();
+  await page.locator('[data-tour="position:balance:label"]').press('Enter');
   await page.locator('[data-tour="position:balance:unit"]').selectOption('currency');
   await page.locator('[data-tour="position:balance:replay-minimum"]').fill('0');
-  await page.locator('[data-tour="position:balance:replay-minimum"]').blur();
+  await page.locator('[data-tour="position:balance:replay-minimum"]').press('Enter');
   await expect(card).toContainText('1 of 2 done');
   await expect(card).toContainText('3 of');
 });
@@ -2964,7 +3074,7 @@ test('the card docks at 375 px and the spotlit table stays visible', async ({ pa
   const card = await startSavings(page);
   await card.getByRole('button', { name: 'Next' }).click();
   await card.getByRole('button', { name: 'Next' }).click();
-  const table = page.locator('[data-tour="studio:table:positions"]');
+  const table = page.locator('[data-tour="studio:positions"]');
   await expect(table).toBeInViewport();
   const box = await card.boundingBox();
   expect(box!.y + box!.height).toBeGreaterThan(700);
@@ -3184,7 +3294,13 @@ Report any failure on the deployed site as a defect.
     - unit: F3, F5 and C;
     - Playwright: A, B, C, D, F4 and F5.
   - Delivery: Task 0 and Task I.
-- **Deviation from the spec, kept on purpose.** The spec says the open step's values are typed into "the revision view's Open account form". The revamp's Open account links to the existing opening page (`#/accounts/new/<revision>`), so `playOpen` types there.
+- **Deviations from the spec, forced by the revamp as it shipped:**
+  - **Where the open step types.** The spec says the open step's values go into "the revision view's Open account form". The revamp's Open account (the `openAccount` driver) goes to the existing opening page (`#/accounts/new/<revision>`), so `playOpen` types there and confirms in its dialog.
+  - **Action ids.** An `action` piece's `id` is the tour's own key, because the Studio names actions `action_<k>` and cannot rename them. Pieces match by kind, label and transaction type, and the provider maps a step's `control` to the published id at the open step.
+  - **Featured positions.** These match the engine's default (every position) when the draft names none.
+  - **Schedule view.** `schedule_view.columns` is optional; the loan sets only `fixable`.
+  - **Opening steps.** An `opening_step` piece is limited to a step as "Add step" makes it.
+  - **Shipped drivers.** Rate dates, tiers, rule amounts, publish and opening the account go through the Task 22 drivers, not the DOM.
 - **Type consistency.** These names match between Rust, the YAML and the TS:
   - `Piece` kinds and fields, including `action` rather than `kind` on action pieces, and `step` on opening steps;
   - `Expect.valid` and `refused`;
