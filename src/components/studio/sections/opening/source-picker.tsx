@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { Field, Source } from '../../lib/presentation-doc';
-import { describeSource } from '../../lib/recipe-summary';
-import { DiagnosticText, useDiagnostics } from './diagnostics-context';
+import type { Field, Source } from '../../../../lib/presentation-doc';
+import { describeSource } from '../../../../lib/recipe-summary';
+import { DiagnosticText, useDiagnostics } from '../../diagnostics-context';
 
 type Want = 'decimal' | 'integer' | 'date';
 type Kind = 'unset' | 'field' | 'fixed' | 'percent' | 'opened_on' | 'offset';

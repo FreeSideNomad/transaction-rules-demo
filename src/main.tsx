@@ -9,19 +9,8 @@ import {
 import { create } from 'zustand';
 import { ConfiguredAccountDetail, OpenConfiguredAccount, configuredAccountPath } from './components/configured-accounts';
 import { Badge, Notice, PageTitle } from './components/page-chrome';
-import { AccountTypeEditor } from './components/studio/account-type-editor';
-import { CalendarList } from './components/studio/calendar-list';
-import { CalendarRevision } from './components/studio/calendar-revision';
-import { AccountTypeList } from './components/studio/account-type-list';
-import { RevisionComparison } from './components/studio/revision-comparison';
-import { RateEditor } from './components/studio/rate-editor';
-import { AccountTypeRevision } from './components/studio/account-type-revision';
-import { studioTypesPath } from './components/studio/studio-paths';
 import { StudioPage } from './components/studio/studio-page';
-import { PrimitivesDemo } from './components/studio/ui/primitives-demo';
 import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
-import { studioNext, syncStudioFlag } from './components/studio/studio-flag';
-import { isOldStudioPath } from './components/studio/old-studio-paths';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
 import { leaveGuard } from './components/use-unsaved-guard';
@@ -50,7 +39,6 @@ type Route = { page: Page; id?: string; section?: 'terms' | 'compare' | 'schedul
 function currentRoute(): Route {
   const hash = window.location.hash;
   const path = hash.split('?')[0].replace(/^#\/?/, '').replace(/\/$/, '');
-  syncStudioFlag(new URLSearchParams(hash.split('?')[1] ?? ''));   // currentRoute applies ?studio= as a side effect
   const other = new URLSearchParams(hash.split('?')[1] ?? '').get('with') ?? undefined;
   const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms|\/compare|\/schedule)?$/i.exec(path);
   if (configured) {
@@ -62,8 +50,7 @@ function currentRoute(): Route {
     const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : path.endsWith('/schedule') ? 'schedule' : undefined;
     return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
   }
-  // With the switch off only the URLs the old Studio knew are Studio; the rest are unknown paths, as on main.
-  const studio = studioNext() || isOldStudioPath(path) ? parseStudioRoute(path, new URLSearchParams(hash.split('?')[1] ?? '')) : undefined;
+  const studio = parseStudioRoute(path, new URLSearchParams(hash.split('?')[1] ?? ''));
   if (studio) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
@@ -74,7 +61,7 @@ const accountPages = ['configured-account', 'configured-opening'] as const;
 const studioLabels: Record<StudioRoute['page'], string> = {
   catalog: 'Account types', revision: 'Account type revision', draft: 'Draft', 'draft-compare': 'Compare draft',
   compare: 'Compare revisions', calendars: 'Calendars', calendar: 'Calendar revision',
-  'legacy-edit': 'Edit Account Type', 'legacy-new': 'Edit Account Type', primitives: 'Studio primitives',
+  'legacy-edit': 'Edit Account Type', 'legacy-new': 'Edit Account Type',
 };
 // What identifies a Studio page for scrolling to the top: as on main, the old routes are told apart by page and id (the
 // right side of a comparison is not part of it); a section tab of a revision or draft is not, so switching tabs does not scroll.
@@ -126,7 +113,7 @@ function Accounts() {
     (record.label + ' ' + record.id + ' ' + record.type).toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <PageTitle title="Accounts" description="Open an account to review postings, apply changes, or forecast payments.">
-      <a className="back-link" href={studioTypesPath}>Choose an Account Type <ArrowRight size={16} /></a>
+      <a className="back-link" href={studioPaths.catalog}>Choose an Account Type <ArrowRight size={16} /></a>
     </PageTitle>
     <Notice text={error} error />
     <TourList api={browserAccountApi} />
@@ -174,27 +161,6 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
       <Button onClick={() => window.location.reload()}>Reload</Button>
     </div>
   </section>;
-}
-
-// Routes the new Studio has no screen for yet show the closest old one.
-function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }) {
-  // Task 23 deletes the branch and the old switch below.
-  if (studioNext()) {
-    if (route.page === 'catalog' || route.page === 'draft' || route.page === 'revision' || route.page === 'legacy-edit' || route.page === 'legacy-new'
-      || route.page === 'compare' || route.page === 'draft-compare' || route.page === 'calendars' || route.page === 'calendar') return <StudioPage route={route} api={browserAccountApi} bind={bind} />;
-    if (route.page === 'primitives') return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
-  }
-  switch (route.page) {
-    case 'primitives': case 'catalog': case 'draft': case 'draft-compare': return <AccountTypeList api={browserAccountApi} />;
-    case 'revision': return <AccountTypeRevision id={route.revision} api={browserAccountApi} key={route.revision} />;
-    case 'legacy-new': return <AccountTypeEditor api={browserAccountApi} key={'new' + (bind ?? '')} />;
-    case 'legacy-edit': return route.section === 'rates'
-      ? <RateEditor revision={route.revision} api={browserAccountApi} key={route.revision} />
-      : <AccountTypeEditor base={route.revision} bind={bind} api={browserAccountApi} key={route.revision + (bind ?? '')} />;
-    case 'compare': return <RevisionComparison left={route.left} right={route.right} api={browserAccountApi} key={route.left + route.right} />;
-    case 'calendars': return <CalendarList api={browserAccountApi} />;
-    case 'calendar': return <CalendarRevision id={route.revision} api={browserAccountApi} key={route.revision} />;
-  }
 }
 
 function App() {
@@ -274,7 +240,7 @@ function App() {
           {page === 'accounts' && <Accounts />}
           {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} other={other} api={browserAccountApi} key={id} />}
           {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
-          {studioRoute && <StudioPageSwitch route={studioRoute} bind={bind} />}
+          {studioRoute && <StudioPage route={studioRoute} api={browserAccountApi} bind={bind} />}
           {page === 'workspace' && <WorkspacePage api={browserAccountApi} />}
         </WorkspaceGate>
       </main>

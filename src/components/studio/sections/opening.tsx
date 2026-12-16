@@ -10,7 +10,7 @@ import { addGroupKeepingFields, moveGroup, moveItem, removeGroup, setSteps, upda
 import { OpeningForm } from '../../opening-form';
 import { Button } from '../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../diagnostics-context';
-import { StepFields } from '../steps-editor';
+import { StepFields } from './opening/step-fields';
 import { EditableTable, SectionCard, SidePanel, TextCell, type Column } from '../ui';
 import { FieldsCard, useApply } from './opening/fields';
 import { SourcesCard } from './opening/sources';

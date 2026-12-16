@@ -1,7 +1,6 @@
-import { enableStudioNext, expect, resetWorkspace, test } from './fixtures';
+import { expect, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
-  await enableStudioNext(page);
   await resetWorkspace(page);
 });
 

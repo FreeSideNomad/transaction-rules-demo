@@ -1,10 +1,9 @@
 import { useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { setSteps } from '../../lib/presentation-edit';
-import type { Field, Presentation, Step } from '../../lib/presentation-doc';
-import { defaultChange, nextOverrideId, type OverrideNames } from '../../lib/override-template';
-import { Button } from '../ui/button';
-import { DiagnosticText } from './diagnostics-context';
+import type { Field, Step } from '../../../../lib/presentation-doc';
+import { defaultChange, nextOverrideId, type OverrideNames } from '../../../../lib/override-template';
+import { Button } from '../../../ui/button';
+import { DiagnosticText } from '../../diagnostics-context';
 import { OverrideStepEditor } from './override-step-editor';
 import { SourcePicker } from './source-picker';
 
@@ -89,38 +88,5 @@ export function StepFields({ step, index, steps, fields, disabled, names = noNam
           </>}
         <DiagnosticText pointer={pointer} />
         <DiagnosticText pointer={pointer + '/adjust_final'} />
-  </>;
-}
-
-export function StepsEditor({ document, onChange, disabled, names = noNames }: {
-  document: Presentation; onChange: (next: Presentation) => void; disabled: boolean; names?: OverrideNames;
-}) {
-  const steps = document.opening?.steps ?? [];
-  const fields = document.opening?.fields ?? [];
-  // Stable keys, kept in step with add and remove, so a picker's local state stays with its step.
-  const keys = useRef<number[]>([]);
-  const counter = useRef(0);
-  while (keys.current.length < steps.length) keys.current.push(++counter.current);
-  keys.current.length = steps.length;
-  const replace = (index: number, step: Step) => onChange(setSteps(document, steps.map((item, i) => i === index ? step : item)));
-  const newOverride = (others: Step[]): Step => ({ kind: 'override', id: nextOverrideId(others), from: { source: 'opened_on' }, change: defaultChange('rate', names) });
-  const add = (step: Step) => { keys.current.push(++counter.current); onChange(setSteps(document, [...steps, step])); };
-
-  return <>
-    {steps.length === 0 && <p className="hint">No steps run after the account opens.</p>}
-    {steps.map((step, index) => {
-      return <div key={keys.current[index]} className="layout-group">
-        <StepFields step={step} index={index} steps={steps} fields={fields} disabled={disabled} names={names} replace={replace}
-          onRemove={() => { keys.current.splice(index, 1); onChange(setSteps(document, steps.filter((_, i) => i !== index))); }} />
-      </div>;
-    })}
-    <div className="actions">
-      <Button type="button" variant="outline" size="sm" disabled={disabled}
-        onClick={() => add(newSolve())}><Plus /> Add solve step</Button>
-      <Button type="button" variant="outline" size="sm" disabled={disabled}
-        onClick={() => add({ kind: 'advance', to: { source: 'opened_on' } })}><Plus /> Add advance step</Button>
-      <Button type="button" variant="outline" size="sm" disabled={disabled}
-        onClick={() => add(newOverride(steps))}><Plus /> Add override step</Button>
-    </div>
   </>;
 }

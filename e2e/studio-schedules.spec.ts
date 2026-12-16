@@ -1,9 +1,7 @@
 import type { Page } from '@playwright/test';
-import { enableStudioNext, expect, resetWorkspace, test } from './fixtures';
+import { expect, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
-  // The switch goes first: its init script only runs on a page load, and the reset ends on a loaded page.
-  await enableStudioNext(page);
   await resetWorkspace(page);
 });
 

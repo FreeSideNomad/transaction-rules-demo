@@ -8,8 +8,7 @@ export type StudioRoute =
   | { page: 'compare'; left: string; right: string }
   | { page: 'calendars' } | { page: 'calendar'; revision: string }
   | { page: 'legacy-edit'; revision: string; section: SectionId }   // old /edit and /rates: create or open the edit draft, then replace
-  | { page: 'legacy-new' }
-  | { page: 'primitives' };   // dev-only demo of the Studio primitives; main.tsx renders it only in dev and e2e builds
+  | { page: 'legacy-new' };
 
 const isSection = (s: string | undefined): s is SectionId => !!s && SECTIONS.some(x => x.id === s);
 const decode = (s: string) => { try { return decodeURIComponent(s); } catch { return undefined; } };
@@ -18,7 +17,6 @@ const decode = (s: string) => { try { return decodeURIComponent(s); } catch { re
 export function parseStudioRoute(path: string, query: URLSearchParams): StudioRoute | undefined {
   const parts = path.replace(/\/$/, '').split('/');
   if (parts[0] !== 'studio') return undefined;
-  if (parts[1] === '_primitives') return { page: 'primitives' };
   if (parts[1] === 'account-types') {
     if (parts.length === 2) return { page: 'catalog' };
     if (parts[2] === 'new') return parts.length === 3 ? { page: 'legacy-new' } : { page: 'catalog' };

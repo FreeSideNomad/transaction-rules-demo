@@ -1,7 +1,6 @@
-import { enableStudioNext, expect, resetWorkspace, test } from './fixtures';
+import { expect, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
-  await enableStudioNext(page);
   await resetWorkspace(page);
 });
 
@@ -49,14 +48,6 @@ test('New Account Type opens a blank draft', async ({ page }) => {
   await page.goto('#/studio/account-types');
   await page.getByRole('link', { name: 'New Account Type' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('New Account Type');
-});
-
-test('with the switch off the old list is shown', async ({ page }) => {
-  await page.evaluate(() => localStorage.removeItem('studio.next'));
-  await page.goto('#/studio/account-types?studio=old');
-  await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Account types' })).toBeVisible();
-  await expect(page.locator('[data-tour="studio:duplicate:tiered_savings"]')).toHaveCount(0);
 });
 
 const stored = (page: import('@playwright/test').Page) => page.evaluate(() =>

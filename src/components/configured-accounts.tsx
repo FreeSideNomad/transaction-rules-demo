@@ -18,7 +18,7 @@ import {
 } from '../account-api';
 import { withTriggeringParents } from '../lib/posting-tree';
 import { OpeningForm } from './opening-form';
-import { studioRevisionPath } from './studio/studio-paths';
+import { studioPaths } from './studio/studio-routes';
 import { actionsFor } from './account-actions';
 import { AccountActionDialog } from './account-action-dialog';
 import { OverrideSchedule, PagedRows, PositionSummary, PostingTable } from './posting-table';
@@ -260,7 +260,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
   return <>
     <header className="page-title">
       <div><h1>{label}</h1><p>{display.account_type.label} · {snapshot.currency} · {businessDate ? 'Business date ' + businessDate : 'Forecast'}</p>
-        <p className="revision-line"><a href={studioRevisionPath(product.product_revision)}>{display.account_type.label} · revision {product.number}</a></p>
+        <p className="revision-line"><a href={studioPaths.revision(product.product_revision)}>{display.account_type.label} · revision {product.number}</a></p>
         {product.calendars && product.calendars.length > 0 && <p className="revision-line">Calendars: <CalendarBindingLinks bindings={product.calendars} /></p>}</div>
       <div className="actions">{actionsFor(display, snapshot.mode, 'header').map(actionButton)}</div>
     </header>

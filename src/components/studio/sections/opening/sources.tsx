@@ -3,9 +3,9 @@ import type { Field, Presentation, Source } from '../../../../lib/presentation-d
 import { labelOf } from '../../../../lib/presentation';
 import { setSource } from '../../../../lib/presentation-edit';
 import { DiagnosticText } from '../../diagnostics-context';
-import { OpeningTransactionEditor } from '../../recipe-editor';
+import { OpeningTransactionEditor } from './opening-transaction-editor';
 import { EditableTable, SectionCard, type Column } from '../../ui';
-import { SourcePicker } from '../../source-picker';
+import { SourcePicker } from './source-picker';
 import type { SectionProps } from '../types';
 import { useApply } from './fields';
 

@@ -1,13 +1,13 @@
 import { useRef } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import { displayModelName } from '../../lib/model-name';
+import { displayModelName } from '../../../../lib/model-name';
 import {
   editableChangeTypes, replaceKinds, setTierRate, suppressKinds, switchChange, tierRateSource,
   type ChangeType, type OverrideChange, type OverrideNames, type TierRow,
-} from '../../lib/override-template';
-import type { Field } from '../../lib/presentation-doc';
-import { Button } from '../ui/button';
-import { DiagnosticText } from './diagnostics-context';
+} from '../../../../lib/override-template';
+import type { Field } from '../../../../lib/presentation-doc';
+import { Button } from '../../../ui/button';
+import { DiagnosticText } from '../../diagnostics-context';
 import { SourcePicker } from './source-picker';
 
 interface Props {
