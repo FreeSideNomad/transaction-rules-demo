@@ -7,6 +7,7 @@ function tab(first = '#/a') {
   const asked: string[] = [];
   const moves: number[] = [];
   const queued: number[] = [];
+  const timers = new Set<() => void>();
   let index = 0;
   const host = {
     answer: false,
@@ -16,7 +17,9 @@ function tab(first = '#/a') {
     state: () => entries[index].state,
     replaceState: (state: unknown) => { entries[index].state = state; },
     go: (delta: number) => { moves.push(delta); if (host.deferred) queued.push(delta); else index += delta; },
-    confirm: (message: string) => { asked.push(message); return host.answer; },
+    confirm: (message: string) => { asked.push(message); host.onConfirm?.(); return host.answer; },
+    onConfirm: undefined as (() => void) | undefined,
+    later: (callback: () => void) => { timers.add(callback); return () => { timers.delete(callback); }; },
   };
   return {
     host, asked, moves, entries,
@@ -25,6 +28,20 @@ function tab(first = '#/a') {
     // The user's own traversal, which applies at once.
     traverse: (delta: number) => { index += delta; },
     land: () => { index += queued.shift()!; },
+    // The history has settled: whatever waited for that runs.
+    settle: () => { const due = [...timers]; timers.clear(); due.forEach(callback => callback()); },
+    waiting: () => timers.size,
+    // A browser's traversal queue, where the user's moves and go() wait their turn alike. A move
+    // applies relative to wherever the history stands when its turn comes, and one that would
+    // leave the history does nothing.
+    queue: (delta: number) => { queued.push(delta); },
+    queued: () => queued.length,
+    next: () => {
+      const delta = queued.shift()!;
+      const before = index;
+      if (index + delta >= 0 && index + delta < entries.length) index += delta;
+      return entries[before].hash !== entries[index].hash;
+    },
   };
 }
 
@@ -152,7 +169,7 @@ describe('leave guard', () => {
     expect(page.asked.length).toBe(1);
   });
 
-  test('another navigation before the revert lands is re-aimed without asking', () => {
+  test('another navigation before the revert lands is re-aimed once the history settles, without asking', () => {
     const { page, guard } = visited();
     guard.hold();
     page.host.deferred = true;
@@ -161,13 +178,98 @@ describe('leave guard', () => {
     page.traverse(-1);
     expect(guard.allow()).toBe(false);
     expect(page.asked.length).toBe(1);
-    expect(page.moves).toEqual([1, 2]);
-    // Standing on the shown entry again, the guard asks about the next navigation.
-    page.traverse(2);
+    // Nothing more is aimed while the first step back may still be on its way.
+    expect(page.moves).toEqual([1]);
+    page.land();
     expect(guard.allow()).toBe(false);
+    page.settle();
+    expect(page.moves).toEqual([1, 1]);
+    page.land();
+    expect(guard.allow()).toBe(false);
+    expect(page.at()).toBe('#/c');
+    expect(page.waiting()).toBe(0);
+    // Standing on the shown entry again, the guard asks about the next navigation.
     page.traverse(-1);
     expect(guard.allow()).toBe(false);
     expect(page.asked.length).toBe(2);
+  });
+
+  // Plays the browser: each queued move in turn, with its hashchange; then, once the queue is
+  // empty, whatever waited for the history to settle, until nothing is left.
+  function play(page: ReturnType<typeof tab>, guard: ReturnType<typeof createLeaveGuard>) {
+    for (let turns = 0; turns < 50; turns++) {
+      if (page.queued()) { if (page.next()) guard.allow(); }
+      else if (page.waiting()) page.settle();
+      else return;
+    }
+    throw new Error('the history never settled');
+  }
+
+  test('two Backs at once, with entries ahead, ask once and end on the shown entry', () => {
+    const page = tab();
+    const guard = createLeaveGuard(page.host);
+    for (const hash of ['#/b', '#/c', '#/d', '#/e']) { page.push(hash); guard.allow(); }
+    page.traverse(-2);
+    guard.allow();
+    expect(page.at()).toBe('#/c');
+    guard.hold();
+    page.host.deferred = true;
+    page.queue(-1);
+    page.queue(-1);
+    play(page, guard);
+    expect(page.asked).toEqual([leaveMessage]);
+    expect(page.at()).toBe('#/c');
+    expect(page.queued()).toBe(0);
+    // The next navigation is asked about again.
+    page.traverse(1);
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(2);
+  });
+
+  // Firefox delivers the next hashchange while confirm() is open, so allow() runs inside it.
+  function backTwiceWhileAsking(answer: boolean) {
+    const page = tab();
+    const guard = createLeaveGuard(page.host);
+    for (const hash of ['#/b', '#/c', '#/d']) { page.push(hash); guard.allow(); }
+    page.traverse(-1);
+    guard.allow();
+    guard.hold();
+    page.host.answer = answer;
+    page.host.deferred = true;
+    page.queue(-1);
+    page.queue(-1);
+    page.host.onConfirm = () => {
+      page.host.onConfirm = undefined;
+      page.next();
+      expect(guard.allow()).toBe(false);
+    };
+    page.next();
+    const shown = guard.allow();
+    play(page, guard);
+    return { page, guard, shown };
+  }
+
+  test('a Back that lands while the question is open is part of it: declined steps back once from there', () => {
+    const { page, shown } = backTwiceWhileAsking(false);
+    expect(shown).toBe(false);
+    expect(page.asked).toEqual([leaveMessage]);
+    expect(page.moves).toEqual([2]);
+    expect(page.at()).toBe('#/c');
+  });
+
+  test('a Back that lands while the question is open is part of it: accepted shows where it stands', () => {
+    const { page, guard, shown } = backTwiceWhileAsking(true);
+    expect(shown).toBe(true);
+    expect(page.asked).toEqual([leaveMessage]);
+    expect(page.moves).toEqual([]);
+    expect(page.at()).toBe('#/a');
+    // The next move is measured from #/a: Forward one step is #/b, and is asked about.
+    page.host.answer = false;
+    page.host.deferred = false;
+    page.traverse(1);
+    expect(guard.allow()).toBe(false);
+    expect(page.moves).toEqual([-1]);
+    expect(page.at()).toBe('#/a');
   });
 
   test('a new link before the revert lands is stepped back over without asking', () => {
@@ -194,8 +296,52 @@ describe('leave guard', () => {
     page.traverse(-1);
     guard.popped();
     expect(guard.allow()).toBe(false);
-    expect(page.moves).toEqual([1, 2]);
+    page.land();
+    page.settle();
+    expect(page.moves).toEqual([1, 1]);
     expect(page.asked.length).toBe(1);
+  });
+
+  test('a step back whose hashchange is passed over has landed by its popstate, so the next link asks', () => {
+    const { page, guard } = visited();
+    guard.hold();
+    page.host.deferred = true;
+    page.push('#/d');
+    expect(guard.allow()).toBe(false);
+    page.land();
+    guard.popped();
+    // A link before the landing's hashchange: the app passes that hashchange over as stale.
+    page.push('#/e');
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(2);
+    expect(page.waiting()).toBe(0);
+  });
+
+  test('entries whose hashchange is passed over are stamped by their popstate, so a step back finds the shown entry', () => {
+    const { page, guard } = visited();
+    // A link, then straight away the shown route again: the app passes the first hashchange over,
+    // and the second shows what is already shown.
+    page.push('#/d');
+    guard.popped();
+    page.push('#/c');
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    guard.hold();
+    page.host.deferred = true;
+    page.push('#/e');
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    page.land();
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    expect(page.at()).toBe('#/c');
+    expect(page.waiting()).toBe(0);
+    // Standing on the shown entry, the next link is asked about.
+    page.push('#/f');
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(2);
+    expect(page.entries.map(entry => (entry.state as { leaveGuardPosition: number }).leaveGuardPosition)).toEqual([0, 1, 2, 3, 4, 5]);
   });
 
   test('releasing while a revert is pending drops it and shows the navigation', () => {

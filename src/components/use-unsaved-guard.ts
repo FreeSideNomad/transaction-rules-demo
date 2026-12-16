@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createLeaveGuard } from '../lib/leave-guard';
 
+const settleMs = 200;
+
 // Created on import, so the first history entry is stamped before any navigation.
 export const leaveGuard = createLeaveGuard({
   hash: () => window.location.hash,
@@ -8,6 +10,11 @@ export const leaveGuard = createLeaveGuard({
   replaceState: state => window.history.replaceState(state, ''),
   go: delta => window.history.go(delta),
   confirm: message => window.confirm(message),
+  // Queued traversals land within a few frames of each other; this outlasts them on a busy machine.
+  later: callback => {
+    const timer = window.setTimeout(callback, settleMs);
+    return () => window.clearTimeout(timer);
+  },
 });
 
 /** While `dirty`, leaving the page asks first. Call the result just before navigating away from saved work. */
