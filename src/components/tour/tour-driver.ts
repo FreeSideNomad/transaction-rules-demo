@@ -131,6 +131,7 @@ export async function playStep(step: TourStep, options: { reducedMotion?: boolea
       await click(await find('[data-tour="dialog:close"]', signal, dialog), still, signal);
       const closed = performance.now();
       while (document.contains(dialog) && performance.now() - closed < TIMEOUT) await sleep(50, signal);
+      if (document.contains(dialog)) throw new Error('The dialog did not close');
       return;
     }
     await click(await find('[data-tour="dialog:apply"]', signal, dialog), still, signal);

@@ -227,6 +227,17 @@ test('the mortgage tour plays with Next alone', async ({ page }) => {
   const card = page.getByRole('dialog', { name: 'Guided tour' });
   for (let i = 1; i < 8; i++) {
     await expect(card).toContainText(`${i} of 8`);
+    if (i === 3) {
+      // The forecast runs on a copy: the heading's revision and the ledger are the same after it plays.
+      const ledger = page.locator('[data-tour="ledger"]');
+      const heading = page.getByRole('heading', { level: 1 });
+      const before = { heading: await heading.textContent(), ledger: await ledger.innerText() };
+      await card.getByRole('button', { name: 'Next' }).click();
+      await expect(card).toContainText('4 of 8');
+      await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
+      expect({ heading: await heading.textContent(), ledger: await ledger.innerText() }).toEqual(before);
+      continue;
+    }
     await card.getByRole('button', { name: 'Next' }).click();
   }
   await expect(card).toContainText('8 of 8');
@@ -261,6 +272,7 @@ test('the card tour plays with Next alone', async ({ page }) => {
   const card = page.getByRole('dialog', { name: 'Guided tour' });
   for (let i = 1; i < 7; i++) {
     await expect(card).toContainText(`${i} of 7`);
+    if (i === 5) await expect(page.locator('[data-tour="position:fees"]')).toContainText(/\b0(\.00)?\b/);
     await card.getByRole('button', { name: 'Next' }).click();
   }
   await card.getByRole('button', { name: 'Finish' }).click();
@@ -285,4 +297,40 @@ test('a visitor adds the late-fee waiver by hand through the prefilled override 
   await expect(dialog.locator('[data-tour="dialog:preview-result"]')).toBeVisible();
   await dialog.locator('[data-tour="dialog:apply"]').click();
   await expect(card).toContainText('3 of 7');
+});
+
+test('the tour list offers all three tours in order', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  // The buttons read "Start" and carry the title as their name: read the titles in list order.
+  await expect(page.getByRole('button', { name: /^Start / })).toHaveCount(3);
+  await expect(page.locator('.tour-list strong')).toHaveText([/Back-value a deposit/, /Change a mortgage's future/, /Waive a late fee/]);
+});
+
+test('a reload on the mortgage schedule step resumes there', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('2 of 8');
+  await expect(page).toHaveURL(/\/schedule$/);
+  await page.reload();
+  await expect(card).toContainText('2 of 8');
+  await expect(page.locator('[data-tour="schedule"]')).toBeVisible();
+});
+
+test('at 375 px the compare step keeps its anchor visible above the docked card', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 4; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('4 of 7');
+  await expect(page).toHaveURL(/compare\?with=credit-card-twin$/);
+  await expect(page.locator('[data-tour="comparison"]')).toBeInViewport();
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(375);
 });
