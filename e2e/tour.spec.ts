@@ -332,9 +332,9 @@ test('the tour list offers every tour in order, account tours first', async ({ p
   await resetWorkspace(page);
   await page.goto('#/accounts');
   // The buttons read "Start" and carry the title as their name: read the titles in list order.
-  const titles = await page.locator('.tour-list strong').allTextContents();
-  expect(titles).toEqual([expect.stringMatching(/Back-value a deposit/), expect.stringMatching(/Change a mortgage's future/),
-    expect.stringMatching(/Waive a late fee/), expect.stringMatching(/Build a savings account/), expect.stringMatching(/Build a term loan/)]);
+  // A retrying assertion: the list renders once the worker answers.
+  await expect(page.locator('.tour-list strong')).toHaveText([/Back-value a deposit/, /Change a mortgage's future/,
+    /Waive a late fee/, /Build a savings account/, /Build a term loan/]);
 });
 
 test('a reload on the mortgage schedule step resumes there', async ({ page }) => {

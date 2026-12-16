@@ -51,18 +51,26 @@ test('a checkpoint waits for a valid draft', async ({ page }) => {
     await card.getByRole('button', { name: 'Next' }).click();
     await expect(card).toContainText(`${step + 1} of ${STEPS}`, { timeout: 60_000 });
   }
-  // Step 11 (instalment) is a checkpoint: its last line ticks only once the draft is valid.
-  const valid = card.getByRole('listitem').filter({ hasText: 'Draft is valid' });
-  await expect(valid).toBeVisible();
-  // The draft is already valid before the instalment (a loan without payments still describes),
-  // so the line may tick on arrival; Next still plays the pieces and moves on only once all are held.
+  // Step 11 (instalment) is a checkpoint: it moves on only once its pieces are held and the draft is valid.
   await expect(card).toContainText('Equal monthly payments');
+  // Break the draft first: an earlier rule's amount that is not an expression.
+  await page.locator('[data-tour="studio:nav:rules"]').click();
+  await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'nope'));
+  // Next plays every piece of the step, but the step stays while the draft is not valid.
   await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
+  await expect(card.getByRole('listitem').filter({ hasText: 'Instalment on' })).toHaveAttribute('data-held', 'true');
+  await page.waitForTimeout(1500);
+  await expect(card).toContainText(`11 of ${STEPS}`);
+  // Mending the amount makes the draft valid, and the tour moves on by itself.
+  await page.locator('[data-tour="studio:nav:rules"]').click();
+  await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'account.accrued_interest'));
   await expect(card).toContainText(`12 of ${STEPS}`, { timeout: 60_000 });
   // Back to the checkpoint: every piece and the valid draft are ticked.
   await card.getByRole('button', { name: 'Back' }).click();
   await expect(card).toContainText(`11 of ${STEPS}`);
-  await expect(valid).toHaveAttribute('data-held', '');
+  const valid = card.getByRole('listitem').filter({ hasText: 'Draft is valid' });
+  await expect(valid).toHaveAttribute('data-held', 'true');
 });
 
 test('Reset after the loan opens starts a fresh run and keeps the published product', async ({ page }) => {
