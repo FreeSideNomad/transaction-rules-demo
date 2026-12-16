@@ -42,6 +42,19 @@ test('a wrong amount is reported by the engine, and the insert menu adds a name'
   await expect(amount.getByRole('textbox')).toHaveValue('account.balance');
 });
 
+test('on a narrow screen the insert menu opens above the sheet and an entry can be picked', async ({ page }) => {
+  await openRules(page, 'tiered-savings-v2');
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.locator('[data-tour="rule:interest"]').click();
+  const amount = page.locator('[data-tour="rule:interest:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await amount.getByRole('textbox').fill('');
+  await amount.getByRole('button', { name: 'Insert' }).click();
+  // A real click: it fails if something covers the entry.
+  await page.getByRole('menuitem', { name: 'account.balance' }).click();
+  await expect(amount.getByRole('textbox')).toHaveValue('account.balance');
+});
+
 test('Enter in the expression box commits without leaving the page, and so does leaving the box', async ({ page }) => {
   await openRules(page, 'tiered-savings-v2');
   await page.locator('[data-tour="rule:interest"]').click();
@@ -52,7 +65,7 @@ test('Enter in the expression box commits without leaving the page, and so does 
   const stored = () => page.evaluate(() => localStorage['studio.drafts.v1'] as string);
   await box.fill('account.balance * 3');
   await box.press('Enter');
-  expect(page.url()).toBe(url);
+  await expect(page).toHaveURL(url);
   await expect.poll(stored).toContain('account.balance * 3');
   await box.fill('account.balance * 4');
   await page.getByRole('heading', { name: 'Rule interest' }).click();
