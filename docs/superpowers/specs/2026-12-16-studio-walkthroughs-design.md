@@ -31,10 +31,10 @@ In the lists below, **(checkpoint)** marks a step where the draft must also show
 ### Simple Savings (15 steps)
 
 1. **Introduction.** The empty draft workspace: the section nav, the sticky bar, and what an Account Type is.
-2. **Identity.** Label "Simple Savings (tour n)" and a one-line description.
+2. **Identity.** The run has already set the name and the label "Simple Savings (tour n)". The visitor adds a one-line description.
 3. **Positions.** `balance` ("Balance", replay minimum 0) and `accrued_interest` ("Accrued interest"). The note explains that interest builds up apart from the balance and moves into it at month end.
 4. **Money in and out.** Transaction types `deposit` (credits `balance`) and `withdrawal` (debits `balance`).
-5. **Tiered rate.** Rate table `interest`, effective 2026-01-01. Balances from 0 to 10,000 earn 2.50%, and the part above 10,000 earns 3.00%. The step ends on the rate preview at a balance of 15,000. The note explains banded tiers, where each band earns its own rate.
+5. **Tiered rate.** Rate table `interest`, effective 2026-01-01. Balances from 0 to 10,000 earn 2.50%, and the part from 10,000 to 1,000,000,000 earns 3.00%. The step ends on the rate preview at a balance of 15,000. The note explains banded tiers, where each band earns its own rate.
 6. **Schedules.**
    - `daily`: every day from the start date.
    - `month_end`: at each month end, moved to the previous business day of the `US` calendar.
@@ -57,7 +57,7 @@ In the lists below, **(checkpoint)** marks a step where the draft must also show
 ### Term Loan (17 steps)
 
 1. **Introduction.**
-2. **Identity.** "Term Loan (tour n)".
+2. **Identity.** The run has set "Term Loan (tour n)". The visitor adds a description.
 3. **Positions.** `principal`, `accrued_interest` and `fees`.
 4. **Properties and a date.**
    - Property `loan_amount`: "Loan amount", currency.
@@ -144,14 +144,14 @@ Studio tours are `engine/fixtures/tours/<id>.tour.json` files, bundled like the 
 
 | Kind | Fields |
 |---|---|
-| `identity` | `label`, `description` |
+| `identity` | `description`. Starting the run sets the name and label, so the identity step only adds the description. |
 | `position` | `name`, `label`, `unit`, `replay_minimum?` |
 | `property` | `name`, `label`, `unit` |
 | `date` | `name`, `label` |
-| `rate` | `name`, `effective`, `tiers: [{from, to?, rate}]`. The rate is a percent, as the editor shows it. A missing `to` means no upper limit. |
+| `rate` | `name`, `effective`, `tiers: [{from, to, rate}]`. The rate is a percent, as the editor shows it. The top tier's `to` is 1000000000, because the editor needs an upper limit. |
 | `calendar` | `name`, the calendar lineage to bind |
 | `schedule` | `name`, `frequency`, `interval`, `start`, `end_type`, `end?`, `adjustment`, `calendar?` |
-| `transaction_type` | `name`, `label`, `rules: [["Credit"\|"Debit", position]]`, `accrual?` |
+| `transaction_type` | `name`, `label`, `rules: [["Credit"\|"Debit", position]]`, `accrual?`, `maximum_precision?` (set for the accrual types, so daily interest keeps its full precision) |
 | `rule` | `name`, `schedule`, `timing`, `transaction_type`, `amount` (a scheduled transaction) |
 | `trigger` | `name`, `trigger`, `generated`, `amount` (a triggered transaction) |
 | `constraint` | `name`, `expression`, `reason` |
@@ -159,9 +159,9 @@ Studio tours are `engine/fixtures/tours/<id>.tour.json` files, bundled like the 
 | `field` | `id`, `label`, `type`, `unit?`, `required?`, `min?`, `default?` |
 | `source` | `target` (`property:<name>` or `date:<name>`), `value` (a `PresentationSource`) |
 | `opening_transaction` | `transaction_type`, `amount` (a `PresentationSource`) |
-| `opening_step` | the `OpeningStep` object |
+| `opening_step` | `step`: the `OpeningStep` object |
 | `overview` | `featured_positions`, `summary_position`, `summary_instalment_label?` |
-| `action` | `id`, `kind`, `label`, `transaction_type?` |
+| `action` | `id`, `action` (the display action kind, such as `post`; it is not called `kind`, because `kind` names the piece), `label`, `transaction_type?` |
 | `schedule_view` | `columns`, `fixable` |
 
 ### Step kinds
@@ -177,7 +177,7 @@ After the open step, steps are ordinary account steps (`control`, `values`, `act
 ### Expectations
 
 - `expect.valid` (build steps only) requires the draft to be Valid.
-- `expect.refused: "<constraint>"` (a `post` step only) requires the engine to refuse the action with that constraint. The step passes on the refusal, and the account stays unchanged.
+- `expect.refused: "<constraint>"` (a `post` step only) requires the engine to refuse the action with that constraint. The engine's message carries the constraint's reason, not its name, so the player and the native test look up the reason from the tour's `constraint` piece and match on it. The step passes on the refusal, and the account stays unchanged.
 
 ### Problems
 
@@ -199,7 +199,7 @@ For an account tour, `problems()` reports the same as today, plus any Studio-onl
 - The Studio catalog gets a "Build a product, step by step" card listing the Studio tours.
 - Choosing a Studio tour does three things:
   1. It finds the next run number.
-  2. It creates a `new` draft with that lineage name and label through the draft store, with an empty configuration and presentation.
+  2. It creates a `new` draft through the draft store. The draft has the lineage name, the label "<label> (tour n)", and otherwise an empty configuration and presentation.
   3. It routes to the draft.
 
   No engine call is needed to start.
@@ -277,7 +277,7 @@ These are attribute additions to the revamp's components and change no behaviour
 ### Native (`engine/src/tests/tours.rs`)
 
 - Every Studio tour is valid, and the `problems()` cases above each report their message.
-- **Build replay.** For each Studio tour, the test folds each step's pieces into an empty configuration and presentation (`tours::fold`). At each checkpoint it runs `describe`, on the configuration alone before the first presentation piece, and expects no diagnostics.
+- **Build replay.** For each Studio tour, the test folds each step's pieces into an empty configuration and presentation (`tours::fold`). At each checkpoint it runs `describe` on the folded configuration and presentation, the same pair the workspace validates, and expects no diagnostics.
 - **Account replay.** The test publishes the folded type through the service and opens the account with the `open` step's form. It then runs every later action step through preview and apply, and checks each `expect`. A `refused` step must fail with that constraint and leave the account unchanged.
 - The figures in `expect` come from this test and are pinned there. This spec quotes none.
 
