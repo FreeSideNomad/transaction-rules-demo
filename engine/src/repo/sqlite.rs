@@ -876,6 +876,32 @@ fn bodies(db: &Connection, sql: &str, parameters: impl rusqlite::Params) -> Repo
 
 #[async_trait]
 impl Accounts for SqliteStore {
+    async fn delete_account(&self, id: &str, revision: i64) -> RepoResult<()> {
+        let id = id.to_owned();
+        self.with(move |db| {
+            // Dropping the transaction on an early return rolls it back.
+            let tx = db
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(storage)?;
+            let stored: Option<i64> = tx
+                .query_row(
+                    "SELECT revision FROM accounts WHERE id = ?1",
+                    [&id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(storage)?;
+            match stored {
+                None => return Err(RepoError::NotFound(Missing::Account)),
+                Some(current) if current != revision => return Err(RepoError::Conflict),
+                Some(_) => {}
+            }
+            // postings, operations and previews cascade (foreign_keys is ON).
+            tx.execute("DELETE FROM accounts WHERE id = ?1", [&id])
+                .map_err(storage)?;
+            tx.commit().map_err(storage)
+        })
+    }
     async fn account(&self, id: &str) -> RepoResult<Option<AccountRecord>> {
         self.with(|db| find_account(db, id))
     }
@@ -1109,6 +1135,29 @@ mod tests {
     fn sqlite_store_meets_the_repository_contract() {
         let store = super::SqliteStore::in_memory().unwrap();
         futures::executor::block_on(crate::repo::contract::run_all(&store));
+    }
+
+    #[test]
+    fn deleting_an_account_cascades_to_its_raw_rows() {
+        use crate::repo::Accounts;
+        use futures::executor::block_on;
+
+        let store = super::SqliteStore::in_memory().unwrap();
+        // Leaves acct-1 open at revision 1 with one posting and one operation.
+        block_on(crate::repo::contract::opening_creates_account_once(&store));
+        let rows = |table: &str| -> i64 {
+            store
+                .connection()
+                .query_row(
+                    &format!("SELECT COUNT(*) FROM {table} WHERE account_id = 'acct-1'"),
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap()
+        };
+        assert_eq!((rows("postings"), rows("operations")), (1, 1));
+        block_on(store.delete_account("acct-1", 1)).unwrap();
+        assert_eq!((rows("postings"), rows("operations")), (0, 0));
     }
 
     #[test]

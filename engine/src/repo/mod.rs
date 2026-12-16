@@ -156,6 +156,8 @@ pub trait Accounts: Send + Sync {
     async fn accounts(&self) -> RepoResult<Vec<AccountRecord>>; // insertion order
     async fn postings(&self, id: &str, page: Page) -> RepoResult<Paged<Value>>;
     async fn operations(&self, id: &str) -> RepoResult<Vec<Value>>;
+    /// Removes an account and everything stored under it, when it is still at `revision`.
+    async fn delete_account(&self, id: &str, revision: i64) -> RepoResult<()>;
 }
 #[async_trait]
 pub trait Previews: Send + Sync {

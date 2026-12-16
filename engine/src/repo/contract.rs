@@ -20,6 +20,7 @@ pub async fn run_all(store: &dyn Store) {
     account_types_bind_calendars_by_revision_or_body(store).await;
     an_equal_body_binds_the_highest_numbered_revision(store).await;
     ensuring_a_calendar_adds_a_revision_only_for_a_new_body(store).await;
+    deleting_an_account_removes_it_and_its_rows(store).await;
 }
 
 pub fn sample_type(revision: Option<&str>) -> NewAccountType {
@@ -161,7 +162,7 @@ fn live_view(balance: &str, postings: usize) -> Value {
     })
 }
 
-async fn opening_creates_account_once(store: &dyn Store) {
+pub(crate) async fn opening_creates_account_once(store: &dyn Store) {
     store.reset().await.unwrap();
     store
         .insert_account_type(sample_type(Some("reserve-v1")))
@@ -220,6 +221,29 @@ async fn opening_creates_account_once(store: &dyn Store) {
         .unwrap();
     assert_eq!((page.items.len(), page.total), (1, 1));
     assert_eq!(store.operations("acct-1").await.unwrap().len(), 1);
+}
+
+async fn deleting_an_account_removes_it_and_its_rows(store: &dyn Store) {
+    opening_creates_account_once(store).await; // leaves acct-1 at revision 1
+    let id = "acct-1";
+    let page = Page {
+        offset: 0,
+        limit: 10,
+    };
+    assert_eq!(store.delete_account(id, 2).await, Err(RepoError::Conflict));
+    assert!(store.account(id).await.unwrap().is_some());
+    store.delete_account(id, 1).await.unwrap();
+    assert!(store.account(id).await.unwrap().is_none());
+    // postings() refuses an account that no longer exists; the raw rows are checked in the sqlite test.
+    assert_eq!(
+        store.postings(id, page).await,
+        Err(RepoError::NotFound(Missing::Account))
+    );
+    assert!(store.operations(id).await.unwrap().is_empty());
+    assert_eq!(
+        store.delete_account(id, 1).await,
+        Err(RepoError::NotFound(Missing::Account))
+    );
 }
 
 async fn action_commit_checks_revision_and_is_idempotent(store: &dyn Store) {
