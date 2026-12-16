@@ -68,11 +68,13 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy, auto }: {
   const started = useRef(false);
   const reported = useRef(false);
   useEffect(() => {
-    if (!auto || started.current || busy || !nameChecked || taken) return;
+    if (!auto || started.current || busy || !nameChecked) return;
     started.current = true;
-    if (auto.note !== undefined) setNote(auto.note);
+    if (!draft) return report({ failure: 'there is no draft to publish.' });
+    if (taken) return report({ failure: taken });
+    if (auto.note !== undefined) setNote(auto.note.slice(0, NOTE_LIMIT));
     run.current?.();
-  }, [auto, busy, nameChecked, taken]);
+  }, [auto, busy, nameChecked, taken, draft]);
   const report = (result: { revision: string } | { failure: string }) => {
     if (!auto || reported.current) return;
     reported.current = true;
@@ -109,7 +111,7 @@ function PublishForm({ api, state, latest, onOpenChange, onBusy, auto }: {
     catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); report({ failure: requestFailure(failure) }); }
     finally { if (!navigating.current) setWorking(false); }
   };
-  run.current = () => void publish(auto?.note ?? note);
+  run.current = () => void publish((auto?.note ?? note).slice(0, NOTE_LIMIT));
 
   const reloadCalendar = async (name: string) => {
     if (!confirm(`Reload ${name} from its latest revision? The holiday changes made to it in this draft are discarded.`)) return;

@@ -219,6 +219,8 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
   const comparison = useComparisonRun(api, leftSide.target, rightSide.target);
   const { result } = comparison;
   // Runs both sides as Run both does, on the values it is given, and resolves once the result or the failure is on screen.
+  // The values the tour ran with: the form is drawn again from them, so the screen shows what was run.
+  const [driven, setDriven] = useState<OpeningFormValues>();
   const current = useRef({ comparison, leftSide, rightSide });
   current.current = { comparison, leftSide, rightSide };
   useDriver('compare', async (form, through) => {
@@ -230,6 +232,8 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
       current.current.comparison.setThrough(through);
       await settled(() => current.current.comparison.through === through);
     }
+    setDriven(form);
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
     await current.current.comparison.run(form);
     await settled(() => { const run = current.current.comparison; return !!run.result || !!run.runError || Object.keys(run.fieldErrors).length > 0; });
     const { result: found, runError, fieldErrors } = current.current.comparison;
@@ -273,7 +277,7 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
     <Notice text={comparison.runError} error />
     {display && <section className="studio-card" aria-label="Inputs" data-tour="compare:form">
       <header><div><h2>Inputs</h2><p>Both sides open with these values.</p></div></header>
-      <OpeningForm display={display} busy={comparison.busy} errors={comparison.fieldErrors} onEdit={comparison.clear}
+      <OpeningForm key={JSON.stringify(driven ?? null)} initial={driven} display={display} busy={comparison.busy} errors={comparison.fieldErrors} onEdit={comparison.clear}
         nameless submitLabel="Run both" submitTour="compare:run" onSubmit={(_label, form) => void comparison.run(form)}>
         {live && <div className="field">
           <label htmlFor="compare-through">Run through</label>

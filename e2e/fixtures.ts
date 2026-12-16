@@ -17,8 +17,6 @@ export { expect };
 
 declare global {
   interface Window {
-    /** The tour drivers, present only in the e2e and dev builds. */
-    __studioDrivers?: import('../src/components/studio/tour-drivers').StudioDrivers;
     __resetWorkspace?: () => Promise<number>;
     __getApi?: (path: string) => Promise<{ status: number; body: { record: { revision: number } } }>;
     __postApi?: (path: string, body: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: unknown }>;

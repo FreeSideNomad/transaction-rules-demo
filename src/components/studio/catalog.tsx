@@ -82,7 +82,8 @@ export function Catalog({ api }: { api: AccountApi }) {
     if (problem) throw new Error('Duplicate: ' + problem);
     const id = createDuplicate(latest, name, label);
     window.location.hash = studioPaths.draft(id);
-    await settled(() => window.location.hash.startsWith(studioPaths.draft(id)) && !!document.querySelector('[data-tour="studio:draft-state"]'));
+    try { await settled(() => window.location.hash.startsWith(studioPaths.draft(id)) && !!document.querySelector('[data-tour="studio:draft-state"]')); }
+    catch { throw new Error('duplicate: the copy was saved but its workspace did not open.'); }
     return id;
   });
   const rows = latestByLineage(revisions ?? []).map(latest => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { registerDriver, settled, studioDrivers } from './tour-drivers';
+import { registerDriver, setDriverWait, settled, studioDrivers } from './tour-drivers';
 
 test('a driver call waits for its handler and resolves with its result', async () => {
   const call = studioDrivers.validate();
@@ -23,4 +23,9 @@ test('settled resolves once the check passes', async () => {
 });
 test('settled rejects when the check never passes', async () => {
   await expect(settled(() => false, 40)).rejects.toThrow();
+});
+test('a driver with no handler rejects naming itself once the wait is over', async () => {
+  setDriverWait(40);
+  try { await expect(studioDrivers.toggleHoliday('a', '2027-01-01')).rejects.toThrow('toggleHoliday'); }
+  finally { setDriverWait(10_000); }
 });

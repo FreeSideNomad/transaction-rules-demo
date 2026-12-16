@@ -199,6 +199,7 @@ export function RatesSection(props: SectionProps) {
   });
   useDriver('setRateTier', async (name, date, tier, field, value) => {
     const { index, table } = tableNamed(name, 'setRateTier');
+    if (field === 'from' && tier > 1) throw new Error(`setRateTier: the From of tier ${tier} follows the To of the tier before; set that To instead.`);
     const key = field === 'rate' ? 'percent' : field;
     if (!table.versions.some(v => v.date === date && v.tiers[tier - 1])) throw new Error(`setRateTier: ${name} has no tier ${tier} from ${date}.`);
     const next = { ...table, versions: table.versions.map(v => v.date !== date ? v

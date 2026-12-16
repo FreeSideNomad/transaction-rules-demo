@@ -25,7 +25,7 @@ import { studioPaths } from './studio-routes';
 import { NotLatest, RevisionActions, RevisionHistory } from './revision-parts';
 import { KeepAsNewDialog, PublishDialog, type AutoPublish } from './publish-dialog';
 import { configuredOpeningPath } from '../configured-accounts';
-import { settled, useDriver } from './tour-drivers';
+import { settled, studioDrivers, useDriver } from './tour-drivers';
 
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string; published?: boolean };
 
@@ -92,7 +92,12 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
   useDriver('publish', async note => {
     try { await settled(() => gate.current === undefined); }
     catch { throw new Error('publish: Publish stayed disabled. ' + (gate.current ?? '')); }
-    const revision = await new Promise<string>((resolve, reject) => { setAuto({ note, resolve, reject }); setPublishing(true); });
+    // The dialog reports success or the reason it stopped; if it reports nothing, the driver gives up and closes it.
+    const revision = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => { reject(new Error('publish: the dialog did not finish within 30 s.')); setPublishing(false); setAuto(undefined); }, 30_000);
+      setAuto({ note, resolve: id => { clearTimeout(timer); resolve(id); }, reject: failure => { clearTimeout(timer); reject(failure); } });
+      setPublishing(true);
+    });
     await settled(() => window.location.hash.startsWith(studioPaths.revision(revision)));
     return revision;
   });
@@ -176,14 +181,23 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const checked = useRef({ validation, hasClientProblems, renders: 0 });
   checked.current = { validation, hasClientProblems, renders: checked.current.renders + 1 };
   useDriver('validate', async () => {
-    await state.validateNow();
     const mark = checked.current.renders;
+    await state.validateNow();
     try { await settled(() => checked.current.renders > mark && !['idle', 'running'].includes(checked.current.validation.state)); }
     catch { throw new Error('validate: the draft was not validated.'); }
     setProblemsOpen(true);
     const { validation: result, hasClientProblems: unfinished } = checked.current;
     if (result.state === 'unreachable') throw new Error("validate: the draft couldn't be validated.");
     return result.state === 'valid' && !unfinished ? 'valid' : 'invalid';
+  });
+  // Compare is a page of its own: from here, open it as the Compare link does, then hand over to the handler it registers.
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  useDriver('compare', async (form, through) => {
+    window.location.hash = studioPaths.draftCompare(id);
+    try { await settled(() => !here.current); }
+    catch { throw new Error('compare: the Compare page did not open (a draft needs a published revision to compare with).'); }
+    await studioDrivers.compare(form, through);
   });
   if (!draft) return null;
   const props: SectionProps = {

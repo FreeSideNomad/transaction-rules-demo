@@ -103,7 +103,8 @@ export function RulesSection(props: SectionProps) {
     if (!kind) throw new Error(`setRuleAmount: there is no rule called ${rule}.`);
     const index = current.current[LIST[kind]].findIndex(item => item.name === rule);
     setPanel({ kind, name: rule });
-    edit(cc => ({ configuration: updateItem(cc, LIST[kind], index, { amount_expression: expression } as never) }));
+    edit(cc => ({ configuration: kind === 'scheduled' ? updateItem(cc, 'scheduled_transactions', index, { amount_expression: expression })
+      : updateItem(cc, 'triggered_transactions', index, { amount_expression: expression }) }));
     await settled(() => (current.current[LIST[kind]][index] as { amount_expression: string }).amount_expression === expression);
   });
 

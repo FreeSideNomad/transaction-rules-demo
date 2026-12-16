@@ -27,8 +27,8 @@ function ErrorText({ id, error }: { id: string; error?: string }) {
 const invalid = (id: string, error?: string) =>
   ({ 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? id + '-error' : undefined });
 
-function RecipeField({ field, isAmount = false, currency, emptyLabel, required, busy, error, onChoose }: {
-  field: Field; isAmount?: boolean; currency: string; emptyLabel: string; required: boolean; busy: boolean; error?: string;
+function RecipeField({ field, isAmount = false, currency, emptyLabel, required, busy, error, onChoose, initial }: {
+  initial?: string; field: Field; isAmount?: boolean; currency: string; emptyLabel: string; required: boolean; busy: boolean; error?: string;
   onChoose?: (value: string) => void;
 }) {
   const id = 'opening-' + field.id;
@@ -42,14 +42,14 @@ function RecipeField({ field, isAmount = false, currency, emptyLabel, required, 
   return <div className="field">
     <label htmlFor={id}>{field.label}</label>
     <div className="field-input">
-      {field.type === 'choice' ? <select {...shared} defaultValue={field.fixed ?? field.default}
+      {field.type === 'choice' ? <select {...shared} defaultValue={field.fixed ?? initial ?? field.default}
         onChange={event => onChoose?.(event.target.value)}>
         {!field.required && field.fixed === undefined && <option value="">{emptyLabel}</option>}
         {field.options?.filter(option => field.fixed === undefined || option.value === field.fixed)
           .map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select> : <input {...shared} className={field.unit === 'currency' || isAmount ? 'numeric-input' : undefined} type={field.type === 'date' ? 'date' : 'text'}
         inputMode={field.type === 'decimal' ? 'decimal' : field.type === 'integer' ? 'numeric' : undefined}
-        readOnly={field.fixed !== undefined} defaultValue={field.fixed ?? field.default} />}
+        readOnly={field.fixed !== undefined} defaultValue={field.fixed ?? initial ?? field.default} />}
       {unit && <span id={id + '-unit'} className="field-unit">{unit}</span>}
     </div>
     {field.help && <small id={id + '-help'} className="hint">{field.help}</small>}
@@ -58,8 +58,10 @@ function RecipeField({ field, isAmount = false, currency, emptyLabel, required, 
 }
 
 /** The opening form of an Account Type, as its resolved presentation describes it. */
-export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', submitTour, preview = false, children }: {
+export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless = false, submitLabel = 'Review opening', submitTour, preview = false, initial, children }: {
   display: AccountTypeDisplay;
+  /** Values the form starts with, instead of the defaults; give the form a new key to start it again from other values. */
+  initial?: OpeningFormValues;
   busy: boolean;
   onSubmit: (label: string, form: OpeningFormValues) => void;
   /** Keyed by diagnostic path, for example /form/values/loan_amount. */
@@ -77,9 +79,9 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
 }) {
   const { opening } = display;
   const transaction = openingTransactionFields(opening);
-  const [mode, setMode] = useState(opening.modes[0]);
-  const [chosenCurrency, setCurrency] = useState(opening.currency_default);
-  const [chosenType, setChosenType] = useState(transaction.type?.fixed ?? transaction.type?.default ?? '');
+  const [mode, setMode] = useState(initial?.mode && opening.modes.includes(initial.mode) ? initial.mode : opening.modes[0]);
+  const [chosenCurrency, setCurrency] = useState(initial?.currency ?? opening.currency_default);
+  const [chosenType, setChosenType] = useState(transaction.type?.fixed ?? initial?.values?.[transaction.type?.id ?? ''] ?? transaction.type?.default ?? '');
   const currency = opening.currency_fixed ?? chosenCurrency;
   // As long as no opening transaction is chosen, there is no amount to ask for.
   const optionalAmount = transaction.type && !transaction.type.required && transaction.amount && !transaction.amount.required;
@@ -140,7 +142,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
       <div className="field">
         <label htmlFor="opening-date">Opening date</label>
         <input id="opening-date" name="opened_on" type="date" required disabled={busy}
-          defaultValue={opening.opened_on_default === 'today' ? localToday() : opening.opened_on_default}
+          defaultValue={initial?.opened_on ?? (opening.opened_on_default === 'today' ? localToday() : opening.opened_on_default)}
           {...invalid('opening-date', errors['/form/opened_on'])} />
         <ErrorText id="opening-date-error" error={errors['/form/opened_on']} />
       </div>
@@ -160,7 +162,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
       <legend>Account calendars (optional)</legend>
       {opening.calendars.available.map(calendar => <label key={calendar.name} className="inline-checkbox">
         <input type="checkbox" name="calendar" value={calendar.name} {...invalid('opening-calendars', errors['/form/calendars'])}
-          defaultChecked={opening.calendars.default.includes(calendar.name)} /> {calendar.label}
+          defaultChecked={(initial?.calendars ?? opening.calendars.default).includes(calendar.name)} /> {calendar.label}
       </label>)}
       <ErrorText id="opening-calendars-error" error={errors['/form/calendars']} />
     </fieldset>}
@@ -168,7 +170,7 @@ export function OpeningForm({ display, busy, onSubmit, errors, onEdit, nameless 
     {groups.map(group => <fieldset key={mode + ':' + group.index}>
       {group.title && <legend>{group.title}</legend>}
       <div className="field-grid">
-        {group.fields.map(field => <RecipeField key={field.id} field={field} isAmount={field.id === transaction.amount?.id} currency={currency} busy={busy}
+        {group.fields.map(field => <RecipeField key={field.id} field={field} initial={initial?.values?.[field.id]} isAmount={field.id === transaction.amount?.id} currency={currency} busy={busy}
           error={errors['/form/values/' + field.id]}
           emptyLabel={field.id === transaction.type?.id ? 'No opening transaction' : 'None'}
           required={!!field.required || (field.id === transaction.amount?.id && !!chosenType)}

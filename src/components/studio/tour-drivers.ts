@@ -20,7 +20,9 @@ export type StudioDrivers = {
   openAccount(): Promise<void>;
 };
 
-const WAIT = 10_000;
+let wait = 10_000;
+/** How long a call waits for its handler; tests shorten it. */
+export function setDriverWait(ms: number) { wait = ms; }
 const handlers: { [K in keyof StudioDrivers]?: StudioDrivers[K] } = {};
 
 /** Registers the handler of a driver and returns the function that removes it; a later registration replaces an earlier one. */
@@ -37,7 +39,7 @@ export function useDriver<K extends keyof StudioDrivers>(name: K, run: StudioDri
 }
 
 /** Polls once a frame (a timer where there is no animation frame, or the page is hidden) until `check` passes; rejects after `timeout` ms. */
-export function settled(check: () => boolean, timeout = WAIT): Promise<void> {
+export function settled(check: () => boolean, timeout = wait): Promise<void> {
   return new Promise((resolve, reject) => {
     const started = Date.now();
     const poll = () => {
@@ -55,8 +57,8 @@ export function settled(check: () => boolean, timeout = WAIT): Promise<void> {
 }
 
 const call = <K extends keyof StudioDrivers>(name: K) => (async (...args: unknown[]) => {
-  try { await settled(() => handlers[name] !== undefined, WAIT); }
-  catch { throw new Error(`The "${name}" driver is not available: the part of the Studio that handles it is not on screen (waited ${WAIT / 1000} s).`); }
+  try { await settled(() => handlers[name] !== undefined, wait); }
+  catch { throw new Error(`The "${name}" driver is not available: the part of the Studio that handles it is not on screen (waited ${wait / 1000} s).`); }
   return (handlers[name] as (...a: unknown[]) => unknown)(...args);
 }) as StudioDrivers[K];
 
@@ -67,7 +69,7 @@ export const studioDrivers: StudioDrivers = {
   publish: call('publish'), openAccount: call('openAccount'),
 };
 
-declare global { interface Window { __studioDrivers?: StudioDrivers } }
+declare global { interface Window { __studioDrivers?: StudioDrivers; __studioDriverWait?: typeof setDriverWait } }
 
 // For the tour specs and the e2e suite only: the production Pages build never carries the global.
-if (typeof window !== 'undefined' && (import.meta.env.MODE === 'e2e' || import.meta.env.DEV)) window.__studioDrivers = studioDrivers;
+if (typeof window !== 'undefined' && (import.meta.env.MODE === 'e2e' || import.meta.env.DEV)) { window.__studioDrivers = studioDrivers; window.__studioDriverWait = setDriverWait; }
