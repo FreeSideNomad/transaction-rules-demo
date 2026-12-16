@@ -694,9 +694,11 @@ fn form_preview_echoes_the_expansion() {
     let (store, service) = stored();
     block_on(service.ensure_seeded()).unwrap();
     let values = [("loan_amount", "250000"), ("term_years", "25")];
-    let preview =
-        block_on(service.preview_opening("fixed-mortgage-v1", form(None, "2025-01-15", &values)))
-            .unwrap();
+    let preview = block_on(service.preview_opening(
+        "fixed-mortgage-v1",
+        form(Some(Mode::Forecast), "2025-01-15", &values),
+    ))
+    .unwrap();
     assert_eq!(
         preview["opening"]["inputs"]["dates"]["end_date"],
         "2050-01-15"
@@ -969,7 +971,7 @@ fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
 fn calendar_form_openings_follow_the_chosen_calendars() {
     let service = seeded();
     let preview = |calendars: Option<&[&str]>| {
-        let mut request = form(None, "2025-01-15", &[("loan_amount", "500000")]);
+        let mut request = form(Some(Mode::Forecast), "2025-01-15", &[("loan_amount", "500000")]);
         if let OpeningRequest::Form(form) = &mut request {
             form.calendars = calendars.map(|names| names.iter().map(|n| n.to_string()).collect());
         }

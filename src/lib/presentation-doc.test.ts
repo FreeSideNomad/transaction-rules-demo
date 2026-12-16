@@ -37,7 +37,7 @@ describe('presentation document helpers', () => {
     expect(names).toEqual({
       name: 'Loan', positions: ['principal'], properties: ['rate'], dates: ['maturity'],
       transactionTypes: ['advance', 'interest', 'fee', 'tax', 'repayment'], externalTypes: ['repayment'],
-      calendars: ['UK', 'ZA'], modes: ['forecast'], instalments: true,
+      calendars: ['UK', 'ZA'], modes: ['live', 'forecast'], instalments: true,
     });
     expect(draftNames({ positions: 'no' })).toMatchObject({ name: '', positions: [], modes: ['live', 'forecast'], instalments: false });
   });

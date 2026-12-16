@@ -58,7 +58,7 @@ function Screens({ revision }: { revision: PublishedAccountType }) {
   const position = (name: string) => positionLabel(display, name);
   const parts = ['features ' + overview.featured_positions.map(position).join(', '),
     'summary ' + position(overview.summary_position)];
-  if (overview.summary_instalment) parts.push('forecast list shows first instalment as ' + overview.summary_instalment.label);
+  if (overview.summary_instalment) parts.push('account list and overview show the next unposted instalment (live) or the first instalment (forecast) as ' + overview.summary_instalment.label);
   if (overview.chart) parts.push('chart ' + overview.chart.series.map(series => series.label ?? position(series.position)).join(', '));
   return <section className="panel">
     <div className="panel-head"><h2>Screens</h2></div>

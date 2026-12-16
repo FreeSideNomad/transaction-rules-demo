@@ -51,7 +51,7 @@ fn engine_regression() {
     let configuration = parse(MORTGAGE);
     assert_eq!(
         ok(json!({ "operation": "describe_account_type", "configuration": configuration }))["modes"],
-        json!(["forecast"])
+        json!(["live", "forecast"])
     );
 
     let configurable = json!({

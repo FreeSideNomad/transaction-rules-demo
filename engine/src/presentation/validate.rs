@@ -448,7 +448,7 @@ impl<'a> Checker<'a> {
         for (i, step) in opening.steps.iter().enumerate() {
             let path = format!("/opening/steps/{i}");
             let available = match step {
-                Step::Solve { .. } => names.instalments && offered.contains(&Mode::Forecast),
+                Step::Solve { .. } => names.instalments,
                 Step::Advance { .. } => offered.contains(&Mode::Live),
                 Step::Override { .. } => true,
             };
@@ -725,9 +725,9 @@ impl<'a> Checker<'a> {
                     "Give the summary instalment a label.",
                 );
             }
-            if !offered.contains(&Mode::Forecast) {
+            if !self.names.instalments && !offered.contains(&Mode::Forecast) {
                 let message = format!(
-                    "The summary instalment is shown for forecast accounts, which {} does not offer.",
+                    "The summary instalment needs an instalment rule or the forecast mode, and {} has neither.",
                     self.names.name
                 );
                 self.push("/overview/summary_instalment", "mode_unavailable", message);

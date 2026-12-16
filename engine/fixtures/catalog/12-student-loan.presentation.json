@@ -23,7 +23,7 @@
     "repay": { "label": "Repayment" }
   },
   "opening": {
-    "modes": ["forecast"],
+    "modes": ["live", "forecast"],
     "currency": { "default": "USD" },
     "fields": [
       { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
@@ -46,10 +46,11 @@
   "overview": {
     "featured_positions": ["principal", "accrued", "capitalised"],
     "summary_position": "principal",
-    "summary_instalment": { "label": "First payment" },
+    "summary_instalment": { "label": "Next payment" },
     "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "capitalised", "label": "Interest capitalised" }] }
   },
   "actions": [
+    { "id": "advance", "kind": "advance", "label": "Run day ends" },
     { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
     { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
     { "id": "repayment_start", "kind": "date", "label": "Extend grace period", "date": "repayment_start" },

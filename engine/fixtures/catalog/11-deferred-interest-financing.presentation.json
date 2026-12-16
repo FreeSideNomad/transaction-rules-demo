@@ -25,7 +25,7 @@
     "repay": { "label": "Repayment" }
   },
   "opening": {
-    "modes": ["forecast"],
+    "modes": ["live", "forecast"],
     "currency": { "default": "USD" },
     "fields": [
       { "id": "purchase_amount", "label": "Purchase amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
@@ -54,10 +54,11 @@
   "overview": {
     "featured_positions": ["principal", "deferred_interest", "interest_charged", "interest_waived"],
     "summary_position": "principal",
-    "summary_instalment": { "label": "First payment" },
+    "summary_instalment": { "label": "Next payment" },
     "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "deferred_interest", "label": "Deferred interest" }] }
   },
   "actions": [
+    { "id": "advance", "kind": "advance", "label": "Run day ends" },
     { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
     { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
     { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }

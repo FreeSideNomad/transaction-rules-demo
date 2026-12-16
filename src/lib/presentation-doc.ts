@@ -72,7 +72,7 @@ export function draftNames(configuration: Record<string, unknown>): EngineNames 
     transactionTypes: texts(types.map(t => t.name)),
     externalTypes: texts(types.filter(t => !t.internal && !generated.has(t.name)).map(t => t.name)),
     calendars: texts(members(configuration.calendars, 'name')).sort(),
-    modes: instalment ? ['forecast'] : ['live', 'forecast'],
+    modes: ['live', 'forecast'],
     instalments: Boolean(instalment),
   };
 }

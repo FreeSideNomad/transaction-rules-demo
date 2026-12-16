@@ -2,6 +2,6 @@
   "id": "calendar-mortgage",
   "label": "Calendar Mortgage",
   "product_revision": "calendar-mortgage-v1",
-  "form": { "opened_on": "2026-01-15", "currency": "USD", "values": { "loan_amount": "500000", "term_years": "30" } },
+  "form": { "mode": "forecast", "opened_on": "2026-01-15", "currency": "USD", "values": { "loan_amount": "500000", "term_years": "30" } },
   "actions": []
 }

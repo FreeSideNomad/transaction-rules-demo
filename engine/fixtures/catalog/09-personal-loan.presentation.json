@@ -22,7 +22,7 @@
     "repay": { "label": "Repayment" }
   },
   "opening": {
-    "modes": ["forecast"],
+    "modes": ["live", "forecast"],
     "currency": { "default": "USD" },
     "fields": [
       { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
@@ -49,6 +49,7 @@
     "chart": { "series": [{ "position": "principal", "label": "Principal" }] }
   },
   "actions": [
+    { "id": "advance", "kind": "advance", "label": "Run day ends" },
     { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
     { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
     { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }

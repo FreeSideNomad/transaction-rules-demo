@@ -46,7 +46,7 @@ export function OverviewEditor({ document, display, positions, onChange, disable
     <label>Summary instalment label <input type="text" aria-label="Summary instalment label" placeholder="e.g. Monthly payment"
       value={overview.summary_instalment?.label ?? ''} disabled={disabled} {...dInstalment.props}
       onChange={event => onChange(setOverview(document, { summary_instalment: event.target.value ? { label: event.target.value } : undefined }))} /></label>
-    <p className="hint">Forecast accounts show their first instalment under this label in the account list, since their positions stay at the opening values.</p>
+    <p className="hint">Live accounts show their next unposted instalment and forecast accounts their first, under this label in the account list.</p>
     <DiagnosticText pointer="/overview/summary_instalment" deep />
     {series.map((item, index) => {
       const n = index + 1;

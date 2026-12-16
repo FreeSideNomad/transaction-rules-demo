@@ -100,7 +100,7 @@ fn engine_names_come_from_descriptor_and_configuration() {
         ]
     );
     assert!(m.external_transaction_types.is_empty());
-    assert_eq!(m.modes, [Mode::Forecast]);
+    assert_eq!(m.modes, [Mode::Live, Mode::Forecast]);
     assert!(m.instalments);
     let s = savings_names();
     assert_eq!(s.external_transaction_types, ["deposit", "withdrawal"]);
@@ -426,6 +426,9 @@ fn opening_transaction_sources() {
 
 #[test]
 fn modes_and_actions() {
+    // No bundled type lacks the live mode, so narrow the mortgage to forecast only.
+    let mut names = mortgage_names();
+    names.modes = vec![Mode::Forecast];
     let found = codes(
         document(json!({
             "opening": {
@@ -439,7 +442,7 @@ fn modes_and_actions() {
                 { "id": "p", "kind": "solve", "placement": "terms" }
             ]
         })),
-        &mortgage_names(),
+        &names,
     );
     assert_found(&found, "mode_unavailable", &["/opening/modes/0"]);
     assert_found(
@@ -451,7 +454,7 @@ fn modes_and_actions() {
         ],
     );
     assert_found(&found, "invalid_action", &["/actions/1/id"]);
-    // Live is not available to a mortgage, so nothing that needs it is either.
+    // Live is not offered here, so nothing that needs it is either.
     assert_found(
         &found,
         "action_unavailable",
@@ -483,7 +486,7 @@ fn action_kinds_follow_the_offered_modes() {
         { "id": "e", "kind": "solve" }, { "id": "f", "kind": "override" }
     ]);
     for (mode, unavailable) in [
-        ("live", vec!["/actions/3", "/actions/4"]),
+        ("live", vec!["/actions/4"]),
         ("forecast", vec!["/actions/0", "/actions/1", "/actions/4"]),
     ] {
         let found = codes(
@@ -852,7 +855,7 @@ fn fallback_dates_are_optional_fields() {
             .fields
             .iter()
             .all(|f| !f.id.starts_with("opening:")),
-        "mortgage has no live mode"
+        "a mortgage has no opening transaction field"
     );
     let actions: Vec<_> = d
         .actions
@@ -862,6 +865,12 @@ fn fallback_dates_are_optional_fields() {
     assert_eq!(
         actions,
         [
+            (
+                "advance",
+                ActionKind::Advance,
+                "Run day ends",
+                Placement::Header
+            ),
             (
                 "forecast",
                 ActionKind::Forecast,
@@ -910,8 +919,9 @@ fn document_labels_and_recipe_win() {
         ["loan_amount", "term_years"],
         "all properties and dates are bound"
     );
-    assert_eq!(d.opening.fields[0].modes, [Mode::Forecast]);
-    assert_eq!(d.actions[0].label, "Run forecast");
+    assert_eq!(d.opening.fields[0].modes, [Mode::Live, Mode::Forecast]);
+    assert_eq!(d.actions[0].label, "Run day ends");
+    assert_eq!(d.actions[1].label, "Run forecast");
 }
 
 #[test]
@@ -954,7 +964,7 @@ fn offered_modes_are_the_documents_within_the_engines() {
     ))
     .unwrap();
     let d = resolve(Some(&p), &mortgage_names());
-    assert_eq!(d.opening.modes, [Mode::Forecast]);
+    assert_eq!(d.opening.modes, [Mode::Live, Mode::Forecast]);
 
     let d = resolved(
         json!({ "opening": { "modes": ["forecast", "live"] } }),
@@ -983,8 +993,8 @@ fn field_modes_follow_nested_sources_and_steps() {
         let found = d.opening.fields.iter().find(|f| f.id == id);
         found.map(|f| f.modes.clone())
     };
-    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Forecast]));
-    assert_eq!(modes(&d, "years"), Some(vec![Mode::Forecast]));
+    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Live, Mode::Forecast]));
+    assert_eq!(modes(&d, "years"), Some(vec![Mode::Live, Mode::Forecast]));
 
     // No bundled type has both live and instalments, so widen the mortgage.
     let mut names = mortgage_names();
@@ -1004,7 +1014,7 @@ fn field_modes_follow_nested_sources_and_steps() {
     } })))
     .unwrap();
     let d = resolve(Some(&p), &names);
-    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Forecast]));
+    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Live, Mode::Forecast]));
     assert_eq!(modes(&d, "run_to"), Some(vec![Mode::Live]));
     assert_eq!(modes(&d, "both"), Some(vec![Mode::Live, Mode::Forecast]));
 }
@@ -1127,7 +1137,7 @@ fn mortgage_recipe_matches_the_old_seed() {
     let e = expand(
         &mortgage_display(),
         &form(
-            None,
+            Some(Mode::Forecast),
             "2025-01-15",
             &[("loan_amount", "500000"), ("term_years", "30")],
         ),
@@ -1208,7 +1218,7 @@ fn form_errors_are_field_diagnostics() {
     let errs = expand(
         &mortgage_display(),
         &form(
-            Some(Mode::Live),
+            Some(Mode::Forecast),
             "2025-13-01",
             &[("term_years", "2.5"), ("bogus", "1")],
         ),
@@ -1216,7 +1226,6 @@ fn form_errors_are_field_diagnostics() {
     .unwrap_err();
     let paths = found_in(&errs);
     for expected in [
-        ("/form/mode", "mode_unavailable"),
         ("/form/opened_on", "invalid_value"),
         ("/form/values/loan_amount", "required"),
         ("/form/values/term_years", "invalid_value"),
@@ -1757,7 +1766,6 @@ fn a_date_action_names_a_date_type() {
         pair("/actions/0/date", "unknown_date"),
         pair("/actions/1/inputs/to", "invalid_action"),
         pair("/actions/2/date", "invalid_action"),
-        pair("/actions/2", "action_unavailable"),
     ];
     let mut found = found;
     found.sort();
@@ -1791,7 +1799,7 @@ fn a_date_action_is_offered_only_for_types_with_dates() {
         &mortgage_names(),
     );
     assert_eq!(authored.actions[0].date.as_deref(), Some("end_date"));
-    assert_eq!(authored.actions[0].modes, [Mode::Forecast]);
+    assert_eq!(authored.actions[0].modes, [Mode::Live, Mode::Forecast]);
 }
 
 #[test]
@@ -2073,8 +2081,8 @@ fn override_and_fixed_fields_show_in_their_modes() {
     };
     assert_eq!(modes("r"), [Mode::Live, Mode::Forecast]);
     assert_eq!(modes("start"), [Mode::Live, Mode::Forecast]);
-    assert_eq!(modes("bal"), [Mode::Forecast]);
-    assert_eq!(modes("n"), [Mode::Forecast]);
+    assert_eq!(modes("bal"), [Mode::Live, Mode::Forecast]);
+    assert_eq!(modes("n"), [Mode::Live, Mode::Forecast]);
 }
 
 fn rate_change(rate: Value) -> Value {
@@ -2247,4 +2255,46 @@ fn an_override_tier_rate_that_is_not_a_source_is_reported() {
         found,
         [pair("/opening/steps/0/change/tiers/0/rate", "invalid_value")]
     );
+}
+
+#[test]
+fn instalment_types_offer_both_modes_and_solve_in_each() {
+    let names = mortgage_names();
+    assert_eq!(names.modes, [Mode::Live, Mode::Forecast]);
+    let d = resolve(None, &names);
+    assert_eq!(d.opening.modes, [Mode::Live, Mode::Forecast]);
+    let modes_of = |kind| {
+        d.actions
+            .iter()
+            .find(|a| a.kind == kind)
+            .unwrap()
+            .modes
+            .clone()
+    };
+    assert_eq!(modes_of(ActionKind::Solve), [Mode::Live, Mode::Forecast]);
+    assert_eq!(modes_of(ActionKind::Forecast), [Mode::Live, Mode::Forecast]);
+}
+
+// `codes()` unwraps the error, so a valid document is checked with `validate(..).unwrap()`.
+#[test]
+fn a_solve_step_is_valid_in_a_live_only_recipe() {
+    validate(
+        &document(json!({ "opening": { "modes": ["live"], "steps": [
+            { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true }
+        ] } })),
+        &mortgage_names(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn summary_instalment_is_valid_on_a_live_only_instalment_type() {
+    validate(
+        &document(json!({
+            "opening": { "modes": ["live"] },
+            "overview": { "summary_instalment": { "label": "Monthly payment" } }
+        })),
+        &mortgage_names(),
+    )
+    .unwrap();
 }

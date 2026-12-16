@@ -148,7 +148,7 @@ pub fn expand(display: &Display, form: &OpeningForm) -> Result<Expansion, Vec<Di
                 from,
                 adjust_final,
                 fixed,
-            } if mode == Mode::Forecast => {
+            } => {
                 if let Some(Value::Date(from)) = context.value(from, &mut out) {
                     let mut step = json!({
                         "kind": "solve",

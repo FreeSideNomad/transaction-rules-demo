@@ -51,8 +51,8 @@ impl ActionKind {
             ActionKind::Post | ActionKind::Advance => &[Mode::Live],
             ActionKind::Property => &[Mode::Live, Mode::Forecast],
             ActionKind::Date => &[Mode::Live, Mode::Forecast],
-            ActionKind::Forecast => &[Mode::Forecast],
-            ActionKind::Solve if instalments => &[Mode::Forecast],
+            ActionKind::Forecast => &[Mode::Live, Mode::Forecast],
+            ActionKind::Solve if instalments => &[Mode::Live, Mode::Forecast],
             ActionKind::Solve => &[],
             ActionKind::Override => &[Mode::Live, Mode::Forecast],
         }

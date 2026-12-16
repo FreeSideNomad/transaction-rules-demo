@@ -25,7 +25,7 @@
     "redemption": { "label": "Repayment" }
   },
   "opening": {
-    "modes": ["forecast"],
+    "modes": ["live", "forecast"],
     "currency": { "default": "USD" },
     "fields": [
       { "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1",
@@ -58,6 +58,7 @@
     "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "io_paid", "label": "Interest paid" }] }
   },
   "actions": [
+    { "id": "advance", "kind": "advance", "label": "Run day ends" },
     { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
     { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
     { "id": "io_end", "kind": "date", "label": "Change the end of the interest-only phase", "date": "io_end" },

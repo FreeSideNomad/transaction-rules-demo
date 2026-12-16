@@ -360,7 +360,7 @@ pub(crate) fn describe(configuration: ProductConfiguration) -> EngineResult<Valu
         "positions": product.positions,
         "properties": product.properties,
         "dates": product.dates,
-        "modes": if calculates_instalments { vec!["forecast"] } else { vec!["live", "forecast"] },
+        "modes": ["live", "forecast"],
         "transactionTypes": transaction_types,
         "calendars": configuration.calendars.iter().map(|calendar| &calendar.name).collect::<BTreeSet<_>>(),
         "capabilities": {

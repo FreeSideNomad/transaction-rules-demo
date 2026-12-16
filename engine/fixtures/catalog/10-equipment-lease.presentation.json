@@ -23,7 +23,7 @@
     "rental": { "label": "Lease rental" }
   },
   "opening": {
-    "modes": ["forecast"],
+    "modes": ["live", "forecast"],
     "currency": { "default": "USD" },
     "fields": [
       { "id": "equipment_cost", "label": "Equipment cost", "type": "decimal", "unit": "currency", "required": true, "min": "1",
@@ -55,6 +55,7 @@
     "chart": { "series": [{ "position": "lease_receivable", "label": "Lease balance" }] }
   },
   "actions": [
+    { "id": "advance", "kind": "advance", "label": "Run day ends" },
     { "id": "forecast", "kind": "forecast", "label": "Run forecast" },
     { "id": "solve", "kind": "solve", "label": "Re-solve instalments" },
     { "id": "override", "kind": "override", "label": "Account override", "placement": "terms" }

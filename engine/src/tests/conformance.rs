@@ -477,7 +477,7 @@ fn every_documented_response_conforms() {
     .to_string();
     let good_form = json!({
         "productRevision": "fixed-mortgage-v1",
-        "form": { "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }
+        "form": { "mode": "forecast", "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }
     })
     .to_string();
     let compared = json!({
@@ -1109,7 +1109,7 @@ fn documents_and_opening_forms_conform() {
         OPENING,
         "/account-opening-previews",
         json!({ "productRevision": "calendar-mortgage-v1", "form": {
-            "opened_on": "2025-01-15", "calendars": ["branch_fixture"],
+            "mode": "forecast", "opened_on": "2025-01-15", "calendars": ["branch_fixture"],
             "values": { "loan_amount": "1000" }
         } }),
     );

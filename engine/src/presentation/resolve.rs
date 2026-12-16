@@ -234,7 +234,6 @@ fn set_field_modes(fields: &mut [Field], opening: &Opening, offered: &[Mode]) {
         source.collect_fields(&mut always);
     }
     let mut live = BTreeSet::new();
-    let mut forecast = BTreeSet::new();
     for source in opening
         .properties
         .values()
@@ -252,13 +251,13 @@ fn set_field_modes(fields: &mut [Field], opening: &Opening, offered: &[Mode]) {
     for step in &opening.steps {
         match step {
             Step::Solve { from, fixed, .. } => {
-                from.collect_fields(&mut forecast);
+                from.collect_fields(&mut always);
                 for entry in fixed {
                     entry
                         .count
                         .iter()
-                        .for_each(|c| c.collect_fields(&mut forecast));
-                    entry.amount.collect_fields(&mut forecast);
+                        .for_each(|c| c.collect_fields(&mut always));
+                    entry.amount.collect_fields(&mut always);
                 }
             }
             Step::Advance { to } => to.collect_fields(&mut live),
@@ -277,7 +276,7 @@ fn set_field_modes(fields: &mut [Field], opening: &Opening, offered: &[Mode]) {
                 always.contains(id)
                     || match mode {
                         Mode::Live => live.contains(id),
-                        Mode::Forecast => forecast.contains(id),
+                        Mode::Forecast => false,
                     }
             })
             .collect();

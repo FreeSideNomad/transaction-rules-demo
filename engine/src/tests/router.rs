@@ -645,7 +645,9 @@ fn a_form_is_checked_and_expanded() {
     );
     failed(reply, 422, "opening_invalid");
 
-    let reply = open(json!({ "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }));
+    let reply = open(
+        json!({ "mode": "forecast", "opened_on": "2025-01-15", "values": { "loan_amount": "1000" } }),
+    );
     assert_eq!(reply.status, 201, "{}", reply.body);
     assert_eq!(reply.body["opening"]["inputs"]["mode"], "forecast");
     assert_eq!(reply.body["opening"]["steps"][0]["kind"], "solve");
