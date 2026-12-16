@@ -76,7 +76,7 @@ function CalendarCard({ binding, props, body, edited, reveal }: CardProps) {
   const mutate = (change: (current: Holiday[]) => Holiday[]) => updateDraft?.(d => editHolidays(d, name, change, calendars));
   const pick = (revision: string) => {
     if (revision === binding.revision) return;
-    if (edit && !confirm('Changing the revision drops the holiday edits made to ' + name + ' in this draft. Continue?')) return;
+    if (edit && !confirm('Changing the revision drops the changes made to ' + name + ' in this draft. Continue?')) return;
     updateDraft?.(d => switchRevision(d, name, revision));
   };
 
@@ -109,7 +109,7 @@ function CalendarCard({ binding, props, body, edited, reveal }: CardProps) {
       <input type="checkbox" checked={isDefault} disabled={readOnly} aria-label={`Default calendar ${name}`}
         data-tour={`calendar:${name}:default`}
         onChange={event => updateDraft?.(d => editCalendar(d, name, b => ({ ...b, is_default: event.target.checked }), calendars))} />
-      Default calendar: new accounts of this type start with it chosen
+      Default calendar: new accounts start with this calendar chosen
     </label>}
     {open && body && <div className="studio-cal-body">
       <div className="studio-month">
@@ -176,9 +176,11 @@ export function SchedulesSection(props: SectionProps) {
   const [panel, setPanel] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [reveal, setReveal] = useState<Reveal>();
-  const bound = draft?.bindings.map(b => b.name) ?? [];
+  // A draft's calendars come with its bindings, a published revision's with the revision.
+  const bindings = draft?.bindings ?? props.bindings ?? [];
+  const bound = bindings.map(b => b.name);
   const bodyOf = (name: string) => {
-    const binding = draft?.bindings.find(b => b.name === name);
+    const binding = bindings.find(b => b.name === name);
     return binding ? draft?.calendar_edits[name]?.calendar ?? calendars[binding.revision]?.calendar : undefined;
   };
   const patch = (index: number, change: Partial<ScheduleType>) => edit(cc => ({ configuration: updateSchedule(cc, index, change) }));
@@ -268,7 +270,7 @@ export function SchedulesSection(props: SectionProps) {
         rowMenu={(s, i) => [{ label: 'Delete', disabled: usedBy(s.name).length > 0, reason: 'Used by ' + usedBy(s.name).join(', '),
           onSelect: () => { if (panel === s.name) setPanel(undefined); edit(cc => ({ configuration: removeSchedule(cc, i) })); } }]} />
       {shown && <Preview key={shown.name} schedule={shown} calendar={calendarFor(shown)}
-        note={draft ? undefined : 'Calendars apply when editing; these dates are not moved off non-business days.'} />}
+        note={bindings.length ? undefined : 'These dates are not moved off non-business days: no calendar is bound.'} />}
     </SectionCard>
     <SidePanel title={panel ? 'Schedule ' + panel : 'Schedule'} open={open >= 0} onClose={() => setPanel(undefined)}>
       {panelFields && <div className="studio-panel-fields">
@@ -282,8 +284,8 @@ export function SchedulesSection(props: SectionProps) {
         {panelFields.repeats && <Field title="Repeats">{panelFields.repeats}</Field>}
       </div>}
     </SidePanel>
-    {draft && bound.map(name => <CalendarCard key={name} binding={draft.bindings.find(b => b.name === name)!} props={props} body={bodyOf(name)}
-      edited={Boolean(draft.calendar_edits[name])} reveal={reveal} />)}
+    {bound.map(name => <CalendarCard key={name} binding={bindings.find(b => b.name === name)!} props={props} body={bodyOf(name)}
+      edited={Boolean(draft?.calendar_edits[name])} reveal={reveal} />)}
     {draft && !readOnly && <AddCalendar props={props} />}
   </>;
 }

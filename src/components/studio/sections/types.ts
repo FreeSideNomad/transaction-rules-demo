@@ -21,5 +21,7 @@ export interface SectionProps {
   revision?: string;
   /** A revision's configuration with its calendars, for the JSON section; the configuration above has none. */
   fullConfiguration?: Configuration;
+  /** The calendars a published revision is bound to; a draft's are in `draft.bindings`. `calendars` holds their bodies. */
+  bindings?: Draft['bindings'];
   draft?: Draft; updateDraft?: (change: (d: Draft) => Draft) => void; calendars: Record<string, CalendarRevision>;
 }

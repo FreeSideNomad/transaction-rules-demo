@@ -101,3 +101,13 @@ test('a calendar is made the default in its edit panel, published with the type,
   await page.getByRole('link', { name: /^Settlement fixture/ }).click();
   await expect(page.getByText('Default calendar: No')).toBeVisible();
 });
+
+test('a published revision shows its bound calendars and previews with them', async ({ page }) => {
+  await page.goto('#/studio/account-types/calendar-mortgage-v1?section=schedules');
+  const card = page.locator('[data-tour^="calendar:"]').first();
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Bound: revision');
+  await expect(card.getByRole('button', { name: 'View holidays' })).toBeEnabled();
+  // The preview applies the revision's calendar, so the "not moved" note no longer applies.
+  await expect(page.getByText('these dates are not moved off non-business days')).toHaveCount(0);
+});

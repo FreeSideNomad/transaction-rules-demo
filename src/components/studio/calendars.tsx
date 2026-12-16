@@ -108,7 +108,7 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
       if (!draft || !mounted.current) return;
       const bound = bindRevision(draft, revision, hasEdits => confirm(
         `This draft of ${typeLabel(type)} binds another revision of ${revision.lineage}. Bind revision ${revision.number} instead?`
-        + (hasEdits ? ` The holiday changes in this draft for ${revision.lineage} will be discarded.` : '')));
+        + (hasEdits ? ` The changes in this draft for ${revision.lineage} will be discarded.` : '')));
       if (bound !== draft) draftStore.save(bound);
       setError('');
       window.location.hash = studioPaths.draft(draft.id, 'schedules');

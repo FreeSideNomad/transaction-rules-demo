@@ -46,3 +46,13 @@ test('the sample account never opens a real account', async ({ page }) => {
   await expect(preview.locator('[data-tour^="position:"]').first()).toBeVisible();
   expect(await count()).toBe(before);
 });
+
+test('the preview ledger follows the default filters, as the real account screen does', async ({ page }) => {
+  await openScreen(page, 'tiered-savings-v2');
+  const preview = page.getByRole('region', { name: 'Account screen preview' });
+  // The sample account opens with an external posting, which the default filters show.
+  await expect(preview.getByRole('row')).not.toHaveCount(0);
+  await expect(preview.getByText('The sample account has no postings yet.')).toHaveCount(0);
+  await page.getByLabel('Show External postings by default').uncheck();
+  await expect(preview.getByText('The sample account has no postings yet.')).toBeVisible();
+});

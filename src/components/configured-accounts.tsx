@@ -16,7 +16,7 @@ import {
   type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';
-import { withTriggeringParents } from '../lib/posting-tree';
+import { ledgerView } from '../lib/ledger-view';
 import { OpeningForm } from './opening-form';
 import { studioPaths } from './studio/studio-routes';
 import { actionsFor } from './account-actions';
@@ -230,25 +230,10 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
   const { product, product: { display }, record: { snapshot, label } } = loaded;
   // An account with no schedule has no Schedule section; its URL falls back to the default one.
   const section = requested === 'schedule' && !(snapshot.mode === 'live' && hasSchedule(snapshot)) ? undefined : requested;
-  const availableTraces = snapshot.mode === 'live'
-    ? snapshot.positions.filter(position => snapshot.postings.some(row => row.positions?.[position.name] !== undefined))
-    : [];
-  const running = display.ledger.columns.flatMap(column => column.startsWith('running:') ? [column.slice('running:'.length)] : []);
-  const selectedTraces = trace ?? (running.length ? running : availableTraces.slice(0, 1).map(position => position.name));
-  const traces = availableTraces.filter(position => selectedTraces.includes(position.name));
-  const origins = originChoice ?? display.ledger.default_filters.origins;
-  const showAccruals = accrualChoice ?? display.ledger.default_filters.show_accruals;
-  // Filtering only hides rows. Each row keeps the running totals it was posted with, and a change of a
-  // traced position is judged against the posting before it, shown or not. Accruals follow their own
-  // toggle, except that a trace always has the ones that move its positions.
-  const visiblePostings = snapshot.mode === 'live' ? withTriggeringParents(snapshot.postings, (row, index) => {
-    const rows = snapshot.postings;
-    if (!origins.includes(originOf(row))) return false;
-    const movesTrace = traces.some(({ name }) =>
-      normalizeDecimal(row.positions?.[name] ?? '0') !== normalizeDecimal(rows[index - 1]?.positions?.[name] ?? '0'));
-    if (isAccrual(display, row.type)) return showAccruals || movesTrace;
-    return !traces.length || movesTrace;
-  }, row => origins.includes(originOf(row))) : [];
+  const { rows: visiblePostings, traces, availableTraces, origins, showAccruals } = snapshot.mode === 'live'
+    ? ledgerView(snapshot.postings, snapshot.positions, display, { trace, origins: originChoice, showAccruals: accrualChoice })
+    : { rows: [], traces: [], availableTraces: [], origins: originChoice ?? display.ledger.default_filters.origins, showAccruals: accrualChoice ?? display.ledger.default_filters.show_accruals };
+  const selectedTraces = traces.map(position => position.name);
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const appliedRows = appliedOverride?.previous.mode === 'live' && snapshot.mode === 'live'
     ? snapshot.postings.slice(appliedOverride.previous.postings.length) : [];

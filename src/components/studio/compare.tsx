@@ -173,6 +173,11 @@ function SideCard({ which, side, state, other, result, bothLive }: {
     return [{ key: row.kind + ':' + row.name, label: measureLabel(row.kind, row.name, name => positionLabel(display, name), bothLive),
       text: text + ' ' + (own.startsWith('-') ? 'less' : 'more') + ' than ' + other }];
   }) : [];
+  // The payments this side's account has, whether or not the other side differs, or has them at all.
+  const payments = result ? result.outcomes.flatMap(row => {
+    const own = row[which];
+    return row.kind === 'position' || own === null ? [] : [{ key: row.kind, label: measureLabel(row.kind, row.name, name => name, bothLive), text: formatMoney(own, currency) }];
+  }) : [];
   return <section className="studio-card" aria-label={state.label} data-tour={`compare:side:${which}`}>
     <header><div><h2>{state.label}</h2><p>{state.lineage ?? ''}</p></div></header>
     <div className="studio-compare-side">
@@ -185,6 +190,9 @@ function SideCard({ which, side, state, other, result, bothLive }: {
       </div>}
       {snapshot && display && <>
         <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} />
+        {payments.length > 0 && <ul className="studio-payments" aria-label="Payments">
+          {payments.map(item => <li key={item.key}><strong>{item.label}</strong> <span className="money">{item.text}</span></li>)}
+        </ul>}
         {differences.length > 0 && <ul className="studio-differences" aria-label="Differences">
           {differences.map(item => <li key={item.key}><strong>{item.label}</strong> {item.text}</li>)}
         </ul>}
@@ -283,7 +291,7 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
           <label htmlFor="compare-through">Run through</label>
           <input id="compare-through" data-tour="compare:through" type="date" value={comparison.through} disabled={comparison.busy}
             aria-invalid={comparison.fieldErrors['/through'] ? true : undefined}
-            onChange={event => comparison.setThrough(event.target.value)} />
+            onChange={event => { comparison.clear(); comparison.setThrough(event.target.value); }} />
           {comparison.fieldErrors['/through'] && <small className="field-error" role="alert">{comparison.fieldErrors['/through']}</small>}
         </div>}
       </OpeningForm>

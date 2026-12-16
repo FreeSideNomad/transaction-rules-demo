@@ -26,7 +26,7 @@ async function bindCalendar(api: AccountApi, draftId: string, calendarRevision: 
   const draft = draftStore.get(draftId);
   if (!stillOpen() || !draft) return;
   const bound = bindRevision(draft, found, hasEdits => !hasEdits
-    || confirm(`Bind ${found.lineage} revision ${found.number}? The holiday changes in this draft for ${found.lineage} will be discarded.`));
+    || confirm(`Bind ${found.lineage} revision ${found.number}? The changes in this draft for ${found.lineage} will be discarded.`));
   if (bound !== draft) draftStore.save(bound);
 }
 

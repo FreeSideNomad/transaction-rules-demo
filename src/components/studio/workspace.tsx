@@ -13,6 +13,7 @@ import { Notice } from '../page-chrome';
 import { Button } from '../ui/button';
 import { DiagnosticsContext, ProblemPopover, SectionCard, StickyActionBar, StudioNav } from './ui';
 import { draftStore } from './drafts-context';
+import { useCalendarRevisions } from './hooks/use-calendar-revisions';
 import { useDraft, type DraftState } from './hooks/use-draft';
 import { OverviewSection } from './sections/overview';
 import { RatesSection } from './sections/rates';
@@ -263,6 +264,9 @@ function RevisionWorkspace({ api, revision, section, published }: { api: Account
   }, [api, revision]);
   const opened = useRef<string | undefined>(undefined);
   opened.current = found?.product_revision;
+  // The calendars the revision is bound to, so its schedules preview with them.
+  const bound = useMemo(() => (found?.calendars ?? []).map(c => ({ name: c.name, revision: c.revision })), [found]);
+  const { revisions: calendars } = useCalendarRevisions(api, bound.map(c => c.revision));
   // The Open account button's link.
   useDriver('openAccount', async () => {
     try { await settled(() => opened.current !== undefined); }
@@ -277,7 +281,7 @@ function RevisionWorkspace({ api, revision, section, published }: { api: Account
   const presentation = (found.presentation ?? undefined) as Presentation | undefined;
   const props: SectionProps = {
     configuration, presentation, names: engineNamesOf(found.descriptor, found.display), readOnly: true, api,
-    edit: () => undefined, calendars: {}, display: found.display, revision, fullConfiguration: asConfiguration(found.configuration),
+    edit: () => undefined, calendars, bindings: bound, display: found.display, revision, fullConfiguration: asConfiguration(found.configuration),
   };
   const latest = latestOf(history);
   return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}

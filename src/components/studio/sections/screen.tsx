@@ -2,13 +2,22 @@ import { useMemo } from 'react';
 import { assembleDraft } from '../../../lib/studio-assemble';
 import { Button } from '../../ui/button';
 import { PositionSummary, PostingTable } from '../../posting-table';
-import { useSampleAccount, type SampleSource } from '../hooks/use-sample-account';
+import { ledgerView } from '../../../lib/ledger-view';
+import type { Display } from '../../../lib/presentation';
+import { useSampleAccount, type SampleSnapshot, type SampleSource } from '../hooks/use-sample-account';
 import { ActionsCard } from './screen/actions';
 import { LedgerCard, ScheduleCard } from './screen/ledger';
 import { OverviewCard } from './screen/overview';
 import type { SectionProps } from './types';
 
 const SHOWN_POSTINGS = 10;
+
+/** The first rows of the ledger as the real account screen filters them (the draft's default origins and accruals), with running totals from the full history. */
+function SamplePostings({ snapshot, display }: { snapshot: Extract<SampleSnapshot, { mode: 'live' }>; display: Display }) {
+  const { rows, traces } = ledgerView(snapshot.postings, snapshot.positions, display);
+  return <PostingTable rows={rows.slice(0, SHOWN_POSTINGS)} allRows={snapshot.postings} display={display} currency={snapshot.currency}
+    traces={traces} empty="The sample account has no postings yet." />;
+}
 
 function Preview({ display, previewState, showProblems, api, configuration, presentation, draft, calendars, revision }: SectionProps) {
   // A draft is opened with its calendars bound in; a revision is opened by its id.
@@ -38,9 +47,7 @@ function Preview({ display, previewState, showProblems, api, configuration, pres
         {!sample.error && snapshot && <>
           <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured />
           {snapshot.mode === 'live'
-            ? <PostingTable rows={snapshot.postings.slice(0, SHOWN_POSTINGS)} allRows={snapshot.postings} display={display} currency={snapshot.currency}
-              traces={snapshot.positions.filter(position => display.ledger.columns.includes('running:' + position.name))}
-              empty="The sample account has no postings yet." />
+            ? <SamplePostings snapshot={snapshot} display={display} />
             : <p className="studio-muted">A forecast account has no postings, only its projected positions.</p>}
         </>}
       </div>}
