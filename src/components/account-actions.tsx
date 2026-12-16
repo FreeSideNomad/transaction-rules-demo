@@ -1,4 +1,5 @@
 import type { AccountAction, AccountMode, AccountTypeDisplay } from '../account-api';
+import { addDays } from '../lib/action-summary';
 import { fromPercent } from '../lib/presentation';
 
 type DisplayAction = AccountTypeDisplay['actions'][number];
@@ -46,7 +47,9 @@ function ActionInput({ action, input, defaults, currency, busy, initial }: {
     className={authored?.unit === 'currency' || input.name === 'amount' ? 'numeric-input' : undefined}
     required disabled={busy} aria-describedby={describedBy || undefined}
     defaultValue={initial?.[input.name] ?? (action.kind === 'solve' && input.name === 'from' && defaults.business_date ? defaults.business_date : fallback === 'business_date' || fallback === 'opened_on' || fallback === 'as_of' ? defaults[fallback] : fallback)}
-    min={action.kind === 'solve' && input.name === 'from' ? defaults.business_date : undefined}
+    min={action.kind === 'solve' && input.name === 'from' ? defaults.business_date
+      // The engine refuses a forecast of a live account that ends on or before its business date.
+      : action.kind === 'forecast' && input.name === 'to' && defaults.business_date ? addDays(defaults.business_date, 1) : undefined}
     max={action.kind === 'post' && input.name === 'value_date' ? defaults.business_date : undefined} />;
   if (!describedBy) return <label>{label}{control}</label>;
   return <div className="field">

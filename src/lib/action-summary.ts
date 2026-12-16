@@ -6,7 +6,8 @@ const dayNumber = (date: string) => {
   return Date.UTC(year, month - 1, day) / 86_400_000;
 };
 
-const addDays = (date: string, days: number) =>
+/** The date `days` after `date` (before it when negative). Dates are YYYY-MM-DD. */
+export const addDays = (date: string, days: number) =>
   new Date((dayNumber(date) + days) * 86_400_000).toISOString().slice(0, 10);
 
 /** Calendar days from `from` (exclusive) to `to` (inclusive); 0 when to <= from. Dates are YYYY-MM-DD. */

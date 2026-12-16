@@ -45,3 +45,16 @@ test('a forecast on a live account compares today with the projection and change
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('.metrics').first()).toHaveText(before ?? '');
 });
+
+test('the schedule address of an account without a schedule shows its default section', async ({ page }) => {
+  await page.goto('./#/accounts/detail/everyday-checking/schedule');
+  await expect(page.getByRole('link', { name: 'History' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Schedule' })).toHaveCount(0);
+});
+
+test('a live forecast cannot end on or before the business date', async ({ page }) => {
+  await page.goto('./#/accounts/detail/fixed-mortgage');
+  await expect(page.getByText(/Business date 2026-12-31/)).toBeVisible();
+  await page.getByRole('button', { name: 'Run forecast' }).click();
+  await expect(actionDialog(page, 'Run forecast').getByLabel('Forecast through')).toHaveAttribute('min', '2027-01-01');
+});

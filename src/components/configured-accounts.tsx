@@ -185,7 +185,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
-export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare' | 'schedule'; other?: string }) {
+export function ConfiguredAccountDetail({ id, api, section: requested, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare' | 'schedule'; other?: string }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editorId, setEditorId] = useState<string>();
   const [error, setError] = useState('');
@@ -204,12 +204,12 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
   const termsDate = asOf || (record?.snapshot.mode === 'live' ? record.snapshot.businessDate : record?.snapshot.openedOn);
 
   useEffect(() => {
-    if ((section !== 'terms' && !overriding) || !termsDate) return;
+    if ((requested !== 'terms' && !overriding) || !termsDate) return;
     let active = true;
     void api.getTerms(id, termsDate).then(value => { if (active) setTerms(value); })
       .catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
-  }, [section, overriding, termsDate, record?.revision, api, id]);
+  }, [requested, overriding, termsDate, record?.revision, api, id]);
 
   useEffect(() => {
     let active = true;
@@ -228,6 +228,8 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
 
   if (!loaded) return error ? <AccountAlert error={error} /> : <p role="status">Loading account…</p>;
   const { product, product: { display }, record: { snapshot, label } } = loaded;
+  // An account with no schedule has no Schedule section; its URL falls back to the default one.
+  const section = requested === 'schedule' && !(snapshot.mode === 'live' && hasSchedule(snapshot)) ? undefined : requested;
   const availableTraces = snapshot.mode === 'live'
     ? snapshot.positions.filter(position => snapshot.postings.some(row => row.positions?.[position.name] !== undefined))
     : [];
