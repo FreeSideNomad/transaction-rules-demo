@@ -56,6 +56,9 @@ export class LineageConflict extends Error {
   }
 }
 
+export type DraftSide = { draft: { configuration: Record<string, unknown>; presentation?: Record<string, unknown> } };
+export type ComparisonTarget = string | DraftSide;
+
 export interface TypePublication {
   presentation?: Record<string, unknown>;
   base_revision?: string;
@@ -89,7 +92,7 @@ export interface AccountApi {
   getHolidaySet(id: string, through?: number): Promise<HolidaySet>;
   previewOpening(revision: string, inputs: AccountOpening): Promise<PreviewResource>;
   previewOpeningForm(revision: string, form: OpeningForm): Promise<PreviewResource>;
-  compareTypes(left: string, right: string, form: OpeningForm, through?: string): Promise<Comparison>;
+  compareTypes(left: ComparisonTarget, right: ComparisonTarget, form: OpeningForm, through?: string): Promise<Comparison>;
   openAccount(label: string, previewId: string): Promise<AccountResource>;
   listAccounts(): Promise<AccountSummaryResource[]>;
   getAccount(id: string): Promise<AccountDetailResource>;

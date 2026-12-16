@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch';
 import { AccountHttpError, AccountRevisionConflict, LineageConflict, type AccountApi, type Diagnostic, type WorkspaceDocument } from './account-api';
-import type { paths } from './api/schema';
+import type { components, paths } from './api/schema';
 import { workerFetch } from './worker-fetch';
 
 type Outcome<T> = { data?: T; error?: unknown; response: Response };
@@ -61,7 +61,12 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     previewOpening: (productRevision, inputs) => result(client.POST('/account-opening-previews', { body: { productRevision, inputs } })),
     previewOpeningForm: (productRevision, form) => result(client.POST('/account-opening-previews', { body: { productRevision, form } })),
     compareTypes: (left, right, form, through) => result(client.POST('/account-type-comparisons', {
-      body: { left, right, form, ...(through && { through }) },
+      body: {
+        left: left as components['schemas']['ComparisonTarget'],
+        right: right as components['schemas']['ComparisonTarget'],
+        form,
+        ...(through && { through }),
+      },
     })),
     openAccount: (label, previewId) => result(client.POST('/accounts', { body: { label, previewId } })),
     listAccounts: () => result(client.GET('/accounts')),

@@ -164,5 +164,5 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
 }
 
 function SideLink({ side }: { side: Side }) {
-  return <a href={configuredOpeningPath(side.product_revision)}>Open account on revision {side.number}</a>;
+  return <a href={configuredOpeningPath(side.product_revision ?? '')}>Open account on revision {side.number}</a>;
 }
