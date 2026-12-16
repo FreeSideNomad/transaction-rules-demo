@@ -206,7 +206,11 @@ export function RatesSection(props: SectionProps) {
       : { ...v, tiers: chained(v.tiers.map((row, i) => i === tier - 1 ? { ...row, [key]: value.trim() } : row)) }) };
     current.current.setTable(index, next);
     setChosen(previous => ({ ...previous, [name]: date }));
-    await settled(() => current.current.shown[index]?.versions.find(v => v.date === date)?.tiers[tier - 1]?.[key] === value.trim());
+    // The shown value is re-derived from the stored number, so "2.50" settles as "2.5".
+    const wanted = value.trim();
+    const same = (shown: string | undefined) => shown === wanted
+      || (shown !== undefined && shown.trim() !== '' && wanted !== '' && Number.isFinite(Number(wanted)) && Number(shown) === Number(wanted));
+    await settled(() => same(current.current.shown[index]?.versions.find(v => v.date === date)?.tiers[tier - 1]?.[key]));
   });
   const renameTable = (index: number) => (to: string) => {
     const from = derived[index].name;
