@@ -1,6 +1,6 @@
 # Guided tour design
 
-Date: 2026-12-15. Status: slice 1 (tiered savings) shipped 2026-12-15; slices 2 and 3 pending. It builds on the [optional walkthroughs in PLAN.md](../../../PLAN.md#optional-walkthroughs).
+Date: 2026-12-15. Status: slices 1 and 2 shipped (2026-12-15 and 2026-12-16); the Product Studio tour follows the Studio revamp. It builds on the [optional walkthroughs in PLAN.md](../../../PLAN.md#optional-walkthroughs).
 
 ## Goal
 
