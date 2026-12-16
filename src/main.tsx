@@ -75,6 +75,19 @@ const studioLabels: Record<StudioRoute['page'], string> = {
   compare: 'Compare revisions', calendars: 'Calendars', calendar: 'Calendar revision',
   'legacy-edit': 'Edit Account Type', 'legacy-new': 'Edit Account Type', primitives: 'Studio primitives',
 };
+// What identifies a Studio page for scrolling to the top: as on main, the old routes are told apart by page and id (the
+// right side of a comparison is not part of it); a section tab of a revision or draft is not, so switching tabs does not scroll.
+function studioScrollKey(route: StudioRoute): string {
+  switch (route.page) {
+    case 'revision': case 'calendar': return route.page + '|' + route.revision;
+    case 'draft': case 'draft-compare': return route.page + '|' + route.draft;
+    case 'legacy-edit': return route.page + '|' + route.revision + '|' + route.section;
+    case 'compare': return route.page + '|' + route.left;
+    default: return route.page;
+  }
+}
+const studioLabel = (route: StudioRoute) =>
+  route.page === 'legacy-edit' && route.section === 'rates' ? 'Edit rates' : studioLabels[route.page];
 const studioCalendarPages = ['calendars', 'calendar'] as const;
 
 function Accounts() {
@@ -200,9 +213,7 @@ function App() {
       window.removeEventListener('popstate', popped);
     };
   }, []);
-  // The section is not part of the key: switching tabs must not scroll to the top.
-  const { section: _section, ...studioKey } = (studioRoute ?? {}) as Record<string, unknown>;
-  const scrollKey = page + '|' + id + '|' + JSON.stringify(studioKey);
+  const scrollKey = page + '|' + id + '|' + (studioRoute ? studioScrollKey(studioRoute) : '');
   useEffect(() => { window.scrollTo(0, 0); }, [scrollKey]);
   const studio = page === 'studio';
   const calendars = studioRoute !== undefined && studioCalendarPages.some(item => item === studioRoute.page);
@@ -243,7 +254,7 @@ function App() {
         <nav aria-label="Breadcrumb">
           {page === 'accounts' ? <span aria-current="page">Accounts</span> : <>
             {studio ? <span>Product Studio</span> : <a href="#/accounts">Accounts</a>}
-            <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{studioRoute ? studioLabels[studioRoute.page] : pages[page].label}</span>
+            <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{studioRoute ? studioLabel(studioRoute) : pages[page].label}</span>
           </>}
         </nav>
         <div className="topbar-links">

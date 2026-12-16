@@ -131,9 +131,9 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
             return { ...current, versions: [...current.versions, { date: '', tiers: last ? last.tiers.map(row => ({ ...row })) : [] }] };
           })}><Plus />Add effective date</Button></div>
           {tableProblems.length > 0 && <div role="alert" className="notice error"><ul>
-            {tableProblems.map((problem, index) => <li key={index}>
-              {[problem.date || 'No date', problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined].filter(Boolean).join(', ')}: {problem.message}
-            </li>)}
+            {[...new Set(tableProblems.map(problem =>
+              [problem.date || 'No date', problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined].filter(Boolean).join(', ') + ': ' + problem.message))]
+              .map(line => <li key={line}>{line}</li>)}
           </ul></div>}
         </div>
       </section>;

@@ -7,7 +7,11 @@ const NARROW = '(max-width: 900px)';
 
 // Safari does not focus a button on click, so the opener is also tracked as the last control pressed.
 let lastPressed: HTMLElement | null = null;
-if (typeof document !== 'undefined') {
+let tracking = false;
+// Registered on the first SidePanel mount, so importing the module changes nothing for the old Studio.
+function trackPressed() {
+  if (tracking || typeof document === 'undefined') return;
+  tracking = true;
   document.addEventListener('pointerdown', event => {
     lastPressed = (event.target as Element | null)?.closest<HTMLElement>('button, a[href], [tabindex]') ?? null;
   }, true);
@@ -28,6 +32,7 @@ function useNarrow() {
  *  (Escape, the close button, the parent) returns focus to the element that opened it. */
 export function SidePanel({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: ReactNode }) {
   const narrow = useNarrow();
+  useEffect(trackPressed, []);
   const opener = useRef<HTMLElement | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   // Layout effects run before any passive effect, so the opener is read before focus moves into the panel.

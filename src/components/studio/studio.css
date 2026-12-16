@@ -17,7 +17,7 @@
 .studio-table input:hover, .studio-table select:hover { border-color: var(--line); }
 .studio-table input:focus { border-color: var(--color-ring); background: #fff; }
 .studio-table-add { padding: 8px 10px; }
-.studio-menu, .studio-problems { z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #17304a22; padding: 4px; min-width: 180px; }
+.studio-menu, .studio-problems { z-index: 45; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #17304a22; padding: 4px; min-width: 180px; }
 .studio-menu-item { display: grid; gap: 2px; padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; outline: none; }
 .studio-menu-item[data-highlighted] { background: var(--active); }
 .studio-menu-item[data-disabled] { cursor: not-allowed; color: var(--muted); }
@@ -111,7 +111,7 @@
 .expression-chip.property, .expression-chip.date, .expression-chip.variable { background: #e1f3e6; color: #1d6a35; border-color: #b9dfc4; }
 .expression-chip.function { background: #e0eefb; color: #1b5a92; border-color: #b6d4ee; }
 .expression-tools { display: flex; gap: 4px; }
-.expression-valid { color: #1d6a35; font-size: 12px; }
+.studio-expression-valid { color: #1d6a35; font-size: 12px; }
 .expression-menu { max-height: 320px; overflow: auto; }
 .expression-menu-title { padding: 6px 10px 2px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
 .studio-rule-cards { list-style: none; margin: 0; padding: 12px 16px; display: grid; gap: 8px; }

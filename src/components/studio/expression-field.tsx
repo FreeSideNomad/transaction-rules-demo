@@ -134,7 +134,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
         </DropdownMenu.Portal>
       </DropdownMenu.Root>}
     </div>
-    <div role="status" aria-live="polite" className={outcome?.kind === 'valid' ? 'expression-valid' : 'field-error'}>{status}</div>
+    <div role="status" aria-live="polite" className={outcome?.kind === 'valid' ? 'studio-expression-valid' : 'field-error'}>{status}</div>
     <DiagnosticBadge pointer={pointer} />
   </div>;
 }

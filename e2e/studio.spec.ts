@@ -65,6 +65,9 @@ test('a rate change publishes a new savings revision with a rates note', async (
   await expect(page.getByText('2026-01-01: 10000–1000000 at 4%')).toBeVisible();
   // A bad bound blocks publishing.
   await page.getByRole('link', { name: 'Edit rates' }).click();
+  // A new tier has three empty fields but is listed once.
+  await page.getByRole('button', { name: 'Add tier' }).first().click();
+  await expect(page.locator('.notice.error li').filter({ hasText: 'tier 3' })).toHaveCount(1);
   await page.getByLabel('Rate (%) tier 1, 2026-01-01, interest').fill('x');
   await expect(page.getByRole('alert')).toContainText('Enter a number.');
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();
