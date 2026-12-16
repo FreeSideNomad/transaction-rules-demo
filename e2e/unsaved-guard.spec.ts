@@ -170,7 +170,8 @@ test('two Backs at once end on an earlier page without a question, and the draft
   await openEditor(page);
   await edit(page);
   await page.evaluate(() => { history.back(); history.back(); });
-  await expect(page).not.toHaveURL(/studio/);
+  // WebKit runs only one of two traversals queued in the same task; the others run both. Either way the draft is left.
+  await expect(page).not.toHaveURL(/studio\/drafts\//);
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
   await page.goto('#/studio/account-types');
