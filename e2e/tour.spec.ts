@@ -252,3 +252,37 @@ test('a visitor takes the payment holiday by hand through the prefilled dialog',
   await dialog.locator('[data-tour="dialog:apply"]').click();
   await expect(card).toContainText('6 of 8');
 });
+
+test('the card tour plays with Next alone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 7; i++) {
+    await expect(card).toContainText(`${i} of 7`);
+    await card.getByRole('button', { name: 'Next' }).click();
+  }
+  await card.getByRole('button', { name: 'Finish' }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test('a visitor adds the late-fee waiver by hand through the prefilled override form', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('2 of 7');
+  await page.locator('[data-tour="action:override"]').click();
+  const dialog = page.locator('[data-tour="dialog"]');
+  await expect(dialog.locator('[name="override_type"]')).toHaveValue('rule');
+  await expect(dialog.locator('[name="rule"]')).toHaveValue('ScheduledTransaction:late_fee');
+  await expect(dialog.locator('[name="rule_change"]')).toHaveValue('suppress');
+  await expect(dialog.locator('[name="to"]')).toHaveValue('2027-02-01');
+  await dialog.locator('[data-tour="dialog:preview"]').click();
+  await expect(dialog.locator('[data-tour="dialog:preview-result"]')).toBeVisible();
+  await dialog.locator('[data-tour="dialog:apply"]').click();
+  await expect(card).toContainText('3 of 7');
+});

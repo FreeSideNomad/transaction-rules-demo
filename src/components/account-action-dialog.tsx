@@ -190,7 +190,7 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     secondary={action.kind === 'forecast' ? undefined : { label: 'Preview', onClick: () => void previewOnly() }}>
     {/* onChange, not onInput: re-rendering between the two would put a select back to its old value. */}
     {action.kind === 'override' && overrideOptions ? <AccountOverrideForm options={overrideOptions} openedOn={snapshot.openedOn}
-      effectiveDate={asOf ?? snapshot.openedOn} formId={formId} formRef={formRef} build={builder}
+      effectiveDate={asOf ?? snapshot.openedOn} formId={formId} formRef={formRef} build={builder} initial={initial}
       onChange={() => { if (form.current) setValues(new FormData(form.current)); dropPreview(); }} onSubmit={() => void run()} />
     : <form id={formId} className="account-operation-form" ref={formRef} onSubmit={event => void run(event)}
       onChange={event => { setValues(new FormData(event.currentTarget)); dropPreview(); }}>
