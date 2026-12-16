@@ -17,6 +17,7 @@ import { RevisionComparison } from './components/studio/revision-comparison';
 import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
+import { PrimitivesDemo } from './components/studio/ui/primitives-demo';
 import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
@@ -67,7 +68,7 @@ const accountPages = ['configured-account', 'configured-opening'] as const;
 const studioLabels: Record<StudioRoute['page'], string> = {
   catalog: 'Account types', revision: 'Account type revision', draft: 'Draft', 'draft-compare': 'Compare draft',
   compare: 'Compare revisions', calendars: 'Calendars', calendar: 'Calendar revision',
-  'legacy-edit': 'Edit Account Type', 'legacy-new': 'Edit Account Type',
+  'legacy-edit': 'Edit Account Type', 'legacy-new': 'Edit Account Type', primitives: 'Studio primitives',
 };
 const studioCalendarPages = ['calendars', 'calendar'] as const;
 
@@ -159,6 +160,7 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 // Until Task 9 adds StudioPage, routes that have no screen yet show the closest old one.
 function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }) {
   switch (route.page) {
+    case 'primitives': return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
     case 'catalog': case 'draft': case 'draft-compare': return <AccountTypeList api={browserAccountApi} />;
     case 'revision': return <AccountTypeRevision id={route.revision} api={browserAccountApi} key={route.revision} />;
     case 'legacy-new': return <AccountTypeEditor api={browserAccountApi} key={'new' + (bind ?? '')} />;

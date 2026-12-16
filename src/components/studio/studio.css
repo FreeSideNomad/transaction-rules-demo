@@ -1,0 +1,44 @@
+.studio-layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0 24px; align-items: start; }
+.studio-nav a { display: flex; justify-content: space-between; align-items: center; min-height: 38px; padding: 8px 10px; border-radius: 7px; color: #35516a; font-weight: 600; }
+.studio-nav a:hover { background: var(--surface); }
+.studio-nav a[aria-current="page"] { background: var(--active); color: #124d74; box-shadow: inset 2px 0 var(--primary); }
+.studio-nav-select { display: none; width: 100%; }
+.studio-count { min-width: 20px; height: 20px; border-radius: 99px; background: #f6dede; color: var(--color-destructive); font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+.studio-card { background: #fff; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
+.studio-card > header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.studio-card > header h2 { margin: 0; font-size: 15px; }
+.studio-card > header p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.studio-card-actions { display: flex; gap: 8px; align-items: center; }
+.studio-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.studio-table th { color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; background: var(--surface); border-bottom: 1px solid var(--line); padding: 7px 10px; }
+.studio-table td { padding: 4px 6px; border-bottom: 1px solid #e1e9f1; vertical-align: top; }
+.studio-table .numeric { text-align: right; }
+.studio-table input, .studio-table select { border-color: transparent; background: transparent; min-height: 32px; }
+.studio-table input:hover, .studio-table select:hover { border-color: var(--line); }
+.studio-table input:focus { border-color: var(--color-ring); background: #fff; }
+.studio-table-add { padding: 8px 10px; }
+.studio-menu, .studio-problems { z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px #17304a22; padding: 4px; min-width: 180px; }
+.studio-menu-item { display: grid; gap: 2px; padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; outline: none; }
+.studio-menu-item[data-highlighted] { background: var(--active); }
+.studio-menu-item[data-disabled] { cursor: not-allowed; color: var(--muted); }
+.studio-menu-item small { color: var(--muted); font-size: 11px; }
+.studio-problems { padding: 10px 12px; max-width: 360px; display: grid; gap: 8px; }
+.studio-problems a { font-weight: 600; color: var(--primary); }
+.studio-problems ul { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.studio-ok { color: var(--muted); font-size: 13px; }
+.studio-inline-name { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.studio-panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.studio-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.studio-panel-head h2 { margin: 0; font-size: 15px; }
+.studio-sheet-overlay { position: fixed; inset: 0; background: #17304a55; z-index: 40; }
+.studio-sheet { position: fixed; inset: auto 0 0 0; max-height: 85vh; overflow: auto; z-index: 41; background: #fff; border-radius: 12px 12px 0 0; padding: 12px 16px; }
+.studio-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 10px clamp(16px, 4vw, 32px); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 14px #17304a14; }
+.studio-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.studio-split { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.studio-split > * { flex: 1 1 380px; min-width: 0; }
+.studio-empty { padding: 18px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
+@media (max-width: 900px) {
+  .studio-layout { grid-template-columns: minmax(0, 1fr); }
+  .studio-nav { display: none; }
+  .studio-nav-select { display: block; margin-bottom: 12px; }
+}

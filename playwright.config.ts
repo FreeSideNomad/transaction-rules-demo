@@ -28,7 +28,7 @@ export default defineConfig({
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
   ],
   webServer: {
-    command: `bun run build --base ${base} --outDir dist-e2e --emptyOutDir && bunx vite preview --base ${base} --outDir dist-e2e --host 127.0.0.1 --port ${port} --strictPort`,
+    command: `bun run build --mode e2e --base ${base} --outDir dist-e2e --emptyOutDir && bunx vite preview --base ${base} --outDir dist-e2e --host 127.0.0.1 --port ${port} --strictPort`,
     url: `http://127.0.0.1:${port}${base}`,
     // Always start this build: another checkout may be previewing on a nearby port.
     reuseExistingServer: false,

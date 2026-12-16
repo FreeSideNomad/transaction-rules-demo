@@ -2,14 +2,14 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Diagnostic } from '../../account-api';
 import { diagnosticsAt } from '../../lib/presentation-diagnostics';
 
-const Context = createContext<Diagnostic[]>([]);
+export const DiagnosticsContext = createContext<Diagnostic[]>([]);
 
 export function DiagnosticsProvider({ diagnostics, children }: { diagnostics: Diagnostic[]; children: ReactNode }) {
-  return <Context.Provider value={diagnostics}>{children}</Context.Provider>;
+  return <DiagnosticsContext.Provider value={diagnostics}>{children}</DiagnosticsContext.Provider>;
 }
 
 export function useDiagnostics(pointer: string, deep = false) {
-  const all = useContext(Context);
+  const all = useContext(DiagnosticsContext);
   return useMemo(() => {
     const messages = diagnosticsAt(all, pointer, deep).map(item => item.message);
     const id = 'diagnostic-' + (pointer.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'document');
