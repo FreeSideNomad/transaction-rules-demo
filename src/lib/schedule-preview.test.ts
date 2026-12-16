@@ -24,7 +24,7 @@ test('previous and closest working day', () => {
 });
 
 test('closest working day: a tie goes to the next day, as in the engine', () => {
-  // Wed 2027-03-17 closed as well as the weekend is not needed; make Tue 2027-03-16 and Thu 2027-03-18 open, Wed closed.
+  // Wed 2027-03-17 is a holiday, so Tue 16th and Thu 18th are equally close; the tie goes to Thursday.
   const cal = { holidays: [{ value: '2027-03-17' }], weekends: [0, 6] };
   expect(scheduleDates({ ...monthly, business_day_adjustment: 'ClosestWorkingDay' }, '2027-03-17', 1, cal)?.[0].date).toBe('2027-03-18');
 });
@@ -46,4 +46,27 @@ test('next working day this month or previous stays inside the month', () => {
 
 test('a computed interval has no preview', () => {
   expect(scheduleDates({ ...monthly, interval_expression: 'account.term' }, '2027-01-01', 3)).toBeUndefined();
+});
+
+test('a calendar with no open day has no preview', () => {
+  const allWeekend = { holidays: [], weekends: [0, 1, 2, 3, 4, 5, 6] };
+  expect(scheduleDates(monthly, '2027-01-15', 3, allWeekend)).toBeUndefined();
+  expect(scheduleDates({ ...monthly, business_day_adjustment: 'PreviousWorkingDay' }, '2027-01-15', 1, allWeekend)).toBeUndefined();
+});
+
+test('this month or previous has no preview when the whole month is closed', () => {
+  const june = Array.from({ length: 30 }, (_, i) => ({ value: '2027-06-' + String(i + 1).padStart(2, '0') }));
+  const cal = { holidays: june, weekends: [0, 6] };
+  const s = { ...monthly, business_day_adjustment: 'NextWorkingDayThisMonthOrPrevious' } as const;
+  expect(scheduleDates(s, '2027-06-15', 1, cal)).toBeUndefined();
+});
+
+test('bad start or count has no preview, and a huge count is bounded', () => {
+  expect(scheduleDates(monthly, '2027-02-30', 3)).toBeUndefined();
+  expect(scheduleDates(monthly, 'soon', 3)).toBeUndefined();
+  expect(scheduleDates(monthly, '2027-01-01', 0)).toBeUndefined();
+  expect(scheduleDates(monthly, '2027-01-01', -1)).toBeUndefined();
+  expect(scheduleDates(monthly, '2027-01-01', NaN)).toBeUndefined();
+  expect(scheduleDates(monthly, '2027-01-01', Infinity)).toBeUndefined();
+  expect(scheduleDates(monthly, '2027-01-01', 1e9)?.length).toBe(120);
 });
