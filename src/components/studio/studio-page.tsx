@@ -6,12 +6,17 @@ import { blankDraft, editDraft, type Draft } from '../../lib/studio-drafts';
 import { switchRevision } from '../../lib/studio-calendar-edits';
 import { Notice } from '../page-chrome';
 import { draftStore } from './drafts-context';
+import { leaveGuard } from '../use-unsaved-guard';
 import { studioPaths, type StudioRoute } from './studio-routes';
 import type { SectionId } from '../../lib/studio-diagnostics';
 import { Workspace } from './workspace';
 import { Catalog } from './catalog';
 
-const open = (id: string, section: SectionId) => window.location.replace(studioPaths.draft(id, section));
+// The draft's route takes the old route's place in the history, and the guard keeps its position.
+const open = (id: string, section: SectionId) => {
+  leaveGuard.replacing();
+  window.location.replace(studioPaths.draft(id, section));
+};
 
 /** Old `…/edit` and `…/rates` routes: open the lineage's edit draft, making it from the latest revision if there is none. */
 /** `?bind=<calendar revision>`: the draft binds that revision, after asking when it would drop the draft's holiday edits for that calendar.

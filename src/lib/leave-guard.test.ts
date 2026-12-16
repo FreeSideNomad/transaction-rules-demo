@@ -16,6 +16,7 @@ function tab(first = '#/a') {
     hash: () => entries[index].hash,
     state: () => entries[index].state,
     replaceState: (state: unknown) => { entries[index].state = state; },
+    restore: (hash: string) => { entries[index].hash = hash; },
     go: (delta: number) => { moves.push(delta); if (host.deferred) queued.push(delta); else index += delta; },
     confirm: (message: string) => { asked.push(message); host.onConfirm?.(); return host.answer; },
     onConfirm: undefined as (() => void) | undefined,
@@ -342,6 +343,64 @@ describe('leave guard', () => {
     expect(guard.allow()).toBe(false);
     expect(page.asked.length).toBe(2);
     expect(page.entries.map(entry => (entry.state as { leaveGuardPosition: number }).leaveGuardPosition)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  test('a link that takes the shown entry\'s place during a step back is asked about, and declined puts the shown URL back', () => {
+    const page = tab();
+    const guard = createLeaveGuard(page.host);
+    for (const hash of ['#/b', '#/c', '#/d']) { page.push(hash); guard.allow(); }
+    page.traverse(-1);
+    guard.allow();
+    guard.hold();
+    page.host.deferred = true;
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    page.land();
+    expect(guard.allow()).toBe(false);
+    // One entry short of #/c, a link drops the entries ahead and takes #/c's position.
+    page.push('#/x');
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    expect(page.asked.length).toBe(2);
+    expect(page.at()).toBe('#/c');
+    page.settle();
+    expect(page.moves).toEqual([1]);
+    // Accepted, the next link leaves.
+    page.host.answer = true;
+    page.push('#/y');
+    guard.popped();
+    expect(guard.allow()).toBe(true);
+  });
+
+  test('a replaced entry keeps the position of the one it replaces, so a declined Back steps forward again', () => {
+    const { page, guard } = visited();
+    // The app swaps #/c for #/c2 with location.replace: same place in the history, no state.
+    guard.replacing();
+    page.entries[2] = { hash: '#/c2', state: null };
+    guard.popped();
+    expect(guard.allow()).toBe(true);
+    expect(page.entries[2].state).toEqual({ leaveGuardPosition: 2 });
+    guard.hold();
+    page.traverse(-1);
+    guard.popped();
+    expect(guard.allow()).toBe(false);
+    expect(page.moves).toEqual([1]);
+    expect(page.at()).toBe('#/c2');
+  });
+
+  test('a step back waiting for the history to settle is dropped once nothing is held', () => {
+    const { page, guard } = visited();
+    const release = guard.hold();
+    page.host.deferred = true;
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    page.traverse(-1);
+    expect(guard.allow()).toBe(false);
+    release();
+    page.settle();
+    expect(page.moves).toEqual([1]);
   });
 
   test('releasing while a revert is pending drops it and shows the navigation', () => {

@@ -8,6 +8,7 @@ export const leaveGuard = createLeaveGuard({
   hash: () => window.location.hash,
   state: () => window.history.state,
   replaceState: state => window.history.replaceState(state, ''),
+  restore: hash => window.history.replaceState(window.history.state, '', hash),
   go: delta => window.history.go(delta),
   confirm: message => window.confirm(message),
   // Queued traversals land within a few frames of each other; this outlasts them on a busy machine.
