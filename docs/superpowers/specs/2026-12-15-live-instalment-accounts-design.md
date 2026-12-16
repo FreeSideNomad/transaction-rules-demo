@@ -36,8 +36,8 @@ This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-
 - `configured-accounts.tsx` and `main.tsx` show the first instalment only for forecast accounts. The account page labels its first section "History" for live and "Forecast" for forecast.
 
 **Seeds** (`engine/src/seed.rs` `BUNDLES`):
-- 25 accounts. 15 are live: tiered savings, credit card and twin, checking, CD, goal saver, overdraft, revolving credit facility, invoice factoring, escrow, treasury bond, brokerage and sweep.
-- 10 are forecast: the fixed, calendar, tracker, interest-only and balloon mortgages, the personal loan, the equipment lease, deferred-interest financing and its carried twin, and the student loan. Tiered savings · forecast is the 11th forecast account.
+- 24 accounts. 13 are live: tiered savings, credit card and twin, checking, CD, goal saver, overdraft, revolving credit facility, invoice factoring, escrow, treasury bond, brokerage and sweep.
+- 11 are forecast. Ten are instalment accounts: the fixed, calendar, tracker, interest-only and balloon mortgages, the personal loan, the equipment lease, deferred-interest financing and its carried twin, and the student loan. The eleventh is Tiered savings · forecast.
 - So "the nine instalment products" are **ten** seed accounts: deferred-interest financing has a carried sibling.
 
 **Persistence:**
@@ -81,12 +81,18 @@ This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-
 
 **Opening [A1].** `open` in live mode accepts a type with an instalment. The recipe's opening transaction posts as today. The recipe's solve step then runs as a live `solve` from the opening date.
 
-**View.** A live view of a type with an instalment adds `instalments`, one row per slot [A2]: `{date, amount, fixed, adjusted, posted}`. `posted` is true when `date < businessDate`: the day end of that date has run, so the instalment is in the ledger and frozen. Forecast rows carry `posted: false`. If the engine lists only future slots, the adapter rebuilds the past rows from the journal's instalment postings, so the schedule shows the whole term.
+**View.** A live view of a type with an instalment adds `instalments`, one row per slot [A2]: `{date, amount, fixed, adjusted, posted}`.
+- A slot is **posted** when the journal holds a system-generated instalment posting with that value date, or when the slot is before the business date.
+- Comparing with the business date alone is not enough. Every bundled instalment type except the personal loan posts at `StartOfDay`, so the instalment due on the business date is already in the ledger once the day has opened [A8]. The tracker and balloon mortgages have a month-end slot on 2026-12-31, exactly where their seeds stop.
+- The first date a live schedule may change from (`earliest`) is the later of the business date and the day after the last posted slot.
+- Forecast rows carry `posted: false`.
+- If the engine lists only future slots, the adapter rebuilds the past rows from the journal's instalment postings, so the schedule shows the whole term.
 
 **`solve` on a live account [A2].**
-- `from` must be on or after the business date. Otherwise the action fails with "Past instalments cannot change. Solve from {businessDate} or later."
-- Every fixed date must be a slot on or after the business date. Otherwise it fails with "The instalment on {date} is already posted."
-- `fixed_instalments` (first/last N) count from the first unposted slot.
+- `from` must be on or after `earliest`. Otherwise the action fails with "Past instalments cannot change. Solve from {earliest} or later."
+- Every fixed date must be on or after `earliest`. Otherwise it fails with "The instalment on {date} is already posted."
+- `fixed_instalments` (first/last N) count from `from`, as on forecast accounts; `from` is never before `earliest`.
+- Forecast accounts skip these checks and keep the engine's own errors.
 - Otherwise the forecast branch's logic applies: unfix, fix, `calculate_payment_from` on the live account, and record `adjusted_on`.
 - The live journal records a `solve` operation on the business date, so History shows when the schedule changed.
 
@@ -97,8 +103,8 @@ This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-
 - As today for forecast accounts, the dialog never applies a forecast preview. Applying one through the API writes back the unchanged state, so the account changes in nothing but its revision number.
 
 **`property`, `date` and `override` on a live instalment account [A4].**
-- They go through `apply_changes` with the journal history, as today, so a backdated change replays within `max_back_value_days` and adds adjustment postings. Every bundled instalment type has a `max_back_value_days` of 0 (or none), so on the demo types these changes are prospective. Backdated replay with a re-solve is proven by a Rust test on a test copy of the fixed mortgage with `max_back_value_days: 31`.
-- When the engine reports that the schedule must be re-solved (`Applied.solved`), the adapter re-solves from `max(from, businessDate)` with `adjust_final: true`. It keeps the account's fixed future dates, drops fixed dates that are now posted, and returns a `SolveProjection` as forecast accounts do.
+- They go through `apply_changes` with the journal history, as today, so a backdated change replays within `max_back_value_days` and adds adjustment postings. Every bundled instalment type has a `max_back_value_days` of 0 (or none), so on the demo types these changes are prospective. Backdated replay with a re-solve is proven by a Rust test on a test copy of the tracker mortgage with `max_back_value_days: 31`. Its `margin` property drives daily interest, so a backdated change moves accruals; the fixed mortgage's properties (`advance`, `payment`) drive no mid-term posting.
+- When the engine reports that the schedule must be re-solved (`Applied.solved`), the adapter re-solves from `max(from, earliest)` with `adjust_final: true`. It keeps the account's fixed future dates, drops fixed dates that are now posted, and returns a `SolveProjection` as forecast accounts do.
 
 **`advance` [A5].** Unchanged. The roll posts the due instalment and any triggered children. The children carry `parent` set to the instalment posting; the instalment itself has no parent.
 
@@ -106,10 +112,11 @@ This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-
 
 ### 4. UI
 
-**Accounts list (`main.tsx`).** A live instalment account shows its next unposted instalment under the `summary_instalment` label. When none remains (the loan is paid off) it shows the summary position. Forecast accounts keep their first instalment.
+**Accounts list (`main.tsx`).** A live instalment account shows its next unposted, **non-zero** instalment under the `summary_instalment` label. A paid-off loan, such as deferred-interest financing, keeps 0.00 slots to maturity; with no non-zero slot left, the row shows the summary position. Forecast accounts keep their first non-zero instalment.
 
 **Account page (`configured-accounts.tsx`).**
-- The header metrics lead with the next instalment for live and the first instalment for forecast. `summaryInstalment` takes `businessDate` into account.
+- The header metrics lead with the next instalment for live and the first instalment for forecast, by the same rule as the list.
+- The opening review shows the solved schedule in live mode too, not only in forecast.
 - A live account with instalments gets a third section, **Schedule** (`#/accounts/detail/{id}/schedule`), between History and Terms. It holds the instalment table with a Status column:
   - **Posted** for past rows, muted and not selectable;
   - **Fixed**, **Adjusted** or **Calculated** for future rows, as forecast shows them today.
@@ -134,12 +141,15 @@ This supersedes the 2026-12-15 decision in the [seed rule coverage design](2026-
 
 ### 5. API (`api/openapi.json`)
 
+- The source is `api/openapi.yaml`. `bun run generate:api` regenerates `api/openapi.json` and `src/api/schema.d.ts` from it.
 - `Instalment` gains a required `posted` boolean, described as "Due before the business date and already in the ledger; it cannot be fixed or re-solved. Always false on a forecast account."
-- `LiveView` gains an optional `instalments` array: "Present when the Account Type has an instalment rule."
+- `LiveView` gains an optional `instalments` array: "Present when the Account Type has an instalment rule." `LiveSummary`, the account list's live row, gains the same optional array, so the list can show the next payment.
 - A new `LivePreview` repeats `LiveView` (the schemas are closed) and adds an optional `projection`. That projection is a `ForecastProjection` for `forecast` and a `SolveProjection` for `solve`, or for a change that re-solved. `AccountPreviewView` maps `live` to `LivePreview`, and its description "Only forecast previews carry a projection." becomes "A forecast or solve preview carries a projection."
 - `AdvanceAction`'s description changes. `advance` rolls a live account. `forecast` projects either mode; on a live account it projects a copy from the business date and changes nothing.
 - The `solve` action description: "On a live account, `from` and every fixed date must be on or after the business date."
 - `PresentationSummaryInstalment`'s description: live accounts show the next unposted instalment and forecast accounts the first.
+  - The rule stays valid wherever it is valid today (forecast offered), so no published revision stops validating.
+  - It also becomes valid on a live-only type with an instalment rule.
 - `opening_posting` keeps "Live accounts only.", which is still true.
 - `src/api/schema.d.ts` is regenerated, and the conformance tests check the router against the new schemas.
 
@@ -157,7 +167,7 @@ Live actions run on the business date, so a change that a forecast seed applied 
 |---|---|
 | fixed-mortgage | Open 2026-01-15, advance to year end. |
 | calendar-mortgage | Open 2026-01-15, advance to year end. |
-| tracker-mortgage | Open 2026-01-30, advance to 2026-07-31, set the margin from 2026-07-31 (a prospective change; the future instalments re-solve), advance to year end. |
+| tracker-mortgage | Open 2026-01-30, advance to 2026-07-31, set the margin from 2026-07-31, advance to year end. This is a prospective change. The 2026-07-31 slot has already posted at start of day, so the re-solve starts at 2026-08-01. |
 | interest-only-mortgage | Open 2026-01-15 with `io_months` 6, advance to year end. `io_payout` runs February to July, then `cap` and `redemption`. |
 | balloon-mortgage | Open 2026-01-30, advance to year end. |
 | personal-loan | Open 2026-01-15, advance to 2026-04-01, add the payment-holiday override from 2026-04-15 to 2026-06-15 (the instalments re-solve), advance to year end. |
@@ -170,7 +180,7 @@ The implementer may adjust amounts and dates when a product's expressions need i
 
 **Forecast seeds kept:** `tiered-savings-forecast`, the deliberate forecast twin, stays. With D1 at its default, `fixed-mortgage-forecast` ("Fixed Mortgage · forecast") is added on `fixed-mortgage-v1` with the old forecast form. It keeps one forecast-mode instalment account in the demo, for the forecast screens and their e2e checks: fixing and unfixing, scenarios, and the "Forecast" section.
 
-The account count goes from 25 to 26. Live accounts go from 15 to 25.
+The account count goes from 24 to 25. Live accounts go from 13 to 23.
 
 ### 7. Rule coverage
 
@@ -185,10 +195,14 @@ If a forecast twin is added for an instalment type (D1), its rules are covered b
 ### 8. Pinned figures
 
 - `SEEDED_INSTALMENTS` (`engine/src/tests/catalog/mod.rs`): every pinned slot's date and amount must be unchanged. The live view lists the whole term, and a live solve from the opening date must equal the forecast solve. A difference is an engine discrepancy and must be reported, not re-pinned.
-  - Exceptions, where the scenario itself changed the schedule: the tracker re-solve after the backdated margin change, the personal loan after its holiday, and the student loan after the repayment-start move. Each changed row is re-pinned with a reason.
+  - Exceptions, where the scenario itself changed the schedule: the tracker re-solve after its margin change, the personal loan after its holiday, and the student loan after the repayment-start move. A changed row is re-pinned with a reason only when it falls after that change.
+  - New rows pin the fixed and calendar mortgages' first instalment, read from forecast-mode openings of the same forms. They prove that a live solve equals a forecast solve.
   - The test is renamed `every_instalment_bundle_seeds_its_catalog_instalments` and reads `snapshot.instalments` in either mode.
 - `SEEDED`: the ten live accounts hold real 2026-12-31 positions, for example the outstanding principal, instead of forecast opening values. Each row is re-pinned with "live since 0.3.2, business date 2026-12-31".
-- `opening_baseline.json` and the `opened_*` tests for the interest-only and balloon mortgages, the lease and deferred-interest financing: each test forecasts the live seed to maturity. The positions at maturity must equal the forecast-mode figures in today's baseline: principal 0 and the same totals. That is the cross-check that a live forecast agrees with the forecast mode. Only the baseline's `instalments` arrays gain `posted` flags.
+- `opening_baseline.json` today holds forecast **opening** positions, all zero because a forecast run is never written back, so it cannot serve as a maturity cross-check. It is split:
+  - `opening_baseline.json` keeps fresh-open figures (live opening, nothing posted);
+  - a new `seeded_baseline.json` holds the seeded accounts at 2026-12-31.
+- **The live-vs-forecast cross-check is its own test.** For the interest-only and balloon mortgages, the lease and deferred-interest financing, it opens each form live and in forecast mode, previews a forecast to maturity on each without applying, and requires equal projected positions.
 - The PRODUCTS.md replays (`p*.rs`) must not change.
 
 ### 9. Returning browsers
@@ -199,7 +213,9 @@ A browser seeded before this release holds the ten instalment accounts as foreca
   - A new workspace key, `seed_generation` (absent means 1), is set to 2 by this release.
   - On load, when the stored generation is below 2, `ensure_seeded` checks every bundled seed whose stored account is still untouched: it exists, is at account revision 1, and its mode differs from the bundled seed's. Each such account is deleted with its postings, operations and previews, and re-seeded, in one transaction per account.
   - Accounts the user changed (revision > 1) and accounts the user opened stay as they are.
-  - The generation is written last, so an interrupted upgrade starts over.
+  - The generation is written last, so an interrupted upgrade starts over. The store offers no transaction spanning a delete and a re-seed, so they are separate writes. An upgrade interrupted between them re-seeds the missing account on the next load.
+  - A re-seeded account moves to the end of the Accounts list (new `created_seq`).
+  - An imported export from before this release is upgraded the same way on the next load.
 - "Reset to demo data" still replaces everything.
 - **Engine state compatibility [A6].** 0.3.2 must load `AccountState` and `ForecastAccount` serialized by 0.3.1. If its CHANGELOG says it can't, the upgrade path becomes a forced reset: the generation bump wipes the workspace, and the Workspace page explains why. The plan's reconciliation task decides which.
 
@@ -209,8 +225,9 @@ First load seeds 25 live accounts instead of 15. Each of the ten new ones runs 3
 
 - Measure before and after in Chromium: from the first navigation on a fresh profile until the Accounts list shows all accounts. Take the median of 3 runs on the same machine.
 - Measure native `ensure_seeded` with `--release` too.
-- **Budget:** at most 3 s more than before in Chromium on the CI runner, as the coverage design set.
-- If seeding goes over the budget, fix the seeding path, not the histories. A seed `advance` can roll many days in one engine call (`runtime.advance` plus `take_postings` [A7]) instead of one `pending`/`roll`/`journal.record` per day. The journal then records one `day_end` operation per seed advance.
+- **Budget:** at most 3 s more than before, as the coverage design set, in each of Chromium, WebKit and Firefox. First load must also stay under 12 s in every browser: the e2e `resetWorkspace` waits 15 s for the seeded workspace.
+- The measurement runs in all three browsers, because WebKit and Firefox run the WASM day ends more slowly.
+- If seeding goes over the budget, fix the seeding path, not the histories. A seed `advance` can roll many days in one engine call (`runtime.advance` plus `take_postings` [A7]) instead of one `pending`/`roll`/`journal.record` per day. Only seeding takes this path; a user's advance keeps one operation per day. The seed accounts' History then shows one `day_end` operation per seed advance.
 
 ## Engine API assumptions
 
@@ -222,9 +239,17 @@ Each one is to be confirmed or replaced in the plan's first task.
 - **[A4]** `apply_changes` on a live account with an instalment re-derives the future slots and reports `Applied.solved` as it does for forecast accounts. A backdated change replays postings and never alters a posted instalment.
 - **[A5]** On a live account, a rolled instalment is a system-generated posting with no `parent`. Its triggered children carry `parent` set to the instalment's sequence. (The brief says "Instalment postings and triggered children on live accounts carry `parent`". This design reads that as "the children of an instalment posting carry its sequence as `parent`". The reconciliation task confirms which.)
 - **[A6]** 0.3.2 loads 0.3.1 `AccountState` and `ForecastAccount` serializations.
+- **[A8]** A `StartOfDay` instalment due on day D posts when the live account opens day D. 0.3.1's `live.rs` `start_day` and `advance_days` work this way, and the `posted` rule relies on it.
 - **[A7]** (Only if the startup budget is exceeded.) `runtime.advance(&mut LiveAccount, to)` plus `take_postings` gives the same postings as the per-day `pending`/`roll` loop.
 
 ## Open decisions for the user
+
+D1–D4 below were settled by default in the plan. D5 is new from the review.
+
+- **D5. A forecast action on the bundled live non-instalment types.** Engine-side, every live account can now forecast. But the savings, card and deposit presentation documents author their actions without `forecast`, so the button appears only on instalment types and on types with default actions. These are the options:
+  - (a) leave those documents alone (**default**);
+  - (b) add a "Run forecast" action to them.
+
 
 - **D1. Forecast seeds for instalment types.** These are the options:
   - (a) none;
