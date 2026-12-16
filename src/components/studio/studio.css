@@ -144,3 +144,8 @@
 .studio-changed { background: var(--active); font-weight: 600; }
 .studio-compare-side { display: grid; gap: 12px; padding: 12px 16px; }
 .studio-differences { margin: 0; padding-left: 18px; font-size: 13px; }
+.studio-json { margin: 0; padding: 12px 16px; max-height: 480px; overflow: auto; font-size: 12px; line-height: 1.5; white-space: pre; background: var(--workspace); }
+.studio-json-edit { display: grid; gap: 8px; padding: 12px 16px; }
+textarea.studio-json { width: 100%; box-sizing: border-box; max-height: none; border: 1px solid var(--line); border-radius: 6px; }
+.studio-json-hint { margin: 0; color: var(--muted); font-size: 12px; }
+.studio-json-actions { display: flex; gap: 8px; }

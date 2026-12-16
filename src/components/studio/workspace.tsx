@@ -18,6 +18,7 @@ import { RatesSection } from './sections/rates';
 import { InstalmentSection } from './sections/instalment';
 import { OpeningSection } from './sections/opening';
 import { ScreenSection } from './sections/screen';
+import { JsonSection } from './sections/json';
 import { RulesSection } from './sections/rules';
 import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
@@ -30,7 +31,7 @@ import { settled, studioDrivers, useDriver } from './tour-drivers';
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string; published?: boolean };
 
 // Each later task replaces one entry.
-const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection, screen: ScreenSection };
+const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection, screen: ScreenSection, json: JsonSection };
 
 function Header({ label, lineage, chip, crumb, actions }: { label: string; lineage: string; chip: string; crumb: string; actions?: React.ReactNode }) {
   return <header className="studio-header">
