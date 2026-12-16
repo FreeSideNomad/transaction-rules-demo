@@ -116,6 +116,38 @@ test('a scene taller than a short screen scrolls from its top', async ({ page })
   expect(headingTop).toBeGreaterThanOrEqual(stageTop);
 });
 
+test('the next scene starts at its top after scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 420 });
+  await firstVisit(page);
+  await pause(page);
+  await nextScene(page, 4);
+  const stage = intro(page).locator('.intro-stage');
+  await stage.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await nextScene(page);
+  expect(await stage.evaluate(element => element.scrollTop)).toBe(0);
+});
+
+test('declining to leave unsaved edits starts no tour', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('dialog', dialog => { asked.push(dialog.message()); void dialog.dismiss(); });
+  await firstVisit(page);
+  await intro(page).getByRole('button', { name: 'Skip' }).click();
+  await page.goto('#/studio/account-types');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account types');
+  await page.getByRole('link', { name: 'Tiered savings' }).click();
+  await page.getByRole('link', { name: 'Edit as new revision' }).click();
+  await page.getByRole('button', { name: 'Add position' }).click();
+  await page.getByRole('button', { name: 'Intro' }).click();
+  await pause(page);
+  await nextScene(page, 5);
+  await intro(page).getByRole('button', { name: /^Start/ }).first().click();
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(page).toHaveURL(/\/edit$/);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => localStorage.getItem('tour'))).toBeNull();
+  await expect(page.getByRole('button', { name: 'Rename position position1' })).toBeVisible();
+});
+
 test('reduced motion: nothing advances on its own', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await firstVisit(page);

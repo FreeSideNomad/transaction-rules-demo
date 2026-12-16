@@ -78,6 +78,7 @@
   .intro-tile strong { font-size: 18px; }
   .intro-panel { padding: 0; background: none !important; }
   .intro-panel-title, .intro-rows { display: none; }
+  .intro-cards { grid-template-columns: minmax(0, 1fr); }
   .intro-hood { flex-direction: column; align-items: stretch; }
   .intro-bottom { gap: 10px; padding-bottom: 22px; }
   .intro-progress { gap: 5px; }

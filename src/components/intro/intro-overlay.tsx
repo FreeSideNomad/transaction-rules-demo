@@ -40,6 +40,7 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
   const playing$ = useRef<Promise<void> | undefined>(undefined);
   const root = useRef<HTMLDivElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
+  const stage = useRef<HTMLElement>(null);
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
   const closeRef = useRef(onClose);
@@ -90,8 +91,9 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
     };
   }, []);
 
-  // A scene change can unmount or disable the focused control: focus then moves to Next.
+  // Each scene starts at its top, and a scene change that unmounts or disables the focused control moves focus to Next.
   useEffect(() => {
+    if (stage.current) stage.current.scrollTop = 0;
     if (!root.current?.contains(document.activeElement)) nextButton.current?.focus();
   }, [scene, duration]);
 
@@ -152,7 +154,15 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
     const attempt = audio.current.play();
     playing$.current = attempt;
     // Only the latest attempt may turn the toggle back off.
-    attempt.catch(() => { if (playing$.current === attempt) setSound(false); });
+    attempt.catch(() => {
+      if (playing$.current !== attempt) return;
+      // Drop a failed element, so the next press fetches afresh (for example, back online).
+      const failed = audio.current;
+      audio.current = undefined;
+      failed?.removeAttribute('src');
+      failed?.load();
+      setSound(false);
+    });
   };
 
   const replay = () => {
@@ -180,7 +190,7 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
         </button>
       </div>
     </header>
-    <main className="intro-stage">
+    <main ref={stage} className="intro-stage">
       <div className="intro-scene" key={scene}>
         {id === 'hook' && <Hook onJump={go} />}
         {concept && <ConceptScene concept={concept} tours={toursFailed ? undefined : tours} ready={ready}

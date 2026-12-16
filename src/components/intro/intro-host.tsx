@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AccountApi } from '../../account-api';
 import { introShouldPlay, markSeen } from '../../lib/intro-autoplay';
 import { Notice } from '../page-chrome';
+import { leaveGuard } from '../use-unsaved-guard';
 import { useTour } from '../tour/tour-provider';
 import type { IntroExit, IntroOverlay as Overlay } from './intro-overlay';
 
@@ -13,6 +14,15 @@ export const replayIntro = () => dispatchEvent(new Event(REPLAY));
 const message = (failure: unknown) => failure instanceof Error ? failure.message : String(failure);
 
 /** Always loaded and small: decides whether the intro opens, loads its chunk, and hands off when it closes. */
+async function leaveAccepted(): Promise<boolean> {
+  for (let waited = 0; waited < 3000; waited += 50) {
+    await new Promise(resolve => setTimeout(resolve, 50));
+    if (location.hash !== '#/accounts') return false;
+    if (!leaveGuard.dirty()) return true;
+  }
+  return false;
+}
+
 export function IntroHost({ api }: { api: AccountApi }) {
   const { start } = useTour();
   const [open, setOpen] = useState(() => introShouldPlay(localStorage, navigator.webdriver));
@@ -39,10 +49,20 @@ export function IntroHost({ api }: { api: AccountApi }) {
     markSeen(localStorage);
     setOpen(false);
     if (exit?.hash) location.hash = exit.hash;
-    if (exit?.tour) {
-      setFailure('');
-      location.hash = '#/accounts';
-      void start(exit.tour).catch(cause => setFailure('The tour could not start: ' + message(cause)));
+    if (exit?.tour) void startTour(exit.tour);
+  };
+
+  const startTour = async (tour: string) => {
+    setFailure('');
+    const guarded = leaveGuard.dirty();
+    location.hash = '#/accounts';
+    // Leaving unsaved work asks first. Accepted, the editor closes and lets go of its hold;
+    // declined, the address goes back to the editor and no tour starts.
+    if (guarded && !await leaveAccepted()) return;
+    try {
+      await start(tour);
+    } catch (cause) {
+      setFailure('The tour could not start: ' + message(cause));
     }
   };
 
