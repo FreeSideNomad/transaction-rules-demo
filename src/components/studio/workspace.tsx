@@ -15,6 +15,7 @@ import { draftStore } from './drafts-context';
 import { useDraft, type DraftState } from './hooks/use-draft';
 import { OverviewSection } from './sections/overview';
 import { RatesSection } from './sections/rates';
+import { InstalmentSection } from './sections/instalment';
 import { RulesSection } from './sections/rules';
 import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
@@ -23,7 +24,7 @@ import { studioPaths } from './studio-routes';
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
 
 // Each later task replaces one entry.
-const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection };
+const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection };
 
 function Header({ label, lineage, chip, crumb }: { label: string; lineage: string; chip: string; crumb: string }) {
   return <header className="studio-header">
