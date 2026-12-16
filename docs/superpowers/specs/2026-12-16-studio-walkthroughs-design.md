@@ -42,7 +42,7 @@ In the lists below, **(checkpoint)** marks a step where the draft must also show
    This step also binds the `US` calendar.
 7. **Daily accrual (checkpoint).** Transaction type `accrual` credits `accrued_interest` and is marked as an accrual. Rule `accrual` runs on `daily` at end of day, with amount `round(accountType.interest.get_fee(value_date, 0, account.balance) / 365, 10)`.
 8. **Capitalisation (checkpoint).** Transaction type `capitalise` credits `balance` and debits `accrued_interest`. Rule `capitalise` runs on `month_end` at end of day, with amount `account.accrued_interest`.
-9. **Constraint (checkpoint).** Constraint `covered`, `account.balance >= 0`, with the reason "Insufficient funds."
+9. **Constraint (checkpoint).** Constraint `covered`, `account.balance >= 0`, with the reason "Insufficient funds". The engine puts the reason at the start of its refusal message, so it has no trailing full stop.
 10. **Opening form.**
     - Field `initial_deposit`: "Initial deposit", a required currency amount, minimum 1.
     - Opening transaction: a `deposit` of that field.
@@ -70,7 +70,7 @@ In the lists below, **(checkpoint)** marks a step where the draft must also show
    - `monthly`: monthly from `account.start_date + months(1)` to `account.maturity`, moved to the next business day of the `US` calendar.
 7. **Disbursement.** Transaction type `disburse` credits `principal`. Rule `disburse` runs on `opening` at start of day, with amount `account.loan_amount`.
 8. **Origination fee.** Transaction type `origination_fee` credits `principal` and `fees`. Triggered rule `origination_fee` fires on `disburse`, with amount `transaction.amount * account.fee_rate`.
-9. **Daily accrual.** Transaction type `accrual` credits `accrued_interest`. Rule `accrual` runs on `daily` at end of day, with amount `account.principal * accountType.interest.get_rate(value_date, account.principal) / 365`.
+9. **Daily accrual.** Transaction type `accrual` credits `accrued_interest`. Rule `accrual` runs on `daily` at end of day, with amount `round(account.principal * accountType.interest.get_rate(value_date, account.principal) / 365, 10)`.
 10. **Interest charged.** Transaction type `charge_interest` credits `principal` and debits `accrued_interest`. Rule `charge_interest` runs on `monthly` at end of day, with amount `account.accrued_interest`. The note explains that this is how a payment settles interest first: on each due date the interest joins the principal, and the payment then reduces the principal.
 11. **Instalment (checkpoint).** Transaction type `repayment` debits `principal`. The instalment is switched on:
     - schedule `monthly`;
