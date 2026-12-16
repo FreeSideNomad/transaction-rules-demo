@@ -147,7 +147,7 @@ fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
     let account = block_on(service.open_tour_account(&tour.id)).unwrap();
     let id = account["id"].as_str().unwrap().to_owned();
     let mut revision = account["revision"].as_i64().unwrap();
-    let mut seen = account["snapshot"]["postings"].as_array().unwrap().len();
+    let mut before = account["snapshot"]["postings"].as_array().unwrap().clone();
     let mut results = Vec::new();
     for step in tour.steps.iter().filter(|step| step.action.is_some()) {
         let preview = block_on(service.preview_action(&id, revision, step.action.clone().unwrap()))
@@ -156,6 +156,14 @@ fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
             block_on(service.apply_action(&id, revision, preview["id"].as_str().unwrap())).unwrap();
         revision = applied["revision"].as_i64().unwrap();
         let rows = applied["snapshot"]["postings"].as_array().unwrap();
+        let seen = before.len();
+        assert_eq!(
+            &rows[..seen],
+            &before[..],
+            "{} {}: earlier postings changed",
+            tour.id,
+            step.id
+        );
         let mut added = Added::new();
         for row in &rows[seen..] {
             *added
@@ -165,7 +173,7 @@ fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
                 *added.entry("adjustment".to_owned()).or_insert(0) += 1;
             }
         }
-        seen = rows.len();
+        before = rows.clone();
         results.push((
             step.id.clone(),
             applied["snapshot"]["positions"].clone(),

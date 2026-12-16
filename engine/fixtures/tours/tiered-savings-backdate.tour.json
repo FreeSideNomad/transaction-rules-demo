@@ -8,7 +8,7 @@
     { "id": "intro", "screen": "history", "anchor": "positions",
       "text": "This savings account has run every day of 2026. Its balance and accrued interest are as of today, 31 December 2026." },
     { "id": "ledger", "screen": "history", "anchor": "ledger",
-      "text": "Each day-end accrued interest on the balance. Those days are closed: their postings are frozen." },
+      "text": "Each day-end accrued interest on the balance. Those days are closed." },
     { "id": "post-backdated", "screen": "history", "anchor": "action:deposit",
       "text": "A deposit of {amount} arrived on {value_date} but was missed. Post it with that value date. The engine adds the deposit and one interest adjustment for each day since, 13 days in all.",
       "control": "deposit",
