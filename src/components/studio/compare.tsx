@@ -13,6 +13,7 @@ import { prune } from '../../lib/presentation-doc';
 import { positionLabel } from '../../lib/presentation';
 import { assembleDraft } from '../../lib/studio-assemble';
 import type { Draft } from '../../lib/studio-drafts';
+import { Button } from '../ui/button';
 import { OpeningForm } from '../opening-form';
 import { Notice } from '../page-chrome';
 import { PositionSummary, PostingTable } from '../posting-table';
@@ -30,16 +31,21 @@ interface SideState {
   /** What `compareTypes` takes for this side; absent while it loads. */
   target?: ComparisonTarget; configuration?: Configuration; display?: AccountTypeDisplay;
   label: string; lineage?: string; error?: string;
+  /** Why the draft could not be described; the comparison still runs, but its screen cannot be drawn. */
+  describeError?: string;
+  /** Tries a failed load again. */
+  retry?: () => void;
 }
 
 /** Loads a side's configuration and display. A draft is assembled with its calendars, as publishing does. */
 function useSide(api: AccountApi, source: CompareSource): SideState {
-  // Read in an effect, not while rendering: the workspace being left saves its last edit when it unmounts, which is after this render.
+  // Read in an effect, not while rendering: the workspace being left saves its last edit when it unmounts, which is after this render
+  // but before this effect runs (React runs a commit's cleanups before its effects). The draft bar's Compare link also flushes first.
   const [stored, setStored] = useState<{ draft: Draft | undefined }>();
   const draftId = 'draft' in source ? source.draft : undefined;
   useEffect(() => { setStored(draftId ? { draft: draftStore.get(draftId) } : undefined); }, [draftId]);
   const draft = stored?.draft;
-  const { revisions } = useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision).filter(Boolean) ?? []);
+  const { revisions, failed, retry } = useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision).filter(Boolean) ?? []);
   const assembled = useMemo(() => draft && assembleDraft(draft, revisions), [draft, revisions]);
   const [state, setState] = useState<SideState>({ label: 'revision' in source ? 'Revision' : 'Draft' });
   const key = 'revision' in source ? source.revision : 'draft:' + source.draft;
@@ -56,16 +62,22 @@ function useSide(api: AccountApi, source: CompareSource): SideState {
     } else {
       if (!stored) return;
       if (!draft) { setState({ label: 'Draft', error: 'This draft is not in this browser.' }); return; }
-      if (!assembled) { setState({ label: 'Draft', lineage: draft.configuration.name }); return; }
+      if (!assembled) {
+        setState({ label: 'Draft', lineage: draft.configuration.name,
+          ...failed.length && { error: "The draft's calendars could not be loaded.", retry } });
+        return;
+      }
       const presentation = draft.presentation && prune(draft.presentation);
       setState({ label: 'Draft', lineage: draft.configuration.name, configuration: assembled,
         target: { draft: { configuration: assembled, ...(presentation && { presentation }) } } });
       api.describeType(assembled, presentation).then(({ display }) => {
         if (active) setState(previous => ({ ...previous, display }));
-      }, () => undefined);
+      }, failure => {
+        if (active) setState(previous => ({ ...previous, describeError: failure instanceof Error ? failure.message : String(failure) }));
+      });
     }
     return () => { active = false; };
-  }, [api, key, stored, draft, assembled]);
+  }, [api, key, stored, draft, assembled, failed.length, retry]);
   return state;
 }
 
@@ -88,8 +100,9 @@ export function useComparisonRun(api: AccountApi, left: ComparisonTarget | undef
   const sequence = useRef(0);
   const clear = () => { sequence.current += 1; setBusy(false); setResult(undefined); setRunError(''); setFieldErrors({}); };
   async function run(form: OpeningFormValues) {
-    if (busy || !left || !right) return;
+    if (busy) return;
     clear();
+    if (!left || !right) { setRunError('The comparison cannot be run: one side could not be loaded.'); return; }
     const mine = sequence.current;
     setBusy(true);
     try {
@@ -115,7 +128,7 @@ function ChangedRates({ group, left, right }: { group: ChangeGroup; left: string
     <table className="studio-table" aria-label={`${table.table} from ${table.date}`}>
       <caption>{table.table} · from {table.date} · % a year</caption>
       <thead><tr><th scope="col">Tier</th><th scope="col" className="numeric">{left}</th><th scope="col" className="numeric">{right}</th></tr></thead>
-      <tbody>{table.rows.map(row => <tr key={row.tier}>
+      <tbody>{table.rows.map((row, index) => <tr key={index}>
         <th scope="row">{row.tier}</th>
         <td className="numeric studio-changed">{row.left ?? '—'}</td>
         <td className="numeric studio-changed">{row.right ?? '—'}</td>
@@ -162,7 +175,8 @@ function SideCard({ which, side, state, other, result, bothLive }: {
   return <section className="studio-card" aria-label={state.label} data-tour={`compare:side:${which}`}>
     <header><div><h2>{state.label}</h2><p>{state.lineage ?? ''}</p></div></header>
     <div className="studio-compare-side">
-      {state.error && <p className="notice error" role="alert">{state.error}</p>}
+      {state.error && <p className="notice error" role="alert">{state.error}{state.retry && <> <Button type="button" variant="outline" size="sm" onClick={state.retry}>Retry</Button></>}</p>}
+      {state.describeError && <p className="notice error" role="alert">The draft's screen could not be described: {state.describeError}</p>}
       {!side && !state.error && <p className="studio-empty">{result ? 'No outcome for this side.' : 'Run both sides to see the outcome.'}</p>}
       {side?.error && <div className="notice error" role="alert">
         <p>{state.label} could not open: {side.error.detail}</p>
@@ -216,8 +230,8 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
 
   const groups = useMemo(() => result && leftSide.configuration && rightSide.configuration
     ? groupChanges(result.changes, leftSide.configuration, rightSide.configuration) : [], [result, leftSide.configuration, rightSide.configuration]);
-  const fatal = leftSide.error ?? rightSide.error;
-  const display = leftSide.display;
+  // One side failing leaves the other, the inputs and the changes in place; the form comes from whichever side loaded.
+  const display = leftSide.display ?? rightSide.display;
   const live = [leftSide.display, rightSide.display].some(item => item?.opening.modes.includes('live'));
   const bothLive = result?.left.snapshot?.mode === 'live' && result.right.snapshot?.mode === 'live';
   const go = (nextLeft: string, nextRight: string) => {
@@ -238,8 +252,8 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
         <a href={back}>Back</a>
       </div>
     </header>
-    <Notice text={fatal ?? comparison.runError} error />
-    {display && !fatal && <section className="studio-card" aria-label="Inputs" data-tour="compare:form">
+    <Notice text={comparison.runError} error />
+    {display && <section className="studio-card" aria-label="Inputs" data-tour="compare:form">
       <header><div><h2>Inputs</h2><p>Both sides open with these values.</p></div></header>
       <OpeningForm display={display} busy={comparison.busy} errors={comparison.fieldErrors} onEdit={comparison.clear}
         nameless submitLabel="Run both" submitTour="compare:run" onSubmit={(_label, form) => void comparison.run(form)}>
@@ -252,13 +266,13 @@ export function Compare({ api, left, right }: { api: AccountApi; left: CompareSo
         </div>}
       </OpeningForm>
     </section>}
-    {!fatal && <>
+    <>
       <WhatChanged groups={groups} left={leftSide.label} right={rightSide.label} ran={!!result} />
       <div className="studio-split">
         <SideCard which="left" side={result?.left} state={leftSide} other={rightSide.label} result={result} bothLive={!!bothLive} />
         <SideCard which="right" side={result?.right} state={rightSide} other={leftSide.label} result={result} bothLive={!!bothLive} />
       </div>
-    </>}
+    </>
   </div>;
 }
 

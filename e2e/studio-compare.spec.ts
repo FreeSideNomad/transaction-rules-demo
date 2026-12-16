@@ -33,3 +33,14 @@ test('two revisions compare by URL', async ({ page }) => {
   await expect(page.locator('[data-tour="compare:side:left"]')).toContainText('Revision 1');
   await expect(page.locator('[data-tour="compare:side:right"]')).toContainText('Revision 2');
 });
+
+test('a side that cannot load shows its error and the other side still renders', async ({ page }) => {
+  await page.goto('#/studio/compare?left=tiered-savings-v2&right=nope');
+  await expect(page.locator('[data-tour="compare:side:right"]')).toContainText('That revision is unavailable.');
+  await expect(page.locator('[data-tour="compare:side:left"]')).toContainText('Revision 1');
+  await expect(page.locator('[data-tour="compare:form"]')).toBeVisible();
+  await expect(page.locator('[data-tour="compare:diff"]')).toBeVisible();
+  await page.locator('[data-tour="compare:form"]').getByLabel('Initial deposit').fill('25000');
+  await page.locator('[data-tour="compare:run"]').click();
+  await expect(page.getByRole('alert').filter({ hasText: 'cannot be run' })).toBeVisible();
+});

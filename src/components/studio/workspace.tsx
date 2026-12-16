@@ -100,7 +100,10 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
       onClick={() => { void validateNow().then(() => setOpen(true)); }}>Validate</Button>
     {draft?.origin === 'new'
       ? <Button type="button" variant="outline" data-tour="studio:compare" disabled title="Publish once to compare">Compare</Button>
-      : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}>Compare</a></Button>}
+      : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}
+        title={saveFailed ? "The draft couldn't be saved, so it can't be compared yet. Retry the save first." : undefined}
+        // Compare reads the saved draft: save a pending edit first, and stay here if it cannot be saved.
+        onClick={event => { if (saveFailed) event.preventDefault(); else retrySave(); }}>Compare</a></Button>}
     <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} onClick={() => setPublishing(true)}>Publish…</Button>
     <PublishDialog api={api} state={state} latest={latest} open={publishing} onOpenChange={setPublishing} />
   </StickyActionBar>;
