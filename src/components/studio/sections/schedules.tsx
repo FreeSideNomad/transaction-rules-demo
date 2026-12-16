@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
-import type { CalendarRevision } from '../../../account-api';
+import type { CalendarRevision, ExpressionPlace } from '../../../account-api';
 import { ADJUSTMENTS, ADJUSTMENT_LABELS, type Adjustment, type EndType, type Frequency, type ScheduleType } from '../../../lib/configuration-doc';
 import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSchedule } from '../../../lib/configuration-edit';
 import { isRealDate } from '../../../lib/rate-tables';
@@ -11,6 +11,7 @@ import { changeCount, editHolidays, holidaysOf, switchRevision } from '../../../
 import type { Draft } from '../../../lib/studio-drafts';
 import { Button } from '../../ui/button';
 import { useDiagnostics } from '../diagnostics-context';
+import { ExpressionField } from '../expression-field';
 import { MonthGrid } from '../month-grid';
 import { DiagnosticBadge, EditableTable, InlineName, SectionCard, SidePanel, TextCell, type Column } from '../ui';
 import type { SectionProps } from './types';
@@ -160,7 +161,7 @@ function AddCalendar({ props }: { props: SectionProps }) {
 }
 
 export function SchedulesSection(props: SectionProps) {
-  const { configuration: c, presentation, readOnly, edit, draft, calendars } = props;
+  const { configuration: c, presentation, readOnly, edit, draft, calendars, api } = props;
   const [panel, setPanel] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const bound = draft?.bindings.map(b => b.name) ?? [];
@@ -185,16 +186,16 @@ export function SchedulesSection(props: SectionProps) {
   // The editable parts of a schedule, as table cells and again in the side panel; `label` names each control.
   const controls = (s: ScheduleType, i: number, label: (field: string) => string) => {
     const where = `/configuration/schedule_types/${i}`;
-    const text = (field: string, member: keyof ScheduleType, value: string | null | undefined) =>
-      <TextCell label={label(field)} mono value={value ?? ''} readOnly={readOnly} pointer={`${where}/${member}`}
-        onCommit={next => patch(i, { [member]: next })} />;
+    const text = (field: string, member: keyof ScheduleType, value: string | null | undefined, place: ExpressionPlace) =>
+      <ExpressionField label={label(field)} value={value ?? ''} readOnly={readOnly} place={place} pointer={`${where}/${member}`}
+        configuration={c} presentation={presentation} api={api} onCommit={next => patch(i, { [member]: next })} />;
     const choices = calendarChoices(c, bound, s);
     const chosen = s.calendar_names ?? [];
     return {
       frequency: <Pick label={label('Frequency')} value={s.frequency} options={FREQUENCIES} disabled={readOnly}
         pointer={`${where}/frequency`} onChange={v => patch(i, { frequency: v as Frequency })} />,
-      every: text('Every', 'interval_expression', s.interval_expression),
-      starts: text('Starts', 'start_date_expression', s.start_date_expression),
+      every: text('Every', 'interval_expression', s.interval_expression, 'schedule_interval'),
+      starts: text('Starts', 'start_date_expression', s.start_date_expression, 'schedule_start'),
       rule: <Pick label={label('Business-day rule')} value={s.business_day_adjustment ?? 'AnyDay'} disabled={readOnly}
         options={ADJUSTMENTS.map(a => [a, ADJUSTMENT_LABELS[a]])} pointer={`${where}/business_day_adjustment`}
         onChange={v => patch(i, { business_day_adjustment: v === 'AnyDay' ? undefined : v as Adjustment })} />,
@@ -205,8 +206,8 @@ export function SchedulesSection(props: SectionProps) {
           {chosen.includes(name) && <DiagnosticBadge pointer={`${where}/calendar_names/${chosen.indexOf(name)}`} />}</label>)}</div>,
       end: <Pick label={label('End')} value={s.end_type} options={END_TYPES} disabled={readOnly}
         pointer={`${where}/end_type`} onChange={v => patch(i, { end_type: v as EndType })} />,
-      endDate: s.end_type === 'EndDate' ? text('End date', 'end_date_expression', s.end_date_expression) : undefined,
-      repeats: s.end_type === 'EndRepeats' ? text('Repeats', 'number_of_repeats_expression', s.number_of_repeats_expression) : undefined,
+      endDate: s.end_type === 'EndDate' ? text('End date', 'end_date_expression', s.end_date_expression, 'schedule_end') : undefined,
+      repeats: s.end_type === 'EndRepeats' ? text('Repeats', 'number_of_repeats_expression', s.number_of_repeats_expression, 'schedule_repeats') : undefined,
     };
   };
 
@@ -215,10 +216,10 @@ export function SchedulesSection(props: SectionProps) {
   const columns: Column<ScheduleType>[] = [
     { key: 'name', header: 'Name', width: '15%', cell: s => <InlineName label={s.name} value={s.name} readOnly={readOnly} onRename={renameSchedule(s.name)} /> },
     { key: 'frequency', header: 'Frequency', width: '11%', cell: (_, i) => rowControls[i].frequency },
-    { key: 'every', header: 'Every', width: '8%', cell: (_, i) => rowControls[i].every },
-    { key: 'starts', header: 'Starts', width: '16%', cell: (_, i) => rowControls[i].starts },
+    { key: 'every', header: 'Every', width: '12%', cell: (_, i) => rowControls[i].every },
+    { key: 'starts', header: 'Starts', width: '20%', cell: (_, i) => rowControls[i].starts },
     { key: 'rule', header: 'Business-day rule', width: '18%', cell: (_, i) => rowControls[i].rule },
-    { key: 'calendar', header: 'Calendar', width: '20%', cell: (_, i) => rowControls[i].calendars },
+    { key: 'calendar', header: 'Calendar', width: '14%', cell: (_, i) => rowControls[i].calendars },
     { key: 'details', header: 'Details', width: '10%', cell: s => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + s.name}
       onClick={() => { setPanel(s.name); setSelected(s.name); }}>Details</Button> },
   ];
