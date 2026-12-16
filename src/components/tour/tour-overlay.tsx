@@ -64,12 +64,18 @@ export function TourOverlay() {
   const card = useRef<HTMLDivElement>(null);
   const cardHeight = useHeight(card, active ? 'step' : failure);
   // While the card is docked at the bottom of a narrow screen it covers the page's end: reserve its height below the content.
+  // While a modal hides the card, keep the last height reserved: dropping it would clamp the scroll upward,
+  // and the control that gets focus back on close could end up behind the card.
   const shown = active !== undefined || failure !== undefined;
+  const dock = useRef(0);
+  if (!shown) dock.current = 0;
+  else if (cardHeight && !dialogOpen) dock.current = cardHeight;
+  const reserved = dock.current;
   useLayoutEffect(() => {
-    if (!shown || dialogOpen || !cardHeight) return;
-    document.documentElement.style.setProperty('--tour-dock', cardHeight + 'px');
+    if (!reserved) return;
+    document.documentElement.style.setProperty('--tour-dock', reserved + 'px');
     return () => { document.documentElement.style.removeProperty('--tour-dock'); };
-  }, [shown, dialogOpen, cardHeight]);
+  }, [reserved]);
   const latestAnchor = useRef(anchor);
   latestAnchor.current = anchor;
   // The index of the step being played. A step that the dialog already advanced past is no longer playing,
