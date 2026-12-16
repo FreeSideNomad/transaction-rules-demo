@@ -20,6 +20,9 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 // Clicked through, so there is an in-app entry behind the editor.
 async function openEditor(page: Page) {
   await page.goto('#/studio/account-types');
+  // A hash change keeps the accounts list up for a moment, and it lists two Tiered savings
+  // accounts; wait for the Account Types page before choosing one.
+  await expect(heading(page)).toHaveText('Account types');
   await page.getByRole('link', { name: 'Tiered savings' }).click();
   await page.getByRole('link', { name: 'Edit as new revision' }).click();
   await expect(page.getByRole('textbox', { name: 'Account Type name' })).toBeVisible();
