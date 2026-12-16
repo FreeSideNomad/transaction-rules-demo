@@ -302,7 +302,11 @@ Chromium gates the deploy. Firefox runs locally, and WebKit runs in `browsers.ym
 
 ## Delivery
 
-One slice. It starts only when revamp tasks 15 (Opening form), 16 (Account screen), 18 (Publish), 20 (Revision view) and 22 (tour drivers) are on `main`. The slice is verified in the browser, pushed to `main` and checked on the deployed Pages site. PLAN.md's walkthrough section and the guided tour design record it when it ships.
+One slice.
+
+**Hard precondition.** Building starts only when the Product Studio revamp is on `main` **and verified on the deployed GitHub Pages site**. That includes revamp tasks 15 (Opening form), 16 (Account screen), 18 (Publish), 20 (Revision view) and 22 (tour drivers). Until then, no code for this slice is written. The plan's Task 0 checks this and stops if it does not hold.
+
+The slice is verified in the browser, pushed to `main` and checked on the deployed Pages site. PLAN.md's walkthrough section and the guided tour design record it when it ships.
 
 ## Out of scope
 
