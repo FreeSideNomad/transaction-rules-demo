@@ -18,6 +18,97 @@
         { "kind": "position", "name": "principal", "label": "Outstanding principal", "unit": "currency" },
         { "kind": "position", "name": "accrued_interest", "label": "Accrued interest", "unit": "currency" },
         { "kind": "position", "name": "fees", "label": "Fees charged", "unit": "currency" }
-      ] }
+      ] },
+
+    { "id": "terms", "screen": "studio:overview", "anchor": "studio:properties", "title": "The loan's own numbers",
+      "text": "Properties are numbers fixed for each account when it opens: how much is lent and the fee rate. A date holds when the loan ends.",
+      "build": [
+        { "kind": "property", "name": "loan_amount", "label": "Loan amount", "unit": "currency" },
+        { "kind": "property", "name": "fee_rate", "label": "Origination fee rate", "unit": "percent" },
+        { "kind": "date", "name": "maturity", "label": "Maturity date" }
+      ] },
+    { "id": "rate", "screen": "studio:rates", "anchor": "studio:rates:add", "title": "A fixed rate",
+      "text": "One band, 7.50% a year, from 1 January 2026. The band covers every amount a loan can reach.",
+      "build": [
+        { "kind": "rate", "name": "interest", "effective": "2026-01-01", "tiers": [ { "from": "0", "to": "1000000000000", "rate": "7.50" } ] }
+      ] },
+    { "id": "schedules", "screen": "studio:schedules", "anchor": "schedules", "title": "When things happen",
+      "text": "Three schedules: once on the opening day, every day, and every month from one month after opening until maturity. Payments that fall on a weekend or US holiday move to the next business day.",
+      "build": [
+        { "kind": "calendar", "name": "US" },
+        { "kind": "schedule", "name": "opening", "frequency": "Daily", "interval": "1", "start": "account.start_date", "end_type": "EndDate", "end": "account.start_date", "adjustment": "AnyDay" },
+        { "kind": "schedule", "name": "daily", "frequency": "Daily", "interval": "1", "start": "account.start_date", "end_type": "NoEnd", "adjustment": "AnyDay" },
+        { "kind": "schedule", "name": "monthly", "frequency": "Monthly", "interval": "1", "start": "account.start_date + months(1)", "end_type": "EndDate", "end": "account.maturity", "adjustment": "NextBusinessDay", "calendar": "US" }
+      ] },
+    { "id": "disburse", "screen": "studio:rules", "anchor": "rules", "title": "Pay out the loan",
+      "text": "At the start of the opening day, the loan amount is paid out and becomes what the borrower owes.",
+      "build": [
+        { "kind": "transaction_type", "name": "disburse", "label": "Loan advance", "rules": [["Credit", "principal"]] },
+        { "kind": "rule", "name": "disburse", "schedule": "opening", "timing": "StartOfDay", "transaction_type": "disburse", "amount": "account.loan_amount" }
+      ] },
+    { "id": "fee", "screen": "studio:rules", "anchor": "rules", "title": "An origination fee",
+      "text": "A triggered rule runs whenever another posting happens. When the loan pays out, charge the fee rate on the amount, add it to what is owed, and record it under fees.",
+      "why": "Because the fee is triggered by the payout, it can never be charged without one.",
+      "build": [
+        { "kind": "transaction_type", "name": "origination_fee", "label": "Origination fee", "rules": [["Credit", "principal"], ["Credit", "fees"]] },
+        { "kind": "trigger", "name": "origination_fee", "trigger": "disburse", "generated": "origination_fee", "amount": "transaction.amount * account.fee_rate" }
+      ] },
+    { "id": "accrual", "screen": "studio:rules", "anchor": "rules", "title": "Interest every day",
+      "text": "Each day, the year's interest on what is owed, divided by 365, builds up in Accrued interest.",
+      "build": [
+        { "kind": "transaction_type", "name": "accrual", "label": "Interest accrued", "rules": [["Credit", "accrued_interest"]], "accrual": true, "maximum_precision": true },
+        { "kind": "rule", "name": "accrual", "schedule": "daily", "timing": "EndOfDay", "transaction_type": "accrual",
+          "amount": "round(account.principal * accountType.interest.get_rate(value_date, account.principal) / 365, 10)" }
+      ] },
+    { "id": "charge", "screen": "studio:rules", "anchor": "rules", "title": "Interest first",
+      "text": "On each payment date, the interest built up is added to what is owed. The payment then comes off what is owed.",
+      "why": "Charging interest just before the payment is how a payment pays interest first and principal second.",
+      "build": [
+        { "kind": "transaction_type", "name": "charge_interest", "label": "Interest charged", "rules": [["Credit", "principal"], ["Debit", "accrued_interest"]] },
+        { "kind": "rule", "name": "charge_interest", "schedule": "monthly", "timing": "EndOfDay", "transaction_type": "charge_interest", "amount": "account.accrued_interest" }
+      ] },
+    { "id": "instalment", "screen": "studio:instalment", "anchor": "instalment", "title": "Equal monthly payments",
+      "text": "Switch on the instalment. The engine solves one monthly amount that brings principal to exactly zero on the maturity date. The draft should now be valid.",
+      "build": [
+        { "kind": "transaction_type", "name": "repayment", "label": "Repayment", "rules": [["Debit", "principal"]] },
+        { "kind": "instalment", "schedule": "monthly", "transaction_type": "repayment", "solve_for_zero_position": "principal", "solve_for_date": "maturity", "timing": "EndOfDay" }
+      ],
+      "expect": { "valid": true } },
+    { "id": "opening", "screen": "studio:opening", "anchor": "opening-fields", "title": "The opening form",
+      "text": "Ask for the amount, the fee and the term. The maturity date is the opening date plus the term, and opening solves the payments.",
+      "build": [
+        { "kind": "field", "id": "loan_amount", "label": "Loan amount", "type": "decimal", "unit": "currency", "required": true, "min": "1" },
+        { "kind": "field", "id": "fee_percent", "label": "Origination fee", "type": "decimal", "unit": "percent", "default": "1" },
+        { "kind": "field", "id": "term_months", "label": "Term", "type": "integer", "unit": "months", "default": "12" },
+        { "kind": "source", "target": "property:loan_amount", "value": { "source": "field", "field": "loan_amount" } },
+        { "kind": "source", "target": "property:fee_rate", "value": { "source": "percent", "of": { "source": "field", "field": "fee_percent" } } },
+        { "kind": "source", "target": "date:maturity", "value": { "source": "date_offset", "from": { "source": "opened_on" }, "months": { "source": "field", "field": "term_months" } } },
+        { "kind": "opening_step", "step": { "kind": "solve", "from": { "source": "opened_on" }, "adjust_final": true } }
+      ] },
+    { "id": "screen", "screen": "studio:screen", "anchor": "screen-overview", "title": "The account screen",
+      "text": "Lead with what is owed and the monthly payment, give two buttons, and show a schedule whose payments can be fixed.",
+      "build": [
+        { "kind": "overview", "featured_positions": ["principal", "fees"], "summary_position": "principal", "summary_instalment_label": "Monthly payment" },
+        { "kind": "action", "id": "day_end", "action": "advance", "label": "Run day ends" },
+        { "kind": "action", "id": "solve", "action": "solve", "label": "Re-solve instalments" },
+        { "kind": "schedule_view", "fixable": true }
+      ],
+      "expect": { "valid": true } },
+    { "id": "publish", "screen": "studio:publish", "anchor": "studio:publish", "title": "Publish",
+      "text": "Publish the draft as revision 1 of a new Account Type.",
+      "action": { "kind": "publish", "note": "Term Loan, built in the guided tour" } },
+    { "id": "open", "screen": "studio:revision", "anchor": "studio:open-account", "title": "Open a loan",
+      "text": "Open a live loan of 12,000 over 12 months on 1 December 2026. The 1% fee of 120 is added at once, so 12,120 is owed, and the payments are solved.",
+      "values": { "label": "My loan", "opened_on": "2026-12-01", "mode": "live", "value:loan_amount": "12000", "value:fee_percent": "1", "value:term_months": "12" },
+      "action": { "kind": "open", "label": "My loan",
+        "form": { "mode": "live", "opened_on": "2026-12-01", "values": { "loan_amount": "12000", "fee_percent": "1", "term_months": "12" } } },
+      "expect": { "positions": { "principal": "12120", "fees": "120" }, "instalments": { "2027-01-04": "1051.78", "2027-12-01": "1051.76" } } },
+    { "id": "schedule", "screen": "schedule", "anchor": "schedule", "title": "The schedule",
+      "text": "Twelve monthly payments: eleven of 1,051.78, and a last one of 1,051.76 on 1 December 2027, adjusted so principal ends at exactly zero. The first falls on 4 January 2027, because 1 January is a holiday." },
+    { "id": "first-payment", "screen": "history", "anchor": "action:day_end", "title": "The first payment",
+      "text": "Run day ends to {to}. Day ends run up to the day before, so 4 January, the payment date, is included. Interest for the 35 days from 1 December to 4 January, 87.16, is added to what is owed first. Then the payment of 1,051.78 comes off, leaving 11,155.38. The tour ends here; the loan and the product are yours to keep.",
+      "control": "day_end", "values": { "to": "2027-01-05" },
+      "action": { "kind": "advance", "to": "2027-01-05" },
+      "expect": { "positions": { "principal": "11155.38", "accrued_interest": "0.0043835615" }, "new_postings": { "charge_interest": 1, "repayment": 1 } } }
   ]
 }
