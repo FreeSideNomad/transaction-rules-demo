@@ -4,7 +4,7 @@ import mortgagePresentationJson from '../../engine/fixtures/mortgage.presentatio
 import savingsJson from '../../engine/fixtures/tiered-savings-v2.json';
 import savingsPresentationJson from '../../engine/fixtures/tiered-savings.presentation.json';
 import { asConfiguration } from './configuration-doc';
-import { rename, renameInExpression, usesOf } from './configuration-rename';
+import { rename, renameInExpression, transactionTypeUses, usesOf } from './configuration-rename';
 import { same, type Presentation } from './presentation-doc';
 
 const mortgage = asConfiguration(mortgageJson as Record<string, unknown>);
@@ -153,5 +153,25 @@ describe('usesOf', () => {
   test('a name nothing mentions has no uses', () => {
     expect(usesOf(mortgage, 'property', 'nothing')).toEqual([]);
     expect(usesOf(mortgage, 'position', 'nothing')).toEqual([]);
+  });
+});
+
+describe('transactionTypeUses', () => {
+  const base = { ...mortgage, scheduled_transactions: [], triggered_transactions: [], instalment: null } as typeof mortgage;
+  const type = base.transaction_types[0].name;
+  test('is empty when nothing refers to the type', () => {
+    expect(transactionTypeUses(base, undefined, type)).toEqual([]);
+  });
+  test('names scheduled and triggered transactions that post or trigger on it', () => {
+    const c = { ...base, scheduled_transactions: [{ name: 's1', schedule: 'x', timing: 'EndOfDay', transaction_type: type, amount_expression: '1' }],
+      triggered_transactions: [{ name: 't1', trigger: type, generated: 'other', amount_expression: '1' }] } as typeof mortgage;
+    expect(transactionTypeUses(c, undefined, type)).toEqual(['s1', 't1']);
+  });
+  test('names the opening transaction and actions of the presentation, but not the label', () => {
+    const p = { presentation_version: 1, transaction_types: { [type]: { label: 'X' } },
+      opening: { opening_transaction: { transaction_type: type } },
+      actions: [{ kind: 'post', id: 'a', label: 'A', transaction_type: type }] } as never;
+    expect(transactionTypeUses(base, p, type)).toEqual(['the opening transaction', 'the presentation actions']);
+    expect(transactionTypeUses(base, { presentation_version: 1, transaction_types: { [type]: { label: 'X' } } } as never, type)).toEqual([]);
   });
 });

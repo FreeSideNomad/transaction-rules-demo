@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { Op, Rule, Timing, TransactionType } from '../../../lib/configuration-doc';
 import { addItem, removeItem, setRules, setValidations, updateItem, type ListKey } from '../../../lib/configuration-edit';
 import { chipSegments } from '../../../lib/expression-chips';
-import { rename, type NameKind } from '../../../lib/configuration-rename';
+import { rename, transactionTypeUses, type NameKind } from '../../../lib/configuration-rename';
 import { emptyDocument, type Presentation } from '../../../lib/presentation-doc';
 import { moveItem, setTransactionLabel } from '../../../lib/presentation-edit';
 import { Button } from '../../ui/button';
@@ -52,11 +52,7 @@ export function RulesSection(props: SectionProps) {
     setPanel(current => current && current.name === from ? { ...current, name: to } : current);
     return undefined;
   };
-  const typeUses = (name: string) => [
-    ...c.scheduled_transactions.filter(t => t.transaction_type === name).map(t => t.name),
-    ...c.triggered_transactions.filter(t => t.trigger === name || t.generated === name).map(t => t.name),
-    ...(c.instalment?.transaction_type === name ? ['the instalment'] : []),
-  ];
+  const typeUses = (name: string) => transactionTypeUses(c, p, name);
   const deleteType = (name: string, index: number) => {
     if (panel?.name === name) setPanel(undefined);
     edit((cc, pp) => {
@@ -92,9 +88,9 @@ export function RulesSection(props: SectionProps) {
   ].filter(card => !typeFilter || card.types.includes(typeFilter));
 
   const addRule = (kind: RuleKind) => {
-    const added = addItem(c, LIST[kind]);
-    const name = added[LIST[kind]][added[LIST[kind]].length - 1].name;
-    edit(cc => ({ configuration: addItem(cc, LIST[kind]) }));
+    // The name is taken in the same update that adds the rule, so both agree whatever else changed.
+    let name = '';
+    edit(cc => { const next = addItem(cc, LIST[kind]); name = next[LIST[kind]][next[LIST[kind]].length - 1].name; return { configuration: next }; });
     setPanel({ kind, name });
   };
 
@@ -213,7 +209,7 @@ function TypePanel(props: SectionProps & { index: number }) {
       <Plus />Add validation</Button>}
     <h3>Behaviour</h3>
     <label className="studio-check"><input type="checkbox" checked={Boolean(type.maximum_precision)} disabled={readOnly}
-      onChange={event => patch({ maximum_precision: event.target.checked })} />Maximum precision</label>
+      onChange={event => patch({ maximum_precision: event.target.checked || undefined })} />Maximum precision</label>
     <label className="studio-check"><input type="checkbox" checked={Boolean(type.frozen)} disabled={readOnly}
       onChange={event => patch({ frozen: event.target.checked || undefined })} />Frozen</label>
     <label className="studio-check"><input type="checkbox" checked={Boolean(type.internal)} disabled={readOnly} {...internal.props}

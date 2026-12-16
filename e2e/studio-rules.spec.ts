@@ -23,7 +23,7 @@ test('a rule card opens its panel and the amount can be changed and tried', asyn
   await amount.getByRole('button', { name: 'Show as text' }).click();
   await amount.getByRole('textbox').fill('round(account.balance * 0.01 / 365, 10)');
   await amount.getByRole('textbox').press('Enter');
-  await expect(amount.getByRole('status')).toContainText(/valid|Try it/i);
+  await expect(amount.getByRole('status')).toHaveText(/^Valid/);
   await amount.getByRole('button', { name: 'Show as chips' }).click();
   await expect(amount).toContainText('Balance');
 });
@@ -40,6 +40,38 @@ test('a wrong amount is reported by the engine, and the insert menu adds a name'
   await amount.getByRole('button', { name: 'Insert' }).click();
   await page.getByRole('menuitem', { name: 'account.balance' }).click();
   await expect(amount.getByRole('textbox')).toHaveValue('account.balance');
+});
+
+test('Enter in the expression box commits without leaving the page, and so does leaving the box', async ({ page }) => {
+  await openRules(page, 'tiered-savings-v2');
+  await page.locator('[data-tour="rule:interest"]').click();
+  const amount = page.locator('[data-tour="rule:interest:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  const box = amount.getByRole('textbox');
+  const url = page.url();
+  const stored = () => page.evaluate(() => localStorage['studio.drafts.v1'] as string);
+  await box.fill('account.balance * 3');
+  await box.press('Enter');
+  expect(page.url()).toBe(url);
+  await expect.poll(stored).toContain('account.balance * 3');
+  await box.fill('account.balance * 4');
+  await page.getByRole('heading', { name: 'Rule interest' }).click();
+  await expect.poll(stored).toContain('account.balance * 4');
+  await expect(amount.getByRole('status')).toHaveText(/^Valid/);
+});
+
+test('an inserted name goes at the caret of an existing expression', async ({ page }) => {
+  await openRules(page, 'tiered-savings-v2');
+  await page.locator('[data-tour="rule:interest"]').click();
+  const amount = page.locator('[data-tour="rule:interest:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  const box = amount.getByRole('textbox');
+  await box.fill('account.balance 2');
+  await box.press('ArrowLeft');
+  await box.press('ArrowLeft');
+  await amount.getByRole('button', { name: 'Insert' }).click();
+  await page.getByRole('menuitem', { name: '*', exact: true }).click();
+  await expect(box).toHaveValue('account.balance * 2');
 });
 
 test('transaction type labels are edited next to the type', async ({ page }) => {

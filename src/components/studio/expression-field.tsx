@@ -43,12 +43,17 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
   const [restore, setRestore] = useState<[number, number]>();
   const request = useRef(0);
   const sent = useRef(value);
+  const checked = useRef<string | undefined>(undefined);
   const latest = useRef({ configuration, place });
   latest.current = { configuration, place };
   const { props: invalid } = useDiagnostics(pointer);
   const { vocabulary, failure } = useVocabulary(api, wanted ? configuration : undefined, 0);
 
-  useEffect(() => { setLocal(value); sent.current = value; }, [value]);
+  useEffect(() => {
+    setLocal(value); sent.current = value;
+    // A result about other text must not stay on screen.
+    if (value !== checked.current) { request.current++; setOutcome(undefined); }
+  }, [value]);
   useEffect(() => () => { request.current++; }, []);
   useEffect(() => {
     if (!restore || !input.current) return;
@@ -58,6 +63,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
 
   const validate = (expression: string) => {
     const id = ++request.current;
+    checked.current = expression;
     api.validateExpression(latest.current.configuration, expression, latest.current.place).then(
       // The engine reports a sample value only for some versions; none is in the schema, so only validity and type are shown.
       result => { if (id === request.current) setOutcome(result.valid ? { kind: 'valid', type: result.type?.replace(/_/g, ' ') } : { kind: 'invalid', message: result.diagnostics[0]?.message ?? 'The expression is not valid.' }); },
@@ -65,7 +71,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
   };
   const commit = (next: string) => {
     if (readOnly) return;
-    if (next === sent.current && outcome) return;
+    if (next === checked.current && next === sent.current) return;
     if (next !== sent.current) { sent.current = next; onCommit(next); }
     validate(next);
   };
@@ -100,7 +106,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
   return <div className="expression-field" data-tour={tour}>
     {text
       ? <input ref={input} className="mono" aria-label={label} spellCheck={false} value={local} readOnly={readOnly} {...invalid}
-        onChange={event => { remember(); setLocal(event.target.value); }}
+        onChange={event => { remember(); setLocal(event.target.value); request.current++; checked.current = undefined; setOutcome(undefined); }}
         onSelect={remember} onKeyUp={remember} onClick={remember}
         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); commit(local); } }}
         onBlur={() => commit(local)} />

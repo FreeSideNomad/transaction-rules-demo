@@ -69,6 +69,29 @@ export function usesOf(c: Configuration, kind: 'position' | 'property' | 'date' 
   return found;
 }
 
+/**
+ * What still uses a transaction type: scheduled and triggered transactions, the instalment, and what the
+ * presentation names besides its label (the opening transaction, actions). Found with the same walk a rename does.
+ */
+export function transactionTypeUses(c: Configuration, p: Presentation | undefined, name: string): string[] {
+  const found = [
+    ...c.scheduled_transactions.filter(t => t.transaction_type === name).map(t => t.name),
+    ...c.triggered_transactions.filter(t => t.trigger === name || t.generated === name).map(t => t.name),
+    ...(c.instalment?.transaction_type === name ? ['the instalment'] : []),
+  ];
+  if (p) {
+    const { transaction_types: _labels, ...rest } = p;
+    const moved = renamePresentation(rest as Presentation, 'transaction_type', name, '\u0000');
+    const before = renamePresentation(rest as Presentation, 'transaction_type', '\u0001', '\u0002');
+    if (JSON.stringify(moved) !== JSON.stringify(before)) {
+      const opening = JSON.stringify(rest.opening ?? null) !== JSON.stringify((moved as Presentation).opening ?? null);
+      if (opening) found.push('the opening transaction');
+      if (JSON.stringify(rest.actions ?? null) !== JSON.stringify((moved as Presentation).actions ?? null)) found.push('the presentation actions');
+    }
+  }
+  return found;
+}
+
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const KIND_WORDS: Record<NameKind, string> = {
   position: 'position', property: 'property', date: 'date', rate: 'rate',
