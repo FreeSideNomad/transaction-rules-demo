@@ -18,6 +18,7 @@ import { OverviewSection } from './sections/overview';
 import { RatesSection } from './sections/rates';
 import { InstalmentSection } from './sections/instalment';
 import { OpeningSection } from './sections/opening';
+import { ScreenSection } from './sections/screen';
 import { RulesSection } from './sections/rules';
 import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
@@ -26,7 +27,7 @@ import { studioPaths } from './studio-routes';
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
 
 // Each later task replaces one entry.
-const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection };
+const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection, screen: ScreenSection };
 
 function Header({ label, lineage, chip, crumb }: { label: string; lineage: string; chip: string; crumb: string }) {
   return <header className="studio-header">
@@ -182,7 +183,7 @@ function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revisi
   const presentation = (found.presentation ?? undefined) as Presentation | undefined;
   const props: SectionProps = {
     configuration, presentation, names: engineNamesOf(found.descriptor, found.display), readOnly: true, api,
-    edit: () => undefined, calendars: {}, display: found.display,
+    edit: () => undefined, calendars: {}, display: found.display, revision,
   };
   return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}
     header={<Header label={presentation?.account_type?.label || found.lineage} lineage={found.lineage} chip={`Revision ${found.number}`} crumb={`Revision ${found.number}`} />}>

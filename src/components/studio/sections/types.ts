@@ -17,5 +17,7 @@ export interface SectionProps {
   previewState?: 'invalid' | 'checking' | 'unreachable';
   /** Opens the list of problems; only a draft has one. */
   showProblems?: () => void;
+  /** The published revision a read-only view shows; a draft has none. */
+  revision?: string;
   draft?: Draft; updateDraft?: (change: (d: Draft) => Draft) => void; calendars: Record<string, CalendarRevision>;
 }

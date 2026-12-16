@@ -127,3 +127,6 @@
 .studio-table td input[type="checkbox"] { width: auto; min-height: 0; }
 .studio-step { display: flex; gap: 6px; align-items: flex-start; }
 .studio-step > .studio-rule-card { flex: 1; }
+.studio-screen-preview { display: grid; gap: 12px; padding: 14px 16px; }
+.studio-chart-series { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.studio-row-buttons { display: inline-flex; gap: 2px; }
