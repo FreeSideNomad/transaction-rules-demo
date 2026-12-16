@@ -583,6 +583,11 @@ paths:
               schema: { $ref: '#/components/schemas/AccountResource' }
         '404': { $ref: '#/components/responses/NotFound' }
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409':
+          description: A studio tour opens its account in Product Studio.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
 components:
   parameters:
@@ -1710,27 +1715,70 @@ components:
     TourSummary:
       type: object
       additionalProperties: false
-      required: [id, title, summary, order, steps]
+      required: [id, kind, title, summary, order, steps]
       properties:
         id: { type: string }
+        kind: { $ref: '#/components/schemas/TourKind' }
         title: { type: string }
         summary: { type: string }
         order: { type: integer }
         steps: { type: integer, description: Number of steps. }
-        kind: { type: string, enum: [account, studio], description: Whether the tour runs on a seeded account or builds an Account Type in the Studio. }
+
+    TourKind:
+      type: string
+      enum: [account, studio]
+      description: An account tour runs on a seeded account; a studio tour builds an Account Type in Product Studio.
+
+    TourStart:
+      type: object
+      additionalProperties: false
+      required: [name_prefix, label]
+      properties:
+        name_prefix: { type: string, description: 'Each run builds the lineage <name_prefix>_<n>.' }
+        label: { type: string, description: 'Each run is labelled "<label> (tour n)".' }
 
     Tour:
       type: object
       additionalProperties: false
-      required: [id, title, summary, order, seed, steps]
+      required: [id, kind, title, summary, order, steps]
       properties:
         id: { type: string }
+        kind: { $ref: '#/components/schemas/TourKind' }
         title: { type: string }
         summary: { type: string }
         order: { type: integer }
-        seed: { type: string, description: The bundled seed the tour account opens from. }
-        kind: { type: string, enum: [account, studio] }
+        seed: { type: string, description: The bundled seed an account tour opens from. }
+        start: { $ref: '#/components/schemas/TourStart' }
         steps: { type: array, items: { $ref: '#/components/schemas/TourStep' } }
+
+    TourPiece:
+      type: object
+      description: >
+        One thing a studio step adds to the draft. `kind` says which; the other fields follow the
+        piece table in docs/superpowers/specs/2026-12-16-studio-walkthroughs-design.md.
+      required: [kind]
+      additionalProperties: true
+      properties:
+        kind:
+          type: string
+          enum: [identity, position, property, date, rate, calendar, schedule, transaction_type, rule, trigger,
+                 constraint, instalment, field, source, opening_transaction, opening_step, overview, action, schedule_view]
+
+    TourStudioAction:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind]
+          properties:
+            kind: { type: string, const: publish }
+            note: { type: string }
+        - type: object
+          additionalProperties: false
+          required: [kind, label, form]
+          properties:
+            kind: { type: string, const: open }
+            label: { type: string }
+            form: { $ref: '#/components/schemas/OpeningForm' }
 
     TourStep:
       type: object
@@ -1738,13 +1786,22 @@ components:
       required: [id, screen, anchor, text]
       properties:
         id: { type: string }
-        screen: { type: string, enum: [history, terms, compare, schedule] }
+        screen:
+          type: string
+          enum: [history, terms, compare, schedule, 'studio:overview', 'studio:rates', 'studio:schedules', 'studio:rules',
+                 'studio:instalment', 'studio:opening', 'studio:screen', 'studio:publish', 'studio:revision']
         anchor: { type: string, description: A data-tour key on that screen. }
         with: { type: string, description: 'A seed account to compare with; compare screen only.' }
+        title: { type: string, description: A studio step's heading. }
         text: { type: string, description: 'Plain text; {name} placeholders take the step values.' }
+        why: { type: string, description: A studio step's design note. }
+        build: { type: array, items: { $ref: '#/components/schemas/TourPiece' } }
         control: { type: string, description: The id of the display action the step uses. }
         values: { type: object, additionalProperties: { type: string } }
-        action: { $ref: '#/components/schemas/AccountAction' }
+        action:
+          oneOf:
+            - $ref: '#/components/schemas/AccountAction'
+            - $ref: '#/components/schemas/TourStudioAction'
         expect:
           type: object
           additionalProperties: false
@@ -1752,6 +1809,8 @@ components:
             positions: { type: object, additionalProperties: { type: string } }
             new_postings: { type: object, additionalProperties: { type: integer } }
             instalments: { type: object, additionalProperties: { type: string } }
+            valid: { type: boolean, description: A studio checkpoint. The draft describes without problems. }
+            refused: { type: string, description: The engine refuses this post with the named constraint. }
 
     AccountResource:
       type: object

@@ -1155,44 +1155,73 @@ export interface components {
         AccountAction: components["schemas"]["OverrideAction"] | components["schemas"]["PropertyAction"] | components["schemas"]["DateAction"] | components["schemas"]["PostAction"] | components["schemas"]["AdvanceAction"] | components["schemas"]["SolveAction"];
         TourSummary: {
             id: string;
+            kind: components["schemas"]["TourKind"];
             title: string;
             summary: string;
             order: number;
             /** @description Number of steps. */
             steps: number;
-            /**
-             * @description Whether the tour runs on a seeded account or builds an Account Type in the Studio.
-             * @enum {string}
-             */
-            kind?: "account" | "studio";
+        };
+        /**
+         * @description An account tour runs on a seeded account; a studio tour builds an Account Type in Product Studio.
+         * @enum {string}
+         */
+        TourKind: "account" | "studio";
+        TourStart: {
+            /** @description Each run builds the lineage <name_prefix>_<n>. */
+            name_prefix: string;
+            /** @description Each run is labelled "<label> (tour n)". */
+            label: string;
         };
         Tour: {
             id: string;
+            kind: components["schemas"]["TourKind"];
             title: string;
             summary: string;
             order: number;
-            /** @description The bundled seed the tour account opens from. */
-            seed: string;
-            /** @enum {string} */
-            kind?: "account" | "studio";
+            /** @description The bundled seed an account tour opens from. */
+            seed?: string;
+            start?: components["schemas"]["TourStart"];
             steps: components["schemas"]["TourStep"][];
+        };
+        /** @description One thing a studio step adds to the draft. `kind` says which; the other fields follow the piece table in docs/superpowers/specs/2026-12-16-studio-walkthroughs-design.md. */
+        TourPiece: {
+            /** @enum {string} */
+            kind: "identity" | "position" | "property" | "date" | "rate" | "calendar" | "schedule" | "transaction_type" | "rule" | "trigger" | "constraint" | "instalment" | "field" | "source" | "opening_transaction" | "opening_step" | "overview" | "action" | "schedule_view";
+        } & {
+            [key: string]: unknown;
+        };
+        TourStudioAction: {
+            /** @constant */
+            kind: "publish";
+            note?: string;
+        } | {
+            /** @constant */
+            kind: "open";
+            label: string;
+            form: components["schemas"]["OpeningForm"];
         };
         TourStep: {
             id: string;
             /** @enum {string} */
-            screen: "history" | "terms" | "compare" | "schedule";
+            screen: "history" | "terms" | "compare" | "schedule" | "studio:overview" | "studio:rates" | "studio:schedules" | "studio:rules" | "studio:instalment" | "studio:opening" | "studio:screen" | "studio:publish" | "studio:revision";
             /** @description A data-tour key on that screen. */
             anchor: string;
             /** @description A seed account to compare with; compare screen only. */
             with?: string;
+            /** @description A studio step's heading. */
+            title?: string;
             /** @description Plain text; {name} placeholders take the step values. */
             text: string;
+            /** @description A studio step's design note. */
+            why?: string;
+            build?: components["schemas"]["TourPiece"][];
             /** @description The id of the display action the step uses. */
             control?: string;
             values?: {
                 [key: string]: string;
             };
-            action?: components["schemas"]["AccountAction"];
+            action?: components["schemas"]["AccountAction"] | components["schemas"]["TourStudioAction"];
             expect?: {
                 positions?: {
                     [key: string]: string;
@@ -1203,6 +1232,10 @@ export interface components {
                 instalments?: {
                     [key: string]: string;
                 };
+                /** @description A studio checkpoint. The draft describes without problems. */
+                valid?: boolean;
+                /** @description The engine refuses this post with the named constraint. */
+                refused?: string;
             };
         };
         AccountResource: {
@@ -2452,6 +2485,15 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             405: components["responses"]["MethodNotAllowed"];
+            /** @description A studio tour opens its account in Product Studio. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

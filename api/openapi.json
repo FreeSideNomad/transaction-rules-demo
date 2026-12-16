@@ -1147,6 +1147,16 @@
           },
           "405": {
             "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "description": "A studio tour opens its account in Product Studio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -3854,6 +3864,7 @@
         "additionalProperties": false,
         "required": [
           "id",
+          "kind",
           "title",
           "summary",
           "order",
@@ -3862,6 +3873,9 @@
         "properties": {
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TourKind"
           },
           "title": {
             "type": "string"
@@ -3875,14 +3889,32 @@
           "steps": {
             "type": "integer",
             "description": "Number of steps."
-          },
-          "kind": {
+          }
+        }
+      },
+      "TourKind": {
+        "type": "string",
+        "enum": [
+          "account",
+          "studio"
+        ],
+        "description": "An account tour runs on a seeded account; a studio tour builds an Account Type in Product Studio."
+      },
+      "TourStart": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name_prefix",
+          "label"
+        ],
+        "properties": {
+          "name_prefix": {
             "type": "string",
-            "enum": [
-              "account",
-              "studio"
-            ],
-            "description": "Whether the tour runs on a seeded account or builds an Account Type in the Studio."
+            "description": "Each run builds the lineage <name_prefix>_<n>."
+          },
+          "label": {
+            "type": "string",
+            "description": "Each run is labelled \"<label> (tour n)\"."
           }
         }
       },
@@ -3891,15 +3923,18 @@
         "additionalProperties": false,
         "required": [
           "id",
+          "kind",
           "title",
           "summary",
           "order",
-          "seed",
           "steps"
         ],
         "properties": {
           "id": {
             "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TourKind"
           },
           "title": {
             "type": "string"
@@ -3912,14 +3947,10 @@
           },
           "seed": {
             "type": "string",
-            "description": "The bundled seed the tour account opens from."
+            "description": "The bundled seed an account tour opens from."
           },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "account",
-              "studio"
-            ]
+          "start": {
+            "$ref": "#/components/schemas/TourStart"
           },
           "steps": {
             "type": "array",
@@ -3928,6 +3959,81 @@
             }
           }
         }
+      },
+      "TourPiece": {
+        "type": "object",
+        "description": "One thing a studio step adds to the draft. `kind` says which; the other fields follow the piece table in docs/superpowers/specs/2026-12-16-studio-walkthroughs-design.md.\n",
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "identity",
+              "position",
+              "property",
+              "date",
+              "rate",
+              "calendar",
+              "schedule",
+              "transaction_type",
+              "rule",
+              "trigger",
+              "constraint",
+              "instalment",
+              "field",
+              "source",
+              "opening_transaction",
+              "opening_step",
+              "overview",
+              "action",
+              "schedule_view"
+            ]
+          }
+        }
+      },
+      "TourStudioAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "publish"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "label",
+              "form"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "open"
+              },
+              "label": {
+                "type": "string"
+              },
+              "form": {
+                "$ref": "#/components/schemas/OpeningForm"
+              }
+            }
+          }
+        ]
       },
       "TourStep": {
         "type": "object",
@@ -3948,7 +4054,16 @@
               "history",
               "terms",
               "compare",
-              "schedule"
+              "schedule",
+              "studio:overview",
+              "studio:rates",
+              "studio:schedules",
+              "studio:rules",
+              "studio:instalment",
+              "studio:opening",
+              "studio:screen",
+              "studio:publish",
+              "studio:revision"
             ]
           },
           "anchor": {
@@ -3959,9 +4074,23 @@
             "type": "string",
             "description": "A seed account to compare with; compare screen only."
           },
+          "title": {
+            "type": "string",
+            "description": "A studio step's heading."
+          },
           "text": {
             "type": "string",
             "description": "Plain text; {name} placeholders take the step values."
+          },
+          "why": {
+            "type": "string",
+            "description": "A studio step's design note."
+          },
+          "build": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TourPiece"
+            }
           },
           "control": {
             "type": "string",
@@ -3974,7 +4103,14 @@
             }
           },
           "action": {
-            "$ref": "#/components/schemas/AccountAction"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AccountAction"
+              },
+              {
+                "$ref": "#/components/schemas/TourStudioAction"
+              }
+            ]
           },
           "expect": {
             "type": "object",
@@ -3997,6 +4133,14 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              },
+              "valid": {
+                "type": "boolean",
+                "description": "A studio checkpoint. The draft describes without problems."
+              },
+              "refused": {
+                "type": "string",
+                "description": "The engine refuses this post with the named constraint."
               }
             }
           }

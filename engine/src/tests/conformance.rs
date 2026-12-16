@@ -680,6 +680,10 @@ fn tour_cases(api: &Api) {
     api.call(TOUR, tour, &[], "", 200);
     api.call(TOUR, "/tours/nope", &[], "", 404);
     api.call(TOUR, tour, &[], "", 405);
+    for studio in ["build-simple-savings", "build-term-loan"] {
+        api.call(TOUR, &format!("/tours/{studio}"), &[], "", 200);
+        api.call(OPEN_TOUR, &format!("/tours/{studio}/accounts"), &[], "", 409);
+    }
     let opened = api.call(OPEN_TOUR, &format!("{tour}/accounts"), &[], "", 201);
     api.call(OPEN_TOUR, "/tours/nope/accounts", &[], "", 404);
     api.call(OPEN_TOUR, &format!("{tour}/accounts"), &[], "", 405);

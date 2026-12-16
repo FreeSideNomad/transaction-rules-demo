@@ -40,6 +40,8 @@ export type AccountComparison = Schemas['AccountComparison'];
 export type TourSummary = Schemas['TourSummary'];
 export type Tour = Schemas['Tour'];
 export type TourStep = Schemas['TourStep'];
+export type TourPiece = Schemas['TourPiece'];
+export type TourKind = Schemas['TourKind'];
 
 export type AccountView = AccountResource['snapshot'];
 export type AccountPreview = PreviewResource['snapshot'];
