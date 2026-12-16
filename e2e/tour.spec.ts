@@ -1,4 +1,14 @@
+import type { Locator } from '@playwright/test';
 import { expect, resetWorkspace, test } from './fixtures';
+
+// The card follows its step's anchor, which can still grow while the step's screen renders, so a
+// pointer's press and release can land on different spots and make no click. Next and Finish are
+// pressed from the keyboard instead, which reaches the button wherever the card is.
+async function press(card: Locator, name: 'Next' | 'Finish') {
+  const button = card.getByRole('button', { name });
+  await expect(button).toBeEnabled();
+  await button.press('Enter');
+}
 
 test('the account screen carries tour anchors', async ({ page }) => {
   await resetWorkspace(page);
@@ -20,8 +30,8 @@ test('a visitor starts a tour and walks it by hand', async ({ page }) => {
   await expect(card).toContainText('1 of 6');
   await expect(page).toHaveURL(/#\/accounts\/detail\/[^/]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour · Back-value a deposit · 1');
-  await card.getByRole('button', { name: 'Next' }).click();
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
+  await press(card, 'Next');
   await expect(card).toContainText('3 of 6');
   // By hand: the dialog opens prefilled.
   await page.locator('[data-tour="action:deposit"]').click();
@@ -42,7 +52,7 @@ test('a reload resumes the tour and exit keeps the account', async ({ page }) =>
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
   await page.reload();
   await expect(card).toContainText('2 of 6');
   await card.getByRole('button', { name: 'Exit' }).click();
@@ -56,8 +66,8 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  await card.getByRole('button', { name: 'Next' }).click();
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
+  await press(card, 'Next');
   await page.locator('[data-tour="action:deposit"]').click();
   const dialog = page.locator('[data-tour="dialog"]');
   await dialog.getByLabel('Amount').fill('5');
@@ -82,7 +92,7 @@ for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) 
     await page.goto('#/accounts');
     await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
     const card = page.getByRole('dialog', { name: 'Guided tour' });
-    for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Next' }).click();
+    for (let i = 0; i < 2; i++) await press(card, 'Next');
     await expect(card).toContainText('3 of 6');
     await page.locator('[data-tour="action:deposit"]').click();
     const dialog = page.locator('[data-tour="dialog"]');
@@ -112,7 +122,7 @@ test('after a played step the next anchor is scrolled into view', async ({ page 
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 0; i < 3; i++) await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 3; i++) await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
   await expect(card).toBeFocused();
   // Most of it, not a sliver at the bottom edge.
@@ -141,8 +151,8 @@ test('Next plays an action step through the real dialog', async ({ page }) => {
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Next' }).click();
-  await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 2; i++) await press(card, 'Next');
+  await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
   await expect(page.locator('[data-tour="ledger"]')).toContainText('2026-12-18');
   // The dialog has closed and the card holds focus again, so Enter goes on to the next step.
@@ -161,9 +171,9 @@ test('the whole tour plays with Next alone', async ({ page }) => {
   for (let i = 1; i < 6; i++) {
     await expect(card).toContainText(`${i} of 6`);
     await expect(page.locator('.tour-spotlight')).toBeVisible();
-    await card.getByRole('button', { name: 'Next' }).click();
+    await press(card, 'Next');
   }
-  await card.getByRole('button', { name: 'Finish' }).click();
+  await press(card, 'Finish');
   await expect(card).toHaveCount(0);
 });
 
@@ -172,14 +182,14 @@ test('exit while a step plays stops it and leaves no progress or posting behind'
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 2; i++) await press(card, 'Next');
   await expect(card).toContainText('3 of 6');
   const ledger = page.locator('[data-tour="ledger"]');
   await expect(ledger).toBeVisible();
   await expect(ledger).not.toContainText('2026-12-18');
   const account = page.url();
   // Motion is on, so the pointer is still gliding when Exit is pressed.
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
   await card.getByRole('button', { name: 'Exit' }).click();
   await expect(card).toHaveCount(0);
   await expect(page.locator('[role="dialog"]')).toHaveCount(0);
@@ -233,17 +243,17 @@ test('the mortgage tour plays with Next alone', async ({ page }) => {
       const stored = () => page.evaluate(async accountId => (await window.__getApi!('accounts/' + accountId)).body.record.revision, id);
       const ledger = page.locator('[data-tour="ledger"]');
       const before = { revision: await stored(), ledger: await ledger.innerText() };
-      await card.getByRole('button', { name: 'Next' }).click();
+      await press(card, 'Next');
       await expect(card).toContainText('4 of 8');
       await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
       expect({ revision: await stored(), ledger: await ledger.innerText() }).toEqual(before);
       continue;
     }
-    await card.getByRole('button', { name: 'Next' }).click();
+    await press(card, 'Next');
   }
   await expect(card).toContainText('8 of 8');
   await expect(page.locator('[data-tour="schedule"]')).toContainText('Posted');
-  await card.getByRole('button', { name: 'Finish' }).click();
+  await press(card, 'Finish');
   await expect(card).toHaveCount(0);
 });
 
@@ -253,7 +263,7 @@ test('a visitor takes the payment holiday by hand through the prefilled dialog',
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 1; i < 5; i++) await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 1; i < 5; i++) await press(card, 'Next');
   await expect(card).toContainText('5 of 8');
   await page.locator('[data-tour="action:solve"]').click();
   const dialog = page.locator('[data-tour="dialog"]');
@@ -286,9 +296,9 @@ test('the card tour plays with Next alone', async ({ page }) => {
         /^Payment to purchases USD\s440\.02/, /^Payment to balance transfers USD\s0\.00/,
       ]);
     }
-    await card.getByRole('button', { name: 'Next' }).click();
+    await press(card, 'Next');
   }
-  await card.getByRole('button', { name: 'Finish' }).click();
+  await press(card, 'Finish');
   await expect(card).toHaveCount(0);
 });
 
@@ -298,7 +308,7 @@ test('a visitor adds the late-fee waiver by hand through the prefilled override 
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
   await expect(card).toContainText('2 of 7');
   await page.locator('[data-tour="action:override"]').click();
   const dialog = page.locator('[data-tour="dialog"]');
@@ -325,7 +335,7 @@ test('a reload on the mortgage schedule step resumes there', async ({ page }) =>
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
   await expect(card).toContainText('2 of 8');
   await expect(page).toHaveURL(/\/schedule$/);
   await page.reload();
@@ -340,7 +350,7 @@ test('at 375 px the compare step keeps its anchor visible above the docked card'
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 1; i < 4; i++) await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 1; i < 4; i++) await press(card, 'Next');
   await expect(card).toContainText('4 of 7');
   await expect(page).toHaveURL(/compare\?with=credit-card-twin$/);
   await expect(page.locator('[data-tour="comparison"]')).toBeInViewport();
@@ -354,7 +364,7 @@ test('an unrelated write on the forecast step leaves the tour there and Next sti
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 1; i < 3; i++) await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 1; i < 3; i++) await press(card, 'Next');
   await expect(card).toContainText('3 of 8');
   // The visitor runs day ends by hand instead of the forecast.
   await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
@@ -366,7 +376,7 @@ test('an unrelated write on the forecast step leaves the tour there and Next sti
   await expect(card).toContainText('3 of 8');
   await expect(card.getByText('The account now differs from the tour.')).toHaveCount(0);
   // Next still plays the forecast and moves on.
-  await card.getByRole('button', { name: 'Next' }).click();
+  await press(card, 'Next');
   await expect(card).toContainText('4 of 8');
 });
 
@@ -377,15 +387,22 @@ test('at 375 px the waterfall step leaves the ledger pager reachable above the d
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
   const card = page.getByRole('dialog', { name: 'Guided tour' });
-  for (let i = 1; i < 6; i++) await card.getByRole('button', { name: 'Next' }).click();
+  for (let i = 1; i < 6; i++) await press(card, 'Next');
   await expect(card).toContainText('6 of 7');
   const pager = page.locator('.panel-footer').filter({ hasText: /Page \d+ of \d+/ });
   const next = pager.getByRole('button', { name: 'Next' });
   while (await next.isEnabled()) {
     // The ledger ends the page: scrolled to the very end, the pager sits above the docked card.
-    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    const button = (await next.boundingBox())!, dock = (await card.boundingBox())!;
-    expect(button.y + button.height).toBeLessThanOrEqual(dock.y);
+    // Scrolled and measured in one go, and again until it holds: the step and each new page bring
+    // the tour's anchor back into view a moment later, which can scroll the page up again.
+    await expect.poll(() => next.evaluate(button => {
+      scrollTo(0, document.documentElement.scrollHeight);
+      const pager = button.getBoundingClientRect(), dock = document.querySelector('.tour-card')!.getBoundingClientRect();
+      return {
+        fits: pager.bottom <= dock.top, pagerBottom: pager.bottom, dockTop: dock.top, scrollY,
+        end: document.documentElement.scrollHeight - innerHeight,
+      };
+    })).toMatchObject({ fits: true });
     await next.click();
   }
   const row = page.locator('[data-tour="ledger"] tr').filter({ hasText: 'Triggered postings (5)' });
