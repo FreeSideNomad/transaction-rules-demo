@@ -41,6 +41,7 @@ macro_rules! tour {
 const DOCUMENTS: &[&str] = &[
     tour!("tiered-savings-backdate.tour.json"),
     tour!("calendar-mortgage-future.tour.json"),
+    tour!("credit-card-waiver.tour.json"),
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
