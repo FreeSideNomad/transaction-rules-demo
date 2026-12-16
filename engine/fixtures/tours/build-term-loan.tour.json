@@ -30,7 +30,7 @@
     { "id": "rate", "screen": "studio:rates", "anchor": "studio:rates:add", "title": "A fixed rate",
       "text": "One band, 7.50% a year, from 1 January 2026. The band covers every amount a loan can reach.",
       "build": [
-        { "kind": "rate", "name": "interest", "effective": "2026-01-01", "tiers": [ { "from": "0", "to": "1000000000000", "rate": "7.50" } ] }
+        { "kind": "rate", "name": "interest", "effective": "2026-01-01", "tiers": [ { "from": "0", "to": "1000000000000", "rate": "7.5" } ] }
       ] },
     { "id": "schedules", "screen": "studio:schedules", "anchor": "schedules", "title": "When things happen",
       "text": "Three schedules: once on the opening day, every day, and every month from one month after opening until maturity. Payments that fall on a weekend or US holiday move to the next business day.",
