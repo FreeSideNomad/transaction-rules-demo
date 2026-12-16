@@ -5,6 +5,9 @@ test.beforeEach(({ page }) => resetWorkspace(page));
 
 test('a relabelled savings revision opens new accounts while the seeded one stays on revision 1', async ({ page }) => {
   await page.goto('#/studio/account-types');
+  // The accounts list, which has two Tiered savings accounts, stays up for a moment after the
+  // hash change; wait for the Account Types page before choosing one.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account types');
   await page.getByRole('link', { name: 'Tiered savings' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings · revision 1');
   await page.getByRole('link', { name: 'Edit as new revision' }).click();
