@@ -229,18 +229,22 @@ First load seeds 25 live accounts instead of 15. Each of the ten new ones runs 3
 - The measurement runs in all three browsers, because WebKit and Firefox run the WASM day ends more slowly.
 - If seeding goes over the budget, fix the seeding path, not the histories. A seed `advance` can roll many days in one engine call (`runtime.advance` plus `take_postings` [A7]) instead of one `pending`/`roll`/`journal.record` per day. Only seeding takes this path; a user's advance keeps one operation per day. The seed accounts' History then shows one `day_end` operation per seed advance.
 
-## Engine API assumptions
+Before (0.3.1, 13 live accounts): Chromium / WebKit / Firefox medians 1363 / 966 / 967 ms (3 runs each, Apple M5), native release 272 ms. Run it with `SEED_TIMING=1 bunx playwright test -c playwright.local.config.ts e2e/seed-timing.spec.ts --project=<browser>` (the file comes before `--project`).
 
-Each one is to be confirmed or replaced in the plan's first task.
+## Engine API (reconciled with 0.4.0)
 
-- **[A1]** `AccountTypeRuntime::open_live(params)` accepts a type with an `instalment` rule. The opened account holds an unsolved schedule (payment 0) until solved.
-- **[A2]** The instalment operations work on a live account: `instalments`, `fix_instalment`, `unfix_instalment` and `calculate_payment_from`. They are either generic over the account kind (like `apply_changes<A: ChangeableAccount>`) or have live variants. They refuse to change slots before the open day. `instalments` returns every slot of the term, or only future slots; the adapter handles both.
-- **[A3]** There is a way to forecast a live account on a copy from its open day. For example, `runtime.forecast_live(&LiveAccount, to)` returns the projected postings and positions, or the account converts to a `ForecastAccount` that starts at the open day with today's positions. Projected instalments use the current schedule.
-- **[A4]** `apply_changes` on a live account with an instalment re-derives the future slots and reports `Applied.solved` as it does for forecast accounts. A backdated change replays postings and never alters a posted instalment.
-- **[A5]** On a live account, a rolled instalment is a system-generated posting with no `parent`. Its triggered children carry `parent` set to the instalment's sequence. (The brief says "Instalment postings and triggered children on live accounts carry `parent`". This design reads that as "the children of an instalment posting carry its sequence as `parent`". The reconciliation task confirms which.)
-- **[A6]** 0.3.2 loads 0.3.1 `AccountState` and `ForecastAccount` serializations.
-- **[A8]** A `StartOfDay` instalment due on day D posts when the live account opens day D. 0.3.1's `live.rs` `start_day` and `advance_days` work this way, and the `posted` rule relies on it.
-- **[A7]** (Only if the startup budget is exceeded.) `runtime.advance(&mut LiveAccount, to)` plus `take_postings` gives the same postings as the per-day `pending`/`roll` loop.
+0.3.2 was yanked; the plan targets `transaction-rules` 0.4.0 (with `business-calendar` 0.2), reconciled by its Task 0 on 2026-12-15. Where this spec says 0.3.2 elsewhere, read 0.4.0. The evidence (crate file and line, the A6 experiment) is in `.superpowers/sdd/task-0-report.md`.
+
+- **[A1] True.** `open_live` accepts a type with an `instalment` rule. It stores the slots `open` would derive, at zero until solved; a start-of-day slot on the start date posts as part of opening.
+- **[A2] True, generic and stricter than assumed.** `calculate_payment`, `calculate_payment_from`, `apply_calculated_instalment`, `fix_instalment`, `unfix_instalment`, `instalments` and `payment_cutoff` take any `A: ChangeableAccount` (`LiveAccount` or `ForecastAccount`). On a live account they refuse slots **on or before** the open day (`Error::InvalidParams`), including an end-of-day slot due on the open day that has not posted yet, and a solve starts the day after the open day from the live positions. `instalments` returns every slot, posted and to come. So §3 changes:
+  - a slot is **posted** (history) when its date is on or before the business date; the view needs no journal scan and no rebuild of past rows;
+  - a live `solve` accepts `from` on or after the business date and solves from the later of `from` and the next day. `from` before the business date fails with "Past instalments cannot change. Solve from {business date} or later." A fixed date on or before the business date fails with "The instalment on {date} is already posted." The adapter checks both before calling the engine.
+- **[A3] True, as `projection`.** `projection(&LiveAccount) -> Result<ForecastAccount, Error>` continues the live account from its open day's positions, with no postings; then `forecast(&mut copy, to)`. The live account is unchanged.
+- **[A4] True.** `apply_changes` on a live instalment account re-derives the slots after the open day and re-solves them from the later of the change's date and the next day (without adjusting the last payment), reporting `Applied::solved`. A back-dated batch reposts past instalments at their stored amounts. The adapter then re-solves once more with `adjust_final: true`, as its forecast branch does.
+- **[A5] True.** A rolled instalment posts with no `parent`; its triggered children carry the instalment's sequence.
+- **[A6] False.** 0.4.0 renames the business-day adjustments in product and saved-account JSON, and its calendar hash no longer covers per-schedule calendar names. A workspace seeded by 0.3.1, loaded under 0.4.0: as stored, no account opens and no configuration describes; after renaming the adjustments, the 3 seed accounts without calendars open and the 21 with calendars fail with `AccountMismatch`. §9 is replaced by the plan's Task 9: a one-time upgrade renames, replaces untouched seeds, and lists the visitor's accounts it cannot open, with Remove and Reset to demo data.
+- **[A7] True by construction.** `advance` and `pending`/`roll` run the same engine day loop. The plan still checks posting equality before using it for seeding.
+- **[A8] True.** A `StartOfDay` instalment due on day D posts when the live account opens day D.
 
 ## Open decisions for the user
 
@@ -258,6 +262,8 @@ D1–D4 below were settled by default in the plan. D5 is new from the review.
 - **D2. Returning browsers.** These are the options:
   - (a) replace untouched seed accounts automatically (**default**);
   - (b) leave them as forecast accounts until the user resets.
+
+  On 0.4.0 (A6 false), (a) is extended: the upgrade also replaces untouched seeds that 0.4.0 cannot open, and lists the visitor's changed or opened accounts it cannot open, with Remove and Reset to demo data. Option (b) is no longer viable as worded: 21 of the 24 seed accounts cannot be left as they are, because they no longer open.
 - **D3. Where the live schedule lives.** These are the options:
   - (a) a separate Schedule section (**default**);
   - (b) under History, below the ledger.
