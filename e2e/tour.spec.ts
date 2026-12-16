@@ -328,14 +328,13 @@ test('a visitor adds the late-fee waiver by hand through the prefilled override 
   await expect(card).toContainText('3 of 7');
 });
 
-test('the tour list offers all three tours in order', async ({ page }) => {
+test('the tour list offers every tour in order, account tours first', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   // The buttons read "Start" and carry the title as their name: read the titles in list order.
-  // Studio tours are listed too: this test is about the three account tours, in order.
   const titles = await page.locator('.tour-list strong').allTextContents();
-  const accountTours = titles.filter(title => /Back-value a deposit|Change a mortgage's future|Waive a late fee/.test(title));
-  expect(accountTours).toEqual([expect.stringMatching(/Back-value a deposit/), expect.stringMatching(/Change a mortgage's future/), expect.stringMatching(/Waive a late fee/)]);
+  expect(titles).toEqual([expect.stringMatching(/Back-value a deposit/), expect.stringMatching(/Change a mortgage's future/),
+    expect.stringMatching(/Waive a late fee/), expect.stringMatching(/Build a savings account/), expect.stringMatching(/Build a term loan/)]);
 });
 
 test('a reload on the mortgage schedule step resumes there', async ({ page }) => {

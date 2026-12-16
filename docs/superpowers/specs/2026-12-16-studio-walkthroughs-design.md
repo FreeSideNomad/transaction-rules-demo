@@ -51,7 +51,7 @@ In the lists below, **(checkpoint)** marks a step where the draft must also show
     - Actions: Deposit (post `deposit`), Withdraw (post `withdrawal`) and Run day ends (advance).
 12. **Publish** with the note "Simple Savings, built in the guided tour".
 13. **Open an account** from the revision view: live, opened on 2026-12-01, initial deposit 15,000. The tour now follows the new account.
-14. **Month end.** Run day ends to 2026-12-31. One `capitalise` posting appears, and `accrued_interest` returns to 0. The figures are pinned.
+14. **Month end.** Run day ends through 31 December 2026 (advance to 2027-01-01: an advance runs every day end before the date it names). One `capitalise` posting appears; `accrued_interest` keeps only the sub-cent remainder. The figures are pinned.
 15. **Constraint at work.** Withdraw 20,000. The engine refuses it with `covered`, and the step passes on that refusal. Wrap-up: the account is the visitor's to keep exploring.
 
 ### Term Loan (17 steps)
@@ -90,7 +90,7 @@ In the lists below, **(checkpoint)** marks a step where the draft must also show
 14. **Publish.**
 15. **Open an account**: live, opened on 2026-12-01, loan amount 12,000 and term 12 months. The overview shows the monthly payment.
 16. **Schedule.** The Schedule section lists 12 instalments, pinned in `expect.instalments`. The note points out the first one: 1 January 2027 is a holiday, so it falls on Monday 4 January.
-17. **First payment.** Run day ends to 2027-01-04. One `charge_interest` and one `repayment` post. The figures are pinned. Wrap-up.
+17. **First payment.** Run day ends through 4 January 2027 (advance to 2027-01-05). One `charge_interest` and one `repayment` post. The figures are pinned. Wrap-up.
 
 ## 2. Tour document
 
@@ -148,7 +148,7 @@ Studio tours are `engine/fixtures/tours/<id>.tour.json` files, bundled like the 
 | `position` | `name`, `label`, `unit`, `replay_minimum?` |
 | `property` | `name`, `label`, `unit` |
 | `date` | `name`, `label` |
-| `rate` | `name`, `effective`, `tiers: [{from, to, rate}]`. The rate is a percent, as the editor shows it. The top tier's `to` is 1000000000, because the editor needs an upper limit. |
+| `rate` | `name`, `effective`, `tiers: [{from, to, rate}]`. The rate is a percent, as the editor shows it. The top tier's `to` is a large upper limit, because the editor needs one: 1000000000 for the savings, and 1000000000000 for the loan, whose instalment solve tries amounts above a billion. |
 | `calendar` | `name`, the calendar lineage to bind |
 | `schedule` | `name`, `frequency`, `interval`, `start`, `end_type`, `end?`, `adjustment`, `calendar?` |
 | `transaction_type` | `name`, `label`, `rules: [["Credit"\|"Debit", position]]`, `accrual?`, `maximum_precision?` (set for the accrual types, so daily interest keeps its full precision) |
