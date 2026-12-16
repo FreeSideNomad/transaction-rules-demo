@@ -1717,6 +1717,7 @@ components:
         summary: { type: string }
         order: { type: integer }
         steps: { type: integer, description: Number of steps. }
+        kind: { type: string, enum: [account, studio], description: Whether the tour runs on a seeded account or builds an Account Type in the Studio. }
 
     Tour:
       type: object
@@ -1728,6 +1729,7 @@ components:
         summary: { type: string }
         order: { type: integer }
         seed: { type: string, description: The bundled seed the tour account opens from. }
+        kind: { type: string, enum: [account, studio] }
         steps: { type: array, items: { $ref: '#/components/schemas/TourStep' } }
 
     TourStep:

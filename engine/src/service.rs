@@ -765,7 +765,7 @@ impl Service {
             .map(|tour| {
                 json!({
                     "id": tour.id, "title": tour.title, "summary": tour.summary,
-                    "order": tour.order, "steps": tour.steps.len(),
+                    "order": tour.order, "steps": tour.steps.len(), "kind": tour.kind,
                 })
             })
             .collect()
@@ -778,7 +778,15 @@ impl Service {
 
     pub async fn open_tour_account(&self, id: &str) -> ApiResult<Value> {
         let tour = crate::tours::find(id).ok_or_else(tour_not_found)?;
-        let (_, seed) = seed::find_seed(&tour.seed).ok_or_else(ApiError::internal)?;
+        if tour.kind == crate::tours::Kind::Studio {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "tour_kind",
+                "This tour builds its account in the Product Studio.",
+            ));
+        }
+        let seed_id = tour.seed.as_deref().ok_or_else(ApiError::internal)?;
+        let (_, seed) = seed::find_seed(seed_id).ok_or_else(ApiError::internal)?;
         let kind = self.account_type(&seed.product_revision).await?;
         let prefix = format!("Tour · {} · ", tour.title);
         // One more than the highest number in use, so a deleted account's number

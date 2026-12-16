@@ -20,8 +20,8 @@ fn tours_are_listed_in_order_and_found_by_id() {
     sorted.sort();
     assert_eq!(orders, sorted);
     assert_eq!(
-        tours::find("tiered-savings-backdate").unwrap().seed,
-        "tiered-savings"
+        tours::find("tiered-savings-backdate").unwrap().seed.as_deref(),
+        Some("tiered-savings")
     );
     assert!(tours::find("nope").is_none());
 }
@@ -207,7 +207,7 @@ fn amount(positions: &serde_json::Value, name: &str) -> Decimal {
 
 #[test]
 fn every_tour_reaches_its_expected_figures() {
-    for tour in tours::all() {
+    for tour in tours::all().into_iter().filter(|t| t.kind == tours::Kind::Account) {
         let results = run(&tour);
         for (step, (id, positions, instalments, added)) in tour
             .steps
@@ -263,7 +263,7 @@ fn every_tour_reaches_its_expected_figures() {
 #[test]
 #[ignore = "prints the figures to pin; run with --ignored --nocapture"]
 fn print_tour_figures() {
-    for tour in tours::all() {
+    for tour in tours::all().into_iter().filter(|t| t.kind == tours::Kind::Account) {
         for (id, positions, instalments, added) in run(&tour) {
             println!("{} {id}: {positions} {added:?}", tour.id);
             for row in instalments

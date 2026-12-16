@@ -1160,6 +1160,11 @@ export interface components {
             order: number;
             /** @description Number of steps. */
             steps: number;
+            /**
+             * @description Whether the tour runs on a seeded account or builds an Account Type in the Studio.
+             * @enum {string}
+             */
+            kind?: "account" | "studio";
         };
         Tour: {
             id: string;
@@ -1168,6 +1173,8 @@ export interface components {
             order: number;
             /** @description The bundled seed the tour account opens from. */
             seed: string;
+            /** @enum {string} */
+            kind?: "account" | "studio";
             steps: components["schemas"]["TourStep"][];
         };
         TourStep: {

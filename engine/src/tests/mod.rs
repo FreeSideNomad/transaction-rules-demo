@@ -11,6 +11,7 @@ mod live_instalments;
 mod regression;
 mod router;
 mod service;
+mod studio_tours;
 mod tours;
 
 use serde_json::json;

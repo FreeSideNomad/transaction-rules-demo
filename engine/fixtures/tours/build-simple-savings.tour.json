@@ -1,0 +1,22 @@
+{
+  "id": "build-simple-savings",
+  "kind": "studio",
+  "title": "Build a savings account",
+  "summary": "Design a savings product from a blank page: positions, a tiered rate, interest rules and a safety check. Then publish it and open an account.",
+  "order": 4,
+  "start": { "name_prefix": "simple_savings_tour", "label": "Simple Savings" },
+  "steps": [
+    { "id": "intro", "screen": "studio:overview", "anchor": "studio:nav:overview", "title": "A blank Account Type",
+      "text": "This is a new, empty draft. An Account Type is the recipe every account of a product follows. The sections on the left hold its parts. You will fill them in order, and the bar at the bottom checks the draft as you go." },
+    { "id": "identity", "screen": "studio:overview", "anchor": "studio:identity:description", "title": "Say what it is",
+      "text": "The tour has named the product for you. Add a one-line description, so anyone choosing a product knows what this one does.",
+      "build": [ { "kind": "identity", "description": "A simple savings account that pays tiered interest at each month end." } ] },
+    { "id": "positions", "screen": "studio:overview", "anchor": "studio:positions", "title": "Where the money sits",
+      "text": "A position is a running total the engine keeps for each account. This product needs two.",
+      "why": "Interest builds up in accrued_interest every day and moves into balance at month end, so the balance the customer sees only changes when interest is paid.",
+      "build": [
+        { "kind": "position", "name": "balance", "label": "Balance", "unit": "currency", "replay_minimum": "0" },
+        { "kind": "position", "name": "accrued_interest", "label": "Accrued interest", "unit": "currency" }
+      ] }
+  ]
+}

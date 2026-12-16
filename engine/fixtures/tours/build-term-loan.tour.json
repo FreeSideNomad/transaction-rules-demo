@@ -1,0 +1,23 @@
+{
+  "id": "build-term-loan",
+  "kind": "studio",
+  "title": "Build a term loan",
+  "summary": "Design a loan from a blank page: a fee, daily interest and a monthly payment solved to repay it exactly. Then publish it and open a loan.",
+  "order": 5,
+  "start": { "name_prefix": "term_loan_tour", "label": "Term Loan" },
+  "steps": [
+    { "id": "intro", "screen": "studio:overview", "anchor": "studio:nav:overview", "title": "A blank Account Type",
+      "text": "This is a new, empty draft. You will build a loan that pays out on the day it opens, charges a fee, and is repaid in equal monthly payments." },
+    { "id": "identity", "screen": "studio:overview", "anchor": "studio:identity:description", "title": "Say what it is",
+      "text": "The tour has named the product for you. Add a one-line description.",
+      "build": [ { "kind": "identity", "description": "A fixed-rate loan repaid in equal monthly payments, with a one-off origination fee." } ] },
+    { "id": "positions", "screen": "studio:overview", "anchor": "studio:positions", "title": "What the borrower owes",
+      "text": "Three running totals: what is still owed, the interest building up since the last payment, and the fees charged.",
+      "why": "Keeping fees in their own position lets the account screen show them apart, even though the fee is also added to what is owed.",
+      "build": [
+        { "kind": "position", "name": "principal", "label": "Outstanding principal", "unit": "currency" },
+        { "kind": "position", "name": "accrued_interest", "label": "Accrued interest", "unit": "currency" },
+        { "kind": "position", "name": "fees", "label": "Fees charged", "unit": "currency" }
+      ] }
+  ]
+}
