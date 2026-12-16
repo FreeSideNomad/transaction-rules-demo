@@ -545,7 +545,11 @@ fn a_workspace_exports_and_imports_over_rest() {
         get(&app, REVISIONS).body.as_array().unwrap().len(),
         crate::seed::BUNDLES.len()
     );
-    let refused = post(&app, "/api/v1/workspace/import", json!({ "format": "other" }));
+    let refused = post(
+        &app,
+        "/api/v1/workspace/import",
+        json!({ "format": "other" }),
+    );
     assert_eq!(refused.status, 422);
     assert_eq!(refused.body["code"], "invalid_workspace");
 }
@@ -722,6 +726,41 @@ fn comparing_revisions_answers_200_and_names_bad_fields() {
     }
 }
 
+#[test]
+fn comparing_a_draft_answers_200_and_rejects_malformed_sides() {
+    let app = app();
+    let base = get(&app, "/api/v1/account-type-revisions/tiered-savings-v2");
+    let form = json!({
+        "mode": "live", "opened_on": "2027-01-01",
+        "values": { "initial_deposit": "20000", "margin_percent": "0" }
+    });
+    let reply = post(
+        &app,
+        "/api/v1/account-type-comparisons",
+        json!({ "left": "tiered-savings-v2",
+            "right": { "draft": { "configuration": base.body["configuration"], "presentation": base.body["presentation"] } },
+            "form": form }),
+    );
+    assert_eq!(reply.status, 200, "{}", reply.body);
+    assert_eq!(reply.body["right"]["product_revision"], Value::Null);
+    for bad in [
+        json!({ "draft": {} }),
+        json!({ "draft": { "configuration": 1 } }),
+        json!({ "draft": { "configuration": {}, "presentation": 1 } }),
+        json!({ "draft": { "configuration": {}, "extra": 1 } }),
+        json!({ "draft": { "configuration": {} }, "other": 1 }),
+        json!({ "other": 1 }),
+        json!(""),
+    ] {
+        let reply = post(
+            &app,
+            "/api/v1/account-type-comparisons",
+            json!({ "left": "tiered-savings-v2", "right": bad, "form": form }),
+        );
+        failed(reply, 400, "invalid_field");
+    }
+}
+
 const EXPRESSIONS: &str = "/api/v1/expression-validations";
 const VOCABULARY: &str = "/api/v1/expression-vocabularies";
 
@@ -829,12 +868,22 @@ fn a_holiday_set_lists_its_dates_through_a_year() {
     assert_eq!(reply.body["from"], "2025-01-01");
     assert_eq!(reply.body["through"], "2066-12-31");
     let holidays = reply.body["holidays"].as_array().unwrap();
-    assert!(holidays.last().unwrap()["value"].as_str().unwrap().starts_with("2066-"));
+    assert!(
+        holidays.last().unwrap()["value"]
+            .as_str()
+            .unwrap()
+            .starts_with("2066-")
+    );
     assert!(holidays[0]["description"].is_string());
 
     let longer = get(&app, "/api/v1/holiday-sets/il-bank-of-israel?through=2070");
     assert_eq!(longer.body["through"], "2070-12-31");
-    let last = longer.body["holidays"].as_array().unwrap().last().unwrap().clone();
+    let last = longer.body["holidays"]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .clone();
     assert!(last["value"].as_str().unwrap().starts_with("2070-"));
 }
 
@@ -842,8 +891,14 @@ fn a_holiday_set_lists_its_dates_through_a_year() {
 fn a_holiday_set_year_must_be_2025_to_2099() {
     let app = app();
     for through in ["2024", "2100", "x", ""] {
-        let reply = get(&app, &format!("/api/v1/holiday-sets/target2?through={through}"));
-        assert_eq!(reply.body["diagnostics"][0]["path"], "/through", "{through}");
+        let reply = get(
+            &app,
+            &format!("/api/v1/holiday-sets/target2?through={through}"),
+        );
+        assert_eq!(
+            reply.body["diagnostics"][0]["path"], "/through",
+            "{through}"
+        );
         let detail = failed(reply, 422, "invalid_parameter");
         assert_eq!(detail, "Choose a year from 2025 to 2099.");
     }
@@ -851,7 +906,11 @@ fn a_holiday_set_year_must_be_2025_to_2099() {
 
 #[test]
 fn an_unknown_holiday_set_is_not_found() {
-    let detail = failed(get(&app(), "/api/v1/holiday-sets/nope"), 404, "holiday_set_not_found");
+    let detail = failed(
+        get(&app(), "/api/v1/holiday-sets/nope"),
+        404,
+        "holiday_set_not_found",
+    );
     assert_eq!(detail, "This holiday set is unavailable.");
 }
 

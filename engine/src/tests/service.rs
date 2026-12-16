@@ -3,7 +3,7 @@ use crate::presentation::recipe::OpeningForm;
 use crate::presentation::{Diagnostic, Mode, display_name};
 use crate::repo::sqlite::SqliteStore;
 use crate::repo::{Missing, RepoError};
-use crate::service::{OpeningRequest, Publication, Service};
+use crate::service::{ComparisonTarget, OpeningRequest, Publication, Service};
 use futures::executor::block_on;
 use http::StatusCode;
 use rust_decimal::Decimal;
@@ -1355,6 +1355,84 @@ fn savings_form() -> OpeningForm {
 }
 
 #[test]
+fn comparing_a_draft_with_its_revision_shows_the_rate_change() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let mut configuration = base["configuration"].clone();
+    configuration["rates"][0]["tiers"]["2026-01-01"][1]["rate"] = json!("0.0465");
+    let result = block_on(service.compare(
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
+        ComparisonTarget::Draft {
+            configuration,
+            presentation: Some(base["presentation"].clone()),
+        },
+        savings_form(),
+        Some("2027-01-31".into()),
+    ))
+    .unwrap();
+    assert_eq!(result["right"]["product_revision"], Value::Null);
+    assert_eq!(result["right"]["number"], Value::Null);
+    assert!(result["right"].get("snapshot").is_some());
+    let paths: Vec<_> = result["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["path"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        paths,
+        vec!["/configuration/rates/0/tiers/2026-01-01/1/rate"]
+    );
+    assert_eq!(
+        block_on(service.list_types(None)).unwrap().len(),
+        block_on(seeded().list_types(None)).unwrap().len(),
+        "nothing stored"
+    );
+}
+
+#[test]
+fn an_invalid_draft_side_carries_its_error_and_the_other_side_still_opens() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let mut configuration = base["configuration"].clone();
+    configuration["scheduled_transactions"][0]["transaction_type"] = json!("missing_type");
+    let result = block_on(service.compare(
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
+        ComparisonTarget::Draft {
+            configuration,
+            presentation: None,
+        },
+        savings_form(),
+        None,
+    ))
+    .unwrap();
+    assert!(result["left"].get("snapshot").is_some());
+    assert!(
+        result["right"]["error"]["diagnostics"]
+            .as_array()
+            .is_some_and(|d| !d.is_empty())
+    );
+    assert_eq!(result["outcomes"], json!([]));
+}
+
+#[test]
+fn a_draft_compared_with_an_unknown_revision_is_not_found() {
+    let service = seeded();
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let error = block_on(service.compare(
+        ComparisonTarget::Revision("nope".into()),
+        ComparisonTarget::Draft {
+            configuration: base["configuration"].clone(),
+            presentation: None,
+        },
+        savings_form(),
+        None,
+    ))
+    .unwrap_err();
+    assert_eq!(error.status, StatusCode::NOT_FOUND);
+}
+
+#[test]
 fn comparing_two_savings_rates_shows_the_interest_difference() {
     let service = seeded();
     let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
@@ -1365,8 +1443,8 @@ fn comparing_two_savings_rates_shows_the_interest_difference() {
     let right = block_on(service.publish_type(next)).unwrap();
     let right = right["product_revision"].as_str().unwrap();
     let result = block_on(service.compare(
-        "tiered-savings-v2",
-        right,
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
+        ComparisonTarget::Revision(right.into()),
         savings_form(),
         Some("2027-01-31".into()),
     ))
@@ -1417,8 +1495,13 @@ fn comparing_calendar_revisions_reads_changes_per_date() {
     next.base_revision = Some("calendar-mortgage-v1".into());
     let right = block_on(service.publish_type(next)).unwrap();
     let right = right["product_revision"].as_str().unwrap();
-    let result =
-        block_on(service.compare("calendar-mortgage-v1", right, mortgage_form(), None)).unwrap();
+    let result = block_on(service.compare(
+        ComparisonTarget::Revision("calendar-mortgage-v1".into()),
+        ComparisonTarget::Revision(right.into()),
+        mortgage_form(),
+        None,
+    ))
+    .unwrap();
     let changes: Vec<&Value> = result["changes"]
         .as_array()
         .unwrap()
@@ -1447,9 +1530,13 @@ fn comparing_mortgages_reports_payments_and_a_rejected_side() {
         "2025-01-15",
         &[("loan_amount", "500000"), ("term_years", "30")],
     );
-    let same =
-        block_on(service.compare("fixed-mortgage-v1", "fixed-mortgage-v1", form.clone(), None))
-            .unwrap();
+    let same = block_on(service.compare(
+        ComparisonTarget::Revision("fixed-mortgage-v1".into()),
+        ComparisonTarget::Revision("fixed-mortgage-v1".into()),
+        form.clone(),
+        None,
+    ))
+    .unwrap();
     let kinds: Vec<_> = same["outcomes"]
         .as_array()
         .unwrap()
@@ -1461,8 +1548,13 @@ fn comparing_mortgages_reports_payments_and_a_rejected_side() {
     );
     assert!(same["changes"].as_array().unwrap().is_empty());
     // Savings' recipe does not know the mortgage fields: that side is rejected, the other still opens.
-    let mixed =
-        block_on(service.compare("fixed-mortgage-v1", "tiered-savings-v2", form, None)).unwrap();
+    let mixed = block_on(service.compare(
+        ComparisonTarget::Revision("fixed-mortgage-v1".into()),
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
+        form,
+        None,
+    ))
+    .unwrap();
     assert!(mixed["left"]["snapshot"].is_object());
     assert_eq!(mixed["right"]["error"]["code"], "opening_invalid");
     assert!(mixed["outcomes"].as_array().unwrap().is_empty());
@@ -1474,14 +1566,19 @@ fn comparison_errors_and_nothing_is_stored() {
     block_on(service.ensure_seeded()).unwrap();
     let before = count_previews(&store);
     failure(
-        block_on(service.compare("missing", "tiered-savings-v2", savings_form(), None)),
+        block_on(service.compare(
+            ComparisonTarget::Revision("missing".into()),
+            ComparisonTarget::Revision("tiered-savings-v2".into()),
+            savings_form(),
+            None,
+        )),
         404,
         "account_type_not_found",
     );
     let found = diagnostics(
         block_on(service.compare(
-            "tiered-savings-v2",
-            "tiered-savings-v2",
+            ComparisonTarget::Revision("tiered-savings-v2".into()),
+            ComparisonTarget::Revision("tiered-savings-v2".into()),
             savings_form(),
             Some("2026-12-31".into()),
         )),
@@ -1489,8 +1586,8 @@ fn comparison_errors_and_nothing_is_stored() {
     );
     assert_eq!(found[0].path, "/through");
     block_on(service.compare(
-        "tiered-savings-v2",
-        "tiered-savings-v2",
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
         savings_form(),
         Some("2027-01-10".into()),
     ))
@@ -1520,8 +1617,8 @@ fn forecast_sides_ignore_through() {
     let service = seeded();
     let run = |through: Option<&str>| {
         block_on(service.compare(
-            "fixed-mortgage-v1",
-            "fixed-mortgage-v1",
+            ComparisonTarget::Revision("fixed-mortgage-v1".into()),
+            ComparisonTarget::Revision("fixed-mortgage-v1".into()),
             mortgage_form(),
             through.map(str::to_owned),
         ))
@@ -1541,8 +1638,8 @@ fn a_rejected_advance_is_that_sides_error_only() {
     // the form and `through`, so no seeded input rejects one side only: each carries its
     // error and the comparison still answers 200.
     let result = block_on(service.compare(
-        "tiered-savings-v2",
-        "tiered-savings-v2",
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
+        ComparisonTarget::Revision("tiered-savings-v2".into()),
         savings_form(),
         Some("2027-01-01".into()),
     ))
@@ -1560,8 +1657,8 @@ fn an_unreadable_through_is_through_invalid() {
     for through in ["nope", "2027-1-31", ""] {
         let found = diagnostics(
             block_on(service.compare(
-                "tiered-savings-v2",
-                "tiered-savings-v2",
+                ComparisonTarget::Revision("tiered-savings-v2".into()),
+                ComparisonTarget::Revision("tiered-savings-v2".into()),
                 savings_form(),
                 Some(through.into()),
             )),
@@ -1576,8 +1673,8 @@ fn a_through_more_than_fifty_years_out_is_through_invalid() {
     let service = seeded();
     let detail_of = |through: &str| {
         block_on(service.compare(
-            "tiered-savings-v2",
-            "tiered-savings-v2",
+            ComparisonTarget::Revision("tiered-savings-v2".into()),
+            ComparisonTarget::Revision("tiered-savings-v2".into()),
             savings_form(),
             Some(through.into()),
         ))
@@ -1656,8 +1753,8 @@ fn differences_keep_the_larger_scale_and_overflow_is_null() {
 fn forecast_comparison_outcomes_are_positions_then_payments() {
     let service = seeded();
     let result = block_on(service.compare(
-        "fixed-mortgage-v1",
-        "fixed-mortgage-v1",
+        ComparisonTarget::Revision("fixed-mortgage-v1".into()),
+        ComparisonTarget::Revision("fixed-mortgage-v1".into()),
         mortgage_form(),
         None,
     ))
@@ -1678,8 +1775,8 @@ fn forecast_comparison_outcomes_are_positions_then_payments() {
 fn changes_include_presentation_and_calendar_paths() {
     let service = seeded();
     let result = block_on(service.compare(
-        "calendar-mortgage-v1",
-        "fixed-mortgage-v1",
+        ComparisonTarget::Revision("calendar-mortgage-v1".into()),
+        ComparisonTarget::Revision("fixed-mortgage-v1".into()),
         mortgage_form(),
         None,
     ))
@@ -1754,13 +1851,22 @@ fn the_seeded_cards_compare_with_their_payment_differences() {
     let positions = report["positions"].as_array().unwrap();
     let row = |name: &str| positions.iter().find(|row| row["name"] == name).unwrap();
     // Difference is the twin minus the card.
-    assert_eq!(decimal(&row("purchases")["difference"]), Decimal::from_str("393.55").unwrap());
-    assert_eq!(decimal(&row("balance_transfers")["difference"]), Decimal::from_str("43.37").unwrap());
+    assert_eq!(
+        decimal(&row("purchases")["difference"]),
+        Decimal::from_str("393.55").unwrap()
+    );
+    assert_eq!(
+        decimal(&row("balance_transfers")["difference"]),
+        Decimal::from_str("43.37").unwrap()
+    );
     assert_eq!(decimal(&row("fees")["difference"]), Decimal::ZERO);
     assert_eq!(report["overrides"], json!([]));
     // Each card missed a different due date.
     let late = |side: &str| {
-        report["postings"].as_array().unwrap().iter()
+        report["postings"]
+            .as_array()
+            .unwrap()
+            .iter()
             .filter(|p| p["type"] == "late_fee" && p["side"] == side)
             .map(|p| text(&p["valueDate"]))
             .collect::<Vec<_>>()
@@ -1780,7 +1886,11 @@ fn a_suppressed_late_fee_shows_as_an_override_and_a_posting() {
     });
     act_on(&service, "credit-card", suppress);
     for id in ["credit-card", "credit-card-twin"] {
-        act_on(&service, id, json!({ "kind": "advance", "to": "2027-01-18" }));
+        act_on(
+            &service,
+            id,
+            json!({ "kind": "advance", "to": "2027-01-18" }),
+        );
     }
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
     assert_eq!(report["left"]["businessDate"], "2027-01-18");
@@ -1818,7 +1928,11 @@ fn the_same_override_on_both_cards_matches_whatever_its_id() {
         "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
     });
     // The twin takes an earlier action, so the two overrides get different ids.
-    act_on(&service, "credit-card-twin", json!({ "kind": "advance", "to": "2027-02-11" }));
+    act_on(
+        &service,
+        "credit-card-twin",
+        json!({ "kind": "advance", "to": "2027-02-11" }),
+    );
     act_on(&service, "credit-card", suppress.clone());
     act_on(&service, "credit-card-twin", suppress);
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
@@ -1831,7 +1945,10 @@ fn the_same_override_on_both_cards_matches_whatever_its_id() {
 #[test]
 fn different_overrides_with_the_same_id_stay_one_per_side() {
     let service = seeded();
-    for (id, to) in [("credit-card", "2027-03-01"), ("credit-card-twin", "2027-03-15")] {
+    for (id, to) in [
+        ("credit-card", "2027-03-01"),
+        ("credit-card-twin", "2027-03-15"),
+    ] {
         act_on(
             &service,
             id,
@@ -1896,7 +2013,12 @@ fn a_date_action_moves_a_live_accounts_dated_date() {
         .unwrap();
     // The restored state holds the new date itself, not only the journal's record of it.
     let state: Value = serde_json::from_str(&stored.state).unwrap();
-    assert_eq!(state["snapshot"]["dates"], json!(["2027-09-01"]), "{}", stored.state);
+    assert_eq!(
+        state["snapshot"]["dates"],
+        json!(["2027-09-01"]),
+        "{}",
+        stored.state
+    );
     assert_eq!(
         state["snapshot"]["dated_dates"],
         json!([{ "2027-01-03": "2027-09-01" }]),
@@ -2229,7 +2351,10 @@ fn an_exported_workspace_imports_back_unchanged() {
     assert!(document["tables"].get("previews").is_none());
     block_on(service.reset()).unwrap();
     block_on(service.import_workspace(document)).unwrap();
-    assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
+    assert_eq!(
+        block_on(service.get_account("tiered-savings")).unwrap(),
+        before
+    );
     assert_eq!(before["record"]["revision"], 2);
 }
 
@@ -2248,13 +2373,22 @@ fn a_workspace_that_cannot_be_loaded_is_refused_and_changes_nothing() {
     unreadable["tables"]["account_types"][0]["configuration"] = json!("{}");
     let mut no_tables = good.clone();
     no_tables["tables"] = json!(null);
-    for document in [other_format, other_version, other_schema, unreadable, no_tables] {
+    for document in [
+        other_format,
+        other_version,
+        other_schema,
+        unreadable,
+        no_tables,
+    ] {
         failure(
             block_on(service.import_workspace(document)),
             422,
             "invalid_workspace",
         );
-        assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
+        assert_eq!(
+            block_on(service.get_account("tiered-savings")).unwrap(),
+            before
+        );
     }
     assert_eq!(block_on(service.export_workspace()).unwrap(), good);
 }
@@ -2290,8 +2424,8 @@ fn importing_clears_the_stored_previews() {
     .unwrap();
     let document = block_on(service.export_workspace()).unwrap();
     block_on(service.import_workspace(document)).unwrap();
-    let error = block_on(service.apply_action("tiered-savings", 1, text(&preview["id"])))
-        .unwrap_err();
+    let error =
+        block_on(service.apply_action("tiered-savings", 1, text(&preview["id"]))).unwrap_err();
     assert_eq!(error.status.as_u16(), 404, "{}", error.detail);
 }
 

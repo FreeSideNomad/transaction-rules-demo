@@ -387,14 +387,61 @@ pub(crate) fn embedded_calendars(configuration: &Value) -> ApiResult<Vec<Calenda
     Ok(refs)
 }
 
+/// One side of a comparison: a published revision, or a draft opened in memory.
+#[derive(Debug, Clone)]
+pub enum ComparisonTarget {
+    Revision(String),
+    Draft {
+        configuration: Value,
+        presentation: Option<Value>,
+    },
+}
+
+/// A side as the comparison holds it: a record to open, or the error a draft was
+/// rejected with. `draft` marks a record that was never stored.
+enum ComparisonSource {
+    Record {
+        record: AccountTypeRecord,
+        draft: bool,
+    },
+    Rejected(ApiError),
+}
+
+/// A draft as an unsaved record: checked like a publish, never stored.
+fn draft_record(configuration: Value, presentation: Option<Value>) -> ApiResult<AccountTypeRecord> {
+    let (descriptor, _) = checked(&configuration, presentation.as_ref())?;
+    Ok(AccountTypeRecord {
+        revision: String::new(),
+        lineage: lineage_of(&configuration),
+        configuration,
+        descriptor,
+        presentation,
+        number: 0,
+        base_revision: None,
+        note: None,
+        calendar_bindings: Vec::new(),
+    })
+}
+
+/// The identity a side reports: null for a draft.
+fn side_identity(record: Option<&AccountTypeRecord>, draft: bool) -> Value {
+    match record {
+        Some(record) if !draft => {
+            json!({ "product_revision": record.revision, "number": record.number })
+        }
+        _ => json!({ "product_revision": Value::Null, "number": Value::Null }),
+    }
+}
+
 /// One side of a comparison: the account as it would open, run through `through`
 /// when it is live, or the reason it could not be.
 fn comparison_side(
     kind: &AccountTypeRecord,
+    draft: bool,
     form: &OpeningForm,
     through: Option<&str>,
 ) -> (Value, Option<Value>) {
-    let mut side = json!({ "product_revision": kind.revision, "number": kind.number });
+    let mut side = side_identity(Some(kind), draft);
     let run = || -> ApiResult<Value> {
         let (mut view, _) = candidate(kind, OpeningRequest::Form(form.clone()))?;
         if let Some(to) = through
@@ -766,7 +813,13 @@ impl Service {
 
     /// Replaces the workspace with a document from `export_workspace`, or changes nothing.
     pub async fn import_workspace(&self, document: Value) -> ApiResult<()> {
-        let invalid = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_workspace", detail);
+        let invalid = |detail: &str| {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_workspace",
+                detail,
+            )
+        };
         if document["format"] != WORKSPACE_FORMAT {
             return Err(invalid("This file is not a workspace export."));
         }
@@ -838,7 +891,10 @@ impl Service {
         let diagnostics = scope.check(&expression, place, "");
         let valid = diagnostics.is_empty();
         let mut answer = json!({ "valid": valid, "diagnostics": diagnostics });
-        if let Some(kind) = valid.then(|| scope.reported_type(&expression, place)).flatten() {
+        if let Some(kind) = valid
+            .then(|| scope.reported_type(&expression, place))
+            .flatten()
+        {
             answer["type"] = json!(kind);
         }
         Ok(answer)
@@ -1078,15 +1134,14 @@ impl Service {
     /// `through`; a side the engine or its recipe rejects carries its `error` instead.
     pub async fn compare(
         &self,
-        left: &str,
-        right: &str,
+        left: ComparisonTarget,
+        right: ComparisonTarget,
         form: OpeningForm,
         through: Option<String>,
     ) -> ApiResult<Value> {
-        let (left_kind, right_kind) = (
-            self.account_type(left).await?,
-            self.account_type(right).await?,
-        );
+        // An unknown revision is a 404 before anything else; an invalid draft is a side error.
+        let (left_source, left_raw) = self.comparison_source(left).await?;
+        let (right_source, right_raw) = self.comparison_source(right).await?;
         if let Some(through) = &through {
             let date = |text: &str| serde_json::from_value::<transaction_rules::Date>(json!(text));
             // An unreadable opening date is reported by the sides.
@@ -1116,15 +1171,33 @@ impl Service {
             }
         }
         let calendars = self.calendars_by_revision().await?;
-        let (left_side, left_view) = comparison_side(&left_kind, &form, through.as_deref());
-        let (right_side, right_view) = comparison_side(&right_kind, &form, through.as_deref());
+        let side = |source: &ComparisonSource| match source {
+            ComparisonSource::Record { record, draft } => {
+                comparison_side(record, *draft, &form, through.as_deref())
+            }
+            ComparisonSource::Rejected(error) => {
+                let mut side = side_identity(None, true);
+                side["error"] = error.body();
+                (side, None)
+            }
+        };
+        let (left_side, left_view) = side(&left_source);
+        let (right_side, right_view) = side(&right_source);
         let outcomes = match (&left_view, &right_view) {
             (Some(left), Some(right)) => comparison_outcomes(left, right),
             _ => Vec::new(),
         };
+        let document = |source: &ComparisonSource, raw: &Value| -> ApiResult<Value> {
+            match source {
+                ComparisonSource::Record { record, .. } => {
+                    Ok(comparable(&published(record, &calendars)?))
+                }
+                ComparisonSource::Rejected(_) => Ok(comparable(raw)),
+            }
+        };
         let changes = crate::diff::changes(
-            &comparable(&published(&left_kind, &calendars)?),
-            &comparable(&published(&right_kind, &calendars)?),
+            &document(&left_source, &left_raw)?,
+            &document(&right_source, &right_raw)?,
         );
         Ok(json!({
             "left": left_side,
@@ -1132,6 +1205,41 @@ impl Service {
             "outcomes": outcomes,
             "changes": changes,
         }))
+    }
+
+    /// A revision's record, or a checked draft. A draft the engine rejects is kept
+    /// with its error, and its submitted documents for the diff; a missing revision is a 404.
+    async fn comparison_source(
+        &self,
+        target: ComparisonTarget,
+    ) -> ApiResult<(ComparisonSource, Value)> {
+        match target {
+            ComparisonTarget::Revision(id) => Ok((
+                ComparisonSource::Record {
+                    record: self.account_type(&id).await?,
+                    draft: false,
+                },
+                Value::Null,
+            )),
+            ComparisonTarget::Draft {
+                configuration,
+                presentation,
+            } => {
+                let raw = json!({
+                    "configuration": configuration,
+                    "presentation": presentation,
+                    "calendars": [],
+                });
+                let source = match draft_record(configuration, presentation) {
+                    Ok(record) => ComparisonSource::Record {
+                        record,
+                        draft: true,
+                    },
+                    Err(error) => ComparisonSource::Rejected(error),
+                };
+                Ok((source, raw))
+            }
+        }
     }
 
     /// Compares two live accounts on one Account Type revision: positions side by
@@ -1209,7 +1317,10 @@ impl Service {
             if let Some(i) = found {
                 matched[i] = true;
             }
-            overrides.push(override_row(rule, if found.is_some() { "both" } else { "left" }));
+            overrides.push(override_row(
+                rule,
+                if found.is_some() { "both" } else { "left" },
+            ));
         }
         for (i, rule) in rules[1].iter().enumerate() {
             if !matched[i] {

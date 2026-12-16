@@ -618,10 +618,8 @@ export interface components {
             };
         };
         ComparisonRequest: {
-            /** @description The product revision on the left. */
-            left: string;
-            /** @description The product revision on the right. */
-            right: string;
+            left: components["schemas"]["ComparisonTarget"];
+            right: components["schemas"]["ComparisonTarget"];
             form: components["schemas"]["OpeningForm"];
             /**
              * Format: date
@@ -629,11 +627,21 @@ export interface components {
              */
             through?: string;
         };
+        /** @description A published revision id, or a draft opened in memory and never stored. */
+        ComparisonTarget: string | {
+            draft: {
+                configuration: {
+                    [key: string]: unknown;
+                };
+                presentation?: components["schemas"]["AccountTypePresentation"];
+            };
+        };
         /** @description Exactly one of `snapshot` and `error` is present. */
         ComparisonSide: {
-            product_revision: string;
-            /** @description The revision's number within its lineage. */
-            number: number;
+            /** @description The revision id; null for a draft. */
+            product_revision: string | null;
+            /** @description The revision's number within its lineage; null for a draft. */
+            number: number | null;
             snapshot?: components["schemas"]["AccountPreviewView"];
             error?: components["schemas"]["Error"];
         } & (unknown | unknown);

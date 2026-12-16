@@ -1945,14 +1945,10 @@
         ],
         "properties": {
           "left": {
-            "type": "string",
-            "pattern": "\\S",
-            "description": "The product revision on the left."
+            "$ref": "#/components/schemas/ComparisonTarget"
           },
           "right": {
-            "type": "string",
-            "pattern": "\\S",
-            "description": "The product revision on the right."
+            "$ref": "#/components/schemas/ComparisonTarget"
           },
           "form": {
             "$ref": "#/components/schemas/OpeningForm"
@@ -1963,6 +1959,40 @@
             "description": "Run live sides through this date. On or after the opening date and within 50 years of it."
           }
         }
+      },
+      "ComparisonTarget": {
+        "description": "A published revision id, or a draft opened in memory and never stored.",
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "draft"
+            ],
+            "properties": {
+              "draft": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "configuration"
+                ],
+                "properties": {
+                  "configuration": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "presentation": {
+                    "$ref": "#/components/schemas/AccountTypePresentation"
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
       "ComparisonSide": {
         "type": "object",
@@ -1986,11 +2016,18 @@
         ],
         "properties": {
           "product_revision": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The revision id; null for a draft."
           },
           "number": {
-            "type": "integer",
-            "description": "The revision's number within its lineage."
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The revision's number within its lineage; null for a draft."
           },
           "snapshot": {
             "$ref": "#/components/schemas/AccountPreviewView"

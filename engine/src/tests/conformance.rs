@@ -400,7 +400,13 @@ fn holiday_set_cases(api: &Api) {
     api.get(HOLIDAY_SETS, "/holiday-sets");
     api.get(HOLIDAY_SET, "/holiday-sets/us-federal-reserve");
     api.get(HOLIDAY_SET, "/holiday-sets/il-bank-of-israel?through=2030");
-    api.call(HOLIDAY_SET, "/holiday-sets/target2?through=2024", &[], "", 422);
+    api.call(
+        HOLIDAY_SET,
+        "/holiday-sets/target2?through=2024",
+        &[],
+        "",
+        422,
+    );
     api.call(HOLIDAY_SET, "/holiday-sets/nope", &[], "", 404);
     api.call(HOLIDAY_SETS, "/holiday-sets", &[], "", 405);
     api.call(HOLIDAY_SET, "/holiday-sets/target2", &[], "", 405);
@@ -500,6 +506,23 @@ fn every_documented_response_conforms() {
         "form": { "opened_on": "2027-01-01" }
     })
     .to_string();
+    let compared_draft = json!({
+        "left": "tiered-savings-v2",
+        "right": { "draft": { "configuration": serde_json::from_str::<Value>(crate::seed::BUNDLES[0].configuration).unwrap() } },
+        "through": "2027-01-31",
+        "form": { "mode": "live", "opened_on": "2027-01-01", "values": { "initial_deposit": "20000", "margin_percent": "0" } }
+    })
+    .to_string();
+    let compared_bad_draft = json!({
+        "left": "tiered-savings-v2", "right": { "draft": {} },
+        "form": { "opened_on": "2027-01-01" }
+    })
+    .to_string();
+    let compared_rejected_draft = json!({
+        "left": "tiered-savings-v2", "right": { "draft": { "configuration": {} } },
+        "form": { "mode": "live", "opened_on": "2027-01-01", "values": { "initial_deposit": "20000", "margin_percent": "0" } }
+    })
+    .to_string();
     let stale = [JSON, ("if-match", "\"9\"")];
     let current = [JSON, ("if-match", "\"1\"")];
     let post_deposit = json!({ "action": {
@@ -572,6 +595,9 @@ fn every_documented_response_conforms() {
         (OPENING, "/account-opening-previews", &[JSON], &empty_form, 422),
         (COMPARE, "/account-type-comparisons", &[JSON], &compared, 200),
         (COMPARE, "/account-type-comparisons", &[JSON], &compared_forecast, 200),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared_draft, 200),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared_rejected_draft, 200),
+        (COMPARE, "/account-type-comparisons", &[JSON], &compared_bad_draft, 400),
         (COMPARE, "/account-type-comparisons", &[JSON], "{}", 400),
         (COMPARE, "/account-type-comparisons", &[JSON], &compared_unknown, 404),
         (COMPARE, "/account-type-comparisons", &[], "", 405),
@@ -643,7 +669,13 @@ fn every_documented_response_conforms() {
 
     let exported = api.call(EXPORT, "/workspace/export", &[], "", 200).body;
     api.call(IMPORT, "/workspace/import", &[JSON], "not json", 400);
-    api.call(IMPORT, "/workspace/import", &[JSON], &exported.to_string(), 204);
+    api.call(
+        IMPORT,
+        "/workspace/import",
+        &[JSON],
+        &exported.to_string(),
+        204,
+    );
 
     calendar_cases(&api, &text);
     holiday_set_cases(&api);
@@ -1238,14 +1270,21 @@ fn a_comparison_with_differences_conforms() {
     assert_eq!(report["overrides"][0]["side"], "left");
     // The cards' 2026 histories differ, so the last posting only the twin has is the January late fee.
     let postings = report["postings"].as_array().unwrap();
-    let january = postings.iter().find(|p| p["valueDate"] == "2027-01-15" && p["type"] == "late_fee").unwrap();
+    let january = postings
+        .iter()
+        .find(|p| p["valueDate"] == "2027-01-15" && p["type"] == "late_fee")
+        .unwrap();
     assert_eq!(january["side"], "right");
     let mirrored = api.get(
         COMPARISON,
         "/accounts/credit-card-twin/comparison?with=credit-card",
     );
     assert_eq!(mirrored["overrides"][0]["side"], "right");
-    let january = mirrored["postings"].as_array().unwrap().iter()
-        .find(|p| p["valueDate"] == "2027-01-15" && p["type"] == "late_fee").unwrap();
+    let january = mirrored["postings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["valueDate"] == "2027-01-15" && p["type"] == "late_fee")
+        .unwrap();
     assert_eq!(january["side"], "left");
 }

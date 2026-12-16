@@ -2,7 +2,7 @@
 
 use crate::api_error::{ApiError, ApiResult};
 use crate::configuration::expressions::Place;
-use crate::service::{self, OpeningRequest, Publication, Service};
+use crate::service::{self, ComparisonTarget, OpeningRequest, Publication, Service};
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::middleware::{self, Next};
@@ -453,14 +453,43 @@ async fn preview_opening(State(service): Shared, headers: HeaderMap, body: Bytes
     Ok(created(service.preview_opening(&revision, request).await?))
 }
 
+/// A revision id, or `{ "draft": { "configuration", "presentation"? } }`.
+fn comparison_target(data: &mut Map<String, Value>, field: &str) -> ApiResult<ComparisonTarget> {
+    match data.remove(field) {
+        Some(Value::String(id)) if !id.trim().is_empty() => Ok(ComparisonTarget::Revision(id)),
+        Some(Value::Object(mut side)) => {
+            let Some(Value::Object(mut draft)) = side.remove("draft") else {
+                return Err(invalid_field(field));
+            };
+            let configuration = match draft.remove("configuration") {
+                Some(value @ Value::Object(_)) => value,
+                _ => return Err(invalid_field(field)),
+            };
+            let presentation = match draft.remove("presentation") {
+                None | Some(Value::Null) => None,
+                Some(value @ Value::Object(_)) => Some(value),
+                Some(_) => return Err(invalid_field(field)),
+            };
+            if !side.is_empty() || !draft.is_empty() {
+                return Err(invalid_field(field));
+            }
+            Ok(ComparisonTarget::Draft {
+                configuration,
+                presentation,
+            })
+        }
+        _ => Err(invalid_field(field)),
+    }
+}
+
 async fn compare_types(State(service): Shared, headers: HeaderMap, body: Bytes) -> Reply {
     let mut data = json_object(&headers, &body)?;
-    let left = field_string(&data, "left")?.to_owned();
-    let right = field_string(&data, "right")?.to_owned();
+    let left = comparison_target(&mut data, "left")?;
+    let right = comparison_target(&mut data, "right")?;
     let form = field_object(&mut data, "form")?;
     let form = serde_json::from_value(form).map_err(|_| invalid_field("form"))?;
     let through = optional_text(&data, "through")?;
-    Ok(ok(service.compare(&left, &right, form, through).await?))
+    Ok(ok(service.compare(left, right, form, through).await?))
 }
 
 async fn list_accounts(State(service): Shared) -> Reply {
