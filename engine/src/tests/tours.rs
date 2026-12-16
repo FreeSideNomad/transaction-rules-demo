@@ -1,5 +1,7 @@
 use crate::tours::{self, Tour};
+use rust_decimal::Decimal;
 use serde_json::json;
+use std::str::FromStr;
 
 #[test]
 fn every_bundled_tour_is_valid() {
@@ -66,7 +68,6 @@ fn an_action_step_matches_its_control_and_names_declared_things() {
 }
 
 #[test]
-#[ignore = "Task 4 pins the figures"]
 fn no_tour_has_unpinned_figures() {
     for tour in tours::all() {
         let text = serde_json::to_string(&tour).unwrap();
@@ -135,4 +136,94 @@ fn deleting_a_tour_account_leaves_the_others() {
         block_on(service.get_account(id)).unwrap_err().status,
         StatusCode::NOT_FOUND
     );
+}
+
+type Added = std::collections::BTreeMap<String, u32>;
+
+/// Runs a tour's action steps in order and returns, per action step, the
+/// positions after it and the rows it added (by type, plus `adjustment`).
+fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
+    let service = service();
+    let account = block_on(service.open_tour_account(&tour.id)).unwrap();
+    let id = account["id"].as_str().unwrap().to_owned();
+    let mut revision = account["revision"].as_i64().unwrap();
+    let mut seen = account["snapshot"]["postings"].as_array().unwrap().len();
+    let mut results = Vec::new();
+    for step in tour.steps.iter().filter(|step| step.action.is_some()) {
+        let preview = block_on(service.preview_action(&id, revision, step.action.clone().unwrap()))
+            .unwrap_or_else(|error| panic!("{} {}: {error:?}", tour.id, step.id));
+        let applied =
+            block_on(service.apply_action(&id, revision, preview["id"].as_str().unwrap())).unwrap();
+        revision = applied["revision"].as_i64().unwrap();
+        let rows = applied["snapshot"]["postings"].as_array().unwrap();
+        let mut added = Added::new();
+        for row in &rows[seen..] {
+            *added
+                .entry(row["type"].as_str().unwrap().to_owned())
+                .or_insert(0) += 1;
+            if row["adjustment"] == true {
+                *added.entry("adjustment".to_owned()).or_insert(0) += 1;
+            }
+        }
+        seen = rows.len();
+        results.push((
+            step.id.clone(),
+            applied["snapshot"]["positions"].clone(),
+            added,
+        ));
+    }
+    results
+}
+
+fn amount(positions: &serde_json::Value, name: &str) -> Decimal {
+    let found = positions
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["name"] == name)
+        .unwrap();
+    Decimal::from_str(found["amount"].as_str().unwrap())
+        .unwrap()
+        .normalize()
+}
+
+#[test]
+fn every_tour_reaches_its_expected_figures() {
+    for tour in tours::all() {
+        let results = run(&tour);
+        for (step, (id, positions, added)) in tour
+            .steps
+            .iter()
+            .filter(|step| step.action.is_some())
+            .zip(results)
+        {
+            let expect = step.expect.as_ref().expect("an action step has expect");
+            for (name, value) in &expect.positions {
+                assert_eq!(
+                    amount(&positions, name),
+                    Decimal::from_str(value).unwrap().normalize(),
+                    "{} {id}: {name}",
+                    tour.id
+                );
+            }
+            for (name, count) in &expect.new_postings {
+                assert_eq!(
+                    added.get(name).copied().unwrap_or(0),
+                    *count,
+                    "{} {id}: {name} rows",
+                    tour.id
+                );
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "prints the figures to pin; run with --ignored --nocapture"]
+fn print_tour_figures() {
+    for tour in tours::all() {
+        for (id, positions, added) in run(&tour) {
+            println!("{} {id}: {positions} {added:?}", tour.id);
+        }
+    }
 }
