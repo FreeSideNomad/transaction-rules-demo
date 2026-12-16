@@ -103,17 +103,20 @@ test('the palette and validation show why the server rejected the names', async 
 
 // The account API is a worker, so a transport failure is a post to it that throws.
 const dropRequests = (page: Page, path: string) => page.evaluate(path => {
-  const holder = window as unknown as { __drop?: string; __patched?: boolean };
+  const holder = window as unknown as { __drop?: string; __patched?: boolean; __asked?: number };
+  holder.__asked = 0;
   holder.__drop = path;
   if (holder.__patched) return;
   holder.__patched = true;
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
     const message = args[0] as { path?: string };
-    if (holder.__drop && message.path?.includes(holder.__drop)) throw new Error('dropped');
+    if (holder.__drop && message.path?.includes(holder.__drop)) { holder.__asked = (holder.__asked ?? 0) + 1; throw new Error('dropped'); }
     return (post as (...a: unknown[]) => void).apply(this, args);
   } as typeof post;
 }, path);
+/** How many requests the page has tried to send to the dropped path since dropRequests. */
+const droppedRequests = (page: Page) => page.evaluate(() => (window as unknown as { __asked?: number }).__asked ?? 0);
 const restoreRequests = (page: Page) => page.evaluate(() => { delete (window as unknown as { __drop?: string }).__drop; });
 
 test('an unreachable server is named as such, and the palette can be retried', async ({ page }) => {
@@ -124,10 +127,14 @@ test('an unreachable server is named as such, and the palette can be retried', a
   const unavailable = page.getByText("The palette is unavailable. Couldn't reach the server. Try again.");
   await amount.getByRole('button', { name: 'Insert' }).click();
   await expect(unavailable).toBeVisible();
-  // While requests are still dropped, the retry fails again and the message stays.
+  // While requests are still dropped, the retry asks the server again, fails again and the message stays.
+  const before = await droppedRequests(page);
+  expect(before).toBeGreaterThan(0);
   await page.getByRole('menuitem', { name: 'Retry the palette' }).click();
+  await expect.poll(() => droppedRequests(page)).toBeGreaterThan(before);
   await expect(unavailable).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(amount.getByRole('button', { name: 'Insert' })).toBeFocused();
   await amount.getByRole('button', { name: 'Show as text' }).click();
   await amount.getByRole('textbox').fill('account.principal');
   await amount.getByRole('textbox').press('Enter');
@@ -241,6 +248,15 @@ test('a name the engine refuses is counted on Overview and listed in the problem
   await expect(page.locator('[data-tour="studio:nav:overview"]')).toContainText('problem');
   const problems = page.getByLabel('Problems');
   await expect(problems).toContainText(`Another position is named ${broken.positions[0]}.`);
+  // The message also stands beside the name, and stays there while the name is being renamed.
+  await goTo(page, /Overview/);
+  const row = page.getByRole('table', { name: 'Positions' }).getByRole('row').nth(2);
+  const message = row.locator('.field-error').first();
+  await expect(message).toBeVisible();
+  const text = await message.innerText();
+  expect(text).toContain(`Another position is named ${broken.positions[0]}.`);
+  await row.getByRole('button', { name: `Rename ${broken.positions[1]}` }).click();
+  await expect(row.locator('.field-error').first()).toHaveText(text);
   await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
 });
 
@@ -320,6 +336,8 @@ test('a trigger cycle, and a type that is frozen and internal, are counted and m
   await page.locator('[data-tour="rule:loopA"]').click();
   const rule = page.getByRole('complementary', { name: 'Rule loopA' });
   await expect(rule.getByText(/form a cycle/).first()).toBeVisible();
+  // The cycle is a problem of the rule itself, so it stands in the field of the trigger that starts it.
+  await expect(rule.locator('.studio-field').filter({ hasText: 'Trigger' }).locator('.field-error')).toContainText('form a cycle');
 });
 
 test('the header badge keeps the page-chrome style, not the Terms badge style', async ({ page }) => {

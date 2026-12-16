@@ -88,6 +88,8 @@
 .studio-cals { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .studio-cals label { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
 .studio-cals input[type="checkbox"] { flex: none; }   /* in a narrow cell a flex item shrinks to nothing and the box cannot be seen or clicked */
+.studio-cal-default { display: flex; align-items: center; gap: 8px; padding: 10px 16px 0; font-size: 13px; }
+.studio-cal-default input { flex: none; }
 .studio-preview-row { padding: 10px 16px 14px; display: grid; gap: 6px; border-top: 1px solid var(--line); }
 .studio-preview-row h3 { margin: 0; font-size: 13px; }
 .studio-dates { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }

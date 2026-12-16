@@ -13,7 +13,6 @@ import { StudioPage } from './components/studio/studio-page';
 import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
-import { leaveGuard } from './components/use-unsaved-guard';
 import { browserAccountApi } from './account-browser-api';
 import { TourProvider } from './components/tour/tour-provider';
 import { TourOverlay } from './components/tour/tour-overlay';
@@ -167,19 +166,13 @@ function App() {
   const { page, id, section, other, studio: studioRoute, bind } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
-    // A declined question about unsaved edits keeps the route, while the guard restores the URL.
     const sync = (event: HashChangeEvent) => {
       // The URL has moved on since this event: a later one follows for where it is now.
       if (new URL(event.newURL).hash !== window.location.hash) return;
-      if (leaveGuard.allow()) useNavigation.setState(currentRoute(), true);
+      useNavigation.setState(currentRoute(), true);
     };
-    const popped = () => leaveGuard.popped();
     window.addEventListener('hashchange', sync);
-    window.addEventListener('popstate', popped);
-    return () => {
-      window.removeEventListener('hashchange', sync);
-      window.removeEventListener('popstate', popped);
-    };
+    return () => window.removeEventListener('hashchange', sync);
   }, []);
   const scrollKey = page + '|' + id + '|' + (studioRoute ? studioScrollKey(studioRoute) : '');
   useEffect(() => { window.scrollTo(0, 0); }, [scrollKey]);

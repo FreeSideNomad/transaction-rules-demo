@@ -102,10 +102,19 @@ test('the mortgage recipe is edited without JSON and opens an account with the n
 test('a problem the engine finds is listed with its section and holds Publish back', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
   await page.getByRole('button', { name: 'Add field' }).click();
+  // With a label it is a whole field that nothing uses, which is what the engine reports.
+  await page.getByLabel('Label of field_1').fill('Spare');
+  await page.getByLabel('Label of field_1').press('Enter');
   const bar = page.getByRole('region', { name: 'Draft actions' });
   await expect(bar.getByRole('button', { name: /problem/ })).toBeVisible();
   await bar.getByRole('button', { name: /problem/ }).click();
   await expect(page.getByLabel('Problems')).toContainText('Opening form');
+  // The engine's own message stands beside the field it is about, in the field's panel.
+  await page.keyboard.press('Escape');
+  await page.locator('[data-tour="opening-field:field_1"]').getByRole('button', { name: /More for row/ }).click();
+  await page.getByRole('menuitem', { name: 'Details' }).click();
+  await expect(page.getByRole('complementary', { name: 'Field field_1' }).locator('.field-error').filter({ hasText: 'No value' }))
+    .toContainText('No value of the opening uses the field field_1.');
   await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
   await expect(page.locator('[data-tour="studio:publish"]')).toHaveAttribute('title', /Fix the problems/);
   await expect(heading(page)).toHaveText('Fixed-rate mortgage');

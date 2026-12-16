@@ -59,7 +59,7 @@ async function createAndOpen(page: Page, bundle: (typeof bundles)[number]) {
   // The calendars the type names: the published one of that name when there is one, otherwise a new one.
   if (calendars.length) {
     await sections.getByRole('link', { name: /Schedules/ }).click();
-    for (const { name } of calendars) {
+    for (const { name, is_default } of calendars) {
       const choice = page.getByLabel('Calendar to bind');
       // The published calendars are listed once they have loaded.
       await expect(choice).toBeVisible();
@@ -72,6 +72,11 @@ async function createAndOpen(page: Page, bundle: (typeof bundles)[number]) {
         await page.getByRole('button', { name: 'Create calendar' }).click();
       }
       await expect(page.locator(`[data-tour="calendar:${name}"]`)).toBeVisible();
+      // The bundle's default calendars are defaults in Studio too, so a new account has them chosen.
+      if (is_default) {
+        await page.locator(`[data-tour="calendar:${name}:edit"]`).click();
+        await page.getByLabel(`Default calendar ${name}`).check();
+      }
     }
   }
 
@@ -94,10 +99,6 @@ async function createAndOpen(page: Page, bundle: (typeof bundles)[number]) {
   for (const field of presentation.opening?.fields ?? []) {
     const value = seed.form.values[field.id];
     if (value !== undefined) await page.getByLabel(field.label, { exact: true }).fill(value);
-  }
-  // Studio binds a calendar without marking it the default, so the account chooses the calendars the bundle made default.
-  for (const { name: calendar, is_default } of calendars) {
-    if (is_default) await page.locator(`input[name="calendar"][value="${calendar}"]`).check();
   }
   await page.getByRole('button', { name: 'Review opening' }).click();
   await confirmOpening(page);

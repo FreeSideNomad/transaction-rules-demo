@@ -12,21 +12,29 @@ export function changeCount(edited: Holiday[], base: Holiday[]): number {
   return count + left.size;
 }
 
+export const isDefaultCalendar = (body: Record<string, unknown>): boolean => body.is_default === true;
+
 /**
- * Applies `change` to the holidays of the bound calendar `name`. The first change copies the bound body into
- * `calendar_edits`; later ones edit that copy. An edit that ends up equal to its base revision is dropped, but a
- * calendar created in the draft (base_revision '') keeps its entry.
+ * Applies `change` to the body of the bound calendar `name`. The first change copies the bound body into
+ * `calendar_edits`; later ones edit that copy. An edit that ends up equal to its base revision (same holidays and
+ * default flag) is dropped, but a calendar created in the draft (base_revision '') keeps its entry.
  */
-export function editHolidays(d: Draft, name: string, change: (current: Holiday[]) => Holiday[], calendars: Record<string, CalendarRevision>): Draft {
+export function editCalendar(d: Draft, name: string, change: (body: Record<string, unknown>) => Record<string, unknown>, calendars: Record<string, CalendarRevision>): Draft {
   const existing = d.calendar_edits[name];
   const bound = d.bindings.find(b => b.name === name);
   const source = existing?.calendar ?? calendars[bound?.revision ?? '']?.calendar;
   if (!source || !bound) return d;
-  const next = change(holidaysOf(source));
+  const next = change(source);
   const baseBody = calendars[bound.revision]?.calendar;
   const { [name]: _dropped, ...others } = d.calendar_edits;
-  if (baseBody && existing && existing.base_revision !== '' && changeCount(next, holidaysOf(baseBody)) === 0) return { ...d, calendar_edits: others };
-  return { ...d, calendar_edits: { ...d.calendar_edits, [name]: { base_revision: existing?.base_revision ?? bound.revision, calendar: { ...source, holidays: next } } } };
+  if (baseBody && existing && existing.base_revision !== ''
+    && changeCount(holidaysOf(next), holidaysOf(baseBody)) === 0 && isDefaultCalendar(next) === isDefaultCalendar(baseBody)) return { ...d, calendar_edits: others };
+  return { ...d, calendar_edits: { ...d.calendar_edits, [name]: { base_revision: existing?.base_revision ?? bound.revision, calendar: next } } };
+}
+
+/** Applies `change` to the holidays of the bound calendar `name`; see editCalendar. */
+export function editHolidays(d: Draft, name: string, change: (current: Holiday[]) => Holiday[], calendars: Record<string, CalendarRevision>): Draft {
+  return editCalendar(d, name, body => ({ ...body, holidays: change(holidaysOf(body)) }), calendars);
 }
 
 /** Binds `name` to another revision; edits made to the old one no longer apply and are dropped. */

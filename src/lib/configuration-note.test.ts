@@ -53,6 +53,10 @@ describe('configuration note', () => {
     expect(configurationNote(mortgage, { ...mortgage, rates: [{ ...first, tiers }, ...rest] })).toBe('Rates: ' + first.name);
     expect(configurationNote(mortgage, { ...mortgage, rates: [...mortgage.rates, { name: 'r2', tiers: {} }] })).toBe('Names: added rate r2');
   });
+  test('the same rate tables in another order are no change', () => {
+    const two = { ...mortgage, rates: [...mortgage.rates, { name: 'r2', tiers: {} }] };
+    expect(configurationNote(two, { ...two, rates: [...two.rates].reverse() })).toBe('');
+  });
   test('names of properties, dates and rates; unchanged instalment and settings are silent', () => {
     const c = addName(addName(mortgage, 'properties'), 'dates');
     expect(configurationNote(mortgage, c)).toBe('Names: added property property1; added date date1');

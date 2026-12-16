@@ -132,6 +132,7 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
           </select>
           <MonthGrid month={month} holidays={holidays} weekends={weekendDays(revision.calendar)} readOnly tourPrefix={`calendar:${revision.lineage}`} onToggle={() => undefined} />
           <p className="empty">Weekend: {inWords(weekendDays(revision.calendar))}</p>
+          <p className="empty">Default calendar: {revision.calendar.is_default === true ? 'Yes' : 'No'}</p>
         </div>
         <div className="studio-holidays">
           <label>Year <select aria-label="Year" value={year} onChange={event => chooseYear(Number(event.target.value))}>

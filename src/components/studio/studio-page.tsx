@@ -5,7 +5,6 @@ import { blankDraft } from '../../lib/studio-drafts';
 import { bindRevision } from '../../lib/studio-calendar-edits';
 import { Notice } from '../page-chrome';
 import { draftStore } from './drafts-context';
-import { leaveGuard } from '../use-unsaved-guard';
 import { openEditDraft } from './edit-draft';
 import { studioPaths, type StudioRoute } from './studio-routes';
 import type { SectionId } from '../../lib/studio-diagnostics';
@@ -14,9 +13,8 @@ import { Catalog } from './catalog';
 import { Compare, DraftCompare } from './compare';
 import { CalendarCatalog, CalendarPage } from './calendars';
 
-// The draft's route takes the old route's place in the history, and the guard keeps its position.
+// The draft's route takes the old route's place in the history.
 const open = (id: string, section: SectionId) => {
-  leaveGuard.replacing();
   window.location.replace(studioPaths.draft(id, section));
 };
 

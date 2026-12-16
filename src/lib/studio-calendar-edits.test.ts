@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { CalendarRevision } from '../account-api';
 import { toggleHoliday } from './calendar-days';
 import { asConfiguration } from './configuration-doc';
-import { bindRevision, changeCount, editHolidays, switchRevision } from './studio-calendar-edits';
+import { bindRevision, changeCount, editCalendar, editHolidays, isDefaultCalendar, switchRevision } from './studio-calendar-edits';
 import type { Draft } from './studio-drafts';
 
 const revision = (holidays: { description: string; value: string }[]): CalendarRevision =>
@@ -71,4 +71,19 @@ test('bindRevision leaves the draft alone for the bound revision or an unbound c
   const start = draft();
   expect(bindRevision(start, calendars.r1, never)).toBe(start);
   expect(bindRevision(start, { ...other, lineage: 'elsewhere' }, never)).toBe(start);
+});
+
+test('the default flag is part of the calendar body: setting it makes an edit, setting it back drops the edit', () => {
+  const on = editCalendar(draft(), 'bank', body => ({ ...body, is_default: true }), calendars);
+  expect(on.calendar_edits.bank.base_revision).toBe('r1');
+  expect(isDefaultCalendar(on.calendar_edits.bank.calendar)).toBe(true);
+  expect((on.calendar_edits.bank.calendar.holidays as unknown[]).length).toBe(1);
+  expect(editCalendar(on, 'bank', body => ({ ...body, is_default: false }), calendars).calendar_edits).toEqual({});
+});
+
+test('a holiday edit keeps the default flag, and undoing the holiday keeps an edit that changed the flag', () => {
+  const on = editCalendar(draft(), 'bank', body => ({ ...body, is_default: true }), calendars);
+  const both = editHolidays(on, 'bank', toggle('2027-03-15'), calendars);
+  expect(isDefaultCalendar(both.calendar_edits.bank.calendar)).toBe(true);
+  expect(isDefaultCalendar(editHolidays(both, 'bank', toggle('2027-03-15'), calendars).calendar_edits.bank.calendar)).toBe(true);
 });

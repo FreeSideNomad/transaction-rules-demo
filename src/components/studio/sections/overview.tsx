@@ -4,7 +4,7 @@ import { rename, usesOf, type NameKind } from '../../../lib/configuration-rename
 import { duplicateNameProblem } from '../../../lib/studio-drafts';
 import { UNITS, emptyDocument, prune, type Label, type Presentation } from '../../../lib/presentation-doc';
 import { setAccountType, setLabel, type LabelKind } from '../../../lib/presentation-edit';
-import { EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
+import { DiagnosticBadge, EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
 import type { SectionProps } from './types';
 
 type Kind = Extract<NameKind, 'position' | 'property' | 'date'>;
@@ -97,8 +97,10 @@ function NamesTable({ kind, units, replayMinimum, props }: { kind: Kind; units: 
     return { configuration, presentation: dropLabel(pp, labels, name) };
   });
   const columns: Column<string>[] = [
-    { key: 'name', header: 'Name', width: '26%', cell: name =>
-      <InlineName label={name} value={name} readOnly={readOnly} onRename={onRename(name)} /> },
+    { key: 'name', header: 'Name', width: '26%', cell: (name, index) => <>
+      <InlineName label={name} value={name} readOnly={readOnly} onRename={onRename(name)} />
+      <DiagnosticBadge pointer={`/configuration/${list}/${index}`} />
+    </> },
     { key: 'label', header: 'Label', width: '30%', cell: name =>
       <TextCell label={'Label of ' + name} value={labelOf(p, labels, name)?.label ?? ''} readOnly={readOnly}
         pointer={`/${labels}/${name}/label`} onCommit={value => patchLabel(name, { label: value || undefined })} /> },

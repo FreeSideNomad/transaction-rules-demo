@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, resetWorkspace, test } from './fixtures';
+import { expect, publishDraft, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
@@ -77,4 +77,27 @@ test('a holiday toggle moves a previewed date', async ({ page }) => {
   await page.getByLabel('Month').selectOption(month);
   await page.locator(`[data-tour="calendar:${name}:day:${date}"]`).click();
   await expect.poll(() => preview.innerText()).not.toBe(before);
+});
+
+test('a calendar is made the default in its edit panel, published with the type, and shown on the calendar page', async ({ page }) => {
+  await openSchedules(page, 'calendar-mortgage-v1');
+  await page.locator('[data-tour="calendar:branch_fixture:edit"]').click();
+  const box = page.getByLabel('Default calendar branch_fixture');
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await expect(page.locator('[data-tour="calendar:branch_fixture"]')).toContainText('edited in this draft (1 change)');
+  await expect.poll(() => stored(page, '"is_default":true')).toBe(true);
+  // Unticking it again is no change at all.
+  await box.uncheck();
+  await expect(page.locator('[data-tour="calendar:branch_fixture"]')).not.toContainText('edited in this draft');
+  await box.check();
+  await publishDraft(page);
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+  await page.goto('#/studio/calendars');
+  await page.getByRole('link', { name: /^Branch fixture/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Branch fixture · revision 2');
+  await expect(page.getByText('Default calendar: Yes')).toBeVisible();
+  await page.goto('#/studio/calendars');
+  await page.getByRole('link', { name: /^Settlement fixture/ }).click();
+  await expect(page.getByText('Default calendar: No')).toBeVisible();
 });

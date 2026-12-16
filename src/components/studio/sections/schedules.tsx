@@ -7,7 +7,7 @@ import { isRealDate } from '../../../lib/rate-tables';
 import { rename } from '../../../lib/configuration-rename';
 import { isoDay, toggleHoliday, weekendDays, type Holiday } from '../../../lib/calendar-days';
 import { scheduleDates, type PreviewCalendar } from '../../../lib/schedule-preview';
-import { changeCount, editHolidays, holidaysOf, switchRevision } from '../../../lib/studio-calendar-edits';
+import { changeCount, editCalendar, editHolidays, holidaysOf, isDefaultCalendar, switchRevision } from '../../../lib/studio-calendar-edits';
 import type { Draft } from '../../../lib/studio-drafts';
 import { Button } from '../../ui/button';
 import { useDiagnostics } from '../diagnostics-context';
@@ -71,7 +71,8 @@ function CalendarCard({ binding, props, body, edited, reveal }: CardProps) {
   const edit = draft?.calendar_edits[name];
   const base = calendars[binding.revision];
   const holidays = body ? holidaysOf(body) : [];
-  const changes = edit ? changeCount(holidays, base ? holidaysOf(base.calendar) : []) : 0;
+  const isDefault = body ? isDefaultCalendar(body) : false;
+  const changes = edit ? changeCount(holidays, base ? holidaysOf(base.calendar) : []) + (base && isDefault !== isDefaultCalendar(base.calendar) ? 1 : 0) : 0;
   const mutate = (change: (current: Holiday[]) => Holiday[]) => updateDraft?.(d => editHolidays(d, name, change, calendars));
   const pick = (revision: string) => {
     if (revision === binding.revision) return;
@@ -94,8 +95,8 @@ function CalendarCard({ binding, props, body, edited, reveal }: CardProps) {
 
   const number = base?.number;
   const summary = edit?.base_revision === ''
-    ? `New calendar · ${holidays.length} holiday${holidays.length === 1 ? '' : 's'} · publishes as revision 1`
-    : <>Bound: revision {number ?? '…'}{edited && <> · edited in this draft ({changes} change{changes === 1 ? '' : 's'}){number !== undefined && <> · publishes as revision {number + 1}</>}</>}</>;
+    ? `New calendar${isDefault ? ' · default' : ''} · ${holidays.length} holiday${holidays.length === 1 ? '' : 's'} · publishes as revision 1`
+    : <>Bound: revision {number ?? '…'}{isDefault && ' · default'}{edited && <> · edited in this draft ({changes} change{changes === 1 ? '' : 's'}){number !== undefined && <> · publishes as revision {number + 1}</>}</>}</>;
   const known = revisions.some(r => r.revision === binding.revision);
   return <SectionCard title={'Calendar ' + name} tour={`calendar:${name}`} summary={summary} actions={<>
     {!readOnly && <Pick label={'Revision of ' + name} value={binding.revision} disabled={!known}
@@ -104,6 +105,12 @@ function CalendarCard({ binding, props, body, edited, reveal }: CardProps) {
     <Button type="button" variant="outline" size="sm" data-tour={`calendar:${name}:edit`} disabled={!body}
       onClick={() => setOpen(value => !value)}>{open ? 'Done' : readOnly ? 'View holidays' : 'Edit holidays'}</Button>
   </>}>
+    {open && body && <label className="studio-cal-default">
+      <input type="checkbox" checked={isDefault} disabled={readOnly} aria-label={`Default calendar ${name}`}
+        data-tour={`calendar:${name}:default`}
+        onChange={event => updateDraft?.(d => editCalendar(d, name, b => ({ ...b, is_default: event.target.checked }), calendars))} />
+      Default calendar: new accounts of this type start with it chosen
+    </label>}
     {open && body && <div className="studio-cal-body">
       <div className="studio-month">
         <select aria-label="Month" value={month} onChange={event => setMonth(event.target.value)}>
