@@ -8,6 +8,7 @@ import { draftStore } from './drafts-context';
 import { studioPaths, type StudioRoute } from './studio-routes';
 import type { SectionId } from '../../lib/studio-diagnostics';
 import { Workspace } from './workspace';
+import { Catalog } from './catalog';
 
 const open = (id: string, section: SectionId) => window.location.replace(studioPaths.draft(id, section));
 
@@ -53,6 +54,7 @@ export function StudioPage({ route, api }: { route: StudioRoute; api: AccountApi
           <p>Drafts are kept in the browser that made them.</p><a href={studioPaths.catalog}>Back to Account types</a></section>;
     case 'legacy-edit': return <LegacyEdit api={api} revision={route.revision} section={route.section} key={route.revision + route.section} />;
     case 'legacy-new': return <LegacyNew />;
+    case 'catalog': return <Catalog api={api} />;
     default: return <Notice text="This page arrives in a later step." />;
   }
 }

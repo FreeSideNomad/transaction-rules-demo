@@ -138,6 +138,17 @@ export function useDraft(api: AccountApi, id: string): DraftState {
     setDraft(stored); setSaved(true);
   }, []);
 
+  // The catalog shows this status without describing every draft, so a settled validation is written into the draft.
+  const settled = validation.result.state === 'valid' || validation.result.state === 'invalid' ? validation.result.state : undefined;
+  const problems = validation.result.diagnostics.length;
+  useEffect(() => {
+    if (!settled) return;
+    const count = settled === 'valid' ? 0 : problems;
+    const current = latest.current?.last_validation;
+    if (current?.state === settled && current.count === count) return;
+    update(d => ({ ...d, last_validation: { state: settled, count } }));
+  }, [settled, problems, update]);
+
   // A bound calendar that cannot be fetched means the draft can never be assembled: say so rather than wait.
   const unreachable = !assembled && failedCalendars.length > 0;
   const validateNow = useCallback(async () => { retryCalendars(); await validation.now(); }, [retryCalendars, validation.now]);

@@ -46,6 +46,18 @@ describe('draft store', () => {
     expect(store.get(a.id)).toBeUndefined();
     expect(JSON.parse(storage.map.get(DRAFTS_KEY)!)).toHaveProperty(b.id);
   });
+  test('a stored last_validation of the wrong shape is ignored and the draft is kept', () => {
+    const storage = memory();
+    const store = createDraftStore(storage, () => 't', id);
+    const good = store.save({ ...blankDraft(id), last_validation: { state: 'invalid', count: 2 }, updated_at: '' });
+    const raw = JSON.parse(storage.map.get(DRAFTS_KEY)!);
+    raw[good.id].last_validation = { state: 'maybe', count: 'x' };
+    storage.map.set(DRAFTS_KEY, JSON.stringify(raw));
+    const reread = createDraftStore(storage, () => 't', id);
+    expect(reread.get(good.id)).toBeDefined();
+    expect(reread.get(good.id)?.last_validation).toBeUndefined();
+    expect(reread.dropped).toBe(0);
+  });
   test('editDraftFor finds only edit drafts of that lineage', () => {
     const store = createDraftStore(memory(), () => 't', id);
     store.save({ ...duplicateDraft(revision, 'bonus_saver', 'Bonus', id), updated_at: '' });

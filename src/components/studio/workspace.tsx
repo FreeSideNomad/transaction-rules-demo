@@ -112,9 +112,9 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
     }),
     draft, updateDraft: state.update, calendars: state.calendars,
   };
-  const label = draft.presentation?.account_type?.label || draft.configuration.name || 'Untitled Account Type';
+  const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');
   const chip = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft')
-    : draft.origin === 'duplicate' ? `Copy of ${base?.presentation?.account_type?.label || base?.lineage || 'an Account Type'}` : 'New Account Type';
+    : draft.origin === 'duplicate' ? (base ? `Copy of ${base.presentation?.account_type?.label || base.lineage} revision ${base.number}` : 'Copy of an Account Type') : 'New Account Type';
   const keepAsNew = (d: Draft): Draft => ({ ...d, origin: 'duplicate', base_revision: undefined });
   const banner = state.baseMissing && <div role="alert" className="notice error studio-banner">
     <span>The revision this draft was made from is not in this workspace.</span>

@@ -11,6 +11,8 @@ export interface Draft {
   bindings: { name: string; revision: string }[];
   calendar_edits: Record<string, CalendarEdit>;
   note?: string; updated_at: string;
+  /** The last settled validation, so the catalog can show a status without describing every draft. */
+  last_validation?: { state: 'valid' | 'invalid'; count: number };
 }
 export interface DraftStore {
   list(): Draft[]; get(id: string): Draft | undefined; save(draft: Draft): Draft; remove(id: string): void;
@@ -30,6 +32,14 @@ function readable(value: unknown): value is Draft {
     && !!d.calendar_edits && typeof d.calendar_edits === 'object' && typeof d.updated_at === 'string';
 }
 
+/** `last_validation` is a convenience: a stored one of the wrong shape is ignored rather than dropping the draft. */
+function withReadableValidation(draft: Draft): Draft {
+  const v = draft.last_validation as { state?: unknown; count?: unknown } | undefined;
+  if (v && (v.state === 'valid' || v.state === 'invalid') && typeof v.count === 'number') return draft;
+  const { last_validation: _ignored, ...rest } = draft;
+  return rest;
+}
+
 export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, now = () => new Date().toISOString(), _newId = randomId): DraftStore {
   let dropped = 0;
   let drafts: Record<string, Draft> = {};
@@ -37,7 +47,7 @@ export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, 
     const parsed: unknown = JSON.parse(storage.getItem(DRAFTS_KEY) ?? '{}');
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       for (const [key, value] of Object.entries(parsed)) {
-        if (readable(value) && value.id === key) drafts[key] = { ...value, configuration: asConfiguration(value.configuration as unknown as Record<string, unknown>) };
+        if (readable(value) && value.id === key) drafts[key] = { ...withReadableValidation(value), configuration: asConfiguration(value.configuration as unknown as Record<string, unknown>) };
         else dropped += 1;
       }
     } else dropped += 1;
