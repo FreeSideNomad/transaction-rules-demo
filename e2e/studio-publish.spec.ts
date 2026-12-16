@@ -149,3 +149,26 @@ test('a new draft named like a published type cannot be published', async ({ pag
   await name.blur();
   await expect(page.getByText('already exists')).toHaveCount(0);
 });
+
+test('a draft being published is locked, also when reopened, and the page moves on when it finishes', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
+  const draftHash = new URL(page.url()).hash;
+  const label = page.getByRole('table', { name: 'Positions' }).getByLabel('Label of balance');
+  await label.fill('Locked balance'); await label.press('Enter');
+  await page.evaluate(() => { (window as any).__studioPublishDelay = 3000; });
+  await page.locator('[data-tour="studio:publish"]').click();
+  await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
+  // Leave while the publish runs, then reopen the same draft.
+  await page.evaluate(() => { location.hash = '#/studio/account-types'; });
+  await expect(page.getByRole('heading', { name: 'Account types' }).first()).toBeVisible();
+  await page.evaluate(hash => { location.hash = hash; }, draftHash);
+  await expect(page.getByRole('status').filter({ hasText: 'Publishing…' })).toBeVisible();
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
+  await expect(page.locator('[data-tour="studio:discard"]')).toBeDisabled();
+  await expect(page.getByRole('table', { name: 'Positions' }).getByLabel('Label of balance')).toHaveCount(0);
+  // The outcome: the draft is removed and the reopened workspace is taken to the new revision.
+  await expect(page).toHaveURL(/published=1/);
+  await page.goto('#/studio/account-types');
+  await expect(page.getByRole('region', { name: 'Drafts in this browser' })).toHaveCount(0);
+});

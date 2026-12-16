@@ -5,15 +5,18 @@ import { suggestedNote } from '../../lib/studio-assemble';
 import { switchRevision } from '../../lib/studio-calendar-edits';
 import { SECTIONS, groupBySection, type SectionId } from '../../lib/studio-diagnostics';
 import { duplicateNameProblem, lineageOf, type Draft } from '../../lib/studio-drafts';
-import { keepEdited, publishDraft, reconcilePublish, type PublishOutcome } from '../../lib/studio-publish';
+import { publishDraft, reconcilePublish, type PublishOutcome } from '../../lib/studio-publish';
 import { requestFailure } from '../../lib/request-failure';
 import { Button } from '../ui/button';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { draftStore } from './drafts-context';
+import { draftSession } from './draft-session';
 import type { DraftState } from './hooks/use-draft';
 import { confirmWaiting, type NameCheck } from './publish-gate';
 import { studioPaths } from './studio-routes';
 import { settled, useDriver } from './tour-drivers';
+
+declare global { interface Window { /** For the e2e suite only: milliseconds a publish waits before it runs, so a test can act while it is in flight. */ __studioPublishDelay?: number } }
 
 const NOTE_LIMIT = 200;
 // Enter in a text input never submits: these dialogs are not forms.
@@ -54,9 +57,6 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
   // The dialog outlives nothing: once it is unmounted the workspace it came from is gone, and a publish that finishes then must not move the page.
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const current = useRef(state);
-  current.current = state;
-  const [kept, setKept] = useState(false);
   // A new Account Type's name may have been taken since the draft was made: it must be checked, and the check must have succeeded.
   const [taken, setTaken] = useState<string>();
   const publishesNew = draft?.origin !== 'edit';
@@ -99,22 +99,22 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
   const next = ((latest ?? base)?.number ?? 0) + 1;
 
   const setWorking = (value: boolean) => { setBusy(value); onBusy(value); };
-  /** Puts the finished publish together with the draft as it is stored now, which the person may have changed meanwhile. */
-  const settle = async (outcome: PublishOutcome, snapshot: Draft) => {
-    const here = mounted.current;
-    // Edits not saved yet count as changes: save them, and where that fails treat the draft as changed.
-    const saved = here ? current.current.retrySave() : true;
-    const stored = draftStore.get(draft.id);
-    const result = reconcilePublish(saved ? stored : stored && { ...stored, updated_at: 'unsaved' }, snapshot, outcome);
+  /** Applies the finished publish to the stored draft, which nothing could change meanwhile (the draft is locked). */
+  const settle = async (outcome: PublishOutcome) => {
+    const id = draft.id;
+    const result = reconcilePublish(draftStore.get(id), outcome);
     if (result.action === 'keep') {
       // Calendar revisions that did publish are recorded in the draft, so a retry does not publish them twice.
-      if (here) current.current.replace(result.edited ? (d => keepEdited(d, snapshot, outcome)) : result.draft);
-      else try { draftStore.save(result.draft); } catch { /* the draft stays as it was stored */ }
-    } else if (result.action === 'remove') draftStore.remove(draft.id);
+      try { draftStore.save(result.draft); } catch { /* the draft stays as it was stored */ }
+    } else if (result.action === 'remove') draftStore.remove(id);
+    // Workspaces on the draft take what the store holds now.
+    draftSession.end(id);
     if (outcome.kind === 'published') {
-      if (result.action === 'keep' && result.edited) { setKept(true); report({ revision: outcome.revision }); return; }
-      // Stay busy: a second click must not publish again before the page moves on.
-      if (here) { navigating.current = true; window.location.hash = studioPaths.revision(outcome.revision) + '?published=1'; }
+      // Move the page only if a workspace on this draft is still showing: the person may have gone elsewhere.
+      if (draftSession.isMounted(id) && window.location.hash.startsWith(studioPaths.draft(id))) {
+        if (mounted.current) navigating.current = true;   // Stay busy: a second click must not publish again before the page moves on.
+        window.location.hash = studioPaths.revision(outcome.revision) + '?published=1';
+      }
       report({ revision: outcome.revision });
       return;
     }
@@ -128,14 +128,20 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
   const publish = async (text = note) => {
     if (waiting || taken) return;
     setWorking(true); setProblem(undefined);
+    let locked = false;
     try {
-      // The published draft is the one saved now; a later edit changes its updated_at.
+      // What is published is what is saved now; from here until the outcome no workspace can change the draft.
       if (!state.retrySave()) throw new Error("The draft couldn't be saved, so it can't be published. Retry the save first.");
-      const snapshot = draftStore.get(draft.id);
-      if (!snapshot) throw new Error('This draft is no longer in this browser.');
-      await settle(await publishDraft(api, draft, state.calendars, text), snapshot);
+      if (!draftStore.get(draft.id)) throw new Error('This draft is no longer in this browser.');
+      if (!draftSession.begin(draft.id)) throw new Error('This draft is being published already.');
+      locked = true;
+      const delay = (import.meta.env.MODE === 'e2e' || import.meta.env.DEV) ? window.__studioPublishDelay : undefined;
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+      const outcome = await publishDraft(api, draft, state.calendars, text);
+      locked = false;
+      await settle(outcome);
     }
-    catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); report({ failure: requestFailure(failure) }); }
+    catch (failure) { if (locked) draftSession.end(draft.id); setProblem({ kind: 'unexpected', message: requestFailure(failure) }); report({ failure: requestFailure(failure) }); }
     finally { if (!navigating.current) setWorking(false); }
   };
   run.current = () => void publish((auto?.note ?? note).slice(0, NOTE_LIMIT));
@@ -173,7 +179,6 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
         <span>The names that exist couldn't be loaded, so the name can't be checked.</span>
         <Button type="button" variant="outline" size="sm" onClick={() => setRecheck(n => n + 1)}>Retry</Button>
       </div>}
-      {kept && <div role="status" className="notice"><span>Published the version you confirmed; your later edits are still in this draft.</span></div>}
       {problem?.kind === 'calendar' && <div role="alert" className="notice error">
         <span>{`Calendar ${problem.name} changed since you started.`}</span>
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void reloadCalendar(problem.name)}>{`Reload ${problem.name} from its latest revision`}</Button>
@@ -192,8 +197,8 @@ function PublishForm({ api, state, latest, blocked, onOpenChange, onBusy, auto }
       {problem?.kind === 'unexpected' && <div role="alert" className="notice error"><span>{problem.message}</span></div>}
     </DialogBody>
     <DialogFooter>
-      <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>{kept ? 'Close' : 'Cancel'}</Button>
-      {!kept && <Button type="button" data-tour="studio:publish-confirm" disabled={busy || !!taken || !!waiting} title={waiting} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish'}</Button>}
+      <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+      <Button type="button" data-tour="studio:publish-confirm" disabled={busy || !!taken || !!waiting} title={waiting} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish'}</Button>
     </DialogFooter>
   </>;
 }

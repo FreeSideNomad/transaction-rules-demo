@@ -7,6 +7,7 @@ import { draftNames, engineNamesOf, prune, same, type EngineNames, type Presenta
 import { assembleDraft } from '../../../lib/studio-assemble';
 import type { Draft } from '../../../lib/studio-drafts';
 import { draftStore } from '../drafts-context';
+import { draftSession, usePublishing } from '../draft-session';
 import { describeFailure } from '../../../lib/studio-describe';
 import { useCalendarRevisions } from './use-calendar-revisions';
 
@@ -26,6 +27,8 @@ export interface DraftState {
   calendars: Record<string, CalendarRevision>; assembled?: Configuration;
   validation: DraftValidation;
   saved: boolean;
+  /** A publish of this draft is running, started here or in a workspace since left: the draft cannot be changed until it ends. */
+  publishing: boolean;
   /** The last save failed (e.g. storage is full); the change is kept and `retrySave` tries again. */
   saveFailed: boolean;
   /** Saves a pending change now; false when storage refused it (the change stays pending). */
@@ -136,9 +139,19 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const assembled = useMemo(() => draft && assembleDraft(draft, calendars), [draft, calendars]);
   const validation = useValidation(api, assembled, draft?.presentation);
 
+  // While the draft is being published nothing changes it. When the publish ends, the stored draft (the outcome) is what this shows.
+  const locked = usePublishing(id);
+  const wasLocked = useRef(false);
+  useEffect(() => {
+    if (wasLocked.current && !locked) {
+      const fresh = draftStore.get(id);
+      if (fresh) { latest.current = fresh; pending.current = undefined; setDraft(fresh); setSaved(true); setSaveFailed(false); }
+    }
+    wasLocked.current = locked;
+  }, [locked, id]);
   const update = useCallback((change: (d: Draft) => Draft) => {
     const current = latest.current;
-    if (!current) return;
+    if (!current || draftSession.isPublishing(current.id)) return;
     const next = change(current);
     latest.current = next; pending.current = next;
     setDraft(next); setSaved(false);
@@ -182,7 +195,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const unreachable = !assembled && failedCalendars.length > 0;
   const validateNow = useCallback(async () => { retryCalendars(); await validation.now(); }, [retryCalendars, validation.now]);
   return {
-    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, saveFailed, retrySave: flush, update, replace, validateNow,
+    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, publishing: locked, saveFailed, retrySave: flush, update, replace, validateNow,
     validation: unreachable ? { state: 'unreachable' as const, diagnostics: [] } : validation.result,
   };
 }

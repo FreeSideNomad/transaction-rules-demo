@@ -27,6 +27,7 @@ import type { SectionProps } from './sections/types';
 import { studioPaths } from './studio-routes';
 import { NotLatest, RevisionActions, RevisionHistory } from './revision-parts';
 import { publishBlocked } from './publish-gate';
+import { draftSession } from './draft-session';
 import { KeepAsNewDialog, PublishDialog, type AutoPublish } from './publish-dialog';
 import { configuredOpeningPath } from '../configured-accounts';
 import { settled, studioDrivers, useDriver } from './tour-drivers';
@@ -82,7 +83,7 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
   const invalid = validation.state === 'invalid' || hasClientProblems;
   const [publishing, setPublishing] = useState(false);
   // Why Publish waits, for the button's title; the dialog and the tour ask the same question.
-  const blocked = publishBlocked(state, base, hasClientProblems);
+  const blocked = state.publishing ? 'Publishing…' : publishBlocked(state, base, hasClientProblems);
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
   // Pressing Publish… for the tour: it waits for the button to be enabled, never around it, and resolves with the new revision.
   const gate = useRef(blocked);
@@ -123,7 +124,7 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
     {stale && <a className="badge studio-warn" href={studioPaths.draftCompare(id, stale.product_revision)} onClick={saveBeforeLeaving}>Revision {stale.number} is now the latest</a>}
   </>;
   return <StickyActionBar status={status}>
-    <Button type="button" variant="outline" data-tour="studio:discard" onClick={discard}>Discard draft</Button>
+    <Button type="button" variant="outline" data-tour="studio:discard" disabled={state.publishing} onClick={discard}>Discard draft</Button>
     <Button type="button" variant="outline" data-tour="studio:validate"
       onClick={() => { void validateNow().then(() => setOpen(true)); }}>Validate</Button>
     {draft?.origin === 'new'
@@ -142,6 +143,8 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const [latest, setLatest] = useState<PublishedAccountType>();
   const [problemsOpen, setProblemsOpen] = useState(false);
   const [keeping, setKeeping] = useState(false);
+  // The publish that finishes redirects only while a workspace is still on its draft.
+  useEffect(() => draftSession.mount(id), [id]);
   const lineage = base?.lineage;
   useEffect(() => {
     if (draft?.origin !== 'edit' || !lineage) return;
@@ -217,7 +220,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   });
   if (!draft) return null;
   const props: SectionProps = {
-    configuration: draft.configuration, presentation: draft.presentation, names: validation.names, readOnly: false, api,
+    configuration: draft.configuration, presentation: draft.presentation, names: validation.names, readOnly: state.publishing, api,
     edit: change => state.update(d => {
       const next = change(d.configuration, d.presentation);
       return { ...d, configuration: next.configuration, presentation: 'presentation' in next ? next.presentation : d.presentation };
@@ -231,7 +234,8 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');
   const chip = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft')
     : draft.origin === 'duplicate' ? (base ? `Copy of ${base.presentation?.account_type?.label || base.lineage} revision ${base.number}` : 'Copy of an Account Type') : 'New Account Type';
-  const banner = state.baseMissing && <div role="alert" className="notice error studio-banner">
+  const banner = state.publishing ? <p role="status" className="notice studio-banner">Publishing… This draft cannot be changed until the publish has finished.</p>
+    : state.baseMissing && <div role="alert" className="notice error studio-banner">
     <span>The revision this draft started from no longer exists.</span>
     <Button type="button" variant="outline" size="sm" onClick={() => setKeeping(true)}>Keep as a new Account Type</Button>
     <Button type="button" variant="outline" size="sm" onClick={() => { draftStore.remove(id); window.location.hash = studioPaths.catalog; }}>Discard</Button>
