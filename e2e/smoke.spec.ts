@@ -3,30 +3,47 @@ import { confirmOpening, actionDialog, expect, panel, resetWorkspace, runInDialo
 test.beforeEach(({ page }) => resetWorkspace(page));
 
 test('lists the seeded demo accounts', async ({ page }) => {
-  for (const name of ['Tiered Savings', 'Tiered savings · forecast', 'Fixed Mortgage', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
+  for (const name of ['Tiered Savings', 'Tiered savings · forecast', 'Fixed Mortgage', 'Fixed Mortgage · forecast', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
     await expect(page.getByRole('link', { name: 'Open ' + name, exact: true })).toBeVisible();
   }
   // Catalog products add accounts; every seeded account is listed, none filtered.
   await expect(page.getByText(/^(\d+) of \1 accounts$/)).toBeVisible();
 });
 
-test('forecast mortgages list their first payment, not a paid-off balance', async ({ page }) => {
+test('live mortgages list their next payment, not a paid-off balance', async ({ page }) => {
   const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Open ' + name, exact: true }) });
   const fixed = row('Fixed Mortgage');
   await expect(fixed).toContainText('Monthly payment');
   await expect(fixed).not.toContainText('USD 0.00');
+  // The first unposted instalment, due 2027-01-15.
   await expect(fixed).toContainText('USD 2,761.79');
   const tracker = row('Tracker Mortgage');
   await expect(tracker).toContainText('Monthly payment');
   await expect(tracker).not.toContainText('USD 0.00');
-  await expect(tracker).toContainText('USD 2,211.95');
-  // A live account still lists its summary position.
+  // The first unposted instalment, due 2027-01-29: the 2026-12-31 slot posted when the year-end day opened.
+  await expect(tracker).toContainText('USD 2,463.01');
+  // A live account without instalments still lists its summary position.
   await expect(row('Tiered Savings')).toContainText('Balance');
 });
 
-test('a forecast mortgage leads its overview with its first payment', async ({ page }) => {
+test('a forecast mortgage lists its first payment', async ({ page }) => {
+  const forecast = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Open Fixed Mortgage · forecast', exact: true }) });
+  await expect(forecast).toContainText('Monthly payment');
+  await expect(forecast).not.toContainText('USD 0.00');
+  await expect(forecast).toContainText('USD 2,761.79');
+});
+
+test('a live mortgage leads its overview with its next payment', async ({ page }) => {
   await page.getByRole('link', { name: 'Open Fixed Mortgage', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
+  const first = page.locator('.metrics').first().locator('section').first();
+  await expect(first).toContainText('Monthly payment');
+  await expect(first).toContainText('USD 2,761.79');
+});
+
+test('a forecast mortgage leads its overview with its first payment', async ({ page }) => {
+  await page.getByRole('link', { name: 'Open Fixed Mortgage · forecast', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fixed Mortgage · forecast', level: 1 })).toBeVisible();
   const first = page.locator('.metrics').first().locator('section').first();
   await expect(first).toContainText('Monthly payment');
   await expect(first).toContainText('USD 2,761.79');
@@ -90,7 +107,7 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
 });
 
 test('a saved mortgage scenario and an account override survive a reload', async ({ page }) => {
-  await page.getByRole('link', { name: 'Open Fixed Mortgage' }).click();
+  await page.getByRole('link', { name: 'Open Fixed Mortgage · forecast', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
   const schedule = panel(page, 'Instalment schedule');
   await expect(schedule.getByRole('cell', { name: '2026-02-15' })).toBeVisible();
@@ -156,6 +173,7 @@ test('a mortgage opens from its loan amount and term', async ({ page }) => {
   await page.getByRole('button', { name: 'Review opening' }).click();
   await expect(page.getByLabel('Account name')).toBeFocused();
   await expect(page.getByLabel('Account name')).toHaveAccessibleDescription('Enter an account name.');
+  await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Smoke mortgage');
   await page.getByLabel('Opening date').fill('2027-03-15');
   await page.getByRole('button', { name: 'Review opening' }).click();

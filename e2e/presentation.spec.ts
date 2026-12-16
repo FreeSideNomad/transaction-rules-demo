@@ -35,6 +35,7 @@ async function ordinaryRows(table: Locator) {
 
 test('a mortgage opens from its loan amount and term with its labels and schedule', async ({ page }) => {
   await page.goto('#/accounts/new/fixed-mortgage-v1');
+  await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Presented mortgage');
   await page.getByLabel('Opening date').fill('2027-03-15');
   await page.getByLabel('Loan amount').fill('300000');
@@ -73,6 +74,28 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await expect(page.getByText(`1 of ${total}`)).toBeVisible();
   await page.getByLabel('Account mode').selectOption('Live');
   await expect(page.getByText(`0 of ${total}`)).toBeVisible();
+});
+
+test('a live mortgage opens with its solved schedule under the Schedule section', async ({ page }) => {
+  await page.goto('#/accounts/new/fixed-mortgage-v1');
+  await expect(page.getByLabel('Account mode')).toHaveValue('live');
+  await page.getByLabel('Account name').fill('Presented live mortgage');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Loan amount').fill('300000');
+  await page.getByLabel('Term').fill('25');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  const opening = panel(page, 'Opening preview');
+  await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
+  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
+  await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
+  await confirmOpening(page);
+
+  await expect(page.getByRole('heading', { name: 'Presented live mortgage', level: 1 })).toBeVisible();
+  await expect(page.getByText('Fixed-rate mortgage · USD · Business date 2027-03-15')).toBeVisible();
+  await expect(headerButtons(page)).toHaveText(['Run day ends', 'Run forecast', 'Re-solve instalments']);
+  await page.getByRole('link', { name: 'Schedule', exact: true }).click();
+  const schedule = panel(page, 'Instalment schedule');
+  await expect(schedule.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
 });
 
 test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {
@@ -211,7 +234,7 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   await expect(dialog).toHaveCount(0);
 
   await page.getByRole('link', { name: 'All accounts' }).last().click();
-  await page.getByRole('link', { name: 'Open Fixed Mortgage' }).click();
+  await page.getByRole('link', { name: 'Open Fixed Mortgage', exact: true }).click();
   await page.getByRole('button', { name: 'Re-solve instalments' }).click();
   const solve = actionDialog(page, 'Re-solve instalments');
   await solve.getByRole('button', { name: 'Fix an instalment' }).click();
@@ -222,7 +245,7 @@ test('selects keep what is chosen at the keyboard while a preview is open', asyn
   await instalment.focus();
   // One keystroke: after a first one had dropped the preview, later ones would stick anyway.
   await page.keyboard.press('2');
-  await expect(instalment).toHaveValue('2026-03-15');
+  await expect(instalment).toHaveValue('2027-02-15');
   await expect(solvePreview).toHaveCount(0);
 });
 
@@ -233,6 +256,7 @@ test('a type without instalment fixing re-solves without the fixes an account al
   });
   expect(published.status).toBe(201);
   await page.goto('#/accounts/new/' + (published.body as { product_revision: string }).product_revision);
+  await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Unfixable mortgage');
   await page.getByLabel('Opening date').fill('2027-03-15');
   await page.getByLabel('Loan amount').fill('300000');
@@ -293,7 +317,7 @@ test('an Account Type without a document opens and works with engine names', asy
 
   await expect(page.getByText('Field and equipment reserve · USD · Business date 2027-01-03')).toBeVisible();
   await expect(page.locator('.metrics').first()).toContainText('Cash on hand');
-  await expect(headerButtons(page)).toHaveText(['Post transaction', 'Run day ends']);
+  await expect(headerButtons(page)).toHaveText(['Post transaction', 'Run day ends', 'Run forecast']);
   const ledger = history(page);
   await expect(ledger.getByRole('columnheader')).toHaveText(
     ['Value date', 'Action date', 'Posting', 'Origin', 'Amount (USD)', 'Running Cash on hand']);

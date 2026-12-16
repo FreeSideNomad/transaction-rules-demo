@@ -1,0 +1,39 @@
+import { actionDialog, expect, panel, resetWorkspace, test } from './fixtures';
+
+// WebKit's persistent context shares one OPFS store per origin, so every spec starts from fresh demo data.
+test.beforeEach(async ({ page }) => { await resetWorkspace(page); });
+
+test('a live mortgage leads with its next payment and shows posted instalments', async ({ page }) => {
+  await page.goto('./#/accounts');
+  const row = page.getByRole('row').filter({ hasText: 'Fixed Mortgage' }).filter({ hasText: 'Live' });
+  await expect(row).toContainText('Monthly payment');
+  await row.getByRole('link').first().click();
+  await expect(page.getByText(/Business date 2026-12-31/)).toBeVisible();
+  await page.getByRole('link', { name: 'Schedule' }).click();
+  const schedule = panel(page, 'Instalment schedule');
+  await expect(schedule.getByRole('row').nth(1)).toContainText('Posted');
+});
+
+test('re-solving a live mortgage offers only future instalments', async ({ page }) => {
+  await page.goto('./#/accounts/detail/fixed-mortgage');
+  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
+  const dialog = actionDialog(page, 'Re-solve instalments');
+  await expect(dialog).toContainText('Posted instalments stay as they are.');
+  await dialog.getByRole('button', { name: 'Fix an instalment' }).click();
+  const options = await dialog.getByLabel('Instalment 1').locator('option').allTextContents();
+  expect(options.every(date => date > '2026-12-31')).toBe(true);
+});
+
+test('a forecast on a live account compares today with the projection and changes nothing', async ({ page }) => {
+  await page.goto('./#/accounts/detail/fixed-mortgage');
+  const before = await page.locator('.metrics').first().textContent();
+  await page.getByRole('button', { name: 'Run forecast' }).click();
+  const dialog = actionDialog(page, 'Run forecast');
+  await expect(dialog).toContainText('Projects from business date 2026-12-31');
+  await dialog.getByLabel('Forecast through').fill('2027-06-30');
+  await dialog.getByRole('button', { name: 'Forecast', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'On 2027-06-30' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('.metrics').first()).toHaveText(before ?? '');
+});

@@ -4,6 +4,7 @@ test.beforeEach(({ page }) => resetWorkspace(page));
 
 test('a new balloon mortgage opens with its balloon as the fixed last instalment', async ({ page }) => {
   await page.goto('#/accounts/new/balloon-mortgage-v1');
+  await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Opened balloon');
   await page.getByLabel('Opening date').fill('2025-01-31');
   await page.getByLabel('Loan amount').fill('500000');

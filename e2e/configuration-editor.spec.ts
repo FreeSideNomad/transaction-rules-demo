@@ -147,6 +147,7 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   await page.getByRole('button', { name: 'Publish revision' }).click();
   await expect(page.getByRole('heading', { name: /revision 2/ })).toBeVisible();
   await page.getByRole('link', { name: 'Open account' }).click();
+  await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Renamed mortgage');
   await page.getByLabel('Opening date').fill('2027-01-01');
   await page.getByLabel('Loan amount').fill('200000');
