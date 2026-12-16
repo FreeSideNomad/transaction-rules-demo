@@ -1,5 +1,5 @@
 import type { AccountTypeDisplay } from '../../../../account-api';
-import { labelOf } from '../../../../lib/presentation';
+import { labelWithin } from '../../../../lib/presentation';
 import type { EngineNames, Presentation } from '../../../../lib/presentation-doc';
 import { setOpeningTransaction } from '../../../../lib/presentation-edit';
 import { DiagnosticText } from '../../diagnostics-context';
@@ -32,7 +32,7 @@ export function OpeningTransactionEditor({ document, names, display, onChange, d
   return <>
     <select aria-label="Opening transaction" value={mode} disabled={disabled} onChange={event => choose(event.target.value)}>
       <option value="">None</option>
-      {(current && !types.includes(current) ? [...types, current] : types).map(type => <option key={type} value={type}>{labelOf(labels, type)}</option>)}
+      {(current && !types.includes(current) ? [...types, current] : types).map(type => <option key={type} value={type}>{labelWithin(labels, document.transaction_types, type)}</option>)}
       {choices.length > 0 && <option value="@field">Chosen by a choice field</option>}
     </select>
     {byField && tx && typeof tx.transaction_type !== 'string' && <select aria-label="Opening transaction field" disabled={disabled}

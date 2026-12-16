@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
-import { labelOf } from '../../../../lib/presentation';
+import { labelWithin } from '../../../../lib/presentation';
 import type { Action } from '../../../../lib/presentation-doc';
 import { moveItem, setActionKind, setActions } from '../../../../lib/presentation-edit';
 import { Button } from '../../../ui/button';
@@ -22,12 +22,12 @@ export function ActionsCard({ presentation, names, display, readOnly, edit }: Se
   const used = new Set(actions.map(action => action.id));
   let k = 1;
   while (used.has('action_' + k)) k++;
-  const choose = (index: number, key: 'transaction_type' | 'property' | 'date', list: string[], labels: { name: string; label: string }[]) => {
+  const choose = (index: number, key: 'transaction_type' | 'property' | 'date', list: string[], labels: { name: string; label: string }[], authored?: Record<string, { label?: string }>) => {
     const current = actions[index][key];
     return <select aria-label={`${key === 'transaction_type' ? 'Transaction type' : key === 'property' ? 'Property' : 'Date'} of ${actions[index].id}`}
       value={current ?? ''} disabled={readOnly} onChange={event => patch(index, { [key]: event.target.value || undefined })}>
       <option value="">Choose</option>
-      {(current && !list.includes(current) ? [...list, current] : list).map(name => <option key={name} value={name}>{labelOf(labels, name)}</option>)}</select>;
+      {(current && !list.includes(current) ? [...list, current] : list).map(name => <option key={name} value={name}>{labelWithin(labels, authored, name)}</option>)}</select>;
   };
   const columns: Column<Action>[] = [
     { key: 'label', header: 'Label', width: '22%', cell: (a, i) => <TextCell label={'Label of ' + a.id} value={a.label ?? ''} readOnly={readOnly}
@@ -35,9 +35,9 @@ export function ActionsCard({ presentation, names, display, readOnly, edit }: Se
     { key: 'kind', header: 'Kind', width: '18%', cell: (a, i) => <select aria-label={'Kind of ' + a.id} value={a.kind} disabled={readOnly}
       onChange={event => write(actions.map((item, at) => at === i ? setActionKind(item, event.target.value as Action['kind']) : item))}>
       {KINDS.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select> },
-    { key: 'target', header: 'Applies to', width: '20%', cell: (a, i) => a.kind === 'post' ? choose(i, 'transaction_type', names?.externalTypes ?? [], display?.transaction_types ?? [])
-      : a.kind === 'property' ? choose(i, 'property', names?.properties ?? [], display?.properties ?? [])
-        : a.kind === 'date' ? choose(i, 'date', names?.dates ?? [], display?.dates ?? [])
+    { key: 'target', header: 'Applies to', width: '20%', cell: (a, i) => a.kind === 'post' ? choose(i, 'transaction_type', names?.externalTypes ?? [], display?.transaction_types ?? [], presentation?.transaction_types)
+      : a.kind === 'property' ? choose(i, 'property', names?.properties ?? [], display?.properties ?? [], presentation?.properties)
+        : a.kind === 'date' ? choose(i, 'date', names?.dates ?? [], display?.dates ?? [], presentation?.dates)
           : <span className="studio-muted">Nothing to choose</span> },
     { key: 'placement', header: 'Placement', width: '14%', cell: (a, i) => <select aria-label={'Placement of ' + a.id} value={a.placement ?? ''} disabled={readOnly}
       onChange={event => patch(i, { placement: (event.target.value || undefined) as Action['placement'] })}>

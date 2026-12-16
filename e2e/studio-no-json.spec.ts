@@ -98,8 +98,6 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   // Opening form: one required currency field, and the opening transaction is a deposit of it.
   await nav.getByRole('link', { name: 'Opening form' }).click();
   const sources = page.getByRole('region', { name: 'Where values come from' });
-  // The engine names the transaction types only while the draft is sound, so the opening transaction comes first.
-  await sources.getByLabel('Opening transaction', { exact: true }).selectOption({ label: 'Deposit' });
   await page.getByRole('button', { name: 'Add field' }).click();
   const fields = page.getByRole('table', { name: 'Fields' });
   const row = fields.getByRole('row').last();
@@ -107,6 +105,7 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   await row.getByLabel(/^Type/).selectOption('decimal');
   await row.getByLabel(/^Unit/).selectOption('currency');
   await row.getByLabel(/^Required/).check();
+  await sources.getByLabel('Opening transaction', { exact: true }).selectOption({ label: 'Deposit' });
   const openingAmount = sources.getByRole('combobox', { name: 'Amount of the opening transaction', exact: true });
   await openingAmount.selectOption('field');
   await sources.getByRole('combobox', { name: 'Amount of the opening transaction field' }).selectOption({ label: 'Opening deposit' });
@@ -138,5 +137,6 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   await expect(page.getByRole('heading', { name: 'First saver', level: 1 })).toBeVisible();
   await expect(page.getByText('1,000.00').first()).toBeVisible();
 
-  expect(visited.filter(url => /\/json(\?|$)/.test(url))).toEqual([]);
+  expect(visited.some(url => /\/rules$/.test(url))).toBe(true);   // the collector sees hash navigation
+  expect(visited.filter(url => /\/json(\?|$)|[?&]section=json/.test(url))).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { labelOf } from '../../../../lib/presentation';
+import { labelOf, labelWithin } from '../../../../lib/presentation';
 import { setOverview } from '../../../../lib/presentation-edit';
 import { Button } from '../../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../../diagnostics-context';
@@ -12,7 +12,7 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
   const apply = useApply(edit);
   const overview = presentation?.overview ?? {};
   const positions = names?.positions ?? [];
-  const options = positions.map(value => ({ value, label: labelOf(display?.positions ?? [], value) }));
+  const options = positions.map(value => ({ value, label: labelWithin(display?.positions ?? [], presentation?.positions, value) }));
   // Until the author orders them, the featured positions are the engine's default; the first edit writes them out.
   const featured = overview.featured_positions ?? display?.overview.featured_positions ?? positions;
   const series = overview.chart?.series ?? [];

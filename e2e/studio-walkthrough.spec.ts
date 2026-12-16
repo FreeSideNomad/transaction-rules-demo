@@ -59,6 +59,8 @@ test('a calendar holiday is toggled by the tour, compared and published', async 
   await page.evaluate(() => window.__studioDrivers!.compare({ mode: 'live', opened_on: '2026-01-15', currency: 'USD',
     values: { loan_amount: '500000', term_years: '30' } }, '2026-03-31'));
   await expect(page.locator('[data-tour="compare:diff"]')).toBeVisible();
+  await expect(page.locator('[data-tour="compare:diff"]')).toContainText('Holidays 2026-02-16');
+  await expect(page.locator('[data-tour="compare:diff"]')).toContainText('/configuration/calendars/settlement_fixture/holidays/2026-02-16');
 
   await page.goto('#/studio/drafts/' + id);
   const revision = await page.evaluate(() => window.__studioDrivers!.publish('Tour holiday'));

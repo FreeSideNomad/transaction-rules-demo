@@ -11,6 +11,11 @@ export const originLabels: Record<Origin, string> = { external: 'External', engi
 export const originOf = (row: AccountPosting): Origin =>
   row.adjustment ? 'adjustment' : row.systemGenerated ? 'engine' : 'external';
 
+/** The engine's label when it described the type, else the label the author wrote, else the name: a label never depends on whether the draft is valid. */
+export function labelWithin(list: { name: string; label: string }[], authored: Record<string, { label?: string }> | undefined, name: string): string {
+  return list.find(item => item.name === name)?.label ?? authored?.[name]?.label ?? name;
+}
+
 export function labelOf(list: { name: string; label: string }[], name: string): string {
   return list.find(item => item.name === name)?.label ?? name;
 }
