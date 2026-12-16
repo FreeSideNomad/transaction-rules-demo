@@ -6,6 +6,7 @@ import { latestByLineage } from '../../lib/revisions';
 import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
 import { duplicateNameProblem, lineageOf, type Draft } from '../../lib/studio-drafts';
 import { Badge, Notice, PageTitle } from '../page-chrome';
+import { TourList } from '../tour/tour-list';
 import { Button } from '../ui/button';
 import { DuplicateDialog, createDuplicate } from './duplicate-dialog';
 import { draftStore } from './drafts-context';
@@ -97,6 +98,7 @@ export function Catalog({ api }: { api: AccountApi }) {
     </PageTitle>
     <Notice text={error} error />
     <Notice text={dropped ? `${dropped} unreadable ${dropped === 1 ? 'draft was' : 'drafts were'} removed.` : ''} />
+    <TourList api={api} kind="studio" title="Build a product, step by step" />
     {drafts.length > 0 && <section className="panel" aria-labelledby="catalog-drafts">
       <div className="catalog-heading"><h2 id="catalog-drafts">Drafts in this browser</h2></div>
       <ul className="catalog-drafts">{drafts.map(draft => <DraftCard key={draft.id} draft={draft} revisions={revisions ?? []} />)}</ul>
