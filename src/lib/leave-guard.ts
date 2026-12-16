@@ -93,8 +93,8 @@ export function createLeaveGuard(host: LeaveGuardHost) {
           stopWaiting();
           waiting = host.later(() => {
             waiting = undefined;
-            // Nothing is held any more: wherever the browser is now is where the user goes.
-            if (!holders.size) reverting = undefined;
+            // Finished even when nothing is held any more: the route shown is still the editor's,
+            // so its URL comes back with it.
             if (reverting === undefined) return;
             const at = positionOf() ?? reverting;
             // Landed already, though its hashchange was passed over for a later one. An entry
