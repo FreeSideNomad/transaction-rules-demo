@@ -7,7 +7,7 @@ import { draftNames, engineNamesOf, prune, same, type EngineNames, type Presenta
 import { assembleDraft } from '../../../lib/studio-assemble';
 import type { Draft } from '../../../lib/studio-drafts';
 import { draftStore } from '../drafts-context';
-import { describePublishFailure } from '../publish-failure';
+import { describeFailure } from '../../../lib/studio-describe';
 import { useCalendarRevisions } from './use-calendar-revisions';
 
 export interface DraftValidation {
@@ -27,8 +27,8 @@ export interface DraftState {
   /** Autosaves after 300 ms and on `pagehide`. */
   update(change: (draft: Draft) => Draft): void;
   validateNow(): Promise<void>;
-  /** Saves at once, e.g. after a publish failure changed the draft. */
-  replace(next: Draft): void;
+  /** Saves at once, e.g. after a publish failure changed the draft. Accepts a function of the latest draft. */
+  replace(next: Draft | ((d: Draft) => Draft)): void;
 }
 
 const SAVE_DELAY = 300;
@@ -40,12 +40,9 @@ async function describeDraft(api: AccountApi, configuration: Configuration, pres
     const { descriptor, display } = await api.describeType(configuration, sent);
     return { state: 'valid', diagnostics: [], display, names: engineNamesOf(descriptor, display) };
   } catch (failure) {
-    // Anything but an answer from the engine means it could not be asked.
-    if (!(failure instanceof AccountHttpError)) return { state: 'unreachable', diagnostics: [] };
-    const failed = describePublishFailure(failure);
-    const diagnostics = failed.diagnostics.length ? failed.diagnostics
-      : [{ path: '/configuration', code: failure.code, message: failed.message }];
-    const invalid: DraftValidation = { state: 'invalid', diagnostics, code: failure.code, names: draftNames(configuration) };
+    const outcome = describeFailure(failure);
+    if (outcome.state === 'unreachable') return { state: 'unreachable', diagnostics: [] };
+    const invalid: DraftValidation = { ...outcome, names: draftNames(configuration) };
     if (!sent) return invalid;
     try {
       // The configuration alone still tells the sections which names exist.
@@ -94,7 +91,8 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const [saved, setSaved] = useState(true);
   const [base, setBase] = useState<PublishedAccountType>();
   const [baseMissing, setBaseMissing] = useState(false);
-  const calendars = useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision) ?? []);
+  const { revisions: calendars, failed: failedCalendars, retry: retryCalendars } =
+    useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision) ?? []);
 
   const flush = useCallback(() => {
     const next = pending.current;
@@ -131,14 +129,20 @@ export function useDraft(api: AccountApi, id: string): DraftState {
     latest.current = next; pending.current = next;
     setDraft(next); setSaved(false);
   }, []);
-  const replace = useCallback((next: Draft) => {
-    const stored = draftStore.save(next);
+  /** Saves at once. Pass a function to build the next draft from the latest one, including edits not yet autosaved. */
+  const replace = useCallback((next: Draft | ((d: Draft) => Draft)) => {
+    const current = latest.current;
+    if (typeof next === 'function' && !current) return;
+    const stored = draftStore.save(typeof next === 'function' ? next(current!) : next);
     latest.current = stored; pending.current = undefined;
     setDraft(stored); setSaved(true);
   }, []);
 
+  // A bound calendar that cannot be fetched means the draft can never be assembled: say so rather than wait.
+  const unreachable = !assembled && failedCalendars.length > 0;
+  const validateNow = useCallback(async () => { retryCalendars(); await validation.now(); }, [retryCalendars, validation.now]);
   return {
-    draft, missing: !draft, base, baseMissing, calendars, assembled, validation: validation.result,
-    validateNow: validation.now, saved, update, replace,
+    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, update, replace, validateNow,
+    validation: unreachable ? { state: 'unreachable' as const, diagnostics: [] } : validation.result,
   };
 }

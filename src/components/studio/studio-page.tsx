@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AccountApi } from '../../account-api';
+import { AccountHttpError } from '../../account-api';
 import { latestOf } from '../../lib/revisions';
 import { blankDraft, editDraft } from '../../lib/studio-drafts';
 import { Notice } from '../page-chrome';
@@ -24,7 +25,9 @@ function LegacyEdit({ api, revision, section }: { api: AccountApi; revision: str
       // The check and the save follow the awaits with no gap, so a second run of this effect finds the first one's draft.
       const draft = existing ?? draftStore.save({ ...editDraft(latest.number > opened.number ? latest : opened), updated_at: '' });
       open(draft.id, section);
-    })().catch(() => { if (active) setFailure('This revision is not in this workspace.'); });
+    })().catch(error => {
+      if (active) setFailure(error instanceof AccountHttpError && error.status === 404 ? 'This revision is not in this workspace.' : 'The revision could not be opened.');
+    });
     return () => { active = false; };
   }, [api, revision, section]);
   return failure ? <><Notice text={failure} error /><a href={studioPaths.catalog}>Back to Account types</a></> : <p role="status">Opening the draft…</p>;

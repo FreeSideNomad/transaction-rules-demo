@@ -14,7 +14,10 @@ test('the legacy edit route opens a draft that survives reload', async ({ page }
   const positions = page.getByRole('table', { name: 'Positions' });
   await positions.getByLabel('Label of balance').fill('Main balance');
   await positions.getByLabel('Label of balance').press('Enter');
-  await expect(page.getByRole('region', { name: 'Draft actions' })).toContainText('Saved');
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  // The autosave is debounced, so wait until the browser really holds the edit before reloading.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('Main balance'))).toBe(true);
+  await expect(bar).toContainText('Saved');
   await page.reload();
   await expect(positions.getByLabel('Label of balance')).toHaveValue('Main balance');
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');

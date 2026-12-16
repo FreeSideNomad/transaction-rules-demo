@@ -118,7 +118,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const keepAsNew = (d: Draft): Draft => ({ ...d, origin: 'duplicate', base_revision: undefined });
   const banner = state.baseMissing && <div role="alert" className="notice error studio-banner">
     <span>The revision this draft was made from is not in this workspace.</span>
-    <Button type="button" variant="outline" size="sm" onClick={() => state.replace(keepAsNew(draft))}>Keep as a new Account Type</Button>
+    <Button type="button" variant="outline" size="sm" onClick={() => state.replace(keepAsNew)}>Keep as a new Account Type</Button>
     <Button type="button" variant="outline" size="sm" onClick={() => { draftStore.remove(id); window.location.hash = studioPaths.catalog; }}>Discard</Button>
   </div>;
   return <DiagnosticsContext.Provider value={diagnostics}>
