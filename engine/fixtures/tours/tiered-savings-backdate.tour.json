@@ -1,0 +1,25 @@
+{
+  "id": "tiered-savings-backdate",
+  "title": "Back-value a deposit",
+  "summary": "Post a deposit that should have arrived two weeks ago, and watch the engine re-accrue interest without rewriting closed days.",
+  "order": 1,
+  "seed": "tiered-savings",
+  "steps": [
+    { "id": "intro", "screen": "history", "anchor": "positions",
+      "text": "This savings account has run every day of 2026. Its balance and accrued interest are as of today, 31 December 2026." },
+    { "id": "ledger", "screen": "history", "anchor": "ledger",
+      "text": "Each day-end accrued interest on the balance. Those days are closed: their postings are frozen." },
+    { "id": "post-backdated", "screen": "history", "anchor": "action:deposit",
+      "text": "A deposit of {amount} arrived on {value_date} but was missed. Post it with that value date. The preview shows the days it replays.",
+      "control": "deposit",
+      "values": { "amount": "1000", "value_date": "2026-12-18" },
+      "action": { "kind": "post", "transaction_type": "deposit", "amount": "1000", "value_date": "2026-12-18" },
+      "expect": { "positions": { "balance": "PIN", "accrued": "PIN" }, "new_postings": { "deposit": 1, "adjustment": 0 } } },
+    { "id": "adjustments", "screen": "history", "anchor": "ledger",
+      "text": "The deposit sits on 18 December. Rows marked as adjustments re-accrue each day since, and the original accruals stay as they were." },
+    { "id": "result", "screen": "history", "anchor": "positions",
+      "text": "The balance and accrued interest now include the late deposit and the interest it would have earned." },
+    { "id": "terms", "screen": "history", "anchor": "nav:terms",
+      "text": "Terms shows the rate tiers and margin behind every accrual. The tour ends here, but the account is yours to keep exploring." }
+  ]
+}

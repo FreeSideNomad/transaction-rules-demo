@@ -10,6 +10,7 @@ mod holiday_fixtures;
 mod regression;
 mod router;
 mod service;
+mod tours;
 
 use serde_json::json;
 

@@ -5,7 +5,7 @@ use crate::presentation::recipe::OpeningForm;
 use serde::Deserialize;
 use serde_json::Value;
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 pub(crate) struct Seed {
     pub id: String,
     pub label: String,
@@ -76,3 +76,15 @@ pub(crate) const BUNDLES: &[Bundle] = &[
     bundle!("catalog/19-brokerage-margin.json", ["catalog/19-brokerage-margin.seed.json"], "catalog/19-brokerage-margin.presentation.json"),
     bundle!("catalog/20-treasury-sweep.json", ["catalog/20-treasury-sweep.seed.json"], "catalog/20-treasury-sweep.presentation.json"),
 ];
+
+/// A bundled seed and its bundle, by seed id.
+pub(crate) fn find_seed(id: &str) -> Option<(&'static Bundle, Seed)> {
+    BUNDLES.iter().find_map(|bundle| {
+        bundle
+            .seeds()
+            .ok()?
+            .into_iter()
+            .find(|seed| seed.id == id)
+            .map(|seed| (bundle, seed))
+    })
+}

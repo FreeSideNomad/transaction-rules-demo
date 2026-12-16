@@ -12,6 +12,7 @@ pub mod router;
 mod seed;
 pub mod service;
 mod terms;
+mod tours;
 #[cfg(target_family = "wasm")]
 mod wasm;
 
