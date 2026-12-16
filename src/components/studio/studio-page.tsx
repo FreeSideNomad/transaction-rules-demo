@@ -12,6 +12,7 @@ import type { SectionId } from '../../lib/studio-diagnostics';
 import { Workspace } from './workspace';
 import { Catalog } from './catalog';
 import { Compare, DraftCompare } from './compare';
+import { CalendarCatalog, CalendarPage } from './calendars';
 
 // The draft's route takes the old route's place in the history, and the guard keeps its position.
 const open = (id: string, section: SectionId) => {
@@ -84,6 +85,8 @@ export function StudioPage({ route, api, bind }: { route: StudioRoute; api: Acco
     case 'compare': return <Compare api={api} left={{ revision: route.left }} right={{ revision: route.right }} key={route.left + route.right} />;
     case 'legacy-new': return <LegacyNew />;
     case 'catalog': return <Catalog api={api} />;
+    case 'calendars': return <CalendarCatalog api={api} />;
+    case 'calendar': return <CalendarPage api={api} id={route.revision} key={route.revision} />;
     default: return <Notice text="This page arrives in a later step." />;
   }
 }

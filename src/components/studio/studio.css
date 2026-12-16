@@ -149,3 +149,6 @@
 textarea.studio-json { width: 100%; box-sizing: border-box; max-height: none; border: 1px solid var(--line); border-radius: 6px; }
 .studio-json-hint { margin: 0; color: var(--muted); font-size: 12px; }
 .studio-json-actions { display: flex; gap: 8px; }
+.studio-calendar-uses { list-style: none; margin: 0; padding: 4px 16px 12px; display: grid; gap: 8px; }
+.studio-calendar-uses li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.studio-calendar-uses small { color: var(--muted); }

@@ -181,7 +181,7 @@ function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }
   // Task 23 deletes the branch and the old switch below.
   if (studioNext()) {
     if (route.page === 'catalog' || route.page === 'draft' || route.page === 'revision' || route.page === 'legacy-edit' || route.page === 'legacy-new'
-      || route.page === 'compare' || route.page === 'draft-compare') return <StudioPage route={route} api={browserAccountApi} bind={bind} />;
+      || route.page === 'compare' || route.page === 'draft-compare' || route.page === 'calendars' || route.page === 'calendar') return <StudioPage route={route} api={browserAccountApi} bind={bind} />;
     if (route.page === 'primitives') return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
   }
   switch (route.page) {
