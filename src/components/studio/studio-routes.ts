@@ -24,7 +24,9 @@ export function parseStudioRoute(path: string, query: URLSearchParams): StudioRo
     if (!revision || parts.length > 4) return { page: 'catalog' };
     if (parts[3] === 'edit') return { page: 'legacy-edit', revision, section: 'overview' };
     if (parts[3] === 'rates') return { page: 'legacy-edit', revision, section: 'rates' };
-    return { page: 'revision', revision, section: isSection(parts[3]) ? parts[3] : 'overview' };
+    // The section is view state, so a link carries it in the query; the path form is the old one.
+    const section = parts[3] ?? query.get('section') ?? undefined;
+    return { page: 'revision', revision, section: isSection(section) ? section : 'overview' };
   }
   if (parts[1] === 'drafts' && parts[2]) {
     const draft = decode(parts[2]);
@@ -47,7 +49,7 @@ export function parseStudioRoute(path: string, query: URLSearchParams): StudioRo
 const enc = encodeURIComponent;
 export const studioPaths = {
   catalog: '#/studio/account-types', calendars: '#/studio/calendars',
-  revision: (r: string, s?: SectionId) => '#/studio/account-types/' + enc(r) + (s && s !== 'overview' ? '/' + s : ''),
+  revision: (r: string, s?: SectionId) => '#/studio/account-types/' + enc(r) + (s && s !== 'overview' ? '?section=' + s : ''),
   draft: (id: string, s?: SectionId) => '#/studio/drafts/' + enc(id) + (s && s !== 'overview' ? '/' + s : ''),
   draftCompare: (id: string, against?: string) => '#/studio/drafts/' + enc(id) + '/compare' + (against ? '?against=' + enc(against) : ''),
   compare: (l: string, r: string) => '#/studio/compare?left=' + enc(l) + '&right=' + enc(r),

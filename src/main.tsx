@@ -189,7 +189,10 @@ function App() {
       window.removeEventListener('popstate', popped);
     };
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [page, id, studioRoute]);
+  // The section is not part of the key: switching tabs must not scroll to the top.
+  const { section: _section, ...studioKey } = (studioRoute ?? {}) as Record<string, unknown>;
+  const scrollKey = page + '|' + id + '|' + JSON.stringify(studioKey);
+  useEffect(() => { window.scrollTo(0, 0); }, [scrollKey]);
   const studio = page === 'studio';
   const calendars = studioRoute !== undefined && studioCalendarPages.some(item => item === studioRoute.page);
   const navItems = [

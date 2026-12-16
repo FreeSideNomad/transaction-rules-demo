@@ -42,7 +42,7 @@ Rebuild Product Studio so that a person who never reads JSON can create, duplica
 | `#/studio/calendars` | **Calendar catalog**: lineage, latest revision, holidays count, and the Account Types bound to it. |
 | `#/studio/calendars/:rev` | **Calendar revision**: month grid, a holiday table and weekend days, read-only, with **Edit in a draft of…** for each bound Account Type. |
 
-Old routes keep working. `…/edit` opens (or creates) the lineage's edit draft. `…/rates` does the same and lands on the Rates section. `…/new` creates a new draft. Each redirects with `location.replace`.
+Old routes keep working. `…/edit` opens (or creates) the lineage's edit draft. `…/rates` does the same and lands on the Rates section. `…/new` creates a new draft. Each redirects with `location.replace`. A revision's section is carried in the query (`…/:rev?section=rates`), not the path, because the old `…/rates` path must keep redirecting to the edit draft and view state a link should reproduce goes in the query (INFORMATION-ARCHITECTURE.md).
 
 The top navigation keeps "Product Studio" with Account Types and Calendars.
 
