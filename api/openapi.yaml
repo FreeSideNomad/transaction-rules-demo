@@ -1720,8 +1720,9 @@ components:
       required: [id, screen, anchor, text]
       properties:
         id: { type: string }
-        screen: { type: string, enum: [history, terms, compare] }
+        screen: { type: string, enum: [history, terms, compare, schedule] }
         anchor: { type: string, description: A data-tour key on that screen. }
+        with: { type: string, description: 'A seed account to compare with; compare screen only.' }
         text: { type: string, description: 'Plain text; {name} placeholders take the step values.' }
         control: { type: string, description: The id of the display action the step uses. }
         values: { type: object, additionalProperties: { type: string } }
@@ -1732,6 +1733,7 @@ components:
           properties:
             positions: { type: object, additionalProperties: { type: string } }
             new_postings: { type: object, additionalProperties: { type: integer } }
+            instalments: { type: object, additionalProperties: { type: string } }
 
     AccountResource:
       type: object

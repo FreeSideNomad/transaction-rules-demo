@@ -1165,9 +1165,11 @@ export interface components {
         TourStep: {
             id: string;
             /** @enum {string} */
-            screen: "history" | "terms" | "compare";
+            screen: "history" | "terms" | "compare" | "schedule";
             /** @description A data-tour key on that screen. */
             anchor: string;
+            /** @description A seed account to compare with; compare screen only. */
+            with?: string;
             /** @description Plain text; {name} placeholders take the step values. */
             text: string;
             /** @description The id of the display action the step uses. */
@@ -1182,6 +1184,9 @@ export interface components {
                 };
                 new_postings?: {
                     [key: string]: number;
+                };
+                instalments?: {
+                    [key: string]: string;
                 };
             };
         };

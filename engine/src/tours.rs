@@ -6,7 +6,29 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 #[cfg_attr(not(test), allow(dead_code))]
-pub(crate) const SCREENS: &[&str] = &["history", "terms", "compare"];
+pub(crate) const SCREENS: &[&str] = &["history", "terms", "compare", "schedule"];
+
+/// The inputs each display-action kind offers, by the name its dialog gives them.
+#[cfg_attr(not(test), allow(dead_code))]
+const INPUTS: &[(&str, &[&str])] = &[
+    ("post", &["amount", "value_date", "type"]),
+    ("property", &["value", "from", "property"]),
+    ("date", &["value", "from", "date"]),
+    ("advance", &["to"]),
+    ("forecast", &["to"]),
+    ("solve", &["from"]),
+    (
+        "override",
+        &[
+            "override_type",
+            "rule",
+            "rule_change",
+            "from",
+            "to",
+            "expression",
+        ],
+    ),
+];
 
 macro_rules! tour {
     ($file:literal) => {
@@ -26,6 +48,8 @@ pub struct Expect {
     pub positions: BTreeMap<String, String>,
     #[serde(default)]
     pub new_postings: BTreeMap<String, u32>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub instalments: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -33,6 +57,8 @@ pub struct Step {
     pub id: String,
     pub screen: String,
     pub anchor: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with: Option<String>,
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub control: Option<String>,
@@ -72,7 +98,7 @@ pub fn find(id: &str) -> Option<Tour> {
 /// What is wrong with a tour, as one line per problem.
 #[cfg_attr(not(test), allow(dead_code))]
 pub fn problems(tour: &Tour) -> Vec<String> {
-    let Some((bundle, _)) = seed::find_seed(&tour.seed) else {
+    let Some((bundle, tour_seed)) = seed::find_seed(&tour.seed) else {
         return vec![format!("unknown seed {}", tour.seed)];
     };
     let configuration: Value = serde_json::from_str(bundle.configuration).expect("configuration");
@@ -95,11 +121,71 @@ pub fn problems(tour: &Tour) -> Vec<String> {
         .as_array()
         .cloned()
         .unwrap_or_default();
+    let instalment_type = configuration
+        .get("instalment")
+        .is_some_and(|v| !v.is_null());
+    let mut seen = std::collections::HashSet::new();
     let mut problems = Vec::new();
     for step in &tour.steps {
         let mut say = |problem: String| problems.push(format!("step {}: {problem}", step.id));
         if !SCREENS.contains(&step.screen.as_str()) {
             say(format!("unknown screen {}", step.screen));
+        }
+        if !seen.insert(step.id.as_str()) {
+            say(format!("duplicate step id {}", step.id));
+        }
+        if let Some(other) = &step.with {
+            if step.screen != "compare" {
+                say("with is only on the compare screen".to_owned());
+            }
+            match seed::find_seed(other) {
+                None => say(format!("unknown seed {other}")),
+                Some((_, found)) if found.product_revision != tour_seed.product_revision => {
+                    say(format!("with {other} is on another product revision"));
+                }
+                Some(_) => {}
+            }
+        }
+        let values = step.values.clone().unwrap_or_default();
+        for name in placeholders(&step.text) {
+            if !values.contains_key(&name) {
+                say(format!("placeholder {name} has no value"));
+            }
+        }
+        if let Some(kind) = step
+            .control
+            .as_ref()
+            .and_then(|control| controls.iter().find(|item| item["id"] == control.as_str()))
+            .and_then(|item| item["kind"].as_str())
+        {
+            let inputs = INPUTS
+                .iter()
+                .find(|(k, _)| *k == kind)
+                .map_or(&[][..], |(_, names)| *names);
+            for (name, value) in &values {
+                if !value.is_string() {
+                    say(format!("value {name} is not a string"));
+                }
+                let fixed =
+                    kind == "solve" && name.strip_prefix("fixed:").is_some_and(|d| d.len() == 10);
+                if !fixed && !inputs.contains(&name.as_str()) {
+                    say(format!(
+                        "control {} has no input {name}",
+                        step.control.as_deref().unwrap_or("")
+                    ));
+                }
+            }
+        }
+        if step
+            .expect
+            .as_ref()
+            .is_some_and(|e| !e.instalments.is_empty())
+            && !instalment_type
+        {
+            say(format!(
+                "{} has no instalments",
+                bundle_name(&configuration)
+            ));
         }
         match (&step.control, &step.values, &step.action) {
             (None, None, None) => {}
@@ -140,4 +226,29 @@ pub fn problems(tour: &Tour) -> Vec<String> {
         }
     }
     problems
+}
+
+/// The `{name}` placeholders in a step's text.
+#[cfg_attr(not(test), allow(dead_code))]
+fn placeholders(text: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut rest = text;
+    while let Some(start) = rest.find('{') {
+        let after = &rest[start + 1..];
+        let Some(end) = after.find('}') else { break };
+        let name = &after[..end];
+        if !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            names.push(name.to_owned());
+        }
+        rest = &after[end + 1..];
+    }
+    names
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+fn bundle_name(configuration: &Value) -> String {
+    configuration["name"]
+        .as_str()
+        .unwrap_or("the account type")
+        .to_owned()
 }

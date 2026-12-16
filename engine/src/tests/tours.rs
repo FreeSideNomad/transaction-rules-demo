@@ -142,7 +142,7 @@ type Added = std::collections::BTreeMap<String, u32>;
 
 /// Runs a tour's action steps in order and returns, per action step, the
 /// positions after it and the rows it added (by type, plus `adjustment`).
-fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
+fn run(tour: &Tour) -> Vec<(String, serde_json::Value, serde_json::Value, Added)> {
     let service = service();
     let account = block_on(service.open_tour_account(&tour.id)).unwrap();
     let id = account["id"].as_str().unwrap().to_owned();
@@ -152,6 +152,15 @@ fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
     for step in tour.steps.iter().filter(|step| step.action.is_some()) {
         let preview = block_on(service.preview_action(&id, revision, step.action.clone().unwrap()))
             .unwrap_or_else(|error| panic!("{} {}: {error:?}", tour.id, step.id));
+        if step.action.as_ref().unwrap()["kind"] == "forecast" {
+            results.push((
+                step.id.clone(),
+                serde_json::Value::Null,
+                serde_json::Value::Null,
+                Added::new(),
+            ));
+            continue;
+        }
         let applied =
             block_on(service.apply_action(&id, revision, preview["id"].as_str().unwrap())).unwrap();
         revision = applied["revision"].as_i64().unwrap();
@@ -177,6 +186,7 @@ fn run(tour: &Tour) -> Vec<(String, serde_json::Value, Added)> {
         results.push((
             step.id.clone(),
             applied["snapshot"]["positions"].clone(),
+            applied["snapshot"]["instalments"].clone(),
             added,
         ));
     }
@@ -199,13 +209,21 @@ fn amount(positions: &serde_json::Value, name: &str) -> Decimal {
 fn every_tour_reaches_its_expected_figures() {
     for tour in tours::all() {
         let results = run(&tour);
-        for (step, (id, positions, added)) in tour
+        for (step, (id, positions, instalments, added)) in tour
             .steps
             .iter()
             .filter(|step| step.action.is_some())
             .zip(results)
         {
-            let expect = step.expect.as_ref().expect("an action step has expect");
+            let Some(expect) = step.expect.as_ref() else {
+                assert_eq!(
+                    step.action.as_ref().unwrap()["kind"],
+                    "forecast",
+                    "{} {id}: an action step has expect",
+                    tour.id
+                );
+                continue;
+            };
             for (name, value) in &expect.positions {
                 assert_eq!(
                     amount(&positions, name),
@@ -222,6 +240,22 @@ fn every_tour_reaches_its_expected_figures() {
                     tour.id
                 );
             }
+            for (date, value) in &expect.instalments {
+                let row = instalments
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|row| row["date"] == date.as_str())
+                    .unwrap_or_else(|| panic!("{} {id}: no instalment on {date}", tour.id));
+                assert_eq!(
+                    Decimal::from_str(row["amount"].as_str().unwrap())
+                        .unwrap()
+                        .normalize(),
+                    Decimal::from_str(value).unwrap().normalize(),
+                    "{} {id}: instalment {date}",
+                    tour.id
+                );
+            }
         }
     }
 }
@@ -230,8 +264,107 @@ fn every_tour_reaches_its_expected_figures() {
 #[ignore = "prints the figures to pin; run with --ignored --nocapture"]
 fn print_tour_figures() {
     for tour in tours::all() {
-        for (id, positions, added) in run(&tour) {
+        for (id, positions, instalments, added) in run(&tour) {
             println!("{} {id}: {positions} {added:?}", tour.id);
+            for row in instalments
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|row| row["posted"] == false)
+                .take(8)
+            {
+                println!(
+                    "  {} {} {} {}",
+                    row["date"], row["amount"], row["fixed"], row["adjusted"]
+                );
+            }
         }
     }
+}
+
+fn tiered_tour_with(edit: impl FnOnce(&mut serde_json::Value)) -> tours::Tour {
+    let mut document =
+        serde_json::to_value(tours::find("tiered-savings-backdate").unwrap()).unwrap();
+    edit(&mut document);
+    serde_json::from_value(document).unwrap()
+}
+
+#[test]
+fn a_step_may_name_the_schedule_screen() {
+    let tour = tiered_tour_with(|doc| doc["steps"][0]["screen"] = json!("schedule"));
+    assert!(
+        !tours::problems(&tour)
+            .iter()
+            .any(|p| p.contains("unknown screen")),
+        "{:?}",
+        tours::problems(&tour)
+    );
+}
+
+#[test]
+fn with_must_be_a_seed_on_the_same_revision_and_only_on_compare() {
+    let unknown = tiered_tour_with(|doc| {
+        doc["steps"][0]["screen"] = json!("compare");
+        doc["steps"][0]["with"] = json!("nope");
+    });
+    assert!(tours::problems(&unknown)
+        .iter()
+        .any(|p| p.contains("unknown seed nope")));
+    let other = tiered_tour_with(|doc| {
+        doc["steps"][0]["screen"] = json!("compare");
+        doc["steps"][0]["with"] = json!("credit-card");
+    });
+    assert!(tours::problems(&other)
+        .iter()
+        .any(|p| p.contains("another product revision")));
+    let wrong_screen = tiered_tour_with(|doc| doc["steps"][0]["with"] = json!("tiered-savings"));
+    assert!(tours::problems(&wrong_screen)
+        .iter()
+        .any(|p| p.contains("only on the compare screen")));
+}
+
+#[test]
+fn values_must_be_strings_named_after_the_controls_inputs() {
+    let tour = tiered_tour_with(|doc| {
+        doc["steps"][2]["values"]["colour"] = json!("blue");
+        doc["steps"][2]["values"]["amount"] = json!(1000);
+    });
+    let problems = tours::problems(&tour);
+    assert!(
+        problems.iter().any(|p| p.contains("no input colour")),
+        "{problems:?}"
+    );
+    assert!(
+        problems
+            .iter()
+            .any(|p| p.contains("amount is not a string")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn placeholders_must_name_values_and_step_ids_must_be_unique() {
+    let tour = tiered_tour_with(|doc| {
+        doc["steps"][2]["text"] = json!("Post {missing}.");
+        doc["steps"][1]["id"] = doc["steps"][0]["id"].clone();
+    });
+    let problems = tours::problems(&tour);
+    assert!(
+        problems.iter().any(|p| p.contains("placeholder missing")),
+        "{problems:?}"
+    );
+    assert!(
+        problems.iter().any(|p| p.contains("duplicate step id")),
+        "{problems:?}"
+    );
+}
+
+#[test]
+fn instalment_expectations_need_an_instalment_type() {
+    let tour = tiered_tour_with(|doc| {
+        doc["steps"][2]["expect"]["instalments"] = json!({ "2027-01-15": "1" })
+    });
+    assert!(tours::problems(&tour)
+        .iter()
+        .any(|p| p.contains("has no instalments")));
 }

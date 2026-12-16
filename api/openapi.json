@@ -3895,12 +3895,17 @@
             "enum": [
               "history",
               "terms",
-              "compare"
+              "compare",
+              "schedule"
             ]
           },
           "anchor": {
             "type": "string",
             "description": "A data-tour key on that screen."
+          },
+          "with": {
+            "type": "string",
+            "description": "A seed account to compare with; compare screen only."
           },
           "text": {
             "type": "string",
@@ -3933,6 +3938,12 @@
                 "type": "object",
                 "additionalProperties": {
                   "type": "integer"
+                }
+              },
+              "instalments": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
                 }
               }
             }
