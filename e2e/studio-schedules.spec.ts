@@ -51,7 +51,7 @@ test('a schedule row opens its side panel and previews dates', async ({ page }) 
 test('a business-day rule is chosen by its readable name', async ({ page }) => {
   await openSchedules(page, 'calendar-mortgage-v1');
   const rule = page.getByLabel('Business-day rule of interest');
-  await rule.selectOption({ label: 'Next business day in the same month' });
+  await rule.selectOption({ label: 'Next Business Day This Month Or Previous' });
   await expect(rule).toHaveValue('NextBusinessDayThisMonthOrPrevious');
 });
 

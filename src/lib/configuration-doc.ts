@@ -1,3 +1,4 @@
+import { displayModelName } from './model-name';
 export type Op = 'Credit' | 'Debit' | 'Set';
 export type Timing = 'StartOfDay' | 'EndOfDay';
 export type Frequency = 'Daily' | 'Monthly' | 'MonthEnd';
@@ -8,15 +9,15 @@ export type Adjustment =
   | 'PreviousBusinessDay'
   | 'ClosestBusinessDayOrNext'
   | 'NextBusinessDayThisMonthOrPrevious';
-/** Readable names for the business-day rules. Exhaustive, so an engine rename or addition fails to compile here. */
-export const ADJUSTMENT_LABELS: Record<Adjustment, string> = {
-  AnyDay: 'No adjustment',
-  NextBusinessDay: 'Next business day',
-  PreviousBusinessDay: 'Previous business day',
-  ClosestBusinessDayOrNext: 'Closest business day',
-  NextBusinessDayThisMonthOrPrevious: 'Next business day in the same month',
+/** Every business-day rule the engine knows. Exhaustive, so an engine rename or addition fails to compile here. */
+const ADJUSTMENT_SET: Record<Adjustment, true> = {
+  AnyDay: true, NextBusinessDay: true, PreviousBusinessDay: true, ClosestBusinessDayOrNext: true, NextBusinessDayThisMonthOrPrevious: true,
 };
-export const ADJUSTMENTS = Object.keys(ADJUSTMENT_LABELS) as Adjustment[];
+/** Readable names come from the engine's names, as everywhere else in the app (`displayModelName`). */
+export const ADJUSTMENT_LABELS = Object.fromEntries(
+  (Object.keys(ADJUSTMENT_SET) as Adjustment[]).map(a => [a, a === 'AnyDay' ? 'No adjustment' : displayModelName(a)]),
+) as Record<Adjustment, string>;
+export const ADJUSTMENTS = Object.keys(ADJUSTMENT_SET) as Adjustment[];
 export interface Rule { name: string; expression: string; reason: string }
 export interface TransactionType {
   name: string; rules: [Op, string][]; maximum_precision: boolean;
