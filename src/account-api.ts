@@ -37,6 +37,10 @@ export type PostingPage = Schemas['PostingPage'];
 export type Comparison = Schemas['Comparison'];
 export type AccountComparison = Schemas['AccountComparison'];
 
+export type TourSummary = Schemas['TourSummary'];
+export type Tour = Schemas['Tour'];
+export type TourStep = Schemas['TourStep'];
+
 export type AccountView = AccountResource['snapshot'];
 export type AccountPreview = PreviewResource['snapshot'];
 
@@ -94,6 +98,12 @@ export interface AccountApi {
   getPostings(id: string, offset: number, limit: number): Promise<PostingPage>;
   previewAction(id: string, revision: number, action: AccountAction): Promise<PreviewResource>;
   applyAction(id: string, revision: number, previewId: string): Promise<AccountResource>;
+  listTours(): Promise<TourSummary[]>;
+  getTour(id: string): Promise<Tour>;
+  /** Opens a fresh account from the tour's seed. */
+  openTourAccount(id: string): Promise<AccountResource>;
+  /** Deletes an account at its current revision. */
+  deleteAccount(id: string, revision: number): Promise<void>;
   /** Deletes all data and restores the bundled demo accounts. */
   resetWorkspace(): Promise<void>;
   /** Every persistent table as one document, stamped with the export time. */

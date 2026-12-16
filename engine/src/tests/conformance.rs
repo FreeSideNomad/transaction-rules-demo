@@ -45,6 +45,10 @@ const VOCABULARY: Operation = ("POST", "/expression-vocabularies");
 const RESET: Operation = ("POST", "/workspace/reset");
 const EXPORT: Operation = ("GET", "/workspace/export");
 const IMPORT: Operation = ("POST", "/workspace/import");
+const DELETE_ACCOUNT: Operation = ("DELETE", "/accounts/{id}");
+const TOURS: Operation = ("GET", "/tours");
+const TOUR: Operation = ("GET", "/tours/{id}");
+const OPEN_TOUR: Operation = ("POST", "/tours/{id}/accounts");
 
 /// Operation, path, headers, body and expected status.
 type Case<'a> = (Operation, &'a str, &'a [(&'a str, &'a str)], &'a str, u16);
@@ -643,8 +647,29 @@ fn every_documented_response_conforms() {
 
     calendar_cases(&api, &text);
     holiday_set_cases(&api);
+    tour_cases(&api);
 
     assert_eq!(*api.covered.borrow(), api.documented());
+}
+
+/// The tour routes and the deletion of the account a tour opens.
+fn tour_cases(api: &Api) {
+    let tour = "/tours/tiered-savings-backdate";
+    api.call(TOURS, "/tours", &[], "", 200);
+    api.call(TOURS, "/tours", &[], "", 405);
+    api.call(TOUR, tour, &[], "", 200);
+    api.call(TOUR, "/tours/nope", &[], "", 404);
+    api.call(TOUR, tour, &[], "", 405);
+    let opened = api.call(OPEN_TOUR, &format!("{tour}/accounts"), &[], "", 201);
+    api.call(OPEN_TOUR, "/tours/nope/accounts", &[], "", 404);
+    api.call(OPEN_TOUR, &format!("{tour}/accounts"), &[], "", 405);
+
+    let uri = format!("/accounts/{}", opened.body["id"].as_str().unwrap());
+    api.call(DELETE_ACCOUNT, &uri, &[], "", 428);
+    api.call(DELETE_ACCOUNT, &uri, &[("if-match", "x")], "", 400);
+    api.call(DELETE_ACCOUNT, &uri, &[("if-match", "\"9\"")], "", 412);
+    api.call(DELETE_ACCOUNT, &uri, &[("if-match", "\"1\"")], "", 204);
+    api.call(DELETE_ACCOUNT, &uri, &[("if-match", "\"1\"")], "", 404);
 }
 
 /// The calendar routes; the ids are the ones the service chose.

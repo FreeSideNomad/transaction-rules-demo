@@ -852,3 +852,58 @@ fn an_unknown_holiday_set_is_not_found() {
     let detail = failed(get(&app(), "/api/v1/holiday-sets/nope"), 404, "holiday_set_not_found");
     assert_eq!(detail, "This holiday set is unavailable.");
 }
+
+#[test]
+fn tours_are_listed_read_and_opened() {
+    let app = app();
+    let listed = get(&app, "/api/v1/tours");
+    assert_eq!(listed.status, 200);
+    assert_eq!(listed.body[0]["id"], "tiered-savings-backdate");
+    let tour = get(&app, "/api/v1/tours/tiered-savings-backdate");
+    assert_eq!(tour.body["steps"][2]["control"], "deposit");
+    failed(get(&app, "/api/v1/tours/nope"), 404, "tour_not_found");
+    let opened = post(
+        &app,
+        "/api/v1/tours/tiered-savings-backdate/accounts",
+        json!({}),
+    );
+    assert_eq!(opened.status, 201);
+    let id = opened.body["id"].as_str().unwrap();
+    assert_eq!(opened.header("location"), format!("/api/v1/accounts/{id}"));
+    assert_eq!(opened.header("etag"), "\"1\"");
+    failed(
+        post(&app, "/api/v1/tours/nope/accounts", json!({})),
+        404,
+        "tour_not_found",
+    );
+}
+
+#[test]
+fn an_account_is_deleted_at_its_revision() {
+    let app = app();
+    let opened = post(
+        &app,
+        "/api/v1/tours/tiered-savings-backdate/accounts",
+        json!({}),
+    );
+    let uri = format!("/api/v1/accounts/{}", opened.body["id"].as_str().unwrap());
+    failed(
+        send(&app, "DELETE", &uri, &[], ""),
+        428,
+        "revision_required",
+    );
+    failed(
+        send(&app, "DELETE", &uri, &[("if-match", "\"2\"")], ""),
+        412,
+        "revision_conflict",
+    );
+    assert_eq!(
+        send(&app, "DELETE", &uri, &[("if-match", "\"1\"")], "").status,
+        204
+    );
+    failed(
+        send(&app, "DELETE", &uri, &[("if-match", "\"1\"")], ""),
+        404,
+        "account_not_found",
+    );
+}

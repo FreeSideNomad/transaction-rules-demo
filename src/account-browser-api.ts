@@ -79,6 +79,12 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     applyAction: (id, revision, previewId) => result(client.POST('/accounts/{id}/previews/{previewId}/apply', {
       params: { path: { id, previewId }, header: ifMatch(revision) },
     })),
+    listTours: () => result(client.GET('/tours', {})),
+    getTour: id => result(client.GET('/tours/{id}', { params: { path: { id } } })),
+    openTourAccount: id => result(client.POST('/tours/{id}/accounts', { params: { path: { id } } })),
+    deleteAccount: async (id, revision) => {
+      await result(client.DELETE('/accounts/{id}', { params: { path: { id }, header: ifMatch(revision) } }));
+    },
   };
 }
 

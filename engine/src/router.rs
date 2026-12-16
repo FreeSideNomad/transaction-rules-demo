@@ -29,6 +29,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/accounts"),
     ("POST", "/accounts"),
     ("GET", "/accounts/{id}"),
+    ("DELETE", "/accounts/{id}"),
     ("GET", "/accounts/{id}/terms"),
     ("GET", "/accounts/{id}/postings"),
     ("GET", "/accounts/{id}/comparison"),
@@ -42,6 +43,9 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("POST", "/workspace/reset"),
     ("GET", "/workspace/export"),
     ("POST", "/workspace/import"),
+    ("GET", "/tours"),
+    ("GET", "/tours/{id}"),
+    ("POST", "/tours/{id}/accounts"),
 ];
 
 type Shared = State<Arc<Service>>;
@@ -63,7 +67,7 @@ pub fn router(service: Arc<Service>) -> Router {
         ("/account-opening-previews", post(preview_opening)),
         ("/account-type-comparisons", post(compare_types)),
         ("/accounts", get(list_accounts).post(open_account)),
-        ("/accounts/{id}", get(get_account)),
+        ("/accounts/{id}", get(get_account).delete(delete_account)),
         ("/accounts/{id}/terms", get(terms)),
         ("/accounts/{id}/postings", get(postings)),
         ("/accounts/{id}/comparison", get(compare_accounts)),
@@ -82,6 +86,9 @@ pub fn router(service: Arc<Service>) -> Router {
         ("/workspace/reset", post(reset)),
         ("/workspace/export", get(export_workspace)),
         ("/workspace/import", post(import_workspace)),
+        ("/tours", get(list_tours)),
+        ("/tours/{id}", get(get_tour)),
+        ("/tours/{id}/accounts", post(open_tour_account)),
     ];
     let api = resources
         .into_iter()
@@ -473,6 +480,32 @@ async fn open_account(State(service): Shared, headers: HeaderMap, body: Bytes) -
 async fn get_account(State(service): Shared, Path(id): Path<String>) -> Reply {
     let detail = service.get_account(&id).await?;
     Ok(([(header::ETAG, etag(&detail["record"]))], ok(detail)).into_response())
+}
+
+async fn delete_account(
+    State(service): Shared,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Reply {
+    let revision = expected_revision(&headers)?;
+    service.delete_account(&id, revision).await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+async fn list_tours(State(service): Shared) -> Reply {
+    Ok(ok(service.list_tours()))
+}
+
+async fn get_tour(State(service): Shared, Path(id): Path<String>) -> Reply {
+    Ok(ok(service.get_tour(&id)?))
+}
+
+/// Takes no body: the tour names the seed the account opens from.
+async fn open_tour_account(State(service): Shared, Path(id): Path<String>) -> Reply {
+    let account = service.open_tour_account(&id).await?;
+    let location = format!("{BASE}/accounts/{}", encoded(text(&account["id"])));
+    let headers = [(header::LOCATION, location), (header::ETAG, etag(&account))];
+    Ok((headers, created(account)).into_response())
 }
 
 async fn terms(State(service): Shared, Path(id): Path<String>, Query(query): Parameters) -> Reply {

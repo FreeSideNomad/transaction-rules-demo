@@ -159,7 +159,8 @@ export interface paths {
         get: operations["getAccount"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete an account and everything stored under it */
+        delete: operations["deleteAccount"];
         options?: never;
         head?: never;
         patch?: never;
@@ -382,6 +383,64 @@ export interface paths {
         put?: never;
         /** Replace the whole workspace with an exported document */
         post: operations["importWorkspace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the guided tours */
+        get: operations["listTours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tours/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** Read a guided tour */
+        get: operations["getTour"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tours/{id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a fresh account for a guided tour from its seed
+         * @description Takes no body.
+         */
+        post: operations["openTourAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1059,6 +1118,46 @@ export interface components {
             }[];
         };
         AccountAction: components["schemas"]["OverrideAction"] | components["schemas"]["PropertyAction"] | components["schemas"]["DateAction"] | components["schemas"]["PostAction"] | components["schemas"]["AdvanceAction"] | components["schemas"]["SolveAction"];
+        TourSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            order: number;
+            /** @description Number of steps. */
+            steps: number;
+        };
+        Tour: {
+            id: string;
+            title: string;
+            summary: string;
+            order: number;
+            /** @description The bundled seed the tour account opens from. */
+            seed: string;
+            steps: components["schemas"]["TourStep"][];
+        };
+        TourStep: {
+            id: string;
+            /** @enum {string} */
+            screen: "history" | "terms" | "compare";
+            /** @description A data-tour key on that screen. */
+            anchor: string;
+            /** @description Plain text; {name} placeholders take the step values. */
+            text: string;
+            /** @description The id of the display action the step uses. */
+            control?: string;
+            values?: {
+                [key: string]: string;
+            };
+            action?: components["schemas"]["AccountAction"];
+            expect?: {
+                positions?: {
+                    [key: string]: string;
+                };
+                new_postings?: {
+                    [key: string]: number;
+                };
+            };
+        };
         AccountResource: {
             id: string;
             label: string;
@@ -1847,6 +1946,33 @@ export interface operations {
             405: components["responses"]["MethodNotAllowed"];
         };
     };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The quoted account revision, as returned in ETag. */
+                "If-Match": components["parameters"]["IfMatch"];
+            };
+            path: {
+                id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account was deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            412: components["responses"]["PreconditionFailed"];
+            428: components["responses"]["PreconditionRequired"];
+        };
+    };
     getAccountTerms: {
         parameters: {
             query: {
@@ -2208,6 +2334,77 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    listTours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tours, in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourSummary"][];
+                };
+            };
+            405: components["responses"]["MethodNotAllowed"];
+        };
+    };
+    getTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tour. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tour"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
+        };
+    };
+    openTourAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new account. */
+            201: {
+                headers: {
+                    Location: components["headers"]["Location"];
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountResource"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
         };
     };
 }

@@ -476,6 +476,32 @@
             "$ref": "#/components/responses/MethodNotAllowed"
           }
         }
+      },
+      "delete": {
+        "operationId": "deleteAccount",
+        "summary": "Delete an account and everything stored under it",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The account was deleted."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "412": {
+            "$ref": "#/components/responses/PreconditionFailed"
+          },
+          "428": {
+            "$ref": "#/components/responses/PreconditionRequired"
+          }
+        }
       }
     },
     "/accounts/{id}/terms": {
@@ -1020,6 +1046,107 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/tours": {
+      "get": {
+        "operationId": "listTours",
+        "summary": "List the guided tours",
+        "responses": {
+          "200": {
+            "description": "The tours, in order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TourSummary"
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/tours/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getTour",
+        "summary": "Read a guided tour",
+        "responses": {
+          "200": {
+            "description": "The tour.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tour"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        }
+      }
+    },
+    "/tours/{id}/accounts": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "openTourAccount",
+        "summary": "Open a fresh account for a guided tour from its seed",
+        "description": "Takes no body.",
+        "responses": {
+          "201": {
+            "description": "The new account.",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountResource"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
           }
         }
       }
@@ -3592,6 +3719,133 @@
             "advance": "#/components/schemas/AdvanceAction",
             "forecast": "#/components/schemas/AdvanceAction",
             "solve": "#/components/schemas/SolveAction"
+          }
+        }
+      },
+      "TourSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "order",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "steps": {
+            "type": "integer",
+            "description": "Number of steps."
+          }
+        }
+      },
+      "Tour": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "order",
+          "seed",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer"
+          },
+          "seed": {
+            "type": "string",
+            "description": "The bundled seed the tour account opens from."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TourStep"
+            }
+          }
+        }
+      },
+      "TourStep": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "screen",
+          "anchor",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string",
+            "enum": [
+              "history",
+              "terms",
+              "compare"
+            ]
+          },
+          "anchor": {
+            "type": "string",
+            "description": "A data-tour key on that screen."
+          },
+          "text": {
+            "type": "string",
+            "description": "Plain text; {name} placeholders take the step values."
+          },
+          "control": {
+            "type": "string",
+            "description": "The id of the display action the step uses."
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "$ref": "#/components/schemas/AccountAction"
+          },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "positions": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "new_postings": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
       },
