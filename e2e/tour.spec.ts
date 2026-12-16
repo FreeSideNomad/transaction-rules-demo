@@ -2,11 +2,12 @@ import type { Locator } from '@playwright/test';
 import { expect, resetWorkspace, test } from './fixtures';
 
 // The card follows its step's anchor, which can still grow while the step's screen renders, so a
-// pointer's press and release can land on different spots and make no click. Next and Finish are
-// pressed from the keyboard instead, which reaches the button wherever the card is.
-async function press(card: Locator, name: 'Next' | 'Finish') {
+// pointer's press and release can land on different spots and make no click. The card's buttons are
+// checked as a click would be (visible, enabled, steady, nothing over them), then pressed from the
+// keyboard, which reaches the button wherever the card is.
+async function press(card: Locator, name: 'Next' | 'Finish' | 'Exit' | 'Reset scenario') {
   const button = card.getByRole('button', { name });
-  await expect(button).toBeEnabled();
+  await button.click({ trial: true });
   await button.press('Enter');
 }
 
@@ -55,7 +56,7 @@ test('a reload resumes the tour and exit keeps the account', async ({ page }) =>
   await press(card, 'Next');
   await page.reload();
   await expect(card).toContainText('2 of 6');
-  await card.getByRole('button', { name: 'Exit' }).click();
+  await press(card, 'Exit');
   await expect(card).toHaveCount(0);
   await page.goto('#/accounts');
   await expect(page.getByRole('link', { name: 'Open Tour · Back-value a deposit · 1', exact: true })).toBeVisible();
@@ -74,7 +75,7 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
   await dialog.locator('[data-tour="dialog:preview"]').click();
   await dialog.locator('[data-tour="dialog:apply"]').click();
   await expect(card).toContainText('differs from the tour');
-  await card.getByRole('button', { name: 'Reset scenario' }).click();
+  await press(card, 'Reset scenario');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour · Back-value a deposit · 2');
   await expect(card).toContainText('1 of 6');
   // The reset is done once its button is back; it deleted the old tour account.
@@ -190,7 +191,7 @@ test('exit while a step plays stops it and leaves no progress or posting behind'
   const account = page.url();
   // Motion is on, so the pointer is still gliding when Exit is pressed.
   await press(card, 'Next');
-  await card.getByRole('button', { name: 'Exit' }).click();
+  await press(card, 'Exit');
   await expect(card).toHaveCount(0);
   await expect(page.locator('[role="dialog"]')).toHaveCount(0);
   await expect(page.locator('.tour-pointer')).toHaveCount(0);
