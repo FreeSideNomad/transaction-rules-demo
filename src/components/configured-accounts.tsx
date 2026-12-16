@@ -307,7 +307,9 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
         }
         if (tour?.accountId === id) tour.applied(loaded.record, updated);
         setLoaded(current => current && { ...current, record: updated });
-      }} onClose={closeEditor} />}
+      }}
+      onRejected={message => { if (tour?.accountId === id) tour.refused(message); }}
+      onClose={closeEditor} />}
     {appliedOverride && <section className="panel">
       <div className="panel-head"><h2>Override applied</h2><span>{appliedOverride.period}</span></div>
       {snapshot.mode === 'live' && (appliedRows.length > 0

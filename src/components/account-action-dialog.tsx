@@ -24,7 +24,7 @@ const amountText = (text: string, currency: string) =>
   /^-?\d+(\.\d+)?$/.test(text) ? formatMoney(text, currency) : text;
 
 /** Every state-changing account action: its inputs, a line saying what it will do, a preview, and its apply. */
-export function AccountActionDialog({ action, account, api, asOf, overrideOptions, initial, onApplied, onClose }: {
+export function AccountActionDialog({ action, account, api, asOf, overrideOptions, initial, onApplied, onRejected, onClose }: {
   action: DialogAction;
   account: AccountDetailResource;
   api: AccountApi;
@@ -36,6 +36,8 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
   initial?: Record<string, string>;
   /** `applied` is the request that was applied. */
   onApplied: (record: AccountResource, applied?: AccountAction) => void;
+  /** The engine refused the action (a guided tour waits for some refusals). */
+  onRejected?: (message: string) => void;
   onClose: () => void;
 }) {
   const { record, product: { display } } = account;
@@ -123,6 +125,9 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     } else {
       setError(failure instanceof Error ? failure.message : String(failure));
     }
+    onRejected?.(failure instanceof AccountHttpError && failure.diagnostics.length
+      ? failure.diagnostics.map(diagnostic => diagnostic.message).join(' ')
+      : failure instanceof Error ? failure.message : String(failure));
     if (failure instanceof AccountRevisionConflict) {
       setPreview(undefined);
       try { onApplied((await api.getAccount(record.id)).record); } catch (reload) { setError(String(reload)); }

@@ -97,7 +97,7 @@ export function SourcePicker({ value, onChange, want, fields, pointer, label, di
       {kind === 'fixed' && <input aria-label={label + ' value'} data-tour={tour && tour + ':value'} type={want === 'date' ? 'date' : 'text'} inputMode={want === 'date' ? undefined : want === 'integer' ? 'numeric' : 'decimal'}
         disabled={disabled} value={value?.source === 'fixed' ? value.value : ''}
         onChange={event => write({ source: 'fixed', value: event.target.value })} />}
-      {kind === 'percent' && <FieldSelect label={label + ' field'} fields={fields} types={fieldTypes} disabled={disabled}
+      {kind === 'percent' && <FieldSelect label={label + ' field'} tour={tour && tour + ':field'} fields={fields} types={fieldTypes} disabled={disabled}
         value={value?.source === 'percent' && value.of.source === 'field' ? value.of.field : ''}
         onPick={id => id && write({ source: 'percent', of: { source: 'field', field: id } })} />}
       {kind === 'offset' && value?.source === 'date_offset' && <>

@@ -16,10 +16,10 @@ const nameOf = (selector: string) => {
   return field ? `the ${field.replace(/\\/g, '').replace(/_/g, ' ')} field` : 'a part of the screen';
 };
 
-const aborted = () => new DOMException('The tour step was stopped.', 'AbortError');
+export const aborted = () => new DOMException('The tour step was stopped.', 'AbortError');
 export const isAbort = (failure: unknown) => failure instanceof DOMException && failure.name === 'AbortError';
 
-function sleep(ms: number, signal?: AbortSignal) {
+export function sleep(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) { reject(aborted()); return; }
     const stop = () => { clearTimeout(timer); reject(aborted()); };
@@ -31,7 +31,7 @@ function sleep(ms: number, signal?: AbortSignal) {
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
 /** Waits for an enabled element, or fails after TIMEOUT. */
-async function find(selector: string, signal: AbortSignal | undefined, within: ParentNode = document): Promise<HTMLElement> {
+export async function find(selector: string, signal: AbortSignal | undefined, within: ParentNode = document): Promise<HTMLElement> {
   const started = performance.now();
   while (performance.now() - started < TIMEOUT) {
     const element = within.querySelector<HTMLElement>(selector);
@@ -58,7 +58,7 @@ async function pointer(): Promise<HTMLElement> {
   return element;
 }
 
-async function moveTo(target: HTMLElement, still: boolean, signal?: AbortSignal) {
+export async function moveTo(target: HTMLElement, still: boolean, signal?: AbortSignal) {
   target.scrollIntoView({ block: 'nearest' });
   if (still) return;
   const hand = await pointer();
@@ -67,7 +67,7 @@ async function moveTo(target: HTMLElement, still: boolean, signal?: AbortSignal)
   await sleep(450, signal);
 }
 
-async function click(target: HTMLElement, still: boolean, signal?: AbortSignal) {
+export async function click(target: HTMLElement, still: boolean, signal?: AbortSignal) {
   await moveTo(target, still, signal);
   if (signal?.aborted) throw aborted();
   target.focus();
@@ -75,24 +75,36 @@ async function click(target: HTMLElement, still: boolean, signal?: AbortSignal) 
 }
 
 /** Sets a value the way typing would, so React's onChange and FormData see it. */
-function setValue(field: HTMLInputElement | HTMLSelectElement, value: string) {
-  const prototype = field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+export function setValue(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string) {
+  const prototype = field instanceof HTMLSelectElement ? HTMLSelectElement.prototype
+    : field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(field, value);
   field.dispatchEvent(new Event('input', { bubbles: true }));
   field.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function type(field: HTMLInputElement | HTMLSelectElement, value: string, still: boolean, signal?: AbortSignal) {
+export async function typeInto(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement, value: string, still: boolean, signal?: AbortSignal) {
   await moveTo(field, still, signal);
   field.focus();
   // Date inputs and selects take whole values; text fields are typed character by character.
-  if (still || field instanceof HTMLSelectElement || field.type === 'date') { setValue(field, value); return; }
+  if (still || field instanceof HTMLSelectElement || (field instanceof HTMLInputElement && (field.type === 'date' || field.type === 'checkbox'))) { setValue(field, value); return; }
   setValue(field, '');
   for (let i = 1; i <= value.length; i++) {
     if (signal?.aborted) throw aborted();
     setValue(field, value.slice(0, i));
     await sleep(70, signal);
   }
+}
+
+/** Waits until `check` returns a value, or fails after TIMEOUT. */
+export async function until<T>(check: () => T | undefined | false, signal?: AbortSignal, what = 'the change'): Promise<T> {
+  const started = performance.now();
+  while (performance.now() - started < TIMEOUT) {
+    const found = check();
+    if (found) return found;
+    await sleep(50, signal);
+  }
+  throw new Error(`The tour could not see ${what}. Reset the scenario to start again.`);
 }
 
 /** Closes a dialog the way Escape would (Radix listens on the document). */
@@ -119,13 +131,20 @@ export async function playStep(step: TourStep, options: { reducedMotion?: boolea
     for (const [name, value] of Object.entries(step.values ?? {})) {
       const field = await find(`[name="${CSS.escape(name)}"]`, signal, dialog) as HTMLInputElement | HTMLSelectElement;
       if (field.value === String(value)) continue;
-      await type(field, String(value), still, signal);
+      await typeInto(field, String(value), still, signal);
     }
     // A forecast dialog has no Preview button: its one button runs the projection.
     const previewing = isPreviewOnly(step) && !dialog.querySelector('[data-tour="dialog:preview"]') ? 'dialog:apply' : 'dialog:preview';
     await click(await find(`[data-tour="${previewing}"]`, signal, dialog), still, signal);
-    await find('[data-tour="dialog:preview-result"]', signal, dialog);
+    const refused = step.expect?.refused !== undefined;
+    const outcome = await until(() => dialog.querySelector('[data-tour="dialog:preview-result"]') ? 'preview'
+      : refused && dialog.querySelector('[data-tour="dialog:error"]') ? 'error' : undefined, signal, 'the preview');
     if (!still) await sleep(1200, signal);
+    if (outcome === 'error') {
+      // The engine refused, as the step expects. Close the dialog; the step advanced on the refusal.
+      await click(await find('[data-tour="dialog:close"]', signal, dialog), still, signal);
+      return;
+    }
     if (isPreviewOnly(step)) {
       // Not Escape: that would stop the very play that is closing the dialog.
       await click(await find('[data-tour="dialog:close"]', signal, dialog), still, signal);

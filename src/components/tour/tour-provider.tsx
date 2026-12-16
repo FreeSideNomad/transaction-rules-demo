@@ -1,15 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
-import { completesOnApply, meetsExpectation, screenPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
+import { completesOnApply, meetsExpectation, stepPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
+import { actionIds, constraintReason, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
 import { configuredAccountPath } from '../account-paths';
+import { draftStore } from '../studio/drafts-context';
+import { startStudioRun, useStudioStep } from './studio-run';
 
 export type ActiveTour = {
-  tour: Tour; step: TourStep; index: number; accountId: string;
+  tour: Tour; step: TourStep; index: number; kind: 'account' | 'studio';
+  accountId?: string; draftId?: string;
   next(): void; back(): void; exit(): void; reset(): Promise<void>;
   /** Called by the account screen after an action is applied to the tour account. */
   applied(before: AccountResource, after: AccountResource): void;
   mismatch: boolean; missing: boolean; continueAnyway(): void;
   prefill: { control: string; values: Record<string, string> } | undefined;
+  /** The account dialog's error: a step that expects this refusal moves on. */
+  refused(message: string): void;
+  /** The step's anchor, with a studio tour's `action:<key>` turned into the published action's anchor. */
+  anchor: string;
+  /** A build step's pieces, ticked from the draft; a checkpoint's validity (undefined while checking). */
+  checklist?: ChecklistItem[]; valid?: boolean;
 };
 export type TourContext = {
   start(tourId: string): Promise<void>; active?: ActiveTour;
@@ -42,6 +52,10 @@ function useAccountRecheck(accountId: string | undefined) {
   }, [accountId]);
   return count;
 }
+
+/** The progress one step on, with what that step learned; past the last step the tour is over. */
+const forward = (progress: TourProgress, tour: Tour, learned: Partial<TourProgress>): TourProgress | undefined =>
+  progress.step + 1 >= tour.steps.length ? undefined : { ...progress, ...learned, step: progress.step + 1 };
 
 export function TourProvider({ api, children }: { api: AccountApi; children: ReactNode }) {
   const [progress, setProgress] = useState<TourProgress | undefined>(() => readProgress(localStorage));
@@ -102,33 +116,106 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   const step = current && progress ? current.steps[progress.step] : undefined;
 
   // Each step routes to its screen.
-  const target = step && accountId ? screenPath(accountId, step) : undefined;
+  const target = step && progress ? stepPath(step, progress) : undefined;
   useEffect(() => {
     if (target && location.hash !== target) location.hash = target;
   }, [target]);
 
   const start = useCallback(async (id: string) => {
+    const started = await api.getTour(id);
+    if (started.kind === 'studio') { save({ tourId: id, step: 0, ...(await startStudioRun(api, started)) }); return; }
     const account = await api.openTourAccount(id);
     save({ tourId: id, accountId: account.id, step: 0 });
   }, [api, save]);
+
+  const studio = current?.kind === 'studio';
+  const run = useStudioStep(api, studio ? step : undefined, progress?.draftId, progress?.revision !== undefined);
+  const build = (step?.build ?? []) as unknown[];
+  const checkpoint = step?.expect?.valid === true;
+  const ready = !!run.items && run.items.length > 0;
+  const held = ready && run.items!.every(item => item.held);
+  const complete = held && (!checkpoint || run.valid === true);
+  // Pieces still to do, seen on this step.
+  const waiting = ready && (!held || (checkpoint && run.valid === false));
+  // A build step advances when it becomes complete after it was seen waiting, never on arrival: Back to a finished step stays put.
+  const seenWaiting = useRef(false);
+  useEffect(() => { seenWaiting.current = false; }, [progress?.step, progress?.draftId]);
+  useEffect(() => {
+    if (!studio || !build.length && !checkpoint) return;
+    if (waiting) { seenWaiting.current = true; return; }
+    if (complete && seenWaiting.current && progress && current) save(forward(progress, current, {}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studio, complete, waiting, progress?.step, progress?.draftId]);
+
+  // The publish and open steps finish when the hash shows their result.
+  useEffect(() => {
+    if (!studio || !current || !step || !progress) return;
+    const kind = (step.action as { kind?: string } | undefined)?.kind;
+    if (kind !== 'publish' && kind !== 'open') return;
+    let active = true;
+    const check = async () => {
+      if (kind === 'publish') {
+        const revision = /^#\/studio\/account-types\/([^/?]+)/.exec(location.hash)?.[1];
+        if (!revision || revision === 'new' || (progress.draftId && draftStore.get(progress.draftId))) return;
+        const type = await api.getType(decodeURIComponent(revision)).catch(() => undefined);
+        if (active && latest.current?.step === progress.step && type && type.lineage === progress.lineage) {
+          save(forward(progress, current, { revision: type.product_revision }));
+        }
+      } else {
+        const id = /^#\/accounts\/detail\/([^/?]+)/.exec(location.hash)?.[1];
+        if (!id) return;
+        const account = await api.getAccount(decodeURIComponent(id)).catch(() => undefined);
+        if (!active || !account || latest.current?.step !== progress.step || account.product.product_revision !== progress.revision) return;
+        // The Studio names actions action_<k>: map each action piece's key to the id it was published with.
+        const pieces = current.steps.flatMap(s => (s.build ?? []) as Piece[]);
+        const controls = actionIds(pieces, account.product.display.actions);
+        save(forward(progress, current, { accountId: account.record.id, controls }));
+        if (!meetsExpectation(step, account.record, account.record)) setMismatch(true);
+      }
+    };
+    void check();
+    addEventListener('hashchange', check);
+    return () => { active = false; removeEventListener('hashchange', check); };
+  }, [studio, current, step, progress, api, save]);
 
   const active = useMemo<ActiveTour | undefined>(() => {
     if (!current || !progress || !step) return undefined;
     // This step's callbacks act only while it is still the saved progress. An action applied after
     // Exit, Reset or another move (a step that was playing, a dialog still open) changes nothing.
-    const isCurrent = () => latest.current?.accountId === progress.accountId && latest.current?.step === progress.step;
+    const isCurrent = () => latest.current?.accountId === progress.accountId && latest.current?.draftId === progress.draftId
+      && latest.current?.step === progress.step;
+    const live = (key: string) => progress.controls?.[key] ?? key;
     const go = (index: number) => {
       if (!isCurrent()) return;
       if (index >= current.steps.length) { save(undefined); return; }
       save({ ...progress, step: Math.max(0, index) });
     };
     return {
-      tour: current, step, index: progress.step, accountId: progress.accountId ?? '', mismatch, missing,
+      tour: current, step, index: progress.step, kind: current.kind, accountId: progress.accountId, draftId: progress.draftId,
+      mismatch,
+      // The publish dialog removes the draft a moment before the revision view shows: that is not a lost draft.
+      missing: studio && !progress.revision ? run.draftMissing && (step.action as { kind?: string } | undefined)?.kind !== 'publish' : missing,
+      anchor: current.kind === 'studio' ? step.anchor.replace(/^action:(.+)$/, (_, key: string) => 'action:' + live(key)) : step.anchor,
+      checklist: run.items, valid: run.valid,
+      refused: message => {
+        const name = step.expect?.refused;
+        if (!name || !isCurrent()) return;
+        const reason = constraintReason(current, name);
+        if (reason && message.includes(reason)) go(progress.step + 1);
+      },
       next: () => go(progress.step + 1),
       back: () => go(progress.step - 1),
       exit: () => save(undefined),
       // Open the fresh account first, so a failure leaves the old one in place.
       reset: async () => {
+        if (current.kind === 'studio') {
+          // The next run's draft first; then the old run's draft, if the workspace no longer shows it.
+          const oldDraft = progress.draftId;
+          try { await start(current.id); }
+          catch (failure) { throw new Error('The scenario could not reset: ' + message(failure)); }
+          if (oldDraft && oldDraft !== latest.current?.draftId) draftStore.remove(oldDraft);
+          return;
+        }
         const previous = progress.accountId ?? '';
         const old = await api.getAccount(previous).catch(() => undefined);
         try { await start(current.id); }
@@ -145,9 +232,9 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         else setMismatch(true);
       },
       continueAnyway: () => go(progress.step + 1),
-      prefill: step.control && step.values ? { control: step.control, values: step.values } : undefined,
+      prefill: step.control && step.values ? { control: live(step.control), values: step.values } : undefined,
     };
-  }, [current, progress, step, mismatch, missing, save, start, api]);
+  }, [current, progress, step, mismatch, missing, run, studio, save, start, api]);
 
   const exit = useCallback(() => save(undefined), [save]);
   const failure = progress ? tourFailure ?? accountFailure : undefined;
