@@ -1,6 +1,10 @@
 # Seeded accounts that exercise every rule: design
 
-Date: 2026-12-15. Status: approved by the coordinating session's brief (autonomous delivery).
+Date: 2026-12-15. Status: shipped 2026-12-15 (coverage test, `docs/seed-coverage.md` and the Chromium ledger check are on main).
+
+> **Superseded in part (2026-12-15).** The user rejected the premise of the "Live and forecast accounts per type" section: accounts with instalments can be live. transaction-rules 0.4.0 supports them. [The live instalment plan](../plans/2026-12-15-live-instalment-accounts.md), Task 8, turns the ten instalment seeds live at business date 2026-12-31, keeps one forecast twin per type that needs it (`tiered-savings-forecast`, `fixed-mortgage-forecast`), and regenerates `docs/seed-coverage.md`.
+>
+> Nothing else here changes. The coverage rules (2026 window, attribution, the internal and sibling exemptions) carry over unchanged, and "n/a in a forecast" now applies only to the two forecast twins. When Task 8 lands, it rewrites the per-account table below to show the new modes.
 
 ## Goal
 

@@ -1,5 +1,7 @@
 # Seed rule coverage: implementation plan
 
+> **Status: done (2026-12-15).** Tasks 1 to 9 shipped to main. The instalment part of the goal below is superseded: the nine (now ten) instalment seeds become live in Task 8 of [the live instalment plan](2026-12-15-live-instalment-accounts.md), on transaction-rules 0.4.0, which also keeps every rule covered. Do not re-run this plan.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every Account Type with a live recipe has a live seed account, and tiered savings also has a forecast one. The nine instalment types keep forecast seeds, because the engine refuses live instalments; the user paused live support for them on 2026-12-15. Every seeded demo account has a 2026-01-01 to 2026-12-31 history in which every rule of its Account Type fires. A Rust coverage test and a Chromium test prove it.
