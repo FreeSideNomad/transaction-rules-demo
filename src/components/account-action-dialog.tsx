@@ -4,6 +4,7 @@ import {
   type PreviewResource, type AccountTerms,
 } from '../account-api';
 import { formatMoney } from '../lib/account-money';
+import { hasSchedule, instalmentsOf, openInstalments } from '../lib/instalments';
 import { dateSummary, dayEndsSummary, forecastSummary, postSummary, propertySummary, solveSummary } from '../lib/action-summary';
 import { formatUnitValue, labelOf, propertyLabel, transactionLabel, type Display } from '../lib/presentation';
 import { ActionFields, buildAction } from './account-actions';
@@ -49,9 +50,9 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [fixed, setFixed] = useState<[string, string][]>(() => {
-    if (action.kind !== 'solve' || snapshot.mode !== 'forecast') return [];
+    if (action.kind !== 'solve' || !hasSchedule(snapshot)) return [];
     // A type with fixing off sends none, so a solve releases any the account already has.
-    const kept = display.schedule.fixable ? snapshot.instalments.filter(row => row.fixed) : [];
+    const kept = display.schedule.fixable ? openInstalments(snapshot).filter(row => row.fixed) : [];
     return kept.map(row => [row.date, row.amount]);
   });
 
@@ -81,8 +82,8 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
         return dateSummary(labelOf(display.dates, name), read('value') || '…', read('from') || '…');
       }
       case 'advance': return businessDate ? dayEndsSummary(businessDate, read('to')) : 'Runs day ends up to the target date.';
-      case 'forecast': return forecastSummary(read('to') || '…');
-      case 'solve': return solveSummary(read('from') || '…', fixed.length);
+      case 'forecast': return forecastSummary(read('to') || '…', businessDate);
+      case 'solve': return solveSummary(read('from') || '…', fixed.length, snapshot.mode === 'live');
       case 'override': {
         const from = read('from');
         if (!from) return 'Choose when the override starts.';
@@ -167,10 +168,13 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     }
   }
 
-  const forecast = preview?.snapshot.mode === 'forecast' ? preview.snapshot.projection : undefined;
-  const projected = forecast && 'postings' in forecast ? forecast.postings
+  const open = openInstalments(snapshot);
+  const projection = preview?.snapshot.projection;
+  const forecast = projection && 'postings' in projection ? projection : undefined;
+  const solved = projection && 'payment' in projection ? projection : undefined;
+  const projected = forecast ? forecast.postings
     : preview?.snapshot.mode === 'live' && snapshot.mode === 'live' ? preview.snapshot.postings.slice(snapshot.postings.length) : [];
-  const projectedAll = forecast && 'postings' in forecast ? forecast.postings
+  const projectedAll = forecast ? forecast.postings
     : preview?.snapshot.mode === 'live' ? preview.snapshot.postings : projected;
   const currency = snapshot.currency;
   const result = preview?.snapshot;
@@ -196,28 +200,34 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
         {fixed.map(([date, amount], index) => <div className="inline-form" key={index}>
           <label>Instalment {index + 1}<select value={date}
             onChange={event => changeFixed(items => items.map((item, i) => i === index ? [event.target.value, amount] : item))}>
-            {snapshot.mode === 'forecast' && snapshot.instalments.map(row => <option key={row.date}>{row.date}</option>)}</select></label>
+            {open.map(row => <option key={row.date}>{row.date}</option>)}</select></label>
           <label>Fixed amount {index + 1}<input className="numeric-input" value={amount} inputMode="decimal" required
             onChange={event => changeFixed(items => items.map((item, i) => i === index ? [date, event.target.value] : item))} /></label>
           <Button type="button" variant="outline" onClick={() => changeFixed(items => items.filter((_, i) => i !== index))}>Unfix</Button>
         </div>)}
-        <Button type="button" variant="outline" disabled={snapshot.mode !== 'forecast' || fixed.length >= snapshot.instalments.length}
+        <Button type="button" variant="outline" disabled={fixed.length >= open.length}
           onClick={() => {
-            const row = snapshot.mode === 'forecast' && snapshot.instalments.find(candidate => !fixed.some(([date]) => date === candidate.date));
+            const row = open.find(candidate => !fixed.some(([date]) => date === candidate.date));
             if (row) changeFixed(items => [...items, [row.date, row.amount]]);
           }}>Fix an instalment</Button>
       </>}
     </form>}
     {result && <section className="dialog-preview">
       <div className="dialog-preview-head"><h3>Preview</h3>{result.mode === 'live' && <span className="date-text">{result.businessDate}</span>}</div>
-      <PositionSummary positions={forecast && 'positions' in forecast ? forecast.positions : result.positions} currency={currency} display={display} />
-      {forecast && 'payment' in forecast && <p>Regular payment <Money amount={forecast.payment} currency={currency} /> · Final payment <Money amount={forecast.finalPayment} currency={currency} /> · Ending position <Money amount={forecast.endingPosition} currency={currency} /></p>}
+      {forecast && snapshot.mode === 'live' ? <>
+        <h4>Today</h4>
+        <PositionSummary positions={result.positions} currency={currency} display={display} />
+        <h4>{'On ' + forecast.through}</h4>
+        <PositionSummary positions={forecast.positions} currency={currency} display={display} />
+      </> : <PositionSummary positions={forecast ? forecast.positions : result.positions} currency={currency} display={display} />}
+      {solved && <p>Regular payment <Money amount={solved.payment} currency={currency} /> · Final payment <Money amount={solved.finalPayment} currency={currency} /> · Ending position <Money amount={solved.endingPosition} currency={currency} /></p>}
       {projected.length > 0 && <PostingTable rows={projected} allRows={projectedAll} display={display} currency={currency}
         operations={result.mode === 'live' ? result.operations : []} />}
       {action.kind === 'override' && result.mode === 'live' && projected.length === 0 &&
         <p>This effective period changes no posted transactions.</p>}
-      {(action.kind === 'solve' || action.kind === 'override') && result.mode === 'forecast' && snapshot.mode === 'forecast' &&
-        <OverrideSchedule before={snapshot.instalments} after={result.instalments} currency={currency} />}
+      {(action.kind === 'solve' || action.kind === 'override' || action.kind === 'property' || action.kind === 'date') &&
+        hasSchedule(snapshot) && hasSchedule(result) &&
+        <OverrideSchedule before={instalmentsOf(snapshot)} after={instalmentsOf(result)} currency={currency} />}
     </section>}
   </ActionDialog>;
 }

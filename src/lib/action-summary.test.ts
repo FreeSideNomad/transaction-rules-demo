@@ -55,9 +55,13 @@ describe('the other summaries', () => {
   });
   test('forecast', () => {
     expect(forecastSummary('2030-01-01')).toBe('Projects the account through 2030-01-01.');
+    expect(forecastSummary('2030-01-01', '2027-02-10'))
+      .toBe('Projects from business date 2027-02-10 through 2030-01-01. The account is not changed.');
   });
   test('solve', () => {
     expect(solveSummary('2027-02-10', 0)).toBe('Solves instalments from 2027-02-10.');
     expect(solveSummary('2027-02-10', 2)).toBe('Solves instalments from 2027-02-10, keeping 2 fixed.');
+    expect(solveSummary('2027-02-10', 2, true))
+      .toBe('Solves instalments from 2027-02-10, keeping 2 fixed. Posted instalments stay as they are.');
   });
 });

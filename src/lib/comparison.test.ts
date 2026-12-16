@@ -9,6 +9,10 @@ describe('measureLabel', () => {
     expect(measureLabel('first_payment', 'payment', position)).toBe('First payment');
     expect(measureLabel('total_payments', 'payment', position)).toBe('Total of payments');
   });
+  test('a live comparison leads with the next payment, the first unposted after the run-through date', () => {
+    expect(measureLabel('first_payment', 'payment', position, true)).toBe('Next payment');
+    expect(measureLabel('total_payments', 'payment', position, true)).toBe('Total of payments');
+  });
 });
 
 describe('signedDifference', () => {

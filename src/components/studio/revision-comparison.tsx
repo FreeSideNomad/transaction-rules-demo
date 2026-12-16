@@ -122,6 +122,7 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
   const { left, right } = result;
   const snapshot = left.snapshot ?? right.snapshot;
   const currency = snapshot?.currency;
+  const bothLive = left.snapshot?.mode === 'live' && right.snapshot?.mode === 'live';
   const fullPrecision = (name: string) =>
     [left.snapshot, right.snapshot].some(side => side?.positions.some(item => item.name === name && item.fullPrecision));
   const money = (amount: string | null, name: string, kind: string, signed = false) => amount === null ? '—'
@@ -140,7 +141,7 @@ function Results({ result, display }: { result: Comparison; display: PublishedAc
         <thead><tr><th scope="col">Measure</th><th scope="col" className="numeric">revision {left.number}</th>
           <th scope="col" className="numeric">revision {right.number}</th><th scope="col" className="numeric">Difference</th></tr></thead>
         <tbody>{result.outcomes.map(row => <tr key={row.kind + ':' + row.name}>
-          <th scope="row">{measureLabel(row.kind, row.name, name => positionLabel(display, name))}</th>
+          <th scope="row">{measureLabel(row.kind, row.name, name => positionLabel(display, name), bothLive)}</th>
           <td className="numeric">{money(row.left, row.name, row.kind)}</td>
           <td className="numeric">{money(row.right, row.name, row.kind)}</td>
           <td className="numeric">{signedDifference(row.difference, (amount, signed) => money(amount, row.name, row.kind, signed))}</td>

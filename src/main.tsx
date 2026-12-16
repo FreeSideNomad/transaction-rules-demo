@@ -1,5 +1,6 @@
 import { bindParam } from './lib/calendar-bindings';
 import { formatMoney } from './lib/account-money';
+import { nextInstalment } from './lib/instalments';
 import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -44,20 +45,20 @@ const pages = {
   'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string; section?: 'terms' | 'compare'; bind?: string; right?: string; other?: string };
+type Route = { page: Page; id?: string; section?: 'terms' | 'compare' | 'schedule'; bind?: string; right?: string; other?: string };
 
 function currentRoute(): Route {
   const hash = window.location.hash;
   const path = hash.split('?')[0].replace(/^#\/?/, '').replace(/\/$/, '');
   const other = new URLSearchParams(hash.split('?')[1] ?? '').get('with') ?? undefined;
-  const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms|\/compare)?$/i.exec(path);
+  const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms|\/compare|\/schedule)?$/i.exec(path);
   if (configured) {
-    const section = configured[3] ? configured[3].slice(1) as 'terms' | 'compare' : undefined;
+    const section = configured[3] ? configured[3].slice(1) as 'terms' | 'compare' | 'schedule' : undefined;
     return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section, other: section === 'compare' ? other : undefined };
   }
-  const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms' || path === 'accounts/' + id + '/compare');
+  const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms' || path === 'accounts/' + id + '/compare' || path === 'accounts/' + id + '/schedule');
   if (demo) {
-    const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : undefined;
+    const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : path.endsWith('/schedule') ? 'schedule' : undefined;
     return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
   }
   const studioType = /^studio\/account-types\/([^/]+?)(\/edit|\/rates)?$/.exec(path);
@@ -116,9 +117,9 @@ function Accounts() {
   const records = configured.map(account => {
     const display = displays[account.snapshot.productRevision];
     const position = account.snapshot.positions.find(item => item.name === display?.overview.summary_position);
-    // A forecast run is not persisted, so its positions stay at the opening values: show the first instalment instead.
+    // A live account leads with its next payment; a forecast run is not persisted, so a forecast account leads with its first.
     const summaryInstalment = display?.overview.summary_instalment;
-    const instalment = account.snapshot.mode === 'forecast' && summaryInstalment ? account.snapshot.instalments[0] : undefined;
+    const instalment = summaryInstalment ? nextInstalment(account.snapshot) : undefined;
     return {
       path: configuredAccountPath(account.id), label: account.label, id: account.id.slice(0, 8),
       type: display?.account_type.label ?? 'Account',

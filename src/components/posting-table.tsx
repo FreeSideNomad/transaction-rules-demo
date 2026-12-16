@@ -5,6 +5,7 @@ import { formatPositionAmount } from '../lib/position-amount';
 import { childrenBySequence, movedPositions, parentOf } from '../lib/posting-tree';
 import { originLabels, originOf, positionLabel, transactionLabel, type Display } from '../lib/presentation';
 import { Button } from './ui/button';
+import type { Instalment } from '../lib/instalments';
 
 /** `featured` keeps the overview to the positions the Account Type features. Previews show them all. */
 export function PositionSummary({ positions, currency, display, featured = false, instalment }: {
@@ -114,7 +115,7 @@ export function PostingTable({ rows, allRows = rows, display, operations = [], t
   </PagedRows>;
 }
 
-export type Instalment = Extract<AccountView, { mode: 'forecast' }>['instalments'][number];
+export type { Instalment };
 
 export function OverrideSchedule({ before, after, currency }: { before: Instalment[]; after: Instalment[]; currency: string }) {
   const previous = new Map(before.map(row => [row.date, row.amount]));

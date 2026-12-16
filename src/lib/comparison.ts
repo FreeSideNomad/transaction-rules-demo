@@ -1,7 +1,8 @@
 export type MeasureKind = 'position' | 'first_payment' | 'total_payments';
 
-export function measureLabel(kind: MeasureKind, name: string, positionLabel: (name: string) => string) {
-  return kind === 'position' ? positionLabel(name) : kind === 'first_payment' ? 'First payment' : 'Total of payments';
+/** `live`: both sides ran through a date, so the first payment is the first unposted one after it. */
+export function measureLabel(kind: MeasureKind, name: string, positionLabel: (name: string) => string, live = false) {
+  return kind === 'position' ? positionLabel(name) : kind === 'first_payment' ? (live ? 'Next payment' : 'First payment') : 'Total of payments';
 }
 
 /** Reads the sign of a decimal string; amounts are never converted to numbers. */

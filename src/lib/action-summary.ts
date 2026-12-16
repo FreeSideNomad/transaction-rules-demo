@@ -32,7 +32,10 @@ export const propertySummary = (label: string, valueText: string, from: string) 
 export const dateSummary = (label: string, value: string, from: string) =>
   `Moves ${label} to ${value} from ${from}.`;
 
-export const forecastSummary = (to: string) => `Projects the account through ${to}.`;
+export const forecastSummary = (to: string, businessDate?: string) => businessDate
+  ? `Projects from business date ${businessDate} through ${to}. The account is not changed.`
+  : `Projects the account through ${to}.`;
 
-export const solveSummary = (from: string, fixedCount: number) =>
-  `Solves instalments from ${from}` + (fixedCount ? `, keeping ${fixedCount} fixed` : '') + '.';
+export const solveSummary = (from: string, fixedCount: number, live = false) =>
+  `Solves instalments from ${from}` + (fixedCount ? `, keeping ${fixedCount} fixed` : '') + '.' +
+  (live ? ' Posted instalments stay as they are.' : '');

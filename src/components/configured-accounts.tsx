@@ -21,7 +21,8 @@ import { OpeningForm } from './opening-form';
 import { studioRevisionPath } from './studio/studio-paths';
 import { actionsFor } from './account-actions';
 import { AccountActionDialog } from './account-action-dialog';
-import { OverrideSchedule, PagedRows, PositionSummary, PostingTable, type Instalment } from './posting-table';
+import { OverrideSchedule, PagedRows, PositionSummary, PostingTable } from './posting-table';
+import { hasSchedule, instalmentsOf, nextInstalment, type Instalment } from '../lib/instalments';
 import { Button } from './ui/button';
 import { ActionDialog } from './action-dialog';
 import { useTour } from './tour/tour-provider';
@@ -37,10 +38,10 @@ export function AccountAlert({ error }: { error: string }) {
   return error ? <p className="notice error" role="alert">{error}</p> : null;
 }
 
-/** A forecast run is not persisted, so its positions stay at the opening values; the first instalment says more. */
+/** A live account leads with its next payment. A forecast run is not persisted, so its positions stay at the opening values; the first instalment says more. */
 function summaryInstalment(display: Display, snapshot: AccountView) {
   const label = display.overview.summary_instalment?.label;
-  const first = snapshot.mode === 'forecast' && 'instalments' in snapshot ? snapshot.instalments[0] : undefined;
+  const first = nextInstalment(snapshot);
   return label && first ? { label, amount: first.amount } : undefined;
 }
 
@@ -171,7 +172,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
       <div className="panel-body">
         <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} />
         {candidate.preview.opening && <DerivedTerms display={display} opening={candidate.preview.opening} currency={snapshot.currency} />}
-        {snapshot.mode === 'forecast' && <OpeningSchedule instalments={snapshot.instalments} currency={snapshot.currency} />}
+        {hasSchedule(snapshot) && <OpeningSchedule instalments={instalmentsOf(snapshot)} currency={snapshot.currency} />}
       </div>
       {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} display={display} currency={snapshot.currency} />}
       <div className="panel-footer"><Button type="button" disabled={busy}
@@ -184,7 +185,7 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
-export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare'; other?: string }) {
+export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare' | 'schedule'; other?: string }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editorId, setEditorId] = useState<string>();
   const [error, setError] = useState('');
@@ -249,8 +250,8 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const appliedRows = appliedOverride?.previous.mode === 'live' && snapshot.mode === 'live'
     ? snapshot.postings.slice(appliedOverride.previous.postings.length) : [];
-  const overrideComparison = appliedOverride?.previous.mode === 'forecast' && snapshot.mode === 'forecast'
-    ? { before: appliedOverride.previous.instalments, after: snapshot.instalments } : undefined;
+  const overrideComparison = appliedOverride && hasSchedule(appliedOverride.previous) && hasSchedule(snapshot)
+    ? { before: instalmentsOf(appliedOverride.previous), after: instalmentsOf(snapshot) } : undefined;
   const actionButton = (action: Display['actions'][number]) =>
     <Button key={action.id} variant="outline" data-tour={'action:' + action.id}
       onClick={event => { event.currentTarget.focus(); select(action); }}>{action.label}</Button>;
@@ -265,12 +266,14 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
       <a data-tour="nav:history" href={configuredAccountPath(id)} aria-current={!section ? 'page' : undefined}>{snapshot.mode === 'live' ? 'History' : 'Forecast'}</a>
       <a data-tour="nav:terms" href={configuredAccountPath(id) + '/terms'} aria-current={section === 'terms' ? 'page' : undefined}>Terms</a>
       {snapshot.mode === 'live' && <a data-tour="nav:compare" href={configuredAccountPath(id) + '/compare'} aria-current={section === 'compare' ? 'page' : undefined}>Compare</a>}
+      {snapshot.mode === 'live' && hasSchedule(snapshot) && <a href={configuredAccountPath(id) + '/schedule'} aria-current={section === 'schedule' ? 'page' : undefined}>Schedule</a>}
     </nav>
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
       instalment={summaryInstalment(display, snapshot)} />
     {section === 'compare' && snapshot.mode === 'live' && <AccountComparisonSection id={id} revision={product.product_revision}
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} />}
+    {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} />}
     {section === 'terms' && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
         {/* The action dialogs take their dates from this one. */}
@@ -357,22 +360,25 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
       </div>
       <PostingTable rows={visiblePostings} allRows={snapshot.postings} display={display} operations={snapshot.operations} traces={traces} currency={snapshot.currency}
         empty={snapshot.postings.length ? 'No postings match the filters.' : 'No postings.'} />
-    </section> : snapshot.instalments.length > 0 && <section className="panel">
-      <div className="panel-head"><h2>Instalment schedule</h2></div>
-      <PagedRows rows={snapshot.instalments} columns={<tr>
-        {display.schedule.columns.map(column => <th key={column} className={column === 'amount' ? 'numeric' : undefined}>{scheduleHeadings[column]}</th>)}
-      </tr>}>
-        {(row, index) => {
-          const slot = row;
-          return <tr key={row.date}>
-            {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{row.date}</td>
-              : column === 'status' ? <td key={column}>{slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td>
-                : <td key={column} className="numeric">{formatMoney(row.amount, snapshot.currency)}</td>)}
-          </tr>;
-        }}
-      </PagedRows>
-    </section>)}
+    </section> : <ScheduleTable rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} />)}
   </>;
 }
 
 const scheduleHeadings: Record<string, string> = { due_date: 'Due date', status: 'Status', amount: 'Current' };
+
+/** The instalment schedule of an account with an instalment rule; posted rows are history. */
+function ScheduleTable({ rows, display, currency }: { rows: Instalment[]; display: Display; currency: string }) {
+  if (!rows.length) return null;
+  return <section className="panel">
+    <div className="panel-head"><h2>Instalment schedule</h2></div>
+    <PagedRows rows={rows} columns={<tr>
+      {display.schedule.columns.map(column => <th key={column} className={column === 'amount' ? 'numeric' : undefined}>{scheduleHeadings[column]}</th>)}
+    </tr>}>
+      {slot => <tr key={slot.date} className={slot.posted ? 'muted' : undefined}>
+        {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{slot.date}</td>
+          : column === 'status' ? <td key={column}>{slot.posted ? 'Posted' : slot.fixed ? 'Fixed' : slot.adjusted ? 'Adjusted' : 'Calculated'}</td>
+            : <td key={column} className="numeric">{formatMoney(slot.amount, currency)}</td>)}
+      </tr>}
+    </PagedRows>
+  </section>;
+}
