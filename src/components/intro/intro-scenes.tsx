@@ -3,6 +3,8 @@ import { conceptTours, finaleCards, type IntroTour } from '../../lib/intro';
 import { concepts, finale, hook, MUSIC_CREDIT, studioCard, type Concept } from './intro-content';
 
 const READYING = 'Getting the demo ready…';
+const LICENCE_URL = 'https://creativecommons.org/licenses/by/4.0/';
+const [creditBefore, creditAfter] = MUSIC_CREDIT.split('CC BY 4.0');
 
 export function Hook({ onJump }: { onJump(scene: number): void }) {
   return <div className="intro-hook">
@@ -26,8 +28,8 @@ export function Hook({ onJump }: { onJump(scene: number): void }) {
 
 type Starts = { ready: boolean; onStart(tourId: string): void };
 
-export function ConceptScene({ concept, tours, ready, onStart, onStudio }: Starts & {
-  concept: Concept; tours: IntroTour[] | undefined; onStudio(): void;
+export function ConceptScene({ concept, tours, ready, loading, onStart, onStudio }: Starts & {
+  concept: Concept; tours: IntroTour[] | undefined; loading: boolean; onStudio(): void;
 }) {
   const matching = tours ? conceptTours(tours, concept.id) : [];
   const studioFallback = tours !== undefined && !matching.length && concept.id === 'products';
@@ -47,6 +49,10 @@ export function ConceptScene({ concept, tours, ready, onStart, onStudio }: Start
       <ul className="intro-rows">
         {concept.rows.map(row => <li key={row.what}><strong>{row.what}</strong><span>{row.note}</span></li>)}
       </ul>
+      {loading && <div className="intro-tour-row">
+        <span>Guided tour</span>
+        <div className="intro-tour-buttons"><button type="button" className="intro-button intro-on-dark" disabled>{READYING}</button></div>
+      </div>}
       {(matching.length > 0 || studioFallback) && <div className="intro-tour-row">
         <span>{label}</span>
         <div className="intro-tour-buttons">
@@ -70,7 +76,8 @@ export function Finale({ tours, failed, ready, onStart, onExplore }: Starts & {
   return <div className="intro-finale">
     <h1 id="intro-heading" className="intro-h1 intro-h1-finale intro-rise">{finale.headline}</h1>
     <p className="intro-lead intro-rise intro-d1">{failed ? finale.toursMissing : finale.body}</p>
-    {!failed && <ul className="intro-cards">
+    {!failed && !tours && <p className="intro-lead" role="status">{READYING}</p>}
+    {!failed && tours && <ul className="intro-cards">
       {cards.map(card => {
         if (card.kind === 'studio') return <li key="studio" className="intro-card intro-rise intro-d2">
           <span className="intro-tag" style={{ background: products.color, color: products.ink }}>{products.name}</span>
@@ -94,6 +101,6 @@ export function Finale({ tours, failed, ready, onStart, onExplore }: Starts & {
       <p><strong>Under the hood:</strong> {finale.hood}</p>
       <button type="button" className="intro-button intro-outline-light" onClick={onExplore}>{finale.explore}</button>
     </div>
-    <p className="intro-credit">{MUSIC_CREDIT}</p>
+    <p className="intro-credit">{creditBefore}<a href={LICENCE_URL} target="_blank" rel="noreferrer">CC BY 4.0</a>{creditAfter}</p>
   </div>;
 }

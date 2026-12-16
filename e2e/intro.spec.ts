@@ -92,6 +92,30 @@ test('keyboard: focus stays in the intro and arrows change scenes', async ({ pag
   await expect(counter(page)).toHaveText('1 / 6');
 });
 
+test('Esc still closes the intro after the focused control goes away', async ({ page }) => {
+  await firstVisit(page);
+  await pause(page);
+  await intro(page).getByRole('button', { name: /Forecasting/ }).click();
+  await expect(counter(page)).toHaveText('3 / 6');
+  expect(await page.evaluate(() => document.querySelector('.intro')!.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(intro(page)).toHaveCount(0);
+});
+
+test('a scene taller than a short screen scrolls from its top', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 420 });
+  await firstVisit(page);
+  await pause(page);
+  await nextScene(page, 5);
+  const stage = intro(page).locator('.intro-stage');
+  await stage.evaluate(element => { element.scrollTop = 0; });
+  const [stageTop, headingTop] = await Promise.all([
+    stage.evaluate(element => element.getBoundingClientRect().top),
+    intro(page).getByRole('heading', { level: 1 }).evaluate(element => element.getBoundingClientRect().top),
+  ]);
+  expect(headingTop).toBeGreaterThanOrEqual(stageTop);
+});
+
 test('reduced motion: nothing advances on its own', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await firstVisit(page);
@@ -109,7 +133,7 @@ test('sound is fetched only when it is turned on', async ({ page, browserName })
   expect(requests).toHaveLength(0);
   await intro(page).getByRole('button', { name: 'Sound off' }).click();
   await expect.poll(() => requests.length).toBeGreaterThan(0);
-  await expect(intro(page).getByRole('button', { name: 'Sound on' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(intro(page).getByRole('button', { name: 'Sound on' })).toBeVisible();
 });
 
 test.describe('phone width', () => {

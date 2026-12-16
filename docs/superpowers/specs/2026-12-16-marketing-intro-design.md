@@ -78,19 +78,19 @@ If a tour document changes these, update the copy with it. A unit test checks th
   - Unknown tours get a card with no tag.
   - Cards come in `order` from `GET /tours`, with the Studio card last.
 - Under the hood, a dark strip: "**Under the hood:** a high-performance Rust core with exact decimal arithmetic. The full engine is embedded in this page as WebAssembly and keeps its books in SQLite on your device. There is no server; nothing is simulated." It carries an **Explore on my own** button.
-- Credit line, always shown, in small type: "Music: "Easy Lemon" Kevin MacLeod (incompetech.com), CC BY 4.0, shortened".
+- Credit line, always shown, in small type, with "CC BY 4.0" linking to the licence: "Music: "Easy Lemon" Kevin MacLeod (incompetech.com), CC BY 4.0, shortened".
 
 ## 2. Overlay and controls
 
 - **Layering.** The overlay is portalled into `document.body` (z-index 80, above the tour card) as a full-viewport `role="dialog"` with `aria-modal="true"`, labelled by the current scene's headline. While it is open, `#root` gets `inert`.
-- **Top bar.** Shows the brand mark and "Transaction Rules", a **Sound off / Sound on** toggle (`aria-pressed`), and **Skip intro · Esc**.
+- **Top bar.** Shows the brand mark and "Transaction Rules", a sound toggle whose label names the current state, **Sound off** or **Sound on**, and **Skip intro · Esc**.
 - **Bottom bar.** Holds the following controls:
   - **Back**;
-  - **Pause / Play** (`aria-pressed`);
+  - **Pause / Play**, whose label names the action;
   - a six-segment progress bar, where the current segment fills over the scene's duration;
   - an `N / 6` counter;
   - **Next**, which reads **Replay** on the finale.
-- **Keyboard.** The controls follow normal tab order, and focus is trapped in the overlay. Esc skips. ArrowLeft and ArrowRight go back and forward when focus is not in a text field. Space on the Pause button pauses, as any button does. There is no global Space handler.
+- **Keyboard.** The controls follow normal tab order, and focus is trapped in the overlay. Keys are handled on the document while the intro is open, so they work wherever focus is, and Esc never reaches a guided tour behind a replay. If a scene change removes or disables the focused control, focus moves to Next. Esc skips. ArrowLeft and ArrowRight go back and forward when focus is not in a text field. Space on the Pause button pauses, as any button does. There is no global Space handler.
 - **Timer.** A scene timer advances to the next scene and stops at the finale. Back, Next and the hook tiles restart the timer for the scene they land on. Pause stops it, and Play resumes it from where it stopped. The timer also stops while the tab is hidden (`visibilitychange`).
 - **Announcements.** When the scene changes, focus stays where it was. A polite live region announces "Scene N of 6: {headline}".
 - **Motion.** Each scene's blocks rise in with a stagger of 0.6 s each and 0.15 s delays. Under `prefers-reduced-motion: reduce` nothing animates, the intro starts paused with no auto-advance, and the Pause control is hidden.
@@ -118,7 +118,7 @@ If a tour document changes these, update the copy with it. A unit test checks th
   - `intro-seen` is absent;
   - no tour is in progress (`readProgress` returns nothing);
   - the page is not driven by automation (`navigator.webdriver` is false), unless `localStorage['intro-autoplay'] === '1'`, which the intro's own e2e tests set.
-- **Workspace.** The overlay opens at once, while the workspace seeds. Start buttons stay disabled, labelled "Getting the demo ready…", until `onWorkspaceStatus` reports `ready`. If the workspace is locked or fails, the start buttons stay disabled, and the closing buttons reveal the app's existing workspace message.
+- **Workspace.** The overlay opens at once, while the workspace seeds. Until `onWorkspaceStatus` reports `ready`, each concept page's tour row shows a disabled "Getting the demo ready…" button and the finale shows "Getting the demo ready…" in place of the cards. If the workspace is locked or fails, the intro treats the tours as unavailable (section 3, Tours list load), and the closing buttons reveal the app's existing workspace message.
 - **Start a tour.** A **Start** button closes the intro, marks it seen, goes to `#/accounts` and calls `useTour().start(id)`, the same entry point the tour list uses. A Studio tour starts by whatever path `start` provides for `kind: "studio"`. The intro adds nothing tour-specific. If `start` rejects, the intro host shows the error in a dismissible alert at the top of the page.
 - **Concept page tour row.**
   - If the concept's tour exists, **Start this tour** starts it as above.

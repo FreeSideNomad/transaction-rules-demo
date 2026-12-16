@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import type { AccountApi } from '../../account-api';
@@ -37,7 +37,13 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
   const [toursFailed, setToursFailed] = useState(false);
   const [sound, setSound] = useState(false);
   const audio = useRef<HTMLAudioElement | undefined>(undefined);
+  const playing$ = useRef<Promise<void> | undefined>(undefined);
   const root = useRef<HTMLDivElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const hidden = useDocumentHidden();
   const duration = SCENES[scene].seconds;
 
@@ -58,7 +64,11 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
     return () => clearInterval(timer);
   }, [playing, hidden, duration, scene, go]);
 
-  useEffect(() => onWorkspaceStatus(status => setReady(status.state === 'ready')), []);
+  useEffect(() => onWorkspaceStatus(status => {
+    setReady(status.state === 'ready');
+    // A locked or failed workspace never serves the tours.
+    if (status.state === 'locked' || status.state === 'failed') setToursFailed(true);
+  }), []);
 
   // The worker answers only once the workspace is ready, so the tours load after seeding.
   useEffect(() => {
@@ -80,14 +90,55 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
     };
   }, []);
 
-  // Music stops and is released when the overlay closes.
+  // A scene change can unmount or disable the focused control: focus then moves to Next.
+  useEffect(() => {
+    if (!root.current?.contains(document.activeElement)) nextButton.current?.focus();
+  }, [scene, duration]);
+
+  // Keys are handled on the document while the intro is open, so they work wherever focus is,
+  // and Escape never reaches a guided tour running behind a replay.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const box = root.current;
+      if (!box) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeRef.current();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const items = Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE));
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        if (!box.contains(active) || active === box) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); }
+        else if (event.shiftKey && active === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && active === last) { event.preventDefault(); first?.focus(); }
+        return;
+      }
+      if (editable(event.target)) return;
+      if (event.key === 'ArrowRight') { event.preventDefault(); go(sceneRef.current + 1); }
+      if (event.key === 'ArrowLeft') { event.preventDefault(); go(sceneRef.current - 1); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [go]);
+
+  // Music stops, and its download is released, when the overlay closes.
   useEffect(() => () => {
-    audio.current?.pause();
+    const element = audio.current;
     audio.current = undefined;
+    playing$.current = undefined;
+    if (!element) return;
+    element.pause();
+    element.removeAttribute('src');
+    element.load();
   }, []);
 
   const toggleSound = () => {
     if (sound) {
+      playing$.current = undefined;
       audio.current?.pause();
       setSound(false);
       return;
@@ -98,32 +149,15 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
       audio.current.volume = 0.5;
     }
     setSound(true);
-    audio.current.play().catch(() => setSound(false));
+    const attempt = audio.current.play();
+    playing$.current = attempt;
+    // Only the latest attempt may turn the toggle back off.
+    attempt.catch(() => { if (playing$.current === attempt) setSound(false); });
   };
 
   const replay = () => {
     go(0);
     setPlaying(!reduced);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      // Marked handled, so a running guided tour behind a replay does not also exit.
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key === 'Tab' && root.current) {
-      const items = Array.from(root.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-      return;
-    }
-    if (editable(event.target)) return;
-    if (event.key === 'ArrowRight') { event.preventDefault(); go(scene + 1); }
-    if (event.key === 'ArrowLeft') { event.preventDefault(); go(scene - 1); }
   };
 
   const start = (tour: string) => onClose({ tour });
@@ -133,11 +167,11 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
     : duration === null || reduced ? 100 : Math.min(100, elapsed / (duration * 10));
 
   return createPortal(<div ref={root} className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-heading"
-    onKeyDown={onKeyDown} data-reduced={reduced || undefined}>
+    tabIndex={-1} data-reduced={reduced || undefined}>
     <header className="intro-top">
       <span className="intro-brand"><span className="intro-brand-mark" aria-hidden="true"><span /></span>Transaction Rules</span>
       <div className="intro-top-actions">
-        <button type="button" className="intro-pill" aria-pressed={sound} aria-label={sound ? 'Sound on' : 'Sound off'} onClick={toggleSound}>
+        <button type="button" className="intro-pill" aria-label={sound ? 'Sound on' : 'Sound off'} onClick={toggleSound}>
           {sound ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
           <span className="intro-wide" aria-hidden="true">{sound ? 'Sound on' : 'Sound off'}</span>
         </button>
@@ -150,6 +184,7 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
       <div className="intro-scene" key={scene}>
         {id === 'hook' && <Hook onJump={go} />}
         {concept && <ConceptScene concept={concept} tours={toursFailed ? undefined : tours} ready={ready}
+          loading={!ready && !toursFailed}
           onStart={start} onStudio={() => onClose({ hash: '#/studio/account-types' })} />}
         {id === 'finale' && <Finale tours={tours} failed={toursFailed} ready={ready} onStart={start} onExplore={() => onClose()} />}
       </div>
@@ -167,7 +202,7 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
         {SCENES.map((item, index) => <span key={item.id}><span style={{ width: fill(index) + '%' }} /></span>)}
       </div>
       <span className="intro-counter">{scene + 1} / {SCENES.length}</span>
-      <button type="button" className="intro-button intro-next" onClick={() => scene === LAST ? replay() : go(scene + 1)}>
+      <button ref={nextButton} type="button" className="intro-button intro-next" onClick={() => scene === LAST ? replay() : go(scene + 1)}>
         {scene === LAST ? 'Replay' : 'Next'}
       </button>
     </footer>
