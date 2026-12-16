@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { AccountHttpError, type AccountApi, type PublishedAccountType } from '../../account-api';
+import { AccountHttpError, type AccountApi, type Diagnostic, type PublishedAccountType } from '../../account-api';
 import { asConfiguration, type Configuration } from '../../lib/configuration-doc';
 import { withoutCalendars } from '../../lib/configuration-calendars';
 import { engineNamesOf, type Presentation } from '../../lib/presentation-doc';
 import { latestOf } from '../../lib/revisions';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
-import { countBySection, type SectionId } from '../../lib/studio-diagnostics';
+import { groupBySection, type SectionId } from '../../lib/studio-diagnostics';
 import type { Draft } from '../../lib/studio-drafts';
 import { Notice } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -14,13 +14,14 @@ import { DiagnosticsContext, ProblemPopover, SectionCard, StickyActionBar, Studi
 import { draftStore } from './drafts-context';
 import { useDraft, type DraftState } from './hooks/use-draft';
 import { OverviewSection } from './sections/overview';
+import { RatesSection } from './sections/rates';
 import type { SectionProps } from './sections/types';
 import { studioPaths } from './studio-routes';
 
 type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
 
 // Each later task replaces one entry.
-const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection };
+const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, rates: RatesSection };
 
 function Header({ label, lineage, chip, crumb }: { label: string; lineage: string; chip: string; crumb: string }) {
   return <header className="studio-header">
@@ -96,13 +97,26 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
     return () => { active = false; };
   }, [api, draft?.origin, lineage]);
 
+  // Problems a section found by itself (typed rate rows, say) count and show like the engine's.
+  const [own, setOwn] = useState<Record<string, Diagnostic[]>>({});
+  const report = useCallback((source: string, list: Diagnostic[]) => setOwn(previous => {
+    if (JSON.stringify(previous[source] ?? []) === JSON.stringify(list)) return previous;
+    return { ...previous, [source]: list };
+  }), []);
+  const ownList = useMemo(() => Object.values(own).flat(), [own]);
+  const counts = useMemo(() => {
+    const total: Partial<Record<SectionId, number>> = {};
+    for (const groups of [groupBySection(validation.diagnostics, validation.code), groupBySection(ownList)]) {
+      for (const [id, items] of Object.entries(groups)) total[id as SectionId] = (total[id as SectionId] ?? 0) + items.length;
+    }
+    return total;
+  }, [validation.diagnostics, validation.code, ownList]);
+
   // Diagnostics reach the fields with presentation pointers relative to the document and configuration ones prefixed.
   const diagnostics = useMemo(() => {
     const split = splitDiagnostics(validation.code, validation.diagnostics);
-    return [...split.presentation, ...split.configuration, ...split.other];
-  }, [validation.code, validation.diagnostics]);
-  const counts = useMemo(() => countBySection(validation.diagnostics, validation.code), [validation.diagnostics, validation.code]);
-
+    return [...split.presentation, ...split.configuration, ...split.other, ...ownList];
+  }, [validation.code, validation.diagnostics, ownList]);
   if (!draft) return null;
   const props: SectionProps = {
     configuration: draft.configuration, presentation: draft.presentation, names: validation.names, readOnly: false, api,
@@ -110,7 +124,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
       const next = change(d.configuration, d.presentation);
       return { ...d, configuration: next.configuration, presentation: 'presentation' in next ? next.presentation : d.presentation };
     }),
-    draft, updateDraft: state.update, calendars: state.calendars,
+    draft, updateDraft: state.update, calendars: state.calendars, report,
   };
   const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');
   const chip = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft')

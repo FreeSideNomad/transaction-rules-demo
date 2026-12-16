@@ -1,4 +1,4 @@
-import type { AccountApi, CalendarRevision } from '../../../account-api';
+import type { AccountApi, CalendarRevision, Diagnostic } from '../../../account-api';
 import type { Configuration } from '../../../lib/configuration-doc';
 import type { EngineNames, Presentation } from '../../../lib/presentation-doc';
 import type { Draft } from '../../../lib/studio-drafts';
@@ -9,5 +9,7 @@ export interface SectionProps {
   readOnly: boolean; api: AccountApi;
   /** `presentation` left out of the result keeps the current one. */
   edit(change: (c: Configuration, p: Presentation | undefined) => { configuration: Configuration; presentation?: Presentation }): void;
+  /** Problems a section finds itself, before the engine has seen the draft. The workspace counts them and shows them at their pointers. */
+  report?: (source: string, diagnostics: Diagnostic[]) => void;
   draft?: Draft; updateDraft?: (change: (d: Draft) => Draft) => void; calendars: Record<string, CalendarRevision>;
 }

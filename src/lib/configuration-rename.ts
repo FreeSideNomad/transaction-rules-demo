@@ -46,11 +46,11 @@ const mentions = (source: string | null | undefined, kind: ExpressionKind, name:
 };
 
 /**
- * What in the configuration still uses a position, property or date: the names of the transaction types
+ * What in the configuration still uses a position, property, date or rate: the names of the transaction types
  * (for a position in their rules), schedules, scheduled and triggered transactions, validations and
  * constraints whose expressions mention it, and `instalment` when the instalment names it. Each name once.
  */
-export function usesOf(c: Configuration, kind: 'position' | 'property' | 'date', name: string): string[] {
+export function usesOf(c: Configuration, kind: 'position' | 'property' | 'date' | 'rate', name: string): string[] {
   const found: string[] = [];
   const add = (use: string) => { if (!found.includes(use)) found.push(use); };
   const uses = (source: string | null | undefined) => mentions(source, kind, name);

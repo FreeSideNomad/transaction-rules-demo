@@ -146,6 +146,10 @@ describe('usesOf', () => {
   test('finds a date in a schedule and in the instalment', () => {
     expect(usesOf(mortgage, 'date', 'end_date')).toEqual(['interest', 'redemption', 'instalment']);
   });
+  test('finds the transactions that read a rate table', () => {
+    expect(usesOf(mortgage, 'rate', 'interest')).toEqual(['interestAccrued']);
+    expect(usesOf(mortgage, 'rate', 'nothing')).toEqual([]);
+  });
   test('a name nothing mentions has no uses', () => {
     expect(usesOf(mortgage, 'property', 'nothing')).toEqual([]);
     expect(usesOf(mortgage, 'position', 'nothing')).toEqual([]);
