@@ -121,7 +121,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
         <DropdownMenu.Trigger asChild><Button type="button" variant="ghost" size="xs">Insert</Button></DropdownMenu.Trigger>
         <DropdownMenu.Portal>
           <DropdownMenu.Content className="studio-menu expression-menu" align="start" sideOffset={4}
-            onCloseAutoFocus={event => { if (text) event.preventDefault(); }}>
+            onCloseAutoFocus={event => { if (text) { event.preventDefault(); input.current?.focus(); } }}>
             {failure && <>
               <p className="studio-muted">The palette is unavailable. {failure.message}</p>
               {/* Kept open, so that a second failure is seen to be a new one. */}
