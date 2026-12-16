@@ -556,6 +556,27 @@ fn studio_problems(tour: &Tour) -> Vec<String> {
                 say(format!("placeholder {name} has no value"));
             }
         }
+        // The browser plays the values, the native replay plays the action: they must say the same thing.
+        if let Some(action) = &step.action {
+            for (name, value) in &values {
+                let input = match name.as_str() {
+                    "label" => &action["label"],
+                    "opened_on" | "mode" => &action["form"][name.as_str()],
+                    _ => match name.strip_prefix("value:") {
+                        Some(field) => &action["form"]["values"][field],
+                        None => &action[name.as_str()],
+                    },
+                };
+                match input.as_str() {
+                    None => say(format!("value {name} is not an input of the action")),
+                    Some(text) if Some(text) != value.as_str() => {
+                        let shown = value.as_str().map_or_else(|| value.to_string(), str::to_owned);
+                        say(format!("value {name} is {shown} but the action's is {text}"));
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
         let expect = step.expect.clone().unwrap_or_default();
         if expect.valid && declared.pieces == 0 {
             say("a checkpoint before any piece".to_owned());

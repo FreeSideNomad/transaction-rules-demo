@@ -74,6 +74,25 @@ fn an_account_screen_needs_the_open_step() {
 }
 
 #[test]
+fn a_step_value_matches_its_action() {
+    let mut document = serde_json::to_value(tours::find("build-simple-savings").unwrap()).unwrap();
+    let steps = document["steps"].as_array_mut().unwrap();
+    let month_end = steps.iter_mut().find(|step| step["id"] == "month-end").unwrap();
+    month_end["values"]["to"] = json!("2026-12-02");
+    let open = steps.iter_mut().find(|step| step["id"] == "open").unwrap();
+    open["values"]["value:initial_deposit"] = json!("1");
+    open["values"]["nope"] = json!("x");
+    let tour: Tour = serde_json::from_value(document).unwrap();
+    let mut problems = tours::problems(&tour);
+    problems.sort();
+    assert_eq!(problems, [
+        "step month-end: value to is 2026-12-02 but the action's is 2027-01-01",
+        "step open: value nope is not an input of the action",
+        "step open: value value:initial_deposit is 1 but the action's is 15000",
+    ]);
+}
+
+#[test]
 fn an_unknown_piece_kind_does_not_parse() {
     let mut document = serde_json::to_value(tours::find("build-simple-savings").unwrap()).unwrap();
     document["steps"][2]["build"][0]["kind"] = json!("nope");
