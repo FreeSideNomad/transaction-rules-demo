@@ -24,9 +24,11 @@ import { AccountActionDialog } from './account-action-dialog';
 import { OverrideSchedule, PagedRows, PositionSummary, PostingTable, type Instalment } from './posting-table';
 import { Button } from './ui/button';
 import { ActionDialog } from './action-dialog';
+import { useTour } from './tour/tour-provider';
 import { AccountComparisonSection } from './account-comparison';
 
-export const configuredAccountPath = (id: string) => '#/accounts/detail/' + id;
+import { configuredAccountPath } from './account-paths';
+export { configuredAccountPath };
 export const configuredOpeningPath = (revision: string) => '#/accounts/new/' + revision;
 
 export { displayModelName };
@@ -182,13 +184,12 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
-// Task 8 replaces this with the value from the tour context. The assertion keeps its type from narrowing to undefined.
-const tourInitial = undefined as { control: string; values: Record<string, string> } | undefined;
-
 export function ConfiguredAccountDetail({ id, api, section, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare'; other?: string }) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [editorId, setEditorId] = useState<string>();
   const [error, setError] = useState('');
+  const tour = useTour().active;
+  const tourInitial = tour?.accountId === id ? tour.prefill : undefined;
 
   const [appliedOverride, setAppliedOverride] = useState<{ previous: AccountDetailResource['record']['snapshot']; period: string }>();
   const [asOf, setAsOf] = useState('');
@@ -314,6 +315,7 @@ export function ConfiguredAccountDetail({ id, api, section, other }: { id: strin
         if (applied?.kind === 'override') {
           setAppliedOverride({ previous: loaded.record.snapshot, period: applied.from + (applied.to ? ' to ' + applied.to + ' (exclusive)' : ' onward') });
         }
+        if (tour?.accountId === id) tour.applied(loaded.record, updated);
         setLoaded(current => current && { ...current, record: updated });
       }} onClose={closeEditor} />}
     {appliedOverride && <section className="panel">

@@ -20,6 +20,9 @@ import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
 import { leaveGuard } from './components/use-unsaved-guard';
 import { browserAccountApi } from './account-browser-api';
+import { TourProvider } from './components/tour/tour-provider';
+import { TourOverlay } from './components/tour/tour-overlay';
+import { TourList } from './components/tour/tour-list';
 import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
 import { demoAccountIds } from './demo-catalog';
@@ -133,6 +136,7 @@ function Accounts() {
       <a className="back-link" href={studioTypesPath}>Choose an Account Type <ArrowRight size={16} /></a>
     </PageTitle>
     <Notice text={error} error />
+    <TourList api={browserAccountApi} />
     <section className="panel accounts-panel">
       <div className="directory-toolbar">
         <label className="search-field"><Search size={17} aria-hidden="true" /><span className="sr-only">Search accounts</span>
@@ -238,7 +242,13 @@ function App() {
             <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{pages[page].label}</span>
           </>}
         </nav>
-        <a className="source-link" href="https://github.com/FreeSideNomad/transaction-rules-demo" target="_blank" rel="noreferrer">Source <ArrowUpRight size={15} /></a>
+        <div className="topbar-links">
+          <a className="source-link" href="#/accounts" onClick={() => {
+            // The hash change renders the Accounts page first when it is not already showing.
+            requestAnimationFrame(() => document.getElementById('guided-tour')?.scrollIntoView());
+          }}>Tour</a>
+          <a className="source-link" href="https://github.com/FreeSideNomad/transaction-rules-demo" target="_blank" rel="noreferrer">Source <ArrowUpRight size={15} /></a>
+        </div>
       </header>
       <main id="workspace-content" tabIndex={-1}>
         <WorkspaceGate status={workspace}>
@@ -257,6 +267,7 @@ function App() {
         </WorkspaceGate>
       </main>
     </div>
+    <TourOverlay />
     {import.meta.env.DEV && <RequestLogPanel />}
   </div>;
 }
@@ -282,4 +293,6 @@ if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
   });
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(<StrictMode>
+  <TourProvider api={browserAccountApi}><App /></TourProvider>
+</StrictMode>);
