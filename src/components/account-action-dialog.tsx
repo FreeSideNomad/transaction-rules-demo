@@ -52,8 +52,11 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
   const [fixed, setFixed] = useState<[string, string][]>(() => {
     if (action.kind !== 'solve' || !hasSchedule(snapshot)) return [];
     // A type with fixing off sends none, so a solve releases any the account already has.
-    const kept = display.schedule.fixable ? openInstalments(snapshot).filter(row => row.fixed) : [];
-    return kept.map(row => [row.date, row.amount]);
+    const kept: [string, string][] = display.schedule.fixable
+      ? openInstalments(snapshot).filter(row => row.fixed).map(row => [row.date, row.amount]) : [];
+    const asked = Object.entries(initial ?? {}).filter(([key]) => key.startsWith('fixed:'))
+      .map(([key, amount]): [string, string] => [key.slice('fixed:'.length), amount]);
+    return [...kept.filter(([date]) => !asked.some(([other]) => other === date)), ...asked];
   });
 
   // Bumped by every edit, so a preview made from older inputs is neither shown nor applied.
@@ -201,7 +204,7 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
           <label>Instalment {index + 1}<select value={date}
             onChange={event => changeFixed(items => items.map((item, i) => i === index ? [event.target.value, amount] : item))}>
             {open.map(row => <option key={row.date}>{row.date}</option>)}</select></label>
-          <label>Fixed amount {index + 1}<input className="numeric-input" value={amount} inputMode="decimal" required
+          <label>Fixed amount {index + 1}<input className="numeric-input" name={'fixed:' + date} value={amount} inputMode="decimal" required
             onChange={event => changeFixed(items => items.map((item, i) => i === index ? [date, event.target.value] : item))} /></label>
           <Button type="button" variant="outline" onClick={() => changeFixed(items => items.filter((_, i) => i !== index))}>Unfix</Button>
         </div>)}

@@ -5,7 +5,7 @@ const TIMEOUT = 5000;
 
 /** Visitor-facing names for the elements the tour looks for. */
 const names: Record<string, string> = {
-  dialog: 'the action dialog', 'dialog:preview': 'the Preview button', 'dialog:apply': 'the button that applies the action',
+  dialog: 'the action dialog', 'dialog:preview': 'the Preview button', 'dialog:apply': 'the button that applies the action', 'dialog:close': 'the Close button',
   'dialog:preview-result': 'the preview', schedule: 'the instalment schedule', 'nav:schedule': 'the Schedule tab', comparison: 'the comparison',
 };
 const nameOf = (selector: string) => {
@@ -121,11 +121,14 @@ export async function playStep(step: TourStep, options: { reducedMotion?: boolea
       if (field.value === String(value)) continue;
       await type(field, String(value), still, signal);
     }
-    await click(await find('[data-tour="dialog:preview"]', signal, dialog), still, signal);
+    // A forecast dialog has no Preview button: its one button runs the projection.
+    const previewing = isPreviewOnly(step) && !dialog.querySelector('[data-tour="dialog:preview"]') ? 'dialog:apply' : 'dialog:preview';
+    await click(await find(`[data-tour="${previewing}"]`, signal, dialog), still, signal);
     await find('[data-tour="dialog:preview-result"]', signal, dialog);
     if (!still) await sleep(1200, signal);
     if (isPreviewOnly(step)) {
-      dismiss(dialog);
+      // Not Escape: that would stop the very play that is closing the dialog.
+      await click(await find('[data-tour="dialog:close"]', signal, dialog), still, signal);
       const closed = performance.now();
       while (document.contains(dialog) && performance.now() - closed < TIMEOUT) await sleep(50, signal);
       return;

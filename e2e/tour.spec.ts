@@ -218,3 +218,37 @@ test('at 375 px the card docks to the bottom and the anchor stays visible', asyn
   expect(box.y + box.height).toBeGreaterThan(812 - 24);
   await expect(page.locator('[data-tour="positions"]')).toBeInViewport();
 });
+
+test('the mortgage tour plays with Next alone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 8; i++) {
+    await expect(card).toContainText(`${i} of 8`);
+    await card.getByRole('button', { name: 'Next' }).click();
+  }
+  await expect(card).toContainText('8 of 8');
+  await expect(page.locator('[data-tour="schedule"]')).toContainText('Posted');
+  await card.getByRole('button', { name: 'Finish' }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test('a visitor takes the payment holiday by hand through the prefilled dialog', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 5; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('5 of 8');
+  await page.locator('[data-tour="action:solve"]').click();
+  const dialog = page.locator('[data-tour="dialog"]');
+  await expect(dialog.locator('[name="fixed:2027-06-15"]')).toHaveValue('0');
+  await expect(dialog.locator('[name="fixed:2027-03-15"]')).toHaveValue(/^6000/);
+  await dialog.locator('[data-tour="dialog:preview"]').click();
+  await expect(dialog.locator('[data-tour="dialog:preview-result"]')).toBeVisible();
+  await dialog.locator('[data-tour="dialog:apply"]').click();
+  await expect(card).toContainText('6 of 8');
+});

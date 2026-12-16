@@ -62,7 +62,7 @@ export function ActionDialog({ open, onOpenChange, title, summary, children, err
         {error && <p className="notice error" role="alert">{error}</p>}
       </DialogBody>
       <DialogFooter>
-        <Button ref={cancelButton} type="button" variant="outline" className={busyClass} aria-disabled={busy || undefined}
+        <Button ref={cancelButton} type="button" variant="outline" data-tour="dialog:close" className={busyClass} aria-disabled={busy || undefined}
           onClick={guarded(() => onOpenChange(false))}>
           {primary ? 'Cancel' : 'Close'}
         </Button>
