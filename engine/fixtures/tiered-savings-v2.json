@@ -90,7 +90,7 @@
       "name": "daily",
       "frequency": "Daily",
       "end_type": "NoEnd",
-      "business_day_adjustment": "NoAdjustment",
+      "business_day_adjustment": "AnyDay",
       "interval_expression": "1",
       "start_date_expression": "account.start_date",
       "end_date_expression": null,

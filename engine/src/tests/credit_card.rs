@@ -11,7 +11,7 @@ macro_rules! dec {
     };
 }
 
-/// The builder code of catalog product 14 (PRODUCTS.md in transaction-rules 0.3.1).
+/// The builder code of catalog product 14 (PRODUCTS.md in transaction-rules 0.4.0).
 fn blueprint() -> AccountType {
     let d = |y, m, day| Date::new(y, m, day).unwrap();
     let mut p = AccountType::new("tsys_credit_card");
@@ -169,7 +169,7 @@ fn blueprint() -> AccountType {
             "1",
             "account.start_date + months(1) + days(14)",
         )
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay),
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay),
     );
 
     p.add_scheduled_transaction("accrue_purch", "daily", Timing::EndOfDay, "accrue_purch",

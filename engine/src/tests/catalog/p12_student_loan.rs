@@ -27,10 +27,10 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(ScheduleType::new("grace_cap", Frequency::Daily, EndType::EndDate, "1", "account.repayment_start")
         .with_end_date("account.repayment_start")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay));
     p.add_schedule_type(ScheduleType::new("repay", Frequency::Monthly, EndType::EndDate, "1", "account.repayment_start + months(1)")
         .with_end_date("account.maturity")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay));
 
     p.add_scheduled_transaction("disburse", "init", Timing::StartOfDay, "disburse", "account.advance");
     p.add_scheduled_transaction("accrual", "daily", Timing::EndOfDay, "accrual",

@@ -8,7 +8,7 @@ const calendarList = (names: string[]) => names.length ? names.map(displayModelN
 
 export function EffectiveTerms({ terms, display, currency }: { terms: AccountTerms; display: Display; currency: string }) {
   const { effectiveRates, calendars } = terms;
-  const adjusted = calendars.registered.length > 0 || calendars.schedules.some(row => row.adjustment !== 'NoAdjustment');
+  const adjusted = calendars.registered.length > 0 || calendars.schedules.some(row => row.adjustment !== 'AnyDay');
   return <>
     {effectiveRates.length > 0 && <TermSection title="Effective rates" count={effectiveRates.length}>
       {effectiveRates.map(rate => <div className="term-group" key={rate.name}>
@@ -30,7 +30,7 @@ export function EffectiveTerms({ terms, display, currency }: { terms: AccountTer
         <tbody>{calendars.schedules.map(row => <tr key={row.name}>
           <td>{ruleLabel(display, row.name)}</td>
           <td>{sourceLabel(row.source)}</td>
-          <td>{row.adjustment === 'NoAdjustment' ? 'None' : displayModelName(row.adjustment)}</td>
+          <td>{row.adjustment === 'AnyDay' ? 'None' : displayModelName(row.adjustment)}</td>
           <td>{calendarList(row.scheduleSelection)}</td>
           <td>{calendarList(calendars.accountSelection)}</td>
           <td>{calendarList(calendars.runtimeDefault)}</td>

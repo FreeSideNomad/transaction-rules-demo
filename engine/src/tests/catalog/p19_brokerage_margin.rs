@@ -35,7 +35,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
         ScheduleType::new("monthly_settle", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date")
-            .with_adjustment(BusinessDayAdjustment::ClosestWorkingDay)
+            .with_adjustment(BusinessDayCalculation::ClosestBusinessDayOrNext)
             .with_calendars(["US", "JP"]),
     );
     p.add_scheduled_transaction(
@@ -91,7 +91,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
             .with_rule(rebate_tbl)
             .with_rule(rebate_tx),
     )?;
-    // ClosestWorkingDay on ["US", "JP"]: Sun Feb 28 -> Mon Mar 1; Mon Memorial Day May 31 -> Tue Jun 1; Sat Jul 31 -> Fri Jul 30:
+    // ClosestBusinessDayOrNext on ["US", "JP"]: Sun Feb 28 -> Mon Mar 1; Mon Memorial Day May 31 -> Tue Jun 1; Sat Jul 31 -> Fri Jul 30:
     assert!(!rt.is_schedule_due(&acc, "monthly_settle", d(2027, 2, 28))?);
     assert!(rt.is_schedule_due(&acc, "monthly_settle", d(2027, 3, 1))?);
     assert!(rt.is_schedule_due(&acc, "monthly_settle", d(2027, 6, 1))?);
@@ -115,7 +115,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     assert_eq!(adj.len(), 4); // +$5/day custody adjustment for Feb 11..14 = +$20
     assert_eq!(rt.position(&acc, "accrued_custody_fee")?, dec!(160));
 
-    // Advancing to Tue Mar 2 settles February's accruals on ClosestWorkingDay Mon Mar 1 StartOfDay:
+    // Advancing to Tue Mar 2 settles February's accruals on ClosestBusinessDayOrNext Mon Mar 1 StartOfDay:
     rt.advance(&mut acc, d(2027, 3, 2))?;
     assert_eq!(rt.position(&acc, "settled_custody_fee")?, dec!(370)); // 10d * $10 + 18d * $15
     assert_eq!(rt.position(&acc, "settled_margin_interest")?, dec!(140)); // 28d * $5/day

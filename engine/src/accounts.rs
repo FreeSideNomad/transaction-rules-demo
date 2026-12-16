@@ -632,7 +632,7 @@ fn apply(
                         .cloned()
                         .collect::<Vec<_>>();
                     runtime.apply_changes(&mut account, &changes, &history)?;
-                    runtime.check_rules_with_calendars(
+                    runtime.check_rules(
                         runtime.rules(&account),
                         account.calendar_names(),
                     )?;
@@ -699,7 +699,7 @@ fn apply(
                         account.start_date(),
                     )?;
                     let result = runtime.apply_changes(&mut account, &changes, &[])?;
-                    runtime.check_rules_with_calendars(
+                    runtime.check_rules(
                         runtime.rules(&account),
                         account.calendar_names(),
                     )?;
@@ -735,7 +735,7 @@ fn apply(
                         _ => unreachable!(),
                     };
                     let result = runtime.apply_changes(&mut account, &[change], &[])?;
-                    runtime.check_rules_with_calendars(
+                    runtime.check_rules(
                         runtime.rules(&account),
                         account.calendar_names(),
                     )?;

@@ -232,7 +232,7 @@ function App() {
             <item.icon size={17} aria-hidden="true" />{item.label}</a>)}
         </div>)}
       </nav>
-      <div className="sidebar-footer"><span className="engine-dot" /> Engine 0.3.1</div>
+      <div className="sidebar-footer"><span className="engine-dot" /> Engine 0.4.0</div>
     </aside>
     <div className="workspace">
       <header className="topbar">

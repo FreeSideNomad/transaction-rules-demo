@@ -26,7 +26,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
         ScheduleType::new("business_day", Frequency::Daily, EndType::NoEnd, "1", "account.start_date")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDay),
+            .with_adjustment(BusinessDayCalculation::NextBusinessDay),
     );
     p.add_scheduled_transaction(
         "sweep_excess", "business_day", Timing::EndOfDay, "sweep_out",

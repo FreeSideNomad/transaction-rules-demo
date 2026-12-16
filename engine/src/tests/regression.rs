@@ -392,7 +392,7 @@ fn engine_regression() {
         with(
             &json!({
                 "name": name, "frequency": "Daily", "end_type": "NoEnd",
-                "business_day_adjustment": "NoAdjustment", "interval_expression": "1",
+                "business_day_adjustment": "AnyDay", "interval_expression": "1",
                 "start_date_expression": "account.start_date", "end_date_expression": null,
                 "number_of_repeats_expression": null
             }),
@@ -537,7 +537,7 @@ fn engine_regression() {
             "type": "add_schedule",
             "definition": daily_schedule(
                 "cal",
-                json!({ "business_day_adjustment": "NextWorkingDay", "calendar_names": ["missing"] }),
+                json!({ "business_day_adjustment": "NextBusinessDay", "calendar_names": ["missing"] }),
             )
         }),
         "missing",
@@ -706,7 +706,7 @@ fn engine_regression() {
         binding(&bindings, "redemption")["effective"],
         json!(["branch_fixture"])
     );
-    assert_eq!(binding(&bindings, "accrual")["adjustment"], "NoAdjustment");
+    assert_eq!(binding(&bindings, "accrual")["adjustment"], "AnyDay");
     assert_eq!(
         binding(&bindings, "accrual").get("effective"),
         Some(&Value::Null)
@@ -739,7 +739,7 @@ fn engine_regression() {
         &calendar_solved["state"],
         json!({
             "kind": "override", "id": "review", "from": "2025-02-01", "change": { "type": "add_schedule", "definition": {
-                "name": "review", "frequency": "Monthly", "end_type": "NoEnd", "business_day_adjustment": "NextWorkingDay",
+                "name": "review", "frequency": "Monthly", "end_type": "NoEnd", "business_day_adjustment": "NextBusinessDay",
                 "interval_expression": "1", "start_date_expression": "account.start_date", "end_date_expression": null,
                 "number_of_repeats_expression": null, "calendar_names": ["bank_fixture"]
             } }

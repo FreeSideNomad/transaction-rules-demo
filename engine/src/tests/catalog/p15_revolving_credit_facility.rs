@@ -27,7 +27,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
         ScheduleType::new("quarterly_bill", Frequency::MonthEnd, EndType::NoEnd, "3", "date(2026, 2, 28)")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDayThisMonthOrPrevious),
+            .with_adjustment(BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious),
     );
     p.add_scheduled_transaction(
         "drawn_int", "daily", Timing::EndOfDay, "accrue_int",

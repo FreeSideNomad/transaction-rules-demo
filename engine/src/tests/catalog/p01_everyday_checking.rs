@@ -5,7 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let us = crate::holidays::calendar("us-federal-reserve", "US", true); // the catalog's default_calendar("US"): the adapter reads is_default
+    let us = crate::holidays::calendar("us-federal-reserve", "US", true); // the catalog's default_calendars(["US"]): the adapter reads is_default
 
     let mut p = AccountType::new("everyday_checking");
     p.add_position_type("balance");
@@ -26,7 +26,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
         ScheduleType::new("month_end", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date")
-            .with_adjustment(BusinessDayAdjustment::PreviousWorkingDay),
+            .with_adjustment(BusinessDayCalculation::PreviousBusinessDay),
     );
     p.add_scheduled_transaction(
         "accrual", "daily", Timing::EndOfDay, "accrual",

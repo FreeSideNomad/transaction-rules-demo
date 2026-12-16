@@ -379,7 +379,7 @@ fn reserve() -> Value {
 fn daily(name: &str) -> Value {
     json!({
         "name": name, "frequency": "Daily", "end_type": "NoEnd",
-        "business_day_adjustment": "NoAdjustment", "interval_expression": "1",
+        "business_day_adjustment": "AnyDay", "interval_expression": "1",
         "start_date_expression": "account.start_date", "end_date_expression": null,
         "number_of_repeats_expression": null
     })
@@ -920,7 +920,7 @@ fn forecast_views_and_terms_conform() {
     }
     let mut schedule = daily("review");
     schedule["frequency"] = "Monthly".into();
-    schedule["business_day_adjustment"] = "NextWorkingDay".into();
+    schedule["business_day_adjustment"] = "NextBusinessDay".into();
     schedule["calendar_names"] = json!(["bank_fixture"]);
     let terms = api.change(
         "calendar-mortgage",

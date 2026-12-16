@@ -5499,7 +5499,7 @@
   ],
   "schedule_types": [
     {
-      "business_day_adjustment": "NoAdjustment",
+      "business_day_adjustment": "AnyDay",
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -5509,7 +5509,7 @@
       "start_date_expression": "account.start_date"
     },
     {
-      "business_day_adjustment": "ClosestWorkingDay",
+      "business_day_adjustment": "ClosestBusinessDayOrNext",
       "calendar_names": [
         "US",
         "JP"

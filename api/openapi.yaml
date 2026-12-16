@@ -1262,8 +1262,8 @@ components:
         end_type: { type: string, enum: [NoEnd, EndDate, EndRepeats] }
         business_day_adjustment:
           type: string
-          description: NoAdjustment when omitted.
-          enum: [NoAdjustment, NextWorkingDay, PreviousWorkingDay, ClosestWorkingDay, NextWorkingDayThisMonthOrPrevious]
+          description: AnyDay when omitted.
+          enum: [AnyDay, NextBusinessDay, PreviousBusinessDay, ClosestBusinessDayOrNext, NextBusinessDayThisMonthOrPrevious]
         calendar_names:
           type: array
           description: Empty when omitted.
@@ -1544,7 +1544,7 @@ components:
             properties:
               name: { type: string }
               source: { type: string, enum: [product, replacement, account, unknown] }
-              adjustment: { type: string, enum: [NoAdjustment, NextWorkingDay, PreviousWorkingDay, ClosestWorkingDay, NextWorkingDayThisMonthOrPrevious] }
+              adjustment: { type: string, enum: [AnyDay, NextBusinessDay, PreviousBusinessDay, ClosestBusinessDayOrNext, NextBusinessDayThisMonthOrPrevious] }
               scheduleSelection: { type: array, items: { type: string } }
               effective:
                 type: [array, 'null']

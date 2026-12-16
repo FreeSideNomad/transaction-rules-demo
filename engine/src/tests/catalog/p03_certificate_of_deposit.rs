@@ -28,8 +28,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(
         ScheduleType::new("maturity_sched", Frequency::Daily, EndType::EndDate, "1", "account.maturity")
             .with_end_date("account.maturity")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDay)
-            .with_calendar("US"),
+            .with_adjustment(BusinessDayCalculation::NextBusinessDay)
+            .with_calendars(["US"]),
     );
 
     p.add_scheduled_transaction(

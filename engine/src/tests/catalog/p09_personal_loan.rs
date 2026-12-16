@@ -5,7 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    // The catalog makes "US" a runtime default (`default_calendar("US")`); the adapter derives
+    // The catalog makes "US" a runtime default (`default_calendars(["US"])`); the adapter derives
     // defaults from `is_default`.
     let us = crate::holidays::calendar("us-federal-reserve", "US", true);
 
@@ -49,7 +49,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
             "account.start_date + months(1)",
         )
         .with_end_date("account.maturity")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay),
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay),
     );
 
     p.add_scheduled_transaction("disburse", "init", Timing::StartOfDay, "disburse", "account.advance");

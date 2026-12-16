@@ -27,8 +27,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
         ScheduleType::new("month_end", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date")
-            .with_adjustment(BusinessDayAdjustment::PreviousWorkingDay)
-            .with_calendar("GB"),
+            .with_adjustment(BusinessDayCalculation::PreviousBusinessDay)
+            .with_calendars(["GB"]),
     );
     p.add_scheduled_transaction(
         "od_accrual", "daily", Timing::EndOfDay, "od_interest",

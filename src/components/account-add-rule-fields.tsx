@@ -8,7 +8,7 @@ type Timing = 'StartOfDay' | 'EndOfDay';
 // Empty, so it cannot collide with a schedule name.
 const newSchedule = '';
 const adjustments: NonNullable<ScheduleDefinition['business_day_adjustment']>[] = [
-  'NoAdjustment', 'NextWorkingDay', 'PreviousWorkingDay', 'ClosestWorkingDay', 'NextWorkingDayThisMonthOrPrevious',
+  'AnyDay', 'NextBusinessDay', 'PreviousBusinessDay', 'ClosestBusinessDayOrNext', 'NextBusinessDayThisMonthOrPrevious',
 ];
 
 function scheduleLabel(name: string) {
@@ -24,7 +24,7 @@ export function readAddRule(fields: FormData): AccountOverride {
     frequency: value('frequency') as ScheduleDefinition['frequency'],
     end_type: 'NoEnd',
     // Offered only when the Account Type registers calendars.
-    business_day_adjustment: (value('adjustment') || 'NoAdjustment') as ScheduleDefinition['business_day_adjustment'],
+    business_day_adjustment: (value('adjustment') || 'AnyDay') as ScheduleDefinition['business_day_adjustment'],
     ...(all('calendar').length > 0 && { calendar_names: all('calendar') }),
     interval_expression: value('every'),
     start_date_expression: value('starts-on'),
@@ -100,8 +100,8 @@ export function AccountAddRuleFields({ options, busy, onEdit }: {
         </select></label>
         <label>Every<input name="every" type="number" min="1" step="1" defaultValue="1" required disabled={busy} /></label>
         <label>Starts on<input name="starts-on" defaultValue="account.start_date" required disabled={busy} /></label>
-        {options.calendars.length > 0 && <label>Business-day adjustment<select name="adjustment" disabled={busy} defaultValue="NoAdjustment">
-          {adjustments.map(name => <option key={name} value={name}>{name === 'NoAdjustment' ? 'None' : displayModelName(name)}</option>)}
+        {options.calendars.length > 0 && <label>Business-day adjustment<select name="adjustment" disabled={busy} defaultValue="AnyDay">
+          {adjustments.map(name => <option key={name} value={name}>{name === 'AnyDay' ? 'None' : displayModelName(name)}</option>)}
         </select></label>}
       </>}
     </div>

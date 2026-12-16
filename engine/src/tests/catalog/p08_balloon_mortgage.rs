@@ -16,7 +16,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.name = "commercial_balloon".into();
     let red = p.schedule_types.iter_mut().find(|s| s.name == "redemption").unwrap();
     red.frequency = Frequency::MonthEnd;
-    red.business_day_adjustment = BusinessDayAdjustment::NextWorkingDayThisMonthOrPrevious;
+    red.business_day_adjustment = BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious;
     (p, vec![us, gb])
 }
 

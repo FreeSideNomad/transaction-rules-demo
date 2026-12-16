@@ -5,7 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let gb = crate::holidays::calendar("gb-england-wales", "GB", false); // only registered; the opening passes it with_calendar("GB")
+    let gb = crate::holidays::calendar("gb-england-wales", "GB", false); // only registered; the opening passes it with_calendars(["GB"])
 
     // The catalog reads examples/products/mortgage.json from the crate; the same file is bundled as fixtures/mortgage.json.
     let json = include_str!("../../../fixtures/mortgage.json");
@@ -14,7 +14,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     product.add_property_type("margin");
     let red = product.schedule_types.iter_mut().find(|s| s.name == "redemption").unwrap();
     red.frequency = Frequency::MonthEnd;
-    red.business_day_adjustment = BusinessDayAdjustment::NextWorkingDayThisMonthOrPrevious;
+    red.business_day_adjustment = BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious;
     product.scheduled_transactions.iter_mut().find(|s| s.name == "interestAccrued").unwrap().amount_expression =
         "account.principal * (accountType.interest.get_rate(value_date, account.principal) + account.margin) / 365".into();
     (product, vec![gb])
@@ -35,7 +35,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
             .with_property("payment", dec!(0))
             .with_property("margin", PropertyValue::dated([(d(2025, 1, 31), dec!(0))]))
             .with_date("end_date", d(2055, 1, 31))
-            .with_calendar("GB"),
+            .with_calendars(["GB"]),
     )?;
     let initial = rt.calculate_payment(&mut acc, false)?.payment;
     // Sat May 31, 2025 -> Fri May 30; Spring Bank Holiday Mon May 31, 2027 -> Fri May 28; Sun Jan 31, 2055 -> Fri Jan 29:

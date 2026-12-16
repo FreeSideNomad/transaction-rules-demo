@@ -29,7 +29,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(
         ScheduleType::new("settlement", Frequency::Daily, EndType::EndDate, "1", "account.settlement_date")
             .with_end_date("account.settlement_date")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDay)
+            .with_adjustment(BusinessDayCalculation::NextBusinessDay)
             .with_calendars(["US", "IL"]),
     );
     p.add_scheduled_transaction(

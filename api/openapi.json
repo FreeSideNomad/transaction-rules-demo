@@ -2704,13 +2704,13 @@
           },
           "business_day_adjustment": {
             "type": "string",
-            "description": "NoAdjustment when omitted.",
+            "description": "AnyDay when omitted.",
             "enum": [
-              "NoAdjustment",
-              "NextWorkingDay",
-              "PreviousWorkingDay",
-              "ClosestWorkingDay",
-              "NextWorkingDayThisMonthOrPrevious"
+              "AnyDay",
+              "NextBusinessDay",
+              "PreviousBusinessDay",
+              "ClosestBusinessDayOrNext",
+              "NextBusinessDayThisMonthOrPrevious"
             ]
           },
           "calendar_names": {
@@ -3479,11 +3479,11 @@
                 "adjustment": {
                   "type": "string",
                   "enum": [
-                    "NoAdjustment",
-                    "NextWorkingDay",
-                    "PreviousWorkingDay",
-                    "ClosestWorkingDay",
-                    "NextWorkingDayThisMonthOrPrevious"
+                    "AnyDay",
+                    "NextBusinessDay",
+                    "PreviousBusinessDay",
+                    "ClosestBusinessDayOrNext",
+                    "NextBusinessDayThisMonthOrPrevious"
                   ]
                 },
                 "scheduleSelection": {

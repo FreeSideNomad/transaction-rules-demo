@@ -5,7 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    let ca = crate::holidays::calendar("ca-ontario", "CA", false); // registered only: the schedules name it with_calendar("CA")
+    let ca = crate::holidays::calendar("ca-ontario", "CA", false); // registered only: the schedules name it with_calendars(["CA"])
 
     let mut p = AccountType::new("io_then_amort_mortgage");
     for pos in ["principal", "accrued", "io_paid", "interest_capitalized"] {
@@ -27,16 +27,16 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(ScheduleType::new("io_sched", Frequency::Monthly, EndType::EndDate, "1", "account.start_date + months(1)")
         .with_end_date("account.io_end")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay)
-        .with_calendar("CA"));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay)
+        .with_calendars(["CA"]));
     p.add_schedule_type(ScheduleType::new("amort_sched", Frequency::Monthly, EndType::EndDate, "1", "account.io_end + months(1)")
         .with_end_date("account.end_date")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay)
-        .with_calendar("CA"));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay)
+        .with_calendars(["CA"]));
     p.add_schedule_type(ScheduleType::new("redemption", Frequency::Monthly, EndType::EndDate, "1", "account.start_date + months(1)")
         .with_end_date("account.end_date")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay)
-        .with_calendar("CA"));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay)
+        .with_calendars(["CA"]));
 
     p.add_scheduled_transaction("advance", "advance", Timing::StartOfDay, "advance", "account.advance");
     p.add_scheduled_transaction("accrual", "daily", Timing::EndOfDay, "accrual",

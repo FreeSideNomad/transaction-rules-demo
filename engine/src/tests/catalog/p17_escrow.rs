@@ -28,7 +28,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(
         ScheduleType::new("release", Frequency::Daily, EndType::EndDate, "1", "account.release_date")
             .with_end_date("account.release_date")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDay)
+            .with_adjustment(BusinessDayCalculation::NextBusinessDay)
             .with_calendars(["US", "CA"]),
     );
 

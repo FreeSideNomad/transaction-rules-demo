@@ -28,12 +28,12 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(
         ScheduleType::new("coupon_dates", Frequency::Monthly, EndType::EndDate, "6", "account.start_date + months(6)")
             .with_end_date("account.maturity")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDayThisMonthOrPrevious),
+            .with_adjustment(BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious),
     );
     p.add_schedule_type(
         ScheduleType::new("maturity", Frequency::Daily, EndType::EndDate, "1", "account.maturity")
             .with_end_date("account.maturity")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDay),
+            .with_adjustment(BusinessDayCalculation::NextBusinessDay),
     );
 
     p.add_scheduled_transaction("issue", "issue", Timing::StartOfDay, "issue", "account.par");

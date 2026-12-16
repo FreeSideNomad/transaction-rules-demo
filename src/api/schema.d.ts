@@ -832,10 +832,10 @@ export interface components {
             /** @enum {string} */
             end_type: "NoEnd" | "EndDate" | "EndRepeats";
             /**
-             * @description NoAdjustment when omitted.
+             * @description AnyDay when omitted.
              * @enum {string}
              */
-            business_day_adjustment?: "NoAdjustment" | "NextWorkingDay" | "PreviousWorkingDay" | "ClosestWorkingDay" | "NextWorkingDayThisMonthOrPrevious";
+            business_day_adjustment?: "AnyDay" | "NextBusinessDay" | "PreviousBusinessDay" | "ClosestBusinessDayOrNext" | "NextBusinessDayThisMonthOrPrevious";
             /** @description Empty when omitted. */
             calendar_names?: string[];
             interval_expression: string;
@@ -1032,7 +1032,7 @@ export interface components {
                 /** @enum {string} */
                 source: "product" | "replacement" | "account" | "unknown";
                 /** @enum {string} */
-                adjustment: "NoAdjustment" | "NextWorkingDay" | "PreviousWorkingDay" | "ClosestWorkingDay" | "NextWorkingDayThisMonthOrPrevious";
+                adjustment: "AnyDay" | "NextBusinessDay" | "PreviousBusinessDay" | "ClosestBusinessDayOrNext" | "NextBusinessDayThisMonthOrPrevious";
                 scheduleSelection: string[];
                 /** @description Calendars the engine uses. Null when the schedule is not adjusted. */
                 effective: string[] | null;

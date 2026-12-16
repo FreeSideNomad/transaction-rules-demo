@@ -1,6 +1,6 @@
 # Transaction Rules
 
-Browser-only application built with React, TypeScript, shadcn/ui, Tailwind, Zustand, Bun, and Vite. The worker calls the pinned `transaction-rules 0.3.1` engine through WASM. See [the implementation plan](PLAN.md) and [information architecture](INFORMATION-ARCHITECTURE.md).
+Browser-only application built with React, TypeScript, shadcn/ui, Tailwind, Zustand, Bun, and Vite. The worker calls the pinned `transaction-rules 0.4.0` engine through WASM. See [the implementation plan](PLAN.md) and [information architecture](INFORMATION-ARCHITECTURE.md).
 
 [Open the GitHub Pages app](https://freesidenomad.github.io/transaction-rules-demo/).
 

@@ -5,7 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    // The catalog's default_calendar("US"): the adapter derives defaults from `is_default`.
+    // The catalog's default_calendars(["US"]): the adapter derives defaults from `is_default`.
     let us = crate::holidays::calendar("us-federal-reserve", "US", true);
 
     let mut p = AccountType::new("deferred_interest_promo");
@@ -30,10 +30,10 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(ScheduleType::new("promo_check", Frequency::Daily, EndType::EndDate, "1", "account.promo_end")
         .with_end_date("account.promo_end")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay));
     p.add_schedule_type(ScheduleType::new("monthly", Frequency::Monthly, EndType::EndDate, "1", "account.start_date + months(1)")
         .with_end_date("account.maturity")
-        .with_adjustment(BusinessDayAdjustment::NextWorkingDay));
+        .with_adjustment(BusinessDayCalculation::NextBusinessDay));
 
     p.add_scheduled_transaction("purchase", "init", Timing::StartOfDay, "purchase", "account.purchase_amount");
     p.add_scheduled_transaction("accrual", "daily", Timing::EndOfDay, "accrual",

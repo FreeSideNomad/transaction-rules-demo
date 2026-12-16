@@ -18,11 +18,11 @@ const END_TYPES: { value: EndType; label: string }[] = [
 ];
 const ADJUSTMENTS: { value: Adjustment | ''; label: string }[] = [
   { value: '', label: 'Default (no adjustment)' },
-  { value: 'NoAdjustment', label: 'No adjustment' },
-  { value: 'NextWorkingDay', label: 'Next working day' },
-  { value: 'PreviousWorkingDay', label: 'Previous working day' },
-  { value: 'ClosestWorkingDay', label: 'Closest working day' },
-  { value: 'NextWorkingDayThisMonthOrPrevious', label: 'Next working day this month, otherwise previous' },
+  { value: 'AnyDay', label: 'No adjustment' },
+  { value: 'NextBusinessDay', label: 'Next working day' },
+  { value: 'PreviousBusinessDay', label: 'Previous working day' },
+  { value: 'ClosestBusinessDayOrNext', label: 'Closest working day' },
+  { value: 'NextBusinessDayThisMonthOrPrevious', label: 'Next working day this month, otherwise previous' },
 ];
 
 interface Expressions { api: AccountApi; vocabulary?: ExpressionVocabulary; vocabularyFailure?: VocabularyFailure }

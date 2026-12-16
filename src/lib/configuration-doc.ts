@@ -3,11 +3,11 @@ export type Timing = 'StartOfDay' | 'EndOfDay';
 export type Frequency = 'Daily' | 'Monthly' | 'MonthEnd';
 export type EndType = 'NoEnd' | 'EndDate' | 'EndRepeats';
 export type Adjustment =
-  | 'NoAdjustment'
-  | 'NextWorkingDay'
-  | 'PreviousWorkingDay'
-  | 'ClosestWorkingDay'
-  | 'NextWorkingDayThisMonthOrPrevious';
+  | 'AnyDay'
+  | 'NextBusinessDay'
+  | 'PreviousBusinessDay'
+  | 'ClosestBusinessDayOrNext'
+  | 'NextBusinessDayThisMonthOrPrevious';
 export interface Rule { name: string; expression: string; reason: string }
 export interface TransactionType {
   name: string; rules: [Op, string][]; maximum_precision: boolean;

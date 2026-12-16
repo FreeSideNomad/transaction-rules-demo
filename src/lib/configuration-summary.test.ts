@@ -10,10 +10,10 @@ describe('configuration summary', () => {
   test('schedules read as sentences with expressions as code', () => {
     expect(describeSchedule(mortgage.schedule_types[1])).toBe(
       'interest: every `1` month(s) from `account.start_date + months(1)` until `account.end_date`; no business-day adjustment.');
-    expect(describeSchedule({ ...mortgage.schedule_types[0], business_day_adjustment: 'NextWorkingDay', calendar_names: ['uk'] })).toBe(
+    expect(describeSchedule({ ...mortgage.schedule_types[0], business_day_adjustment: 'NextBusinessDay', calendar_names: ['uk'] })).toBe(
       'accrual: every `1` day(s) from `account.start_date` with no end; moved to the next working day using uk.');
     expect(describeSchedule({ ...mortgage.schedule_types[0], frequency: 'MonthEnd', end_type: 'EndRepeats', number_of_repeats_expression: '12',
-      business_day_adjustment: 'ClosestWorkingDay' })).toBe(
+      business_day_adjustment: 'ClosestBusinessDayOrNext' })).toBe(
       "accrual: at month end every `1` month(s) from `account.start_date` for `12` occurrences; moved to the closest working day using the account's calendars.");
   });
   test('rules and instalment', () => {

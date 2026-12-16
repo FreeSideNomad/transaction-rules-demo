@@ -4,11 +4,11 @@ export type NameLabel = (kind: 'position' | 'property' | 'date' | 'transaction',
 
 const code = (expression: string | null | undefined) => `\`${expression ?? ''}\``;
 
-const ADJUSTMENT_WORDS: Record<Exclude<Adjustment, 'NoAdjustment'>, string> = {
-  NextWorkingDay: 'moved to the next working day',
-  PreviousWorkingDay: 'moved to the previous working day',
-  ClosestWorkingDay: 'moved to the closest working day',
-  NextWorkingDayThisMonthOrPrevious: 'moved to the next working day in the month, else the previous one',
+const ADJUSTMENT_WORDS: Record<Exclude<Adjustment, 'AnyDay'>, string> = {
+  NextBusinessDay: 'moved to the next working day',
+  PreviousBusinessDay: 'moved to the previous working day',
+  ClosestBusinessDayOrNext: 'moved to the closest working day',
+  NextBusinessDayThisMonthOrPrevious: 'moved to the next working day in the month, else the previous one',
 };
 
 export function describeSchedule(schedule: ScheduleType): string {
@@ -21,9 +21,9 @@ export function describeSchedule(schedule: ScheduleType): string {
     schedule.end_type === 'EndDate' ? `until ${code(schedule.end_date_expression)}`
     : schedule.end_type === 'EndRepeats' ? `for ${code(schedule.number_of_repeats_expression)} occurrences`
     : 'with no end';
-  const adjustment = schedule.business_day_adjustment ?? 'NoAdjustment';
+  const adjustment = schedule.business_day_adjustment ?? 'AnyDay';
   let adjusted = 'no business-day adjustment';
-  if (adjustment !== 'NoAdjustment') {
+  if (adjustment !== 'AnyDay') {
     const names = schedule.calendar_names ?? [];
     adjusted = `${ADJUSTMENT_WORDS[adjustment]} using ${names.length > 0 ? names.join(', ') : "the account's calendars"}`;
   }

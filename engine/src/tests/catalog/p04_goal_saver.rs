@@ -28,8 +28,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
         ScheduleType::new("month_end", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date")
-            .with_adjustment(BusinessDayAdjustment::PreviousWorkingDay)
-            .with_calendar("CA"),
+            .with_adjustment(BusinessDayCalculation::PreviousBusinessDay)
+            .with_calendars(["CA"]),
     );
 
     p.add_trigger_transaction("flag_wd", "withdrawal", "mark_withdrawal", "1");

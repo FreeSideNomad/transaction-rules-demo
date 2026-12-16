@@ -1,4 +1,4 @@
-//! Catalog products from transaction-rules 0.3.1 PRODUCTS.md. Each module keeps the
+//! Catalog products from transaction-rules 0.4.0 PRODUCTS.md. Each module keeps the
 //! catalog's builder code (`catalog()`), checks the bundled fixture equals it, and replays
 //! the catalog's doc-test assertions on a runtime built from the bundled fixture.
 

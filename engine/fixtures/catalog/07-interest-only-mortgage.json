@@ -2183,7 +2183,7 @@
   ],
   "schedule_types": [
     {
-      "business_day_adjustment": "NoAdjustment",
+      "business_day_adjustment": "AnyDay",
       "end_date_expression": "account.start_date",
       "end_type": "EndDate",
       "frequency": "Daily",
@@ -2193,7 +2193,7 @@
       "start_date_expression": "account.start_date"
     },
     {
-      "business_day_adjustment": "NoAdjustment",
+      "business_day_adjustment": "AnyDay",
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -2203,7 +2203,7 @@
       "start_date_expression": "account.start_date"
     },
     {
-      "business_day_adjustment": "NextWorkingDay",
+      "business_day_adjustment": "NextBusinessDay",
       "calendar_names": [
         "CA"
       ],
@@ -2216,7 +2216,7 @@
       "start_date_expression": "account.start_date + months(1)"
     },
     {
-      "business_day_adjustment": "NextWorkingDay",
+      "business_day_adjustment": "NextBusinessDay",
       "calendar_names": [
         "CA"
       ],
@@ -2229,7 +2229,7 @@
       "start_date_expression": "account.io_end + months(1)"
     },
     {
-      "business_day_adjustment": "NextWorkingDay",
+      "business_day_adjustment": "NextBusinessDay",
       "calendar_names": [
         "CA"
       ],

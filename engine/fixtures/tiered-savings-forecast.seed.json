@@ -22,7 +22,7 @@
           "name": "saving_plan",
           "frequency": "Monthly",
           "end_type": "NoEnd",
-          "business_day_adjustment": "NoAdjustment",
+          "business_day_adjustment": "AnyDay",
           "interval_expression": "1",
           "start_date_expression": "date(2026, 1, 2)",
           "end_date_expression": null,

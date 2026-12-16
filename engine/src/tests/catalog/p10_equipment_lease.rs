@@ -5,7 +5,7 @@ use rust_decimal_macros::dec;
 use transaction_rules::*;
 
 fn catalog() -> (AccountType, Vec<Calendar>) {
-    // DE is only registered: the monthly schedule names it with_calendar("DE").
+    // DE is only registered: the monthly schedule names it with_calendars(["DE"]).
     let de = crate::holidays::calendar("de-national", "DE", false);
 
     let mut p = AccountType::new("equipment_lease");
@@ -30,8 +30,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_schedule_type(
         ScheduleType::new("monthly", Frequency::Monthly, EndType::EndDate, "1", "account.start_date + months(1)")
             .with_end_date("account.maturity")
-            .with_adjustment(BusinessDayAdjustment::NextWorkingDayThisMonthOrPrevious)
-            .with_calendar("DE"),
+            .with_adjustment(BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious)
+            .with_calendars(["DE"]),
     );
 
     p.add_scheduled_transaction("fund", "init", Timing::StartOfDay, "fund_lease", "account.capex - account.down_payment");
