@@ -15,7 +15,9 @@ export default defineConfig({
   // context's OPFS, so the Pages workflow passes `--workers 4` for its Chromium-only run.
   workers: 1,
   reporter: 'list',
-  expect: { timeout: 15_000 },
+  // Opening, resetting or importing the workspace reseeds 23 live accounts. On a shared CI
+  // runner with four workers that can take longer than 15 s, so CI waits up to 30 s.
+  expect: { timeout: process.env.CI ? 30_000 : 15_000 },
   use: {
     baseURL: `http://127.0.0.1:${port}${base}`,
     trace: 'retain-on-failure',
