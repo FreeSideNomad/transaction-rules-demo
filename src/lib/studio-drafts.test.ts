@@ -148,4 +148,21 @@ describe('draft store with two tabs', () => {
     expect(read.presentation).toBeUndefined();
     expect(store.dropped).toBe(0);
   });
+  test('json_pending keeps well-formed entries and drops the rest without losing the draft', () => {
+    const good = { ...blankDraft(id), updated_at: '2026-12-15T10:00:00Z' };
+    const entry = { text: '{ x', base: '{}' };
+    const stored = {
+      p1: { ...good, id: 'p1', json_pending: { configuration: entry, presentation: { text: 1, base: '{}' } } },
+      p2: { ...good, id: 'p2', json_pending: 'x' },
+      p3: { ...good, id: 'p3', json_pending: { configuration: 'old string shape', presentation: { text: 'only text' } } },
+      p4: { ...good, id: 'p4', json_pending: { presentation: { text: '{}', base: '{}' } } },
+    };
+    const store = createDraftStore(memory(JSON.stringify(stored)), undefined, id);
+    expect(store.get('p1')?.json_pending).toEqual({ configuration: entry });
+    expect(store.get('p2')?.json_pending).toBeUndefined();
+    expect(store.get('p3')?.json_pending).toBeUndefined();
+    expect(store.get('p4')?.json_pending).toEqual({ presentation: { text: '{}', base: '{}' } });
+    for (const key of ['p1', 'p2', 'p3', 'p4']) expect(store.get(key)).toBeDefined();
+    expect(store.dropped).toBe(0);
+  });
 });

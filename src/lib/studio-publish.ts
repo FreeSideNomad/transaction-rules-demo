@@ -5,7 +5,8 @@ import { lineageOf } from './studio-drafts';
 import { latestOf } from './revisions';
 
 export type PublishOutcome =
-  | { kind: 'published'; revision: string }
+  /** `draft` is the draft as it stood once its calendar edits were published. */
+  | { kind: 'published'; revision: string; draft: Draft }
   | { kind: 'calendar_conflict'; name: string; draft: Draft }
   | { kind: 'type_conflict'; latest?: string; draft: Draft }
   | { kind: 'failed'; message: string; diagnostics: Diagnostic[]; code?: string; draft: Draft };
@@ -36,7 +37,7 @@ export async function publishDraft(api: AccountApi, draft: Draft, _revisions: Re
       ...(current.bindings.length && { calendars: current.bindings.map(b => b.revision) }),
       ...(note.trim() && { note: note.trim() }),
     });
-    return { kind: 'published', revision: published.product_revision };
+    return { kind: 'published', revision: published.product_revision, draft: current };
   } catch (failure) {
     if (conflict(failure)) {
       const lineage = await api.listTypes(lineageOf(current)).catch(() => []);
@@ -51,4 +52,43 @@ function failed(failure: unknown, draft: Draft, calendarsPublished: boolean): Pu
   return { kind: 'failed', draft, diagnostics: failure instanceof AccountHttpError ? failure.diagnostics : [],
     ...(failure instanceof AccountHttpError && { code: failure.code }),
     message: calendarsPublished ? base + ' The new calendar revisions exist and are not yet used; publishing again reuses them.' : base };
+}
+
+/** What to do with the stored draft once a publish of `snapshot` has finished. */
+export type Reconciled =
+  | { action: 'none' }
+  | { action: 'remove' }
+  | { action: 'keep'; draft: Draft; /** The stored draft was edited after the publish started. */ edited: boolean };
+
+const sameEdit = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The calendar edits the publish made are recorded on the stored draft, unless it was edited again since. */
+function withPublishedCalendars(stored: Draft, snapshot: Draft, after: Draft): Draft {
+  let next = stored;
+  for (const name of Object.keys(snapshot.calendar_edits)) {
+    if (name in after.calendar_edits || !sameEdit(stored.calendar_edits[name], snapshot.calendar_edits[name])) continue;
+    const bound = after.bindings.find(b => b.name === name);
+    const { [name]: _done, ...rest } = next.calendar_edits;
+    next = { ...next, calendar_edits: rest, bindings: bound ? next.bindings.map(b => b.name === name ? bound : b) : next.bindings };
+  }
+  return next;
+}
+
+/**
+ * A publish takes time and the draft may change under it. `snapshot` is the stored draft as it was when the publish
+ * started: when the stored one still has its `updated_at` nothing changed and the outcome applies whole; otherwise the
+ * newer draft is kept, with only what the publish did recorded on it. A draft discarded meanwhile is never recreated.
+ */
+export function reconcilePublish(stored: Draft | undefined, snapshot: Draft, outcome: PublishOutcome): Reconciled {
+  if (!stored) return { action: 'none' };
+  const unchanged = stored.updated_at === snapshot.updated_at;
+  if (unchanged) return outcome.kind === 'published' ? { action: 'remove' } : { action: 'keep', draft: outcome.draft, edited: false };
+  return { action: 'keep', edited: true, draft: keepEdited(stored, snapshot, outcome) };
+}
+
+/** `current` is a draft edited since `snapshot` was published: it keeps its edits and records what the publish did. */
+export function keepEdited(current: Draft, snapshot: Draft, outcome: PublishOutcome): Draft {
+  const merged = withPublishedCalendars(current, snapshot, outcome.draft);
+  // The published version is now the draft's base: its lineage exists, so the draft goes on as an edit of it.
+  return outcome.kind === 'published' ? { ...merged, origin: 'edit', base_revision: outcome.revision } : merged;
 }

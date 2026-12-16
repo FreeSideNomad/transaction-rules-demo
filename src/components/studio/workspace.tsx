@@ -7,6 +7,7 @@ import { engineNamesOf, type Presentation } from '../../lib/presentation-doc';
 import { latestOf } from '../../lib/revisions';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
+import { duplicateNameProblem } from '../../lib/studio-drafts';
 import { countBySection, type SectionId } from '../../lib/studio-diagnostics';
 import { Notice } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -24,6 +25,7 @@ import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
 import { studioPaths } from './studio-routes';
 import { NotLatest, RevisionActions, RevisionHistory } from './revision-parts';
+import { publishBlocked } from './publish-gate';
 import { KeepAsNewDialog, PublishDialog, type AutoPublish } from './publish-dialog';
 import { configuredOpeningPath } from '../configured-accounts';
 import { settled, studioDrivers, useDriver } from './tour-drivers';
@@ -78,13 +80,8 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
   const { draft, validation, saved, saveFailed, retrySave, validateNow } = state;
   const invalid = validation.state === 'invalid' || hasClientProblems;
   const [publishing, setPublishing] = useState(false);
-  // Why Publish waits, for the button's title.
-  const blocked = state.baseMissing ? 'The revision this draft started from no longer exists. Keep it as a new Account Type first.'
-    : hasClientProblems ? 'Finish the entries marked as problems before publishing.'
-    : validation.state === 'invalid' ? 'Fix the problems before publishing.'
-    : validation.state === 'unreachable' ? "The draft couldn't be validated. Retry the validation before publishing."
-    : validation.state === 'running' || validation.state === 'idle' ? 'Checking the draft…'
-    : state.draft?.origin === 'edit' && state.draft.base_revision && !base ? 'Loading the revision this draft started from…' : undefined;
+  // Why Publish waits, for the button's title; the dialog and the tour ask the same question.
+  const blocked = publishBlocked(state, base, hasClientProblems);
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
   // Pressing Publish… for the tour: it waits for the button to be enabled, never around it, and resolves with the new revision.
   const gate = useRef(blocked);
@@ -102,6 +99,8 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
     await settled(() => window.location.hash.startsWith(studioPaths.revision(revision)));
     return revision;
   });
+  // Compare reads the saved draft: save a pending edit first, and stay here (the bar then says it couldn't save) if that fails.
+  const saveBeforeLeaving = (event: React.MouseEvent) => { if (!retrySave()) event.preventDefault(); };
   const stale = base && latest && latest.number > base.number ? latest : undefined;
   const discard = () => {
     if (!confirm('Discard this draft? Its changes are removed from this browser.')) return;
@@ -110,7 +109,7 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
   };
   const status = <>
     {saveFailed
-      ? <span role="alert">Couldn't save <Button type="button" variant="outline" size="sm" onClick={retrySave}>Retry</Button></span>
+      ? <span role="alert">Couldn't save <Button type="button" variant="outline" size="sm" onClick={() => void retrySave()}>Retry</Button></span>
       : <span>{saved ? 'Saved' : 'Saving…'}</span>}
     <span aria-hidden="true"> · </span>
     <span data-tour="studio:draft-state">
@@ -120,7 +119,7 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
         href={section => studioPaths.draft(id, section)} open={open} onOpenChange={setOpen} />}
       {!invalid && validation.state === 'unreachable' && <>Couldn't validate <Button type="button" variant="outline" size="sm" onClick={() => void validateNow()}>Retry</Button></>}
     </span>
-    {stale && <a className="badge studio-warn" href={studioPaths.draftCompare(id, stale.product_revision)}>Revision {stale.number} is now the latest</a>}
+    {stale && <a className="badge studio-warn" href={studioPaths.draftCompare(id, stale.product_revision)} onClick={saveBeforeLeaving}>Revision {stale.number} is now the latest</a>}
   </>;
   return <StickyActionBar status={status}>
     <Button type="button" variant="outline" data-tour="studio:discard" onClick={discard}>Discard draft</Button>
@@ -130,10 +129,9 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
       ? <Button type="button" variant="outline" data-tour="studio:compare" disabled title="Publish once to compare">Compare</Button>
       : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}
         title={saveFailed ? "The draft couldn't be saved, so it can't be compared yet. Retry the save first." : undefined}
-        // Compare reads the saved draft: save a pending edit first, and stay here if it cannot be saved.
-        onClick={event => { if (saveFailed) event.preventDefault(); else retrySave(); }}>Compare</a></Button>}
+        onClick={saveBeforeLeaving}>Compare</a></Button>}
     <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} onClick={() => setPublishing(true)}>Publish…</Button>
-    <PublishDialog api={api} state={state} latest={latest} open={publishing} onOpenChange={next => { setPublishing(next); if (!next) { auto?.reject(new Error('publish: the dialog was closed before the publish finished.')); setAuto(undefined); } }} auto={auto} />
+    <PublishDialog api={api} state={state} latest={latest} blocked={blocked} open={publishing} onOpenChange={next => { setPublishing(next); if (!next) { auto?.reject(new Error('publish: the dialog was closed before the publish finished.')); setAuto(undefined); } }} auto={auto} />
   </StickyActionBar>;
 }
 
@@ -160,13 +158,24 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   // Rate rows typed but not sound yet live in the draft, so they count whichever section is open.
   const typedRates = draft?.typed_rates;
   const pendingJson = draft?.json_pending;
+  // A new or copied draft names a new lineage: a name that is not usable, or that a published type has, is a problem the bar knows about.
+  const naming = !!draft && draft.origin !== 'edit';
+  const [lineages, setLineages] = useState<string[]>();
+  useEffect(() => {
+    if (!naming) return;
+    let active = true;
+    api.listTypes().then(list => { if (active) setLineages(list.map(type => type.lineage)); }, () => undefined);
+    return () => { active = false; };
+  }, [api, naming]);
+  const nameProblem = naming && lineages && draft ? duplicateNameProblem(draft.configuration.name, lineages) : undefined;
   const ownList = useMemo(() => [
+    ...(nameProblem ? [{ path: '/configuration/name', code: 'name_unusable', message: nameProblem }] : []),
     ...(typedRates && draft ? typedRateDiagnostics(toRateTables(draft.configuration.rates), typedRates) : []),
     // JSON typed in an advanced editor and not applied yet is not in the draft, whichever section is open.
     ...(['configuration', 'presentation'] as const).filter(kind => pendingJson?.[kind] !== undefined).map(kind => ({
       path: '/' + kind, code: 'json_unapplied', message: 'The ' + kind + ' JSON text is not applied yet. Apply or revert it.' })),
     ...Object.values(own).flat(),
-  ], [own, typedRates, pendingJson, draft?.configuration.rates]);
+  ], [own, typedRates, pendingJson, draft?.configuration.rates, nameProblem]);
   // One list for the nav counts, the bar and the popover. Engine pointers become absolute so the code no longer matters.
   const merged = useMemo(() => [
     ...validation.diagnostics.map(d => validation.code === 'presentation_invalid' && !(d.path === '/presentation' || d.path.startsWith('/presentation/'))
@@ -199,6 +208,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const here = useRef(true);
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   useDriver('compare', async (form, through) => {
+    if (!state.retrySave()) throw new Error("compare: the draft couldn't be saved, so it stays here.");
     window.location.hash = studioPaths.draftCompare(id);
     try { await settled(() => !here.current); }
     catch { throw new Error('compare: the Compare page did not open (a draft needs a published revision to compare with).'); }

@@ -1,0 +1,35 @@
+import { expect, test } from 'bun:test';
+import { presentationShapeProblem } from './presentation-shape';
+
+const ok = { presentation_version: 1 };
+
+test('a document the structured sections can read passes', () => {
+  expect(presentationShapeProblem(ok)).toBeUndefined();
+  expect(presentationShapeProblem({
+    ...ok, account_type: { label: 'A' }, positions: { balance: { label: 'B' } },
+    opening: { modes: ['live'], fields: [{ id: 'a', label: 'A', type: 'text', options: [{ value: 'x', label: 'X' }] }], layout: [{ title: 't', fields: ['a'] }],
+      steps: [{ kind: 'solve', from: { source: 'fixed', value: '1' }, adjust_final: true, fixed: [{ at: 'first', amount: { source: 'fixed', value: '1' } }] }] },
+    overview: { featured_positions: ['balance'], chart: { series: [{ position: 'balance' }] } },
+    actions: [{ id: 'a', kind: 'x', inputs: { amount: { label: 'A' } } }], ledger: { columns: [], default_filters: { origins: [], show_accruals: true } },
+    schedule: { columns: [] },
+  })).toBeUndefined();
+});
+test('rows that are not objects are refused, naming where they are', () => {
+  expect(presentationShapeProblem({ ...ok, opening: { fields: [null] } })).toBe('opening.fields: entry 1 must be an object.');
+  expect(presentationShapeProblem({ ...ok, opening: { fields: 'x' } })).toBe('opening.fields must be a list.');
+  expect(presentationShapeProblem({ ...ok, opening: { layout: [{ title: 't' }] } })).toBe('opening.layout: entry 1 needs a list of fields.');
+  expect(presentationShapeProblem({ ...ok, opening: { steps: [1] } })).toBe('opening.steps: entry 1 must be an object.');
+  expect(presentationShapeProblem({ ...ok, opening: { steps: [{ kind: 'solve', fixed: {} }] } })).toBe('opening.steps: entry 1: fixed must be a list.');
+  expect(presentationShapeProblem({ ...ok, opening: { fields: [{ id: 'a', options: [null] }] } })).toBe('opening.fields: entry 1: options: entry 1 must be an object.');
+  expect(presentationShapeProblem({ ...ok, actions: [null] })).toBe('actions: entry 1 must be an object.');
+  expect(presentationShapeProblem({ ...ok, actions: [{ id: 'a', inputs: { amount: 3 } }] })).toBe('actions: entry 1: inputs.amount must be an object.');
+  expect(presentationShapeProblem({ ...ok, overview: { featured_positions: 'balance' } })).toBe('overview.featured_positions must be a list.');
+  expect(presentationShapeProblem({ ...ok, overview: { chart: { series: [null] } } })).toBe('overview.chart.series: entry 1 must be an object.');
+  expect(presentationShapeProblem({ ...ok, ledger: { default_filters: { origins: 'x' } } })).toBe('ledger.default_filters.origins must be a list.');
+});
+test('maps of labels must hold objects', () => {
+  expect(presentationShapeProblem({ ...ok, positions: { balance: 'x' } })).toBe('positions.balance must be an object.');
+  expect(presentationShapeProblem({ ...ok, positions: [] })).toBe('positions must be an object.');
+  expect(presentationShapeProblem({ ...ok, opening: [] })).toBe('opening must be an object.');
+  expect(presentationShapeProblem({ ...ok, opening: { properties: { a: 1 } } })).toBe('opening.properties.a must be an object.');
+});

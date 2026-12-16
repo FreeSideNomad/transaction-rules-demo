@@ -17,6 +17,8 @@ export interface DraftValidation {
   code?: string;
   display?: AccountTypeDisplay;
   names?: EngineNames;
+  /** The inputs this result was produced for. */
+  input?: { configuration: Configuration; presentation: Presentation | undefined };
 }
 
 export interface DraftState {
@@ -26,7 +28,8 @@ export interface DraftState {
   saved: boolean;
   /** The last save failed (e.g. storage is full); the change is kept and `retrySave` tries again. */
   saveFailed: boolean;
-  retrySave(): void;
+  /** Saves a pending change now; false when storage refused it (the change stays pending). */
+  retrySave(): boolean;
   /** Autosaves after 300 ms and on `pagehide`. */
   update(change: (draft: Draft) => Draft): void;
   validateNow(): Promise<void>;
@@ -75,7 +78,7 @@ function useValidation(api: AccountApi, configuration: Configuration | undefined
     // Bound calendars still loading: there is nothing to describe yet.
     if (!config) return;
     const next = await describeDraft(api, config, doc);
-    if (id === request.current) setResult(next);
+    if (id === request.current) setResult({ ...next, input: { configuration: config, presentation: doc } });
   }, [api]);
 
   useEffect(() => {
@@ -84,7 +87,9 @@ function useValidation(api: AccountApi, configuration: Configuration | undefined
     return () => { clearTimeout(timer); request.current += 1; };
   }, [stable, run]);
 
-  return { result, now: run };
+  // A result describes the inputs it was made for: once they have changed it no longer says whether the draft is sound.
+  const current = !result.input || (!!configuration && same(result.input.configuration, configuration) && same(result.input.presentation, presentation));
+  return { result: current || (result.state !== 'valid' && result.state !== 'invalid') ? result : { ...result, state: 'running' as const }, now: run };
 }
 
 export function useDraft(api: AccountApi, id: string): DraftState {
@@ -98,22 +103,24 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const { revisions: calendars, failed: failedCalendars, retry: retryCalendars } =
     useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision).filter(Boolean) ?? []);
 
-  const flush = useCallback(() => {
+  const flush = useCallback((): boolean => {
     const next = pending.current;
     pending.current = undefined;
     // A draft discarded since the change must not come back.
     if (next && draftStore.get(next.id)) {
       try { draftStore.save(next); setSaved(true); setSaveFailed(false); }
-      catch { pending.current ??= next; setSaveFailed(true); }
+      catch { pending.current ??= next; setSaveFailed(true); return false; }
     }
+    return true;
   }, []);
   useEffect(() => {
-    const timer = setTimeout(flush, SAVE_DELAY);
+    const timer = setTimeout(() => void flush(), SAVE_DELAY);
     return () => clearTimeout(timer);
   }, [draft, flush]);
   useEffect(() => {
-    addEventListener('pagehide', flush);
-    return () => { flush(); removeEventListener('pagehide', flush); };
+    const onHide = () => void flush();
+    addEventListener('pagehide', onHide);
+    return () => { flush(); removeEventListener('pagehide', onHide); };
   }, [flush]);
 
   const baseRevision = draft?.base_revision;

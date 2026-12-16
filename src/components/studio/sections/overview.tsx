@@ -1,7 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { removeName, addName, setReplayMinimum, setSettings, type NameListKey } from '../../../lib/configuration-edit';
 import { rename, usesOf, type NameKind } from '../../../lib/configuration-rename';
-import { duplicateNameProblem } from '../../../lib/studio-drafts';
 import { UNITS, emptyDocument, prune, type Label, type Presentation } from '../../../lib/presentation-doc';
 import { setAccountType, setLabel, type LabelKind } from '../../../lib/presentation-edit';
 import { DiagnosticBadge, EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
@@ -29,7 +28,7 @@ function Field({ title, problem, children }: { title: string; problem?: string; 
     {problem && <small className="field-error" role="alert">{problem}</small>}</div>;
 }
 
-function Identity({ configuration: c, presentation: p, readOnly, edit, draft, api }: SectionProps) {
+function Identity({ configuration: c, presentation: p, readOnly, edit, draft }: SectionProps) {
   const [problems, setProblems] = useState<Record<string, string | undefined>>({});
   const setProblem = (key: string, problem?: string) => setProblems(previous => ({ ...previous, [key]: problem }));
   const label = (patch: Partial<Label>) => edit((cc, pp) => ({ configuration: cc, presentation: setAccountType(pp ?? emptyDocument, patch) }));
@@ -46,19 +45,9 @@ function Identity({ configuration: c, presentation: p, readOnly, edit, draft, ap
     edit(cc => ({ configuration: setSettings(cc, { compatible_versions: parts.length ? list as number[] : null }) }));
   };
   const ro = readOnly;
-  // A new or copied draft names a new lineage, so its name must not match one that exists.
-  const [lineages, setLineages] = useState<string[]>();
-  const naming = !!draft && draft.origin !== 'edit';
-  useEffect(() => {
-    if (!naming) return;
-    let active = true;
-    api.listTypes().then(list => { if (active) setLineages([...new Set(list.map(type => type.lineage))]); }, () => undefined);
-    return () => { active = false; };
-  }, [api, naming]);
-  const nameProblem = naming && lineages ? duplicateNameProblem(c.name, lineages) : undefined;
   return <SectionCard title="Identity" summary="What this Account Type is called, and which versions it works with.">
     <div className="studio-fields">
-      <Field title="Name" problem={nameProblem}>
+      <Field title="Name">
         <TextCell label="Name" mono value={c.name} pointer="/configuration/name" readOnly={ro || draft?.origin === 'edit'}
           onCommit={name => edit(cc => ({ configuration: { ...cc, name } }))} />
       </Field>

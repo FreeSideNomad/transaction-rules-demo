@@ -8,18 +8,40 @@ test('JSON is read-only until advanced editing is switched on, and bad text cann
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await page.getByRole('link', { name: /^JSON/ }).click();
   const config = page.getByRole('region', { name: 'Configuration JSON' });
+  const publish = page.getByRole('button', { name: 'Publish…' });
   await expect(config.getByRole('textbox')).toHaveCount(0);
   await expect(config).toContainText('"tiered_savings"');
+  // The baseline: the draft is valid and Publish is ready before any JSON is typed.
+  await expect(publish).toBeEnabled();
   await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
   const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
   await text.fill('{ not json');
   await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
   await expect(config.getByRole('alert')).toBeVisible();
   // Unapplied text holds Publish back.
-  await expect(page.getByRole('button', { name: 'Publish…' })).toBeDisabled();
+  await expect(publish).toBeDisabled();
+  await expect(publish).toHaveAttribute('title', /Finish the entries marked as problems/);
   await config.getByRole('button', { name: 'Revert' }).click();
   await expect(config.getByRole('textbox')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Publish…' })).not.toHaveAttribute('title', /problems/);
+  await expect(publish).toBeEnabled();
+});
+
+test('text typed just before a reload is still there afterwards', async ({ page }) => {
+  const { config, text } = await openJson(page);
+  await text.fill('{ typed just before the reload');
+  await page.reload();
+  await page.getByRole('link', { name: /^JSON/ }).click();
+  await expect(config.getByRole('textbox', { name: 'Configuration JSON text' })).toHaveValue('{ typed just before the reload');
+});
+
+test('a presentation the sections could not show is refused', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('link', { name: /^JSON/ }).click();
+  const presentation = page.getByRole('region', { name: 'Presentation JSON' });
+  await presentation.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  await presentation.getByRole('textbox', { name: 'Presentation JSON text' }).fill('{"presentation_version":1,"opening":{"fields":[null]}}');
+  await expect(presentation.getByRole('alert')).toContainText('opening.fields: entry 1 must be an object');
+  await expect(presentation.getByRole('button', { name: 'Apply' })).toBeDisabled();
 });
 
 test('applying valid JSON edits the draft', async ({ page }) => {

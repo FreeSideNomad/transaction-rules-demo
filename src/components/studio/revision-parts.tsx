@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AccountApi, PublishedAccountType } from '../../account-api';
 import { lineageOf } from '../../lib/studio-drafts';
 import { configuredOpeningPath } from '../configured-accounts';
@@ -21,11 +21,14 @@ export function RevisionActions({ api, found, history, emphasiseOpen }:
   const [duplicating, setDuplicating] = useState<string[]>();
   const [failure, setFailure] = useState('');
   const others = history.filter(item => item.product_revision !== found.product_revision);
+  // Leaving before the lookup returns cancels the move: no draft is made and the page is not taken over.
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const editAsDraft = () => {
     setFailure('');
-    openEditDraft(api, found.product_revision).then(
-      draft => { if (draft) window.location.hash = studioPaths.draft(draft.id); },
-      () => setFailure('The draft could not be opened.'));
+    openEditDraft(api, found.product_revision, () => mounted.current).then(
+      draft => { if (draft && mounted.current) window.location.hash = studioPaths.draft(draft.id); },
+      () => { if (mounted.current) setFailure('The draft could not be opened.'); });
   };
   const duplicate = () => {
     setFailure('');

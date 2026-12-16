@@ -209,3 +209,10 @@ export function collapseFieldProblems(problems: RateProblem[]): RateProblem[] {
     return !(p.field && before?.field && FIELD_ORDER[p.field] > FIELD_ORDER[before.field] && before.table === p.table && before.date === p.date && before.row === p.row && before.message === p.message);
   });
 }
+
+/** Typed rows not yet sound live beside the configuration, by table name: replacing the rates without that table would hide them. */
+export function unfinishedTableProblem(typed: Record<string, RateTable> | undefined, rates: unknown): string | undefined {
+  const names = new Set(toRateTables(rates).map(table => table.name));
+  const lost = Object.keys(typed ?? {}).find(name => !names.has(name));
+  return lost === undefined ? undefined : `Finish or clear the unfinished rows in ${lost} first.`;
+}

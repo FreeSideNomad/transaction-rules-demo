@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics, typedTable, collapseFieldProblems } from './rate-tables';
+import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics, typedTable, unfinishedTableProblem, collapseFieldProblems } from './rate-tables';
 
 const savings = [{ name: 'interest', tiers: { '2027-01-01': [
   { from: '0', to: '10000', rate: '0.01825' }, { from: '10000', to: '1000000', rate: '0.0365' },
@@ -115,5 +115,22 @@ describe('collapseFieldProblems', () => {
     expect(collapseFieldProblems(list)).toHaveLength(2);
     const rows = rateProblems([{ name: 'interest', versions: [{ date: '2027-01-01', tiers: [...empty, ...empty] }] }]);
     expect(collapseFieldProblems(rows).filter(p => p.field)).toHaveLength(2);
+  });
+});
+
+describe('unfinishedTableProblem', () => {
+  const typed = { interest: { name: 'interest', versions: [{ date: '2027-01-01', tiers: [{ from: '0', to: '', percent: '' }] }] } };
+  test('a table that still exists is fine', () => {
+    expect(unfinishedTableProblem(typed, [{ name: 'interest', tiers: {} }])).toBeUndefined();
+  });
+  test('removing or renaming a table with unfinished rows is refused, naming it', () => {
+    const message = 'Finish or clear the unfinished rows in interest first.';
+    expect(unfinishedTableProblem(typed, [])).toBe(message);
+    expect(unfinishedTableProblem(typed, [{ name: 'renamed', tiers: {} }])).toBe(message);
+    expect(unfinishedTableProblem(typed, undefined)).toBe(message);
+  });
+  test('nothing typed, nothing to refuse', () => {
+    expect(unfinishedTableProblem(undefined, [])).toBeUndefined();
+    expect(unfinishedTableProblem({}, [])).toBeUndefined();
   });
 });

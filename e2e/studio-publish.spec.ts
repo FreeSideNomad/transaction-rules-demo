@@ -135,3 +135,17 @@ test('Keep refuses a name that only another draft uses', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Keep' }).click();
   await expect(dialog.getByRole('alert')).toContainText('already exists');
 });
+
+test('a new draft named like a published type cannot be published', async ({ page }) => {
+  await page.goto('#/studio/account-types/new');
+  await expect(page).toHaveURL(/drafts\//);
+  const name = page.getByLabel('Name', { exact: true });
+  await name.fill('tiered_savings');
+  await name.blur();
+  await expect(page.getByText('An Account Type called tiered_savings already exists.')).toBeVisible();
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
+  await expect(page.locator('[data-tour="studio:nav:overview"]')).toContainText('problem');
+  await name.fill('a_brand_new_one');
+  await name.blur();
+  await expect(page.getByText('already exists')).toHaveCount(0);
+});
