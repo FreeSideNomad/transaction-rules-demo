@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountResource, TourStep } from '../account-api';
-import { fillText, isPreviewOnly, meetsExpectation, screenPath, readProgress, writeProgress, TOUR_KEY } from './tour';
+import { completesOnApply, fillText, isPreviewOnly, meetsExpectation, screenPath, readProgress, writeProgress, TOUR_KEY } from './tour';
 
 const step: TourStep = {
   id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
@@ -89,4 +89,11 @@ describe('schedule and preview steps', () => {
     expect(isPreviewOnly({ ...step, action: { kind: 'forecast', to: '2027-12-31' } })).toBe(true);
     expect(isPreviewOnly(step)).toBe(false);
   });
+});
+
+describe('completesOnApply', () => {
+  test('an action step completes when applied', () => expect(completesOnApply(step)).toBe(true));
+  test('a step without an action does not', () => expect(completesOnApply({ ...step, action: undefined })).toBe(false));
+  test('a preview-only step does not: an unrelated write must not advance it', () =>
+    expect(completesOnApply({ ...step, action: { kind: 'forecast', to: '2027-12-31' }, expect: undefined })).toBe(false));
 });

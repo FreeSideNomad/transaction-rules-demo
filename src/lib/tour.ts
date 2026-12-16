@@ -10,6 +10,9 @@ export const screenPath = (accountId: string, step: TourStep) =>
 
 export const isPreviewOnly = (step: TourStep) => step.action?.kind === 'forecast';
 
+/** A step finishes when its action is applied to the account. A preview-only step never does: it runs on a copy, so a write is someone else's. */
+export const completesOnApply = (step: TourStep) => step.action !== undefined && !isPreviewOnly(step);
+
 export function fillText(step: TourStep): string {
   const values = step.values ?? {};
   return step.text.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);

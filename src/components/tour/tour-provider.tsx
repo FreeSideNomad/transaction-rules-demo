@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
-import { meetsExpectation, screenPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
+import { completesOnApply, meetsExpectation, screenPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
 import { configuredAccountPath } from '../account-paths';
 
 export type ActiveTour = {
@@ -139,7 +139,8 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         });
       },
       applied: (before, after) => {
-        if (!step.action || !isCurrent()) return;
+        // A preview-only step ignores other writes: the step stays, and Next still plays the forecast.
+        if (!completesOnApply(step) || !isCurrent()) return;
         if (meetsExpectation(step, before, after)) go(progress.step + 1);
         else setMismatch(true);
       },

@@ -367,6 +367,8 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .tour-progress { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
 .tour-mismatch { display: grid; gap: 8px; justify-items: start; margin-top: 10px; color: var(--ink); }
 .tour-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* The docked card is 12px off the bottom: main leaves its height and that gap below the content. */
+@media (max-width: 639px) { main { padding-bottom: calc(48px + var(--tour-dock, 0px) + 12px); } }
 @media (max-width: 639px) { .tour-card { left: 12px !important; right: 12px; bottom: 12px; top: auto !important; width: auto; } }
 /* While a dialog is open the card is visually hidden, like sr-only, so it neither covers nor intercepts the dialog. */
 .tour-card[data-aside] { top: 0 !important; left: 0 !important; right: auto; bottom: auto; width: 1px; height: 1px;

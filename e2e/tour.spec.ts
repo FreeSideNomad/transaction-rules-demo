@@ -347,3 +347,47 @@ test('at 375 px the compare step keeps its anchor visible above the docked card'
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(375);
 });
+
+test('an unrelated write on the forecast step leaves the tour there and Next still plays the forecast', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 3; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('3 of 8');
+  // The visitor runs day ends by hand instead of the forecast.
+  await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Run day ends' });
+  await dialog.getByLabel('Target business date').fill('2027-01-02');
+  await dialog.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(/Business date 2027-01-02/)).toBeVisible();
+  await expect(card).toContainText('3 of 8');
+  await expect(card.getByText('The account now differs from the tour.')).toHaveCount(0);
+  // Next still plays the forecast and moves on.
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('4 of 8');
+});
+
+test('at 375 px the waterfall step leaves the ledger pager reachable above the docked card', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 6; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('6 of 7');
+  const pager = page.locator('.panel-footer').filter({ hasText: /Page \d+ of \d+/ });
+  const next = pager.getByRole('button', { name: 'Next' });
+  while (await next.isEnabled()) {
+    // The ledger ends the page: scrolled to the very end, the pager sits above the docked card.
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const button = (await next.boundingBox())!, dock = (await card.boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(dock.y);
+    await next.click();
+  }
+  const row = page.locator('[data-tour="ledger"] tr').filter({ hasText: 'Triggered postings (5)' });
+  await expect(row).toBeVisible();
+});

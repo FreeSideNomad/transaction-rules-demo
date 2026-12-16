@@ -63,6 +63,13 @@ export function TourOverlay() {
   const { box, dialogOpen } = useAnchorBox(anchor, active !== undefined);
   const card = useRef<HTMLDivElement>(null);
   const cardHeight = useHeight(card, active ? 'step' : failure);
+  // While the card is docked at the bottom of a narrow screen it covers the page's end: reserve its height below the content.
+  const shown = active !== undefined || failure !== undefined;
+  useLayoutEffect(() => {
+    if (!shown || dialogOpen || !cardHeight) return;
+    document.documentElement.style.setProperty('--tour-dock', cardHeight + 'px');
+    return () => { document.documentElement.style.removeProperty('--tour-dock'); };
+  }, [shown, dialogOpen, cardHeight]);
   const latestAnchor = useRef(anchor);
   latestAnchor.current = anchor;
   // The index of the step being played. A step that the dialog already advanced past is no longer playing,
