@@ -143,16 +143,16 @@ Every control the Studio tour may point at carries a `data-tour` role key. Ancho
 | Area | Anchors |
 |---|---|
 | Catalog | `studio:new`, `studio:row:<lineage>`, `studio:edit:<lineage>`, `studio:duplicate:<lineage>` |
-| Calendars | `studio:calendar:<calendar lineage>` (a row of the calendars catalog), `studio:calendar-edit:<type lineage>` (the button on a calendar revision page that edits the calendar in a draft of that Account Type) |
+| Calendars catalog | `calendar:<lineage>:day:<yyyy-mm-dd>` (month grid on a calendar revision page), `studio:calendar:<calendar lineage>` (a row of the calendars catalog), `studio:calendar-edit:<type lineage>` (the button on a calendar revision page that edits the calendar in a draft of that Account Type) |
 | Duplicate dialog | `studio:duplicate-name`, `studio:duplicate-label`, `studio:duplicate-confirm` |
 | Workspace | `studio:nav:<section>`, `studio:draft-state`, `studio:validate`, `studio:compare`, `studio:publish`, `studio:publish-confirm`, `studio:discard` |
 | Rates | `rate:<table>`, `rate:<table>:date:<yyyy-mm-dd>`, `rate:<table>:tier:<n>:from|to|rate`, `rate:<table>:add-tier`, `rate:<table>:preview` |
-| Schedules & calendars | `schedule:<name>`, `calendar:<name>`, `calendar:<name>:edit`, `calendar:<name>:day:<yyyy-mm-dd>`, `schedule:<name>:preview` |
+| Schedules & calendars | `schedule:<name>`, `calendar:<name>`, `calendar:<name>:edit`, `calendar:<name>:default`, `calendar:<name>:day:<yyyy-mm-dd>`, `schedule:<name>:preview` |
 | Transactions & rules | `transaction-type:<name>`, `rule:<name>`, `rule:<name>:amount` |
-| Opening form | `step:<index>` |
 | Overview | `position:<name>`, `property:<name>`, `date:<name>` |
 | Compare | `compare:form`, `compare:through`, `compare:run`, `compare:diff`, `compare:side:left`, `compare:side:right` |
-| Revision view | `studio:open-account`, `studio:edit-draft` |
+| Revision view | `studio:open-account`, `studio:edit-draft`, `studio:duplicate`, `studio:compare` (the Compare with select) |
+| Section cards | `transaction-types`, `rules`, `schedules`, `instalment`, `constraints`, `opening-general`, `opening-groups`, `opening-steps`, `opening-fields`, `opening-sources`, `screen-overview`, `screen-ledger`, `screen-schedule`, `screen-actions`; opening field rows carry `opening-field:<id>` and steps `step:<index>` |
 
 `src/components/studio/tour-drivers.ts` exports drivers that perform a step through the same handlers the controls use. Each resolves once the UI has settled:
 

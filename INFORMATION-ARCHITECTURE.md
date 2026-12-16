@@ -1,6 +1,6 @@
 # Information architecture
 
-People can find or open an account, understand its financial history, act on it, and see which terms produced the result. People configuring products can create and test reusable account types, rate tables, and calendars, then see how a revision affects a representative account. Both workspaces support independent use.
+People can find or open an account, understand its financial history, act on it, and see which terms produced the result. People configuring products can edit, test, and publish account types (with their rate tables and calendar bindings) and calendars, then see how a revision affects a representative account. Both workspaces support independent use.
 
 Use the approved hybrid design. The top bar switches between **Accounts** and **Product Studio**, the left sidebar supports navigation within each workspace, and the blue-gray Operations Desk styling keeps financial tables compact and amounts aligned. Give each page a stable URL. Preserve the account list's search, filters, and scroll position when a user returns from a detail page.
 
@@ -23,7 +23,7 @@ Accounts
         └── Account rates           Replace a product table · Add an account-local table
 
 Product Studio
-├── Account types                   Search · Browse · New · Duplicate · Edit
+├── Account types                   Browse · New · Duplicate · Edit
 │   ├── Revision                    Read-only sections · Open account · Edit draft · Compare
 │   └── Draft                       Autosaved in the browser · Validate · Compare · Publish · Discard
 │       ├── Overview                Name · Positions · Properties · Dates
@@ -83,13 +83,12 @@ The live account's **open day** determines how posting works. A future transacti
 
 ## Product Studio
 
-Keep the same flow across the three catalogs. Find or create an item, edit a draft, validate it, review usage or impact, and publish an immutable revision that is available within the local workspace. Published detail pages show the selected revision and expose **Create draft** and **Duplicate**. Archive an item from future selection while keeping revisions used by accounts or products readable.
+Product Studio has two catalogs. Find an Account Type, edit it in a draft, validate it, compare it with a revision, and publish an immutable revision that is available within the local workspace. Published revision pages are read-only and expose **Edit**, **Duplicate**, **Compare with**, and **Open account**. Rate tables are edited inside an Account Type draft, and calendars are added to a draft from its Schedules section. There is no archive.
 
 | Catalog | List and creation | Detail, validation, and management |
 |---|---|---|
-| **Account types** | Search by product or identifier and filter by family, supported mode, and lifecycle. Start blank or duplicate one of the catalog products. Configure the opening fields and review which mode the model supports. | Edit positions, typed properties and dates, transaction operations and formulas, validations, constraints, trigger relationships, rounding and frozen behavior. Configure schedules, timing, calendar bindings, and any instalment definition. Bind versioned rate tables. Validate field references and formulas, then open a sample account on the draft and compare postings, schedule, positions, and solve results with the published revision. |
-| **Rate tables** | Search by name or identifier and filter by lifecycle. Create a table with a name, rate or fee units, effective-date versions, and tiers. | Show the effective date series and tier grid, with a chart where it clarifies the tiers. Validate the tier order and coverage with the engine. Add a date-and-balance lookup using the selected pricing method, and link to products that reference the revision. Product definitions bind a specific revision, while dated entries within that revision determine the table effective on a value date. |
-| **Calendars** | Search by calendar name or identifier. Create a calendar with weekend days, dated holidays, and named coverage, or create a joint calendar from existing revisions. | Show a month grid and editable holiday list. Inspect why a date is a non-working day and which component blocked it in a joint calendar. Test an input date against the supported adjustment conventions. Show nominal and effective dates, applicable schedule, account, or default selection, and product usages. |
+| **Account types** | A table of published Account Types and a list of drafts, with no search or filters. Start blank or duplicate a published type. | Edit positions, properties and dates, rates, schedules and calendar bindings, transaction types and rules, the instalment definition and constraints, the opening form, and the account screen. Validate, compare the draft with a revision on the same opening inputs, and publish. |
+| **Calendars** | A catalog of calendar lineages with latest revision, holiday count, and the Account Types that use each. Calendars are not created here. | A revision page shows a month grid and holidays, the Account Types that bind it, and the Default calendar flag. Holidays are edited in a draft of one of those types. |
 
 ### Preview, compare, and publish
 
