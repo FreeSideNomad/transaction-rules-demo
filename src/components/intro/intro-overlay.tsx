@@ -60,11 +60,13 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
 
   useEffect(() => onWorkspaceStatus(status => setReady(status.state === 'ready')), []);
 
+  // The worker answers only once the workspace is ready, so the tours load after seeding.
   useEffect(() => {
+    if (!ready) return;
     let live = true;
     api.listTours().then(value => { if (live) setTours(value); }).catch(() => { if (live) setToursFailed(true); });
     return () => { live = false; };
-  }, [api]);
+  }, [api, ready]);
 
   // The app behind the overlay is inert; focus starts on Skip and goes back where it was on close.
   useEffect(() => {

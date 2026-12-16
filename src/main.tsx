@@ -29,6 +29,7 @@ import { browserAccountApi } from './account-browser-api';
 import { TourProvider } from './components/tour/tour-provider';
 import { TourOverlay } from './components/tour/tour-overlay';
 import { TourList } from './components/tour/tour-list';
+import { IntroHost, replayIntro } from './components/intro/intro-host';
 import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
 import { demoAccountIds } from './demo-catalog';
@@ -258,6 +259,7 @@ function App() {
           </>}
         </nav>
         <div className="topbar-links">
+          <button type="button" className="source-link" onClick={replayIntro}>Intro</button>
           <a className="source-link" href="#/accounts" onClick={() => {
             // The hash change renders the Accounts page first when it is not already showing.
             requestAnimationFrame(() => document.getElementById('guided-tour')?.scrollIntoView());
@@ -277,6 +279,7 @@ function App() {
       </main>
     </div>
     <TourOverlay />
+    <IntroHost api={browserAccountApi} />
     {import.meta.env.DEV && <RequestLogPanel />}
   </div>;
 }
