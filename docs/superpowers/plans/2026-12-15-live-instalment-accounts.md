@@ -8,7 +8,7 @@
 - **Engine move.** The adapter moves from 0.3.1 to 0.4.0 (Task 2). 0.4.0 renames the business-day adjustments, so bundled product JSON, the OpenAPI schema and the Product Studio forms change with it.
 - **Adapter.** The Rust adapter (`engine/src/accounts.rs`) gains instalment support on `StoredMode::Live`: a schedule in the view, `solve`, `forecast` on a copy (`projection`), and a re-solve after dated changes.
 - **Presentation.** The presentation layer (`engine/src/presentation/`) stops tying `solve` and `forecast` to forecast mode.
-- **Seeds, UI and upgrade.** The seeds are converted in place to live, the UI reads the live schedule, and a one-time workspace upgrade (seed generation 2) rewrites 0.3 data, replaces untouched seed accounts and lists the accounts it cannot open.
+- **Seeds, UI and upgrade.** The seeds are converted in place to live, the UI reads the live schedule, and a browser holding data from an earlier release starts clean on the 0.4.0 demo data (seed generation 2).
 
 **Tech stack:** Rust (adapter over `transaction-rules` 0.4.0, which brings `business-calendar` 0.2; axum/SQLite service; WASM worker), React/TypeScript, Playwright (Chromium, WebKit, Firefox), Bun.
 
@@ -21,7 +21,7 @@ Spec: `docs/superpowers/specs/2026-12-15-live-instalment-accounts-design.md`. Re
 > - The engine freezes every slot **on or before** the business date, an end-of-day slot not yet posted included. So `posted` is `date <= business date`, and the first changeable slot is the day after. The journal scan (`posted_slots`) and `earliest_change` are gone. A `solve` from the business date itself is accepted and solves from the next day; the user-facing messages are unchanged.
 > - `apply_changes` on a live instalment account already re-solves (without adjusting the last payment). Task 5 re-solves once more with `adjust_final: true`, as the forecast branch does today.
 > - Forecast on a live account is `projection(&live)` then `forecast(&mut copy, to)`. The yanked 0.3.2's `forecast_live` is gone in 0.4.0.
-> - **A6 is false.** No account saved by 0.3.1 reopens under 0.4.0 as stored, and no stored configuration describes. After a rename of the adjustment names, the 3 seed accounts without calendars reopen, but the 21 with calendars fail with `AccountMismatch`. Task 9 now rewrites 0.3 data, replaces untouched seeds, and lists the rest with Remove and Reset; its old "forced reset" branch is gone.
+> - **A6 is false.** No account saved by 0.3.1 reopens under 0.4.0 as stored, and no stored configuration describes. After a rename of the adjustment names, the 3 seed accounts without calendars reopen, but the 21 with calendars fail with `AccountMismatch`. Task 9 first became an upgrade; the user then decided (2026-12-15) that returning browsers start clean, and Task 9 does that.
 > - The `// 0.3.2 [An]` code comments are dropped: Task 0 reconciled every call, so the code uses the published names without markers. `[An]` stays in this plan and the spec as a reference to the assumption that a step relies on.
 > - Task 12 ships only when the whole bar is green, in three browsers, on the deployed site too.
 
@@ -40,10 +40,10 @@ Spec: `docs/superpowers/specs/2026-12-15-live-instalment-accounts-design.md`. Re
 - Playwright: copy `playwright.config.ts` to an untracked `playwright.local.config.ts` with `const port = 4357;`. Never commit the copy. Ports 4317, 4327, 4337, 4347 and 4617 belong to other sessions.
 - Each re-pinned figure gets a one-line reason comment in code and one line in the spec's "Re-pinned figures" section.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Nothing between Task 2 and Task 12 is pushed to `main`.** From Task 2 on, a browser holding 0.3.1 data cannot read it until Task 9 lands, so the engine move ships only with the upgrade. Docs-only commits (Task 0) may be pushed.
+- **Nothing between Task 2 and Task 12 is pushed to `main`.** From Task 2 on, a browser holding 0.3.1 data cannot read it until Task 9 lands, so the engine move ships only with Task 9's clean start. Docs-only commits (Task 0) may be pushed.
 - Default decisions, until the user says otherwise:
   - D1 (b): add `fixed-mortgage-forecast`;
-  - D2 (a): replace untouched seed accounts, extended by Task 9 to accounts 0.4.0 cannot open;
+  - D2: returning browsers start clean on the 0.4.0 demo data (user decision, 2026-12-15; replaces "replace untouched seed accounts");
   - D3 (a): a Schedule section;
   - D4 (a): prove backdated re-solve in a Rust test only;
   - D5 (a): no new forecast action on the bundled non-instalment documents.
@@ -1174,296 +1174,32 @@ fn projected_positions(service: &Service, id: &str, to: &str) -> Value {
 
 ---
 
-### Task 9: Returning browsers: upgrade a 0.3.1 workspace
+### Task 9: Returning browsers start clean
 
-A browser seeded by the previous release holds a workspace that 0.4.0 cannot read as stored (Task 0, A6 false):
-- every stored configuration and account state names the old adjustments (`NoAdjustment`…), so no account opens and the type list fails;
-- after renaming them, accounts without calendars open (in the seed data: `tiered-savings`, `tiered-savings-forecast`, `fixed-mortgage`), but every account with calendars fails with `AccountMismatch`, because 0.4.0's calendar hash no longer covers per-schedule calendar names. That is 21 of the 24 seed accounts, on the 19 bundled types with a `calendars` block: calendar, tracker, interest-only and balloon mortgages, personal loan, equipment lease, both deferred-interest accounts, student loan, credit card and twin, checking, CD, goal saver, overdraft, revolving credit facility, invoice factoring, escrow, treasury bond, brokerage and sweep. The engine's answer is to open them again.
-
-So a one-time upgrade (seed generation 2) runs when such a workspace loads. It never fails the load:
-1. it renames the five adjustment names in every stored configuration and account state;
-2. it replaces every **untouched** seed account (a bundled seed id, at account revision 1, on the bundled revision) whose state no longer opens or whose mode differs from the bundled seed's (D2: the forecast instalment seeds become live), and opens bundled seeds that are missing;
-3. it keeps every other account that opens (the visitor's changes and accounts, on types without calendars);
-4. it lists the rest, the visitor's changed or opened accounts that 0.4.0 cannot open, as **outdated**. The Accounts page explains them and offers Remove and Reset to demo data; opening one shows the same explanation instead of an error.
+**User decision (2026-12-15): no workspace upgrade. A browser that holds data from an earlier release starts clean with the 0.4.0 demo data.** This replaces the upgrade design Task 0 wrote (which is in git history at aee9222). 0.4.0 cannot read a 0.3.1 workspace as stored (A6 false), so the workspace is wiped and reseeded once, with no notice.
 
 **Files:**
-- Create: `engine/src/upgrade.rs` (`SEED_GENERATION`, `rename_adjustments`) and add `mod upgrade;` to `engine/src/lib.rs`
-- Modify: `engine/src/repo/mod.rs`: `Workspace::{setting, set_setting}`, `AccountTypes::rewrite_configurations`, `Accounts::rewrite_account_states`
-- Modify: `engine/src/repo/sqlite.rs`, `engine/src/repo/contract.rs`
-- Modify: `engine/src/seed.rs` (`Bundle::seed_mode`)
-- Modify: `engine/src/service.rs`: `ensure_seeded`, new `upgrade_workspace`, `seed_one` (extracted from `seed`), `import_workspace`, `refuse_outdated` in `get_account`, `terms`, `preview_action` and `compare_accounts`, new `outdated_accounts`
-- Modify: `engine/src/router.rs` (`GET /workspace/outdated-accounts`)
-- Modify: `api/openapi.yaml` (the new path and its `OutdatedAccounts` schema; a `409` `account_outdated` response on `GET /accounts/{id}`, `GET /accounts/{id}/terms`, `POST /accounts/{id}/previews` and `GET /accounts/{id}/comparison`); regenerate with `bun run generate:api`
-- Modify: `src/account-api.ts`, `src/account-browser-api.ts` (`listOutdatedAccounts`)
-- Create: `src/components/outdated-accounts.tsx` (`OutdatedAccountsNotice`, `OutdatedAccount`)
-- Modify: `src/main.tsx` (`Accounts` renders the notice), `src/components/configured-accounts.tsx` (`ConfiguredAccountDetail` renders `OutdatedAccount` on `account_outdated`)
-- Test: `engine/src/tests/service.rs`, `engine/src/tests/conformance.rs`, `engine/src/tests/router.rs`; create `e2e/upgrade.spec.ts`. All use Task 2's `engine/src/tests/fixtures/workspace-0.3.1.json`.
+- Modify: `engine/src/repo/mod.rs` (`pub(crate) const SEED_GENERATION: &str = "2";` next to the `Workspace` trait, with a doc comment: bump it when stored data from the previous release can no longer be read)
+- Modify: `engine/src/repo/sqlite.rs` (`is_seeded`, `mark_seeded`), `engine/src/repo/contract.rs`
+- Modify: `engine/src/service.rs` (`import_workspace`)
+- Test: `engine/src/repo/contract.rs`, `engine/src/tests/service.rs` (uses Task 2's `engine/src/tests/fixtures/workspace-0.3.1.json`), `e2e/workspace.spec.ts`
 
 **Interfaces:**
-- Produces: `pub(crate) const SEED_GENERATION: i64 = 2;` stored as the workspace setting `seed_generation` (absent means 1). A fresh seed writes it before `mark_seeded`.
-- Produces: the workspace setting `outdated_accounts`, a JSON array of account ids, written by the upgrade.
-- Produces: `GET /api/v1/workspace/outdated-accounts` → `200 { "items": [{ "id", "label", "revision" }] }`, the listed accounts that still exist, in Accounts-list order.
-- Produces: `409 { "code": "account_outdated", "detail": OUTDATED }` from the four account routes above for a listed account, where `OUTDATED` is: "This account was saved by an earlier version of the demo, and transaction-rules 0.4.0 cannot open it. Remove it, or reset the workspace to the demo data."
-- Unchanged: the store schema (the settings live in the existing `workspace` table), so exports keep schema 4 and a 0.3.1 export still imports.
+- `is_seeded()` is true only when the `workspace` row `seeded` holds `SEED_GENERATION`. A missing row or an older value (0.3.1 wrote `'1'`) reads as not seeded, so `ensure_seeded` runs its existing `reset()` + full seed path: the workspace starts clean.
+- `mark_seeded()` writes `SEED_GENERATION`, overwriting an older value (`ON CONFLICT (name) DO UPDATE SET value = excluded.value`).
+- `import_workspace` refuses, before touching the store, a document whose `tables.workspace` has no `seeded` row with value `SEED_GENERATION`: `422 invalid_workspace`, detail "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it." Check it before the configuration check, so an old export gets this message rather than "A configuration in the file cannot be read by the engine." Current exports carry the row (the `workspace` table is exported), so export → import still round-trips.
+- No API shape change: the 422 `invalid_workspace` response already exists. Update its description in `api/openapi.yaml` only if it lists the reasons.
 
-- [ ] **Step 1: Write the failing Rust tests.** In `engine/src/tests/service.rs`:
-
-```rust
-const OLD_WORKSPACE: &str = include_str!("fixtures/workspace-0.3.1.json");
-
-/// A store holding the 0.3.1 workspace as a returning browser's OPFS store holds it.
-fn old_workspace() -> (Arc<SqliteStore>, Service) {
-    let dump: Value = serde_json::from_str(OLD_WORKSPACE).unwrap();
-    let store = Arc::new(SqliteStore::in_memory().unwrap());
-    block_on(store.import_workspace(crate::repo::WorkspaceDump {
-        schema: dump["schema"].as_i64().unwrap(),
-        tables: dump["tables"].as_object().unwrap().clone(),
-    }))
-    .unwrap();
-    (store.clone(), Service::new(store))
-}
-
-fn ids_labelled(service: &Service, label: &str) -> Vec<String> {
-    block_on(service.list_accounts()).unwrap().iter()
-        .filter(|a| a["label"] == label).map(|a| a["id"].as_str().unwrap().to_owned()).collect()
-}
-
-#[test]
-fn a_returning_0_3_1_workspace_upgrades_on_load() {
-    let (store, service) = old_workspace();
-    block_on(service.ensure_seeded()).unwrap();
-    assert_eq!(block_on(store.setting("seed_generation")).unwrap().as_deref(), Some("2"));
-    assert!(block_on(service.list_types(None)).is_ok(), "every stored configuration describes again");
-    // Untouched seeds: replaced when they no longer open or want another mode, kept otherwise.
-    for (id, mode) in [("fixed-mortgage", "live"), ("calendar-mortgage", "live"), ("tiered-savings-forecast", "forecast"),
-                       ("fixed-mortgage-forecast", "forecast"), ("tiered-savings", "live")] {
-        let account = block_on(service.get_account(id)).unwrap();
-        assert_eq!((account["record"]["snapshot"]["mode"].as_str(), account["record"]["revision"].as_i64()), (Some(mode), Some(1)), "{id}");
-    }
-    // The visitor's account on a type without calendars still opens, unchanged.
-    let savings = ids_labelled(&service, "My savings");
-    assert_eq!(block_on(service.get_account(&savings[0])).unwrap()["record"]["snapshot"]["businessDate"], "2026-12-01");
-    // The changed seed and the visitor's account on a type with calendars are listed, and refused with an explanation.
-    let mine = ids_labelled(&service, "My balloon");
-    let listed = block_on(service.outdated_accounts()).unwrap();
-    let names: Vec<_> = listed.iter().map(|a| a["label"].as_str().unwrap()).collect();
-    assert_eq!(names, ["Balloon Mortgage", "My balloon"]);
-    assert_eq!(listed[0]["revision"], 2);
-    let refused = block_on(service.get_account(&mine[0])).unwrap_err();
-    assert_eq!((refused.status, refused.code.as_str()), (StatusCode::CONFLICT, "account_outdated"));
-    assert!(refused.detail.contains("transaction-rules 0.4.0 cannot open it"));
-    // Removing one shortens the list; a second load changes nothing.
-    block_on(service.delete_account(&mine[0], 1)).unwrap();
-    block_on(service.ensure_seeded()).unwrap();
-    assert_eq!(block_on(service.outdated_accounts()).unwrap().len(), 1);
-    // Every bundled seed opens.
-    for bundle in crate::seed::BUNDLES {
-        for seed in bundle.seeds().unwrap() {
-            if seed.id != "balloon-mortgage" { block_on(service.get_account(&seed.id)).unwrap(); }
-        }
-    }
-}
-
-#[test]
-fn importing_a_0_3_1_export_upgrades_it() {
-    let service = Service::new(Arc::new(seeded_store()));
-    block_on(service.import_workspace(serde_json::from_str(OLD_WORKSPACE).unwrap())).unwrap();
-    assert_eq!(block_on(service.outdated_accounts()).unwrap().len(), 2);
-    assert_eq!(block_on(service.get_account("calendar-mortgage")).unwrap()["record"]["snapshot"]["mode"], "live");
-}
-```
-
-  - Use the real field names of `ApiError` (`status`, `code`, `detail` as of 671bde6) and the helpers already in `service.rs` (`seeded_store` is `crate::tests::seeded_store`).
-  - In `engine/src/upgrade.rs`, a unit test: `rename_adjustments` renames all five names under `business_day_adjustment` and `adjustment`, leaves `"adjustment": true` (a posting flag), `"end_type": "NoEnd"` and any other key alone, returns `false` on a second run, and leaves a 0.4.0 configuration unchanged.
-  - In `contract.rs`: `setting` is `None` on a fresh store and returns what `set_setting` wrote (twice, the second overwriting); `rewrite_configurations` and `rewrite_account_states` change only the rows whose closure returns `Some`, and return that count.
-  - In `conformance.rs`: `GET /workspace/outdated-accounts` and the `409` of `GET /accounts/{id}` conform, on the upgraded fixture.
-  - `seeding_twice_leaves_the_bundled_types_and_accounts` and `reset_then_seeding_restores_the_seed_state` keep passing: a seeded store is at generation 2, so the upgrade does nothing.
-
-- [ ] **Step 2: Run them and see them fail.** Run `cargo test -j 4 --manifest-path engine/Cargo.toml upgrade -- --test-threads 4`, then the same with `contract`. Expected: FAIL to compile (the methods are missing).
-
-- [ ] **Step 3: The rename.** `engine/src/upgrade.rs`:
-
-```rust
-//! One-time upgrade of a workspace saved by an earlier release.
-
-use serde_json::Value;
-
-/// Bumped when a returning workspace must be upgraded on load.
-/// 2: transaction-rules 0.4.0. Renamed business-day adjustments; instalment seeds open live.
-pub(crate) const SEED_GENERATION: i64 = 2;
-
-/// transaction-rules 0.4.0 renamed these (CHANGELOG 0.4.0), in product and saved-account JSON.
-const RENAMED: [(&str, &str); 5] = [
-    ("NoAdjustment", "AnyDay"),
-    ("NextWorkingDay", "NextBusinessDay"),
-    ("PreviousWorkingDay", "PreviousBusinessDay"),
-    ("ClosestWorkingDay", "ClosestBusinessDayOrNext"),
-    ("NextWorkingDayThisMonthOrPrevious", "NextBusinessDayThisMonthOrPrevious"),
-];
-
-/// Renames 0.3 adjustments wherever one is the value of `business_day_adjustment` (a schedule
-/// type, also inside account rules) or `adjustment` (a schedule). Returns whether anything changed.
-pub(crate) fn rename_adjustments(value: &mut Value) -> bool {
-    match value {
-        Value::Object(map) => map.iter_mut().fold(false, |changed, (key, item)| {
-            let renamed = (key == "business_day_adjustment" || key == "adjustment")
-                .then(|| item.as_str().and_then(|old| RENAMED.iter().find(|(from, _)| *from == old)))
-                .flatten();
-            match renamed {
-                Some((_, to)) => { *item = Value::from(*to); true }
-                None => rename_adjustments(item) | changed,
-            }
-        }),
-        Value::Array(items) => items.iter_mut().fold(false, |changed, item| rename_adjustments(item) | changed),
-        _ => false,
-    }
-}
-```
-
-  (`fold` keeps visiting after the first change; `rename_adjustments(item) | changed` evaluates the call first.)
-
-- [ ] **Step 4: The store methods.** In `repo/mod.rs` and `sqlite.rs`, following `backfill_calendar_bindings`:
-
-```rust
-    // Workspace
-    async fn setting(&self, name: &str) -> RepoResult<Option<String>>;
-    async fn set_setting(&self, name: &str, value: &str) -> RepoResult<()>;   // INSERT … ON CONFLICT (name) DO UPDATE
-    // AccountTypes: rewrites `configuration` where the closure returns Some, in one transaction.
-    async fn rewrite_configurations(&self, rewrite: &(dyn for<'a> Fn(&'a Value) -> Option<Value> + Sync)) -> RepoResult<u64>;
-    // Accounts: rewrites `state` where the closure returns Some, in one transaction.
-    async fn rewrite_account_states(&self, rewrite: &(dyn for<'a> Fn(&'a str) -> Option<String> + Sync)) -> RepoResult<u64>;
-```
-
-  Check the `workspace` table's columns in `engine/migrations/0001_init.sql` (`name`, `value` as used by `mark_seeded`). Removing an account uses the existing `Accounts::delete_account(id, revision)`, which already deletes its postings, operations and previews in one transaction.
-
-- [ ] **Step 5: The upgrade.** In `service.rs`, `ensure_seeded`'s seeded branch calls `self.upgrade_workspace().await?` **first**, before `backfill_lineage`, `refresh_presentations` and `top_up`: until the rename, no stored configuration describes. The fresh-seed branch calls `set_setting("seed_generation", SEED_GENERATION)` before `mark_seeded`.
-
-```rust
-    /// Brings a workspace from an earlier release up to SEED_GENERATION. Each step can run again,
-    /// and the generation is written last, so an interrupted upgrade starts over on the next load.
-    async fn upgrade_workspace(&self) -> ApiResult<()> {
-        let generation = self.store.setting("seed_generation").await?.and_then(|v| v.parse().ok()).unwrap_or(1);
-        if generation >= upgrade::SEED_GENERATION {
-            return Ok(());
-        }
-        self.store.rewrite_configurations(&|configuration| {
-            let mut configuration = configuration.clone();
-            upgrade::rename_adjustments(&mut configuration).then_some(configuration)
-        }).await?;
-        self.store.rewrite_account_states(&|state| {
-            let mut state: Value = serde_json::from_str(state).ok()?;
-            upgrade::rename_adjustments(&mut state).then(|| state.to_string())
-        }).await?;
-        let mut outdated = Vec::new();
-        for account in self.store.accounts().await? {
-            let kind = self.account_type(&account.product_revision).await?;
-            let view = on_type("inspect_account", &kind, json!({ "state": account.state })).ok();
-            let untouched = seed::find_seed(&account.id)
-                .filter(|(_, seed)| account.revision == 1 && seed.product_revision == account.product_revision);
-            match (view, untouched) {
-                (Some(view), Some((bundle, seed))) if view["mode"] == bundle.seed_mode(&seed)? => {}
-                (_, Some((_, seed))) => {
-                    self.store.delete_account(&account.id, 1).await?;
-                    self.seed_one(&kind, seed).await?;
-                }
-                (Some(_), None) => {}
-                (None, None) => outdated.push(account.id.clone()),
-            }
-        }
-        // Bundled seeds this workspace lacks on a revision it has: new in this release
-        // (fixed-mortgage-forecast), or deleted by an interrupted upgrade. Wholly absent bundles are top_up's.
-        for bundle in seed::BUNDLES {
-            let Some(kind) = self.store.account_type(&revision_of(&bundle.seeds()?)?).await? else { continue };
-            for seed in bundle.seeds()? {
-                if self.store.account(&seed.id).await?.is_none() {
-                    self.seed_one(&kind, seed).await?;
-                }
-            }
-        }
-        let outdated = serde_json::to_string(&outdated).map_err(|_| ApiError::internal())?;
-        self.store.set_setting("outdated_accounts", &outdated).await?;
-        self.store.set_setting("seed_generation", &upgrade::SEED_GENERATION.to_string()).await?;
-        Ok(())
-    }
-```
-
-  - Extract `seed_one(&self, kind: &AccountTypeRecord, seed: seed::Seed) -> ApiResult<()>` from the loop body of `seed` (`open_seeded(kind, seed.form, seed.actions, seed.label, Some(seed.id))`), and have `seed` call it.
-  - `Bundle::seed_mode` in `seed.rs`:
-
-```rust
-    /// The mode a seed opens in: its form's, else the first mode the bundled presentation offers.
-    pub fn seed_mode(&self, seed: &Seed) -> ApiResult<&'static str> {
-        let mode = match seed.form.mode {
-            Some(mode) => mode,
-            None => {
-                let presentation = self.presentation()?;
-                let first = presentation["opening"]["modes"][0].as_str().unwrap_or("live");
-                return Ok(if first == "forecast" { "forecast" } else { "live" });
-            }
-        };
-        Ok(if mode == crate::presentation::model::Mode::Forecast { "forecast" } else { "live" })
-    }
-```
-
-  - `outdated_accounts()` reads the setting and returns `{id, label, revision}` for the ids that still exist, in `accounts()` order. `refuse_outdated(&self, id)` returns `Err(ApiError::new(StatusCode::CONFLICT, "account_outdated", OUTDATED))` for a listed id; call it first in `get_account`, `terms`, `preview_action` and `compare_accounts` (both ids). An account that fails to open but is not listed keeps today's `internal_error`.
-  - `import_workspace`: before its `describe` check, apply `rename_adjustments` to each `account_types[].configuration` and `accounts[].state` text in the document, so a 0.3.1 export imports. After the store import, call `self.upgrade_workspace().await?`. A current export carries `seed_generation = 2`, so for it the upgrade does nothing.
-  - The upgrade never fails on an account it cannot open; only storage errors stop it. A failed `ensure_seeded` would stop the worker ("The account service stopped. Reload the page."), which is the crash this task prevents.
-  - Record in the spec (§9): a re-seeded account gets a new `created_seq`, so it moves to the end of the Accounts list (for a 0.3.1 workspace that is 21 accounts); a bundled seed the visitor had deleted comes back once; an old opening preview's `applied_account_id` may name a re-created id, which is harmless; two tabs cannot upgrade at once, because the worker holds the OPFS store exclusively. Stored product revisions are rewritten in place by the rename: their meaning is unchanged, only the engine's spelling.
-
-  Run `cargo test -j 4 --manifest-path engine/Cargo.toml -- --test-threads 4`. Expected: PASS.
-
-- [ ] **Step 6: The API.** `router.rs`: `("/workspace/outdated-accounts", get(outdated_accounts))` and `("GET", "/workspace/outdated-accounts")` in the route list. `api/openapi.yaml`: the path, with `OutdatedAccounts: { items: [{ id: string, label: string, revision: integer }] }` (closed, all required) and the description "Accounts saved by an earlier version of the demo that this engine cannot open. Remove them or reset the workspace."; the `409` response (the existing problem schema, code `account_outdated`) on the four routes. Run `bun run lint:api`, `bun run generate:api`, then the `conformance` and `router` tests.
-
-- [ ] **Step 7: The UI.** `listOutdatedAccounts(): Promise<{ id: string; label: string; revision: number }[]>` in `account-api.ts`, implemented in `account-browser-api.ts` like `listAccounts`. Then `src/components/outdated-accounts.tsx`:
-  - `OutdatedAccountsNotice({ api, onRemoved })`, rendered by `Accounts` in `main.tsx` above the accounts panel, only when the list is not empty:
-    - a `section.panel` with the heading **Accounts from an earlier version**;
-    - the text: "The demo now runs transaction-rules 0.4.0, which cannot open these accounts. They were saved by the earlier version. The demo accounts you had not changed were restored. Remove these accounts, or reset the workspace to the demo data.";
-    - one row per account: its label as a link to `configuredAccountPath(id)`, and a **Remove** button;
-    - a link **Reset to demo data** to `#/workspace` (its Reset section does the rest);
-    - Remove opens an `ActionDialog` titled **Remove account** with the summary `Removes ${label} and its history from this browser.` and a destructive primary **Remove**. It calls `api.deleteAccount(id, revision)`, then `onRemoved()`, which reloads the list and the notice.
-  - `OutdatedAccount({ api, id })`, rendered by `ConfiguredAccountDetail` when `getAccount` fails with `AccountHttpError` code `account_outdated` (instead of the `AccountAlert`):
-    - a `section.panel` with the heading **This account can't be opened**;
-    - the text: "It was saved by an earlier version of the demo, and transaction-rules 0.4.0 cannot open it. Remove it, or reset the workspace to the demo data.";
-    - **Remove**, through the same dialog (the revision comes from `listOutdatedAccounts`), which then navigates to `#/accounts`; and the **Reset to demo data** link.
-  - Run `bunx tsc --noEmit` and `bun test src`.
-
-- [ ] **Step 8: The browser test.** `e2e/upgrade.spec.ts`. The app can't plant raw OPFS data from outside, but Import goes through the same upgrade (Step 5), so the test imports the 0.3.1 fixture:
-
-```ts
-// e2e/upgrade.spec.ts
-import { actionDialog, expect, panel, resetWorkspace, test } from './fixtures';
-
-const OLD_WORKSPACE = 'engine/src/tests/fixtures/workspace-0.3.1.json';
-
-test.beforeEach(async ({ page }) => { await resetWorkspace(page); });
-
-test('a workspace from the previous release opens, and explains what it cannot open', async ({ page }) => {
-  await page.goto('./#/workspace');
-  await page.getByLabel('Workspace file').setInputFiles(OLD_WORKSPACE);
-  await page.getByRole('button', { name: 'Import…' }).click();
-  await actionDialog(page, 'Import workspace').getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.getByText('Workspace imported.')).toBeVisible();
-
-  await page.goto('./#/accounts');
-  const notice = panel(page, 'Accounts from an earlier version');
-  await expect(notice).toContainText('transaction-rules 0.4.0, which cannot open these accounts');
-  await expect(notice.getByRole('link', { name: /balloon/i })).toHaveText(['Balloon Mortgage', 'My balloon']);
-  // An untouched seed came back as this release seeds it.
-  await expect(page.getByRole('row').filter({ hasText: 'Calendar Mortgage' })).toContainText('Live');
-
-  await notice.getByRole('link', { name: 'My balloon' }).click();
-  const detail = panel(page, "This account can't be opened");
-  await expect(detail).toContainText('transaction-rules 0.4.0 cannot open it');
-  await detail.getByRole('button', { name: 'Remove' }).click();
-  await actionDialog(page, 'Remove account').getByRole('button', { name: 'Remove', exact: true }).click();
-  await expect(page).toHaveURL(/#\/accounts$/);
-  await expect(notice.getByRole('link', { name: /balloon/i })).toHaveText(['Balloon Mortgage']);
-});
-```
-
-  Adjust selectors to the real markup (the Accounts table's mode column, `panel`'s heading level), not the assertions. Run it in Chromium, WebKit and Firefox. WebKit's persistent context keeps the imported workspace, and the next test's `resetWorkspace` clears it.
-
-- [ ] **Step 9: Commit.** Message: "Upgrade workspaces saved by the previous release, and explain the accounts 0.4.0 cannot open".
+- [ ] **Step 1: Write the failing tests.**
+  - `contract.rs`: after `mark_seeded`, the stored value is `SEED_GENERATION`; a store whose `seeded` row holds `'1'` reads as not seeded, and `mark_seeded` then makes it seeded.
+  - `tests/service.rs` `a_0_3_1_workspace_starts_clean`: import the 0.3.1 fixture straight into a `SqliteStore::in_memory()` with `store.import_workspace(WorkspaceDump { .. })` (as a returning browser's OPFS store holds it), then `service.ensure_seeded()`. Assert: `list_types` succeeds; the account ids equal those of a freshly seeded store, in the same order; the visitor's accounts from the fixture are gone (no account labelled as they were); `balloon-mortgage` is at revision 1; every account opens with `get_account`; a second `ensure_seeded` changes nothing.
+  - `tests/service.rs` `importing_a_0_3_1_export_is_refused`: `service.import_workspace(fixture)` on a seeded store returns 422 `invalid_workspace` with the detail above, and the account list is unchanged.
+  - `e2e/workspace.spec.ts`: import `engine/src/tests/fixtures/workspace-0.3.1.json` through the import dialog and expect the detail text in the dialog, with the accounts list unchanged. Follow the existing "importing a file that is not a workspace" test.
+  Run them and see them fail.
+- [ ] **Step 2: Implement** the interfaces above.
+- [ ] **Step 3: Run** the whole Rust suite, `bun test src`, `bun run build`, and `e2e/workspace.spec.ts` in Chromium, Firefox and WebKit. Other e2e specs that expect Fixed Mortgage to be a forecast account are Task 10's.
+- [ ] **Step 4: Record the decision** in the spec: D2 is now "returning browsers start clean (user, 2026-12-15)", replacing the replace-untouched-seeds default and the upgrade.
+- [ ] **Step 5: Commit.** Message: "Start returning browsers clean on the 0.4.0 demo data".
 
 ---
 
@@ -1472,7 +1208,7 @@ test('a workspace from the previous release opens, and explains what it cannot o
 **Files:**
 - Modify: `e2e/smoke.spec.ts` (:6, :13-40, :93, :95-130), `e2e/presentation.spec.ts` (:37-75, :210-260, :296), `e2e/catalog.spec.ts` (:7-40), `e2e/action-dialog.spec.ts` (:95-99), and every other spec that `grep -ln "Fixed Mortgage\|fixed-mortgage\|Student Loan\|Personal Loan\|Tracker\|Balloon\|Lease\|Deferred\|Run day ends" e2e/*.ts` lists
 - Create: `e2e/live-instalments.spec.ts`
-- Run, not edit: `e2e/upgrade.spec.ts` (Task 9) and `e2e/tour.spec.ts`, in all three browsers
+- Run, not edit: `e2e/workspace.spec.ts` (Task 9) and `e2e/tour.spec.ts`, in all three browsers
 
 - [ ] **Step 1: Write the new spec.**
 
@@ -1599,7 +1335,7 @@ test('a forecast on a live account compares today with the projection and change
   - Overview (:47): put **Re-solve instalments** and **Run forecast** on Live accounts whose product has instalments. Lead with the next instalment on Live and the first on Forecast.
   - Forecast (:49): "On Live accounts, compute a projection on an isolated copy from the business date, comparing today's positions with the projection. The account is unchanged. On any account with instalments, offer instalment solving for unposted instalments."
   - Instalment flow (:60-65): start from **Schedule** on a Live account or **Forecast → Instalments** on a Forecast account, and add: "Posted instalments are shown but cannot be selected."
-  - Accounts: "After an engine upgrade, accounts the new engine cannot open are listed above the accounts with Remove and Reset to demo data."
+  - Workspace: "When a release changes the stored format (seed generation), a returning browser starts clean on the new demo data, and an export from the earlier release cannot be imported."
   - Change the 0.3.1 guide link to 0.4.0.
 
 - [ ] **Step 3: Update `README.md:53`** to describe the live Fixed Mortgage and the forecast twin.
@@ -1615,8 +1351,8 @@ bun run build
 bunx playwright test -c playwright.local.config.ts --project chromium --project webkit --project firefox
 ```
 
-  - The Playwright run is the **whole** suite, in all three browsers, including `tour.spec.ts` (the guided tour already on `main`) and `upgrade.spec.ts`. A skip needs a recorded reason, as Task 10 says.
-  - Every seeded account opens: `every_instalment_seed_is_live_at_year_end` (Task 8) and the upgrade test's "every bundled seed opens" (Task 9) pass. Every seed is live except the two forecast twins, `tiered-savings-forecast` and `fixed-mortgage-forecast` (D1).
+  - The Playwright run is the **whole** suite, in all three browsers, including `tour.spec.ts` (the guided tour already on `main`) and `workspace.spec.ts`. A skip needs a recorded reason, as Task 10 says.
+  - Every seeded account opens: `every_instalment_seed_is_live_at_year_end` (Task 8) and Task 9's `a_0_3_1_workspace_starts_clean` pass. Every seed is live except the two forecast twins, `tiered-savings-forecast` and `fixed-mortgage-forecast` (D1).
 
 - [ ] **Step 5: Prepare a returning profile, before pushing.** The deployed site still runs 0.3.1. Open it in a persistent browser profile that outlives the session (a Playwright `chromium.launchPersistentContext` on a scratch directory, or the browser pane). Let it seed. Then change a seed account with calendars (for example run a solve on Balloon Mortgage) and open one account of your own on a type with calendars. Close the profile.
 
