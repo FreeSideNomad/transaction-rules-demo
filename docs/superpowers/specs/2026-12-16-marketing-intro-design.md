@@ -82,7 +82,7 @@ If a tour document changes these, update the copy with it. A unit test checks th
 
 ## 2. Overlay and controls
 
-- **Layering.** `IntroOverlay` renders at the app root, after `TourOverlay`, as a full-viewport `role="dialog"` with `aria-modal="true"`, labelled by the current scene's headline. The page under it gets `inert` while it is open.
+- **Layering.** The overlay is portalled into `document.body` (z-index 80, above the tour card) as a full-viewport `role="dialog"` with `aria-modal="true"`, labelled by the current scene's headline. While it is open, `#root` gets `inert`.
 - **Top bar.** Shows the brand mark and "Transaction Rules", a **Sound off / Sound on** toggle (`aria-pressed`), and **Skip intro · Esc**.
 - **Bottom bar.** Holds the following controls:
   - **Back**;
@@ -119,7 +119,7 @@ If a tour document changes these, update the copy with it. A unit test checks th
   - no tour is in progress (`readProgress` returns nothing);
   - the page is not driven by automation (`navigator.webdriver` is false), unless `localStorage['intro-autoplay'] === '1'`, which the intro's own e2e tests set.
 - **Workspace.** The overlay opens at once, while the workspace seeds. Start buttons stay disabled, labelled "Getting the demo ready…", until `onWorkspaceStatus` reports `ready`. If the workspace is locked or fails, the start buttons stay disabled, and the closing buttons reveal the app's existing workspace message.
-- **Start a tour.** A **Start** button closes the intro, marks it seen and calls `useTour().start(id)`, the same entry point the tour list uses. A Studio tour starts by whatever path `start` provides for `kind: "studio"`. The intro adds nothing tour-specific. If `start` rejects, the intro is already closed, and the error shows in the Accounts page tour list (`TourList` already shows errors). To make that possible, the intro navigates to `#/accounts` before it calls `start`.
+- **Start a tour.** A **Start** button closes the intro, marks it seen, goes to `#/accounts` and calls `useTour().start(id)`, the same entry point the tour list uses. A Studio tour starts by whatever path `start` provides for `kind: "studio"`. The intro adds nothing tour-specific. If `start` rejects, the intro host shows the error in a dismissible alert at the top of the page.
 - **Concept page tour row.**
   - If the concept's tour exists, **Start this tour** starts it as above.
   - Products as data with no Studio tour: the row reads "Product Studio" and offers **Open Product Studio**, which closes the intro, marks it seen and goes to `#/studio/account-types`.
@@ -166,7 +166,7 @@ LICENSES/easy-lemon-CC-BY-4.0.txt
 e2e/intro.spec.ts
 ```
 
-- **Lazy loading.** `intro-host.tsx` lazy-loads the overlay with `React.lazy(() => import('./intro-overlay'))`, so the overlay and its CSS are a separate chunk. A returning visitor downloads only the host, which is under 1.5 KB minified. The plan records the measured sizes.
+- **Lazy loading.** `intro-host.tsx` loads the overlay with a dynamic `import('./intro-overlay')` only when the intro opens, so the overlay and its CSS are a separate chunk. A returning visitor downloads only the host, which is under 1.5 KB minified. If the chunk fails to load (for example, a replay while offline), the intro stays closed. The plan records the measured sizes.
 - **Budget.** The intro chunk is at most 25 KB minified (about 8 KB gzipped). It adds no dependencies, using `lucide-react` icons that are already bundled. It loads no fonts and uses no images: the illustrations are markup. The MP3 loads only on demand.
 - **Load time.** The overlay must not delay workspace startup. Seeding starts as it does today, and the intro only listens to its status.
 
