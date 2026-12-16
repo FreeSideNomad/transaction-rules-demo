@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountResource, TourStep } from '../account-api';
-import { completesOnApply, fillText, isPreviewOnly, meetsExpectation, screenPath, readProgress, writeProgress, TOUR_KEY } from './tour';
+import { completesOnApply, fillText, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY } from './tour';
 
 const step: TourStep = {
   id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
@@ -96,4 +96,36 @@ describe('completesOnApply', () => {
   test('a step without an action does not', () => expect(completesOnApply({ ...step, action: undefined })).toBe(false));
   test('a preview-only step does not: an unrelated write must not advance it', () =>
     expect(completesOnApply({ ...step, action: { kind: 'forecast', to: '2027-12-31' }, expect: undefined })).toBe(false));
+});
+
+describe('studio progress and routing', () => {
+  const storage = () => {
+    const map = new Map<string, string>();
+    return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k) } as unknown as Storage;
+  };
+  test('progress keeps a studio run and still reads an account run', () => {
+    const s = storage();
+    s.setItem(TOUR_KEY, JSON.stringify({ tourId: 'build-simple-savings', step: 2, draftId: 'abc', lineage: 'simple_savings_tour_1' }));
+    expect(readProgress(s)).toEqual({ tourId: 'build-simple-savings', step: 2, draftId: 'abc', lineage: 'simple_savings_tour_1' });
+    s.setItem(TOUR_KEY, JSON.stringify({ tourId: 't', step: 0, accountId: 'a1' }));
+    expect(readProgress(s)).toEqual({ tourId: 't', step: 0, accountId: 'a1' });
+    s.setItem(TOUR_KEY, JSON.stringify({ tourId: 't', step: 0 }));
+    expect(readProgress(s)).toBeUndefined();
+  });
+
+  test('a studio step routes to its draft section or the published revision', () => {
+    const at = (screen: string) => ({ id: 's', screen, anchor: 'a', text: '' }) as never;
+    const progress = { tourId: 't', step: 0, draftId: 'd1', revision: 'r1' };
+    expect(stepPath(at('studio:rates'), progress)).toBe('#/studio/drafts/d1/rates');
+    expect(stepPath(at('studio:overview'), progress)).toBe('#/studio/drafts/d1');
+    expect(stepPath(at('studio:publish'), progress)).toBe('#/studio/drafts/d1');
+    expect(stepPath(at('studio:revision'), progress)).toBe('#/studio/account-types/r1');
+    expect(stepPath(at('history'), { ...progress, accountId: 'a1' })).toBe('#/accounts/detail/a1');
+    expect(stepPath(at('history'), progress)).toBeUndefined();
+  });
+
+  test('publish and open do not complete on an account apply', () => {
+    expect(completesOnApply({ id: 's', screen: 'studio:publish', anchor: 'a', text: '', action: { kind: 'publish' } } as never)).toBe(false);
+  });
 });

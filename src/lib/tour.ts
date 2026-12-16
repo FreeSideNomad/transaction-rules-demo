@@ -1,8 +1,18 @@
 import type { AccountResource, TourStep } from '../account-api';
 import { configuredAccountPath } from '../components/account-paths';
+import { studioPaths } from '../components/studio/studio-routes';
+import type { SectionId } from './studio-diagnostics';
 
 export const TOUR_KEY = 'tour';
-export type TourProgress = { tourId: string; accountId: string; step: number };
+export type TourProgress = {
+  tourId: string; step: number;
+  /** The account the tour follows: an account tour's from the start, a studio tour's from its open step. */
+  accountId?: string;
+  /** A studio run's draft, its lineage, and its published revision once published. */
+  draftId?: string; lineage?: string; revision?: string;
+  /** A studio run's action keys mapped to the published action ids, set at the open step. */
+  controls?: Record<string, string>;
+};
 
 export const screenPath = (accountId: string, step: TourStep) =>
   configuredAccountPath(accountId) + (step.screen === 'history' ? '' : '/' + step.screen)
@@ -11,7 +21,20 @@ export const screenPath = (accountId: string, step: TourStep) =>
 export const isPreviewOnly = (step: TourStep) => step.action?.kind === 'forecast';
 
 /** A step finishes when its action is applied to the account. A preview-only step never does: it runs on a copy, so a write is someone else's. */
-export const completesOnApply = (step: TourStep) => step.action !== undefined && !isPreviewOnly(step);
+const STUDIO_ACTIONS = new Set(['publish', 'open']);
+export const completesOnApply = (step: TourStep) =>
+  step.action !== undefined && !isPreviewOnly(step) && !STUDIO_ACTIONS.has((step.action as { kind: string }).kind);
+
+/** Where a step happens, once the run has what it needs: a draft, a revision or an account. */
+export function stepPath(step: TourStep, progress: TourProgress): string | undefined {
+  if (step.screen.startsWith('studio:')) {
+    const section = step.screen.slice('studio:'.length);
+    if (section === 'revision') return progress.revision ? studioPaths.revision(progress.revision) : undefined;
+    if (!progress.draftId) return undefined;
+    return studioPaths.draft(progress.draftId, section === 'publish' ? undefined : section as SectionId);
+  }
+  return progress.accountId ? screenPath(progress.accountId, step) : undefined;
+}
 
 export function fillText(step: TourStep): string {
   const values = step.values ?? {};
@@ -49,11 +72,15 @@ export function meetsExpectation(step: TourStep, before: AccountResource, after:
 export function readProgress(storage: Storage): TourProgress | undefined {
   try {
     const value = JSON.parse(storage.getItem(TOUR_KEY) ?? 'null') as Partial<TourProgress> | null;
-    if (value && typeof value.tourId === 'string' && typeof value.accountId === 'string' && typeof value.step === 'number') {
-      return { tourId: value.tourId, accountId: value.accountId, step: value.step };
+    if (!value || typeof value.tourId !== 'string' || typeof value.step !== 'number') return undefined;
+    if (typeof value.accountId !== 'string' && typeof value.draftId !== 'string') return undefined;
+    const progress: TourProgress = { tourId: value.tourId, step: value.step };
+    for (const key of ['accountId', 'draftId', 'lineage', 'revision'] as const) {
+      if (typeof value[key] === 'string') progress[key] = value[key];
     }
-  } catch { /* malformed: treat as none */ }
-  return undefined;
+    if (value.controls && typeof value.controls === 'object') progress.controls = value.controls;
+    return progress;
+  } catch { return undefined; }
 }
 
 export function writeProgress(storage: Storage, progress: TourProgress | undefined) {

@@ -116,20 +116,20 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
     if (!current || !progress || !step) return undefined;
     // This step's callbacks act only while it is still the saved progress. An action applied after
     // Exit, Reset or another move (a step that was playing, a dialog still open) changes nothing.
-    const isCurrent = () => latest.current?.accountId === progress.accountId && latest.current.step === progress.step;
+    const isCurrent = () => latest.current?.accountId === progress.accountId && latest.current?.step === progress.step;
     const go = (index: number) => {
       if (!isCurrent()) return;
       if (index >= current.steps.length) { save(undefined); return; }
       save({ ...progress, step: Math.max(0, index) });
     };
     return {
-      tour: current, step, index: progress.step, accountId: progress.accountId, mismatch, missing,
+      tour: current, step, index: progress.step, accountId: progress.accountId ?? '', mismatch, missing,
       next: () => go(progress.step + 1),
       back: () => go(progress.step - 1),
       exit: () => save(undefined),
       // Open the fresh account first, so a failure leaves the old one in place.
       reset: async () => {
-        const previous = progress.accountId;
+        const previous = progress.accountId ?? '';
         const old = await api.getAccount(previous).catch(() => undefined);
         try { await start(current.id); }
         catch (failure) { throw new Error('The scenario could not reset: ' + message(failure)); }
