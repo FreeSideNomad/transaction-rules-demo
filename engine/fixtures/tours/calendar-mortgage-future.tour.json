@@ -19,7 +19,7 @@
       "action": { "kind": "solve", "from": "2027-01-01", "fixed": { "2027-03-15": "6000" }, "adjust_final": true },
       "expect": { "instalments": { "2027-03-15": "6000", "2027-04-15": "2743.98" } } },
     { "id": "holiday", "screen": "history", "anchor": "action:solve",
-      "text": "Take a payment holiday in June 2027: fix that instalment at zero and re-solve. The later payments rise to cover it.",
+      "text": "Take a payment holiday in June 2027: fix that instalment at zero and re-solve. The 6,000 March payment stays fixed, and the later payments rise to cover the holiday.",
       "control": "solve", "values": { "from": "2027-01-01", "fixed:2027-06-15": "0" },
       "action": { "kind": "solve", "from": "2027-01-01", "fixed": { "2027-03-15": "6000", "2027-06-15": "0" }, "adjust_final": true },
       "expect": { "instalments": { "2027-03-15": "6000", "2027-06-15": "0", "2027-07-15": "2759.11" } } },
@@ -29,8 +29,8 @@
       "action": { "kind": "date", "name": "end_date", "from": "2026-12-31", "value": "2061-01-15" },
       "expect": { "instalments": { "2027-03-15": "6000", "2027-06-15": "0", "2027-07-15": "2591.01" } } },
     { "id": "compare", "screen": "compare", "with": "calendar-mortgage", "anchor": "comparison",
-      "text": "Compare with the seeded Calendar Mortgage, which kept its original plan: the regular payment, the interest still to pay and the payoff date all differ." },
+      "text": "Compare with the seeded Calendar Mortgage, which kept its original plan. The side-by-side figures show what the extra payment, the holiday and the longer term did to this account." },
     { "id": "calendar", "screen": "schedule", "anchor": "schedule",
-      "text": "One more detail: the 15 May 2027 instalment falls on a Saturday, so it is due on Monday 17 May. The calendar moved it to the next business day in the same month, and the rest of the schedule kept its dates. The tour ends here, but the account is yours to keep exploring." }
+      "text": "One more detail: instalments that fall on a weekend or holiday move to the next business day. The 15 May 2027 instalment falls on a Saturday, so it is due on Monday 17 May. The tour ends here, but the account is yours to keep exploring." }
   ]
 }

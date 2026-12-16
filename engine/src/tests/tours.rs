@@ -297,7 +297,6 @@ fn print_open_instalments() {
             row["date"], row["amount"], row["fixed"], row["adjusted"]
         );
     }
-    println!("end_date {}", view["record"]["snapshot"]["dates"]);
 }
 
 fn tiered_tour_with(edit: impl FnOnce(&mut serde_json::Value)) -> tours::Tour {
