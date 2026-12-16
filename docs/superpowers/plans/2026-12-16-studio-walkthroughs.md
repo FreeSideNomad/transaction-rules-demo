@@ -66,8 +66,8 @@ Each lane branches from the tip of `claude/studio-walkthroughs` after F5, in its
 ### Frozen interfaces (after F5)
 
 - Rust: `tours::{Kind, Start, Piece, Tier, Built, fold, constraint_reason, problems}`, `Step::{title, why, build}`, `Expect::{valid, refused}`, `Tour::{kind, start, seed: Option<String>}`.
-- TS: `src/lib/studio-pieces.ts` exports `Piece`, `ChecklistItem`, `pieceHeld`, `pieceLabel`, `checklist`, `nextRunNumber`, `constraintReason`. `src/lib/tour.ts` exports `TourProgress` with `draftId?`, `revision?`, `lineage?`, `accountId?`, plus `stepPath`.
-- `ActiveTour` adds `kind`, `draftId?`, `checklist?`, `valid?`, `refused(message)`. `accountId` becomes optional.
+- TS: `src/lib/studio-pieces.ts` exports `Piece`, `ChecklistItem`, `pieceHeld`, `pieceLabel`, `checklist`, `nextRunNumber`, `constraintReason`, `actionMatches`, `actionIds`. `src/lib/tour.ts` exports `TourProgress` with `draftId?`, `revision?`, `lineage?`, `accountId?`, `controls?`, plus `stepPath`.
+- `ActiveTour` adds `kind`, `draftId?`, `checklist?`, `valid?`, `anchor`, `refused(message)`. `accountId` becomes optional.
 - `<TourChecklist items={ChecklistItem[]} checkpoint={boolean} valid={boolean | undefined} why={string | undefined} />` in `src/components/tour/tour-checklist.tsx`.
 - `playPieces(step, { draftId, reducedMotion?, signal? })`, `playOpen(step, options)`, `playPublish(step)` in `src/components/tour/studio-play.ts`.
 - The anchor contract in F4.
