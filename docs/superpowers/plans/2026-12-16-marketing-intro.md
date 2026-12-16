@@ -804,7 +804,7 @@ export function IntroOverlay({ api, onClose }: { api: AccountApi; onClose(exit?:
       return;
     }
     if (event.key === 'Tab' && root.current) {
-      const items = [...root.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const items = Array.from(root.current.querySelectorAll<HTMLElement>(FOCUSABLE));
       const first = items[0];
       const last = items[items.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
