@@ -6,6 +6,8 @@ import { isRateTable, type RateTable } from './rate-tables';
 
 export type DraftOrigin = 'edit' | 'duplicate' | 'new';
 export interface CalendarEdit { base_revision: string; calendar: Record<string, unknown> }
+/** Text typed in an advanced JSON editor, and the JSON it started from, to notice when the draft changed underneath it. */
+export interface JsonPending { text: string; base: string }
 export interface Draft {
   id: string; origin: DraftOrigin; base_revision?: string;
   configuration: Configuration; presentation?: Presentation;
@@ -14,7 +16,7 @@ export interface Draft {
   /** Rate tables typed but not yet sound enough for the configuration, by table name. The editors restore them; assembling and publishing ignore them. */
   typed_rates?: Record<string, RateTable>;
   /** JSON text typed in the advanced editors and not applied yet. Assembling and publishing ignore it; the workspace counts it as a problem until it is applied or reverted. */
-  json_pending?: { configuration?: string; presentation?: string };
+  json_pending?: { configuration?: JsonPending; presentation?: JsonPending };
   note?: string; updated_at: string;
   /** The last settled validation, so the catalog can show a status without describing every draft. */
   last_validation?: { state: 'valid' | 'invalid'; count: number };
@@ -55,7 +57,8 @@ function withReadableParts(draft: Draft): Draft {
   const { presentation, typed_rates, json_pending, ...rest } = draft;
   const typed = isPlainObject(typed_rates) ? Object.fromEntries(Object.entries(typed_rates).filter(([name, table]) => isRateTable(table) && table.name === name)) : {};
   const pending = isPlainObject(json_pending) ? Object.fromEntries((['configuration', 'presentation'] as const)
-    .filter(key => typeof json_pending[key] === 'string').map(key => [key, json_pending[key]])) : {};
+    .filter(key => { const item = json_pending[key]; return isPlainObject(item) && typeof item.text === 'string' && typeof item.base === 'string'; })
+    .map(key => [key, json_pending[key]])) : {};
   return { ...rest, bindings, ...(Object.keys(pending).length ? { json_pending: pending as Draft['json_pending'] } : {}), ...(isPlainObject(presentation) ? { presentation } : {}), ...(Object.keys(typed).length ? { typed_rates: typed as Record<string, RateTable> } : {}) };
 }
 

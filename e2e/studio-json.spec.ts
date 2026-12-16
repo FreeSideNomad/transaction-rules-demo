@@ -97,3 +97,24 @@ test('a revision shows its calendars in the configuration JSON', async ({ page }
   await page.goto('#/studio/account-types/calendar-mortgage-v1?section=json');
   await expect(page.getByRole('region', { name: 'Configuration JSON' })).toContainText('"calendars"');
 });
+
+test('a configuration without its name is refused', async ({ page }) => {
+  const { config, text } = await openJson(page);
+  await edited(text, c => { delete c.name; });
+  await expect(config.getByRole('alert')).toContainText('needs its name');
+  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
+});
+
+test('text started before the draft changed cannot be applied over the change', async ({ page }) => {
+  const { config } = await openJson(page);
+  await page.getByRole('link', { name: /Overview/ }).click();
+  const days = page.getByLabel('Max back-value days');
+  await days.fill('9');
+  await days.press('Enter');
+  await page.getByRole('link', { name: /^JSON/ }).click();
+  await expect(config.getByRole('alert')).toContainText('The draft changed since you started editing');
+  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  await config.getByRole('button', { name: 'Revert' }).click();
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  await expect(config.getByRole('button', { name: 'Apply' })).toBeEnabled();
+});
