@@ -1,12 +1,14 @@
 import type { Page } from '@playwright/test';
-import { confirmOpening, expect, openDraft, publishDraft, resetWorkspace, savingsLink, test } from './fixtures';
+import { confirmOpening, expect, openDraft, publishDraft, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+// The seeded account on the tiered_savings lineage: Tiered Savings itself is on the monthly-interest product.
+const savingsForecastLink = (page: Page) => page.getByRole('link', { name: 'Open Tiered savings · forecast', exact: true });
 const openRevisionAccount = (page: Page) => page.locator('[data-tour="studio:open-account"]').click();
 
-test('a relabelled savings revision opens new accounts while the seeded one stays on revision 1', async ({ page }) => {
+test('a relabelled savings revision opens new accounts while the seeded forecast stays on revision 1', async ({ page }) => {
   await openDraft(page, 'tiered-savings-v2');
   const label = page.getByLabel('Label', { exact: true });
   await label.fill('Tiered savings plus');
@@ -24,7 +26,7 @@ test('a relabelled savings revision opens new accounts while the seeded one stay
   await expect(page.getByText('Tiered savings plus · revision 2')).toBeVisible();
 
   await page.goto('#/accounts');
-  await savingsLink(page).click();
+  await savingsForecastLink(page).click();
   await page.reload();
   await expect(page.getByText('Tiered savings · revision 1', { exact: true })).toBeVisible();
 });
@@ -149,7 +151,7 @@ test('a rate revision is compared on the same inputs and opens a new account whi
   await expect(page.getByRole('link', { name: 'Tiered savings · revision 2' })).toBeVisible();
 
   await page.goto('#/accounts');
-  await page.getByRole('link', { name: 'Open Tiered Savings', exact: true }).click();
+  await savingsForecastLink(page).click();
   await page.reload();
   await expect(page.getByRole('link', { name: 'Tiered savings · revision 1' })).toBeVisible();
 });

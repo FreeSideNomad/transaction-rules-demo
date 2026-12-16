@@ -28,7 +28,7 @@ describe('intro copy', () => {
 
   test('the dates the spec names are all checked', () => {
     expect(concepts.flatMap(concept => concept.sources)).toEqual([
-      '2026-12-18', '2027-03-15', '2027-06-15', '2027-05-17', '2026-12-31', '2027-02-01',
+      '2026-11-18', '2027-03-15', '2027-06-15', '2027-05-17', '2026-12-31', '2027-02-01',
     ]);
   });
 

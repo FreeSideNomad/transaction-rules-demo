@@ -1,0 +1,160 @@
+{
+  "name": "tiered_savings_monthly",
+  "positions": [
+    "balance",
+    "accrued"
+  ],
+  "properties": [
+    "margin"
+  ],
+  "dates": [],
+  "rates": [
+    {
+      "name": "interest",
+      "tiers": {
+        "2026-01-01": [
+          {
+            "from": "0",
+            "to": "10000",
+            "rate": "0.01825"
+          },
+          {
+            "from": "10000",
+            "to": "1000000",
+            "rate": "0.0365"
+          }
+        ]
+      }
+    }
+  ],
+  "transaction_types": [
+    {
+      "name": "deposit",
+      "rules": [
+        [
+          "Credit",
+          "balance"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": [
+        {
+          "name": "transaction.amount > 0",
+          "expression": "transaction.amount > 0",
+          "reason": "Deposit amount must be positive."
+        }
+      ]
+    },
+    {
+      "name": "daily_interest",
+      "rules": [
+        [
+          "Credit",
+          "accrued"
+        ]
+      ],
+      "maximum_precision": true,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    },
+    {
+      "name": "withdrawal",
+      "rules": [
+        [
+          "Debit",
+          "balance"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": [
+        {
+          "name": "transaction.amount > 0",
+          "expression": "transaction.amount > 0",
+          "reason": "Withdrawal amount must be positive."
+        },
+        {
+          "name": "transaction.amount <= account.balance",
+          "expression": "transaction.amount <= account.balance",
+          "reason": "Insufficient funds on the value date."
+        }
+      ]
+    },
+    {
+      "name": "capitalise",
+      "rules": [
+        [
+          "Debit",
+          "accrued"
+        ],
+        [
+          "Credit",
+          "balance"
+        ]
+      ],
+      "maximum_precision": false,
+      "frozen": false,
+      "internal": false,
+      "validations": []
+    }
+  ],
+  "schedule_types": [
+    {
+      "name": "daily",
+      "frequency": "Daily",
+      "end_type": "NoEnd",
+      "business_day_adjustment": "AnyDay",
+      "interval_expression": "1",
+      "start_date_expression": "account.start_date",
+      "end_date_expression": null,
+      "number_of_repeats_expression": null
+    },
+    {
+      "name": "month_end",
+      "frequency": "MonthEnd",
+      "end_type": "NoEnd",
+      "business_day_adjustment": "AnyDay",
+      "interval_expression": "1",
+      "start_date_expression": "account.start_date",
+      "end_date_expression": null,
+      "number_of_repeats_expression": null
+    }
+  ],
+  "scheduled_transactions": [
+    {
+      "name": "interest",
+      "schedule": "daily",
+      "timing": "EndOfDay",
+      "transaction_type": "daily_interest",
+      "amount_expression": "round((accountType.interest.get_fee(value_date, 0, account.balance) + account.balance * account.margin) / 365, 10)"
+    },
+    {
+      "name": "capitalise",
+      "schedule": "month_end",
+      "timing": "EndOfDay",
+      "transaction_type": "capitalise",
+      "amount_expression": "account.accrued"
+    }
+  ],
+  "triggered_transactions": [],
+  "instalment": null,
+  "version": 1,
+  "replay_minimums": {
+    "balance": "0"
+  },
+  "compatible_versions": [
+    0
+  ],
+  "max_back_value_days": 60,
+  "constraints": [
+    {
+      "name": "savings_balance",
+      "expression": "account.balance >= 0",
+      "reason": "Insufficient funds."
+    }
+  ]
+}

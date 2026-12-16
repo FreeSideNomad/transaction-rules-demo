@@ -38,7 +38,7 @@ test('a visitor starts a tour and walks it by hand', async ({ page }) => {
   await page.locator('[data-tour="action:deposit"]').click();
   const dialog = page.locator('[data-tour="dialog"]');
   await expect(dialog.getByLabel('Amount')).toHaveValue('1000');
-  await expect(dialog.getByLabel('Value date')).toHaveValue('2026-12-18');
+  await expect(dialog.getByLabel('Value date')).toHaveValue('2026-11-18');
   // The tour steps aside for the open dialog: no spotlight dims it, and the card leaves focus with it.
   await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toBeVisible();
   await expect(page.locator('.tour-spotlight')).toHaveCount(0);
@@ -126,8 +126,13 @@ test('after a played step the next anchor is scrolled into view', async ({ page 
   for (let i = 0; i < 3; i++) await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
   await expect(card).toBeFocused();
-  // Most of it, not a sliver at the bottom edge.
-  await expect(page.locator('[data-tour="ledger"]')).toBeInViewport({ ratio: 0.9 });
+  // Most of it, not a sliver at the bottom edge. The month-end interest rows make the ledger taller
+  // than this viewport, so it counts as most of it once it fills most of the viewport.
+  await expect.poll(() => page.locator('[data-tour="ledger"]').evaluate(ledger => {
+    const box = ledger.getBoundingClientRect();
+    const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+    return shown / Math.min(box.height, window.innerHeight);
+  })).toBeGreaterThan(0.9);
 });
 
 test('a workspace reset mid-tour brings up the missing-account notice', async ({ page }) => {
@@ -155,7 +160,7 @@ test('Next plays an action step through the real dialog', async ({ page }) => {
   for (let i = 0; i < 2; i++) await press(card, 'Next');
   await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
-  await expect(page.locator('[data-tour="ledger"]')).toContainText('2026-12-18');
+  await expect(page.locator('[data-tour="ledger"]')).toContainText('2026-11-18');
   // The dialog has closed and the card holds focus again, so Enter goes on to the next step.
   await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
   await expect(card).toBeFocused();
@@ -187,7 +192,7 @@ test('exit while a step plays stops it and leaves no progress or posting behind'
   await expect(card).toContainText('3 of 6');
   const ledger = page.locator('[data-tour="ledger"]');
   await expect(ledger).toBeVisible();
-  await expect(ledger).not.toContainText('2026-12-18');
+  await expect(ledger).not.toContainText('2026-11-18');
   const account = page.url();
   // Motion is on, so the pointer is still gliding when Exit is pressed.
   await press(card, 'Next');
@@ -201,7 +206,7 @@ test('exit while a step plays stops it and leaves no progress or posting behind'
   await page.goto(account);
   await page.reload();
   await expect(ledger).toBeVisible();
-  await expect(ledger).not.toContainText('2026-12-18');
+  await expect(ledger).not.toContainText('2026-11-18');
   await expect(card).toHaveCount(0);
 });
 

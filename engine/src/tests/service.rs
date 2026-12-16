@@ -104,6 +104,58 @@ fn the_top_up_leaves_a_bundle_alone_when_its_revision_exists() {
     );
 }
 
+#[test]
+fn the_top_up_adds_a_moved_revision_and_leaves_the_account_an_older_release_seeded() {
+    let service = empty();
+    // An older release seeded Tiered Savings on the tiered_savings lineage, before the
+    // monthly-interest revision it now opens on existed.
+    block_on(service.store_for_tests().mark_seeded()).unwrap();
+    let older = block_on(
+        service.publish_type(publication(
+            serde_json::from_str(include_str!("../../fixtures/tiered-savings-v2.json")).unwrap(),
+            Some(
+                serde_json::from_str(include_str!(
+                    "../../fixtures/tiered-savings.presentation.json"
+                ))
+                .unwrap(),
+            ),
+        )),
+    )
+    .unwrap();
+    let older = text(&older["product_revision"]).to_owned();
+    let values = [("initial_deposit", "10000"), ("margin_percent", "0")];
+    let preview =
+        block_on(service.preview_opening(&older, form(Some(Mode::Live), "2026-01-02", &values)))
+            .unwrap();
+    block_on(service.open_account(
+        "Tiered Savings",
+        text(&preview["id"]),
+        Some("tiered-savings".into()),
+    ))
+    .unwrap();
+    block_on(service.ensure_seeded()).unwrap();
+    let account = block_on(service.get_account("tiered-savings")).unwrap();
+    assert_eq!(account["product"]["product_revision"], older.as_str());
+    assert!(
+        block_on(
+            service
+                .store_for_tests()
+                .account_type("tiered-savings-monthly-v1")
+        )
+        .unwrap()
+        .is_some()
+    );
+    // The tour on that revision opens.
+    block_on(service.open_tour_account("tiered-savings-backdate")).unwrap();
+    // Every other seeded account is there once.
+    assert_eq!(
+        block_on(service.store_for_tests().accounts())
+            .unwrap()
+            .len(),
+        seeds().len() + 1
+    );
+}
+
 fn reserve() -> Value {
     json!({
         "name": "field_and_equipment_reserve",
@@ -199,7 +251,7 @@ fn seeding_twice_leaves_the_bundled_types_and_accounts() {
         seeded_revisions()
     );
     assert_eq!(
-        types[2]["descriptor"]["calendars"],
+        types[3]["descriptor"]["calendars"],
         json!(["bank_fixture", "branch_fixture", "settlement_fixture"])
     );
 
@@ -244,7 +296,7 @@ fn account_detail_hides_state_and_carries_its_type() {
     assert!(detail["record"]["snapshot"]["postings"].is_array());
     assert_eq!(
         detail["product"],
-        block_on(service.get_type("tiered-savings-v2")).unwrap()
+        block_on(service.get_type("tiered-savings-monthly-v1")).unwrap()
     );
     assert_eq!(
         detail["product"]["descriptor"]["transactionTypes"],
@@ -676,7 +728,7 @@ fn seeded_accounts_equal_the_raw_input_openings() {
         serde_json::from_str(include_str!("../../fixtures/tiered-savings.seed.json")).unwrap();
     let opened = open_raw_through(
         &service,
-        "tiered-savings-v2",
+        "tiered-savings-monthly-v1",
         json!({
             "mode": "live", "opened_on": "2026-01-02", "currency": "USD",
             "properties": { "margin": "0" },
@@ -1028,7 +1080,7 @@ fn a_revision_published_from_the_latest_base_is_numbered_next() {
     assert_eq!(published["note"], "Relabelled");
     let lineage = block_on(service.list_types(Some("tiered_savings"))).unwrap();
     assert_eq!(lineage.len(), 2);
-    let account = block_on(service.get_account("tiered-savings")).unwrap();
+    let account = block_on(service.get_account("tiered-savings-forecast")).unwrap();
     assert_eq!(account["product"]["product_revision"], "tiered-savings-v2");
 }
 

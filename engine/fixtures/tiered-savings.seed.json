@@ -1,7 +1,7 @@
 {
   "id": "tiered-savings",
   "label": "Tiered Savings",
-  "product_revision": "tiered-savings-v2",
+  "product_revision": "tiered-savings-monthly-v1",
   "form": {
     "mode": "live",
     "opened_on": "2026-01-02",

@@ -434,7 +434,7 @@ fn every_documented_response_conforms() {
     let api = Api::new();
     let configuration = json!({ "configuration": reserve() }).to_string();
     let rejected = r#"{ "configuration": {} }"#;
-    let tiered: Value = serde_json::from_str(crate::seed::BUNDLES[0].configuration).unwrap();
+    let tiered: Value = serde_json::from_str(include_str!("../../fixtures/tiered-savings-v2.json")).unwrap();
     let from_tiered = json!({
         "configuration": tiered, "base_revision": "tiered-savings-v2", "note": "Edited"
     })
@@ -502,7 +502,7 @@ fn every_documented_response_conforms() {
     .to_string();
     let compared_draft = json!({
         "left": "tiered-savings-v2",
-        "right": { "draft": { "configuration": serde_json::from_str::<Value>(crate::seed::BUNDLES[0].configuration).unwrap() } },
+        "right": { "draft": { "configuration": serde_json::from_str::<Value>(include_str!("../../fixtures/tiered-savings-v2.json")).unwrap() } },
         "through": "2027-01-31",
         "form": { "mode": "live", "opened_on": "2027-01-01", "values": { "initial_deposit": "20000", "margin_percent": "0" } }
     })

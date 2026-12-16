@@ -418,3 +418,55 @@ fn the_twin_posts_the_late_fee_the_compare_step_describes() {
         Decimal::from(35)
     );
 }
+
+#[test]
+fn the_backdated_deposit_adjusts_the_november_interest_payment() {
+    let service = service();
+    let account = block_on(service.open_tour_account("tiered-savings-backdate")).unwrap();
+    let id = account["id"].as_str().unwrap().to_owned();
+    let before = account["snapshot"]["postings"].as_array().unwrap().clone();
+    let decimal = |row: &serde_json::Value| {
+        Decimal::from_str(row["amount"].as_str().unwrap())
+            .unwrap()
+            .normalize()
+    };
+    let paid_on_30_november = |rows: &[serde_json::Value]| -> Vec<Decimal> {
+        rows.iter()
+            .filter(|row| row["type"] == "capitalise" && row["valueDate"] == "2026-11-30")
+            .map(decimal)
+            .collect()
+    };
+    assert_eq!(
+        paid_on_30_november(&before),
+        [Decimal::from_str("20.85").unwrap()]
+    );
+    let action = json!({
+        "kind": "post", "transaction_type": "deposit", "amount": "1000", "value_date": "2026-11-18"
+    });
+    let preview = block_on(service.preview_action(&id, 1, action)).unwrap();
+    let applied = block_on(service.apply_action(&id, 1, preview["id"].as_str().unwrap())).unwrap();
+    let added = &applied["snapshot"]["postings"].as_array().unwrap()[before.len()..];
+    // One adjustment on 30 November: 22.15 is paid instead of 20.85.
+    assert_eq!(
+        paid_on_30_november(added),
+        [Decimal::from_str("1.3").unwrap()]
+    );
+    let daily = |month: &str| -> Vec<Decimal> {
+        added
+            .iter()
+            .filter(|row| {
+                row["type"] == "daily_interest"
+                    && row["valueDate"].as_str().unwrap().starts_with(month)
+            })
+            .map(decimal)
+            .collect()
+    };
+    assert_eq!(
+        daily("2026-11-"),
+        vec![Decimal::from_str("0.1").unwrap(); 13]
+    );
+    assert_eq!(
+        daily("2026-12-"),
+        vec![Decimal::from_str("0.10013").unwrap(); 30]
+    );
+}

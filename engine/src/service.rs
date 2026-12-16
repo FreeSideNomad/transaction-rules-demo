@@ -648,8 +648,9 @@ impl Service {
         Ok(self.store.mark_seeded().await?)
     }
 
-    /// Seeds the bundles an older release did not have. A bundle counts as
-    /// missing only when neither its revision nor any of its accounts exists.
+    /// Seeds the bundles an older release did not have. A bundle whose revision exists is
+    /// left alone. Otherwise its revision is added, with those of its accounts that do not
+    /// exist: an account an older release seeded on another revision keeps that revision.
     async fn top_up(&self) -> ApiResult<()> {
         for bundle in seed::BUNDLES {
             let seeds = bundle.seeds()?;
@@ -661,13 +662,13 @@ impl Service {
             {
                 continue;
             }
-            let mut absent = true;
-            for seed in &seeds {
-                absent &= self.store.account(&seed.id).await?.is_none();
+            let mut absent = Vec::new();
+            for seed in seeds {
+                if self.store.account(&seed.id).await?.is_none() {
+                    absent.push(seed);
+                }
             }
-            if absent {
-                self.seed(bundle).await?;
-            }
+            self.seed_with(bundle, absent).await?;
         }
         Ok(())
     }
@@ -705,10 +706,14 @@ impl Service {
     }
 
     async fn seed(&self, bundle: &seed::Bundle) -> ApiResult<()> {
+        self.seed_with(bundle, bundle.seeds()?).await
+    }
+
+    /// Adds a bundle's revision and opens the given seeds on it.
+    async fn seed_with(&self, bundle: &seed::Bundle, seeds: Vec<seed::Seed>) -> ApiResult<()> {
         let configuration: Value =
             serde_json::from_str(bundle.configuration).map_err(|_| ApiError::internal())?;
-        let seeds = bundle.seeds()?;
-        let revision = revision_of(&seeds)?;
+        let revision = revision_of(&bundle.seeds()?)?;
         let descriptor = describe(&configuration).map_err(|_| ApiError::internal())?;
         let lineage = lineage_of(&configuration);
         let calendars = embedded_calendars(&configuration)?;

@@ -20,7 +20,7 @@ export const concepts: Concept[] = [
   {
     id: 'backdating', number: '01', name: 'Backdating', color: '#2EE6B0', ink,
     headline: 'Money that arrives late still lands on the right day.',
-    body: 'A payment file arrives two weeks late; a correction comes after month-end. Post it with its true value date.',
+    body: 'A payment file arrives six weeks late, after month-end has paid the interest. Post it with its true value date.',
     points: [
       'Interest and fees re-accrue from the value date.',
       'Closed days keep their postings, so statements already sent stay true.',
@@ -28,11 +28,12 @@ export const concepts: Concept[] = [
     ],
     panelTitle: 'What the ledger shows',
     rows: [
-      { what: 'Deposit', note: 'value 18 Dec · posted 31 Dec' },
+      { what: 'Deposit', note: 'value 18 Nov · posted 31 Dec' },
       { what: 'Interest adjustments', note: 'one per affected day' },
+      { what: 'Month-end interest', note: 'adjusted, not rewritten' },
       { what: 'Closed postings', note: 'unchanged' },
     ],
-    sources: ['2026-12-18'],
+    sources: ['2026-11-18'],
   },
   {
     id: 'forecasting', number: '02', name: 'Forecasting', color: '#8FD3FF', ink,
