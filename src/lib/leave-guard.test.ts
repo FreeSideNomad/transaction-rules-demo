@@ -390,7 +390,7 @@ describe('leave guard', () => {
     expect(page.at()).toBe('#/c2');
   });
 
-  test('a step back waiting for the history to settle is dropped once nothing is held', () => {
+  test('a step back waiting for the history to settle still lands once nothing is held, so the URL matches the screen', () => {
     const { page, guard } = visited();
     const release = guard.hold();
     page.host.deferred = true;
@@ -398,9 +398,13 @@ describe('leave guard', () => {
     expect(guard.allow()).toBe(false);
     page.traverse(-1);
     expect(guard.allow()).toBe(false);
+    page.land();
     release();
     page.settle();
-    expect(page.moves).toEqual([1]);
+    expect(page.moves).toEqual([1, 1]);
+    page.land();
+    expect(guard.allow()).toBe(false);
+    expect(page.at()).toBe('#/c');
   });
 
   test('releasing while a revert is pending drops it and shows the navigation', () => {
