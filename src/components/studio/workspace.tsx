@@ -8,7 +8,6 @@ import { latestOf } from '../../lib/revisions';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
 import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
 import { countBySection, type SectionId } from '../../lib/studio-diagnostics';
-import type { Draft } from '../../lib/studio-drafts';
 import { Notice } from '../page-chrome';
 import { Button } from '../ui/button';
 import { DiagnosticsContext, ProblemPopover, SectionCard, StickyActionBar, StudioNav } from './ui';
@@ -24,8 +23,9 @@ import { SchedulesSection } from './sections/schedules';
 import type { SectionProps } from './sections/types';
 import { studioPaths } from './studio-routes';
 import { NotLatest, RevisionActions, RevisionHistory } from './revision-parts';
+import { KeepAsNewDialog, PublishDialog } from './publish-dialog';
 
-type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
+type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string; published?: boolean };
 
 // Each later task replaces one entry.
 const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection, instalment: InstalmentSection, rates: RatesSection, rules: RulesSection, schedules: SchedulesSection, opening: OpeningSection, screen: ScreenSection };
@@ -60,11 +60,17 @@ function Body({ section, props }: { section: SectionId; props: SectionProps }) {
   return Section ? <Section {...props} /> : <SectionCard title="Coming next" summary="This section arrives in a later step." />;
 }
 
-function DraftBar({ state, id, base, latest, problems, hasClientProblems, open, setOpen }:
-  { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType; problems: Diagnostic[]; hasClientProblems: boolean;
+function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, open, setOpen }:
+  { api: AccountApi; state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType; problems: Diagnostic[]; hasClientProblems: boolean;
     open: boolean; setOpen: (open: boolean) => void }) {
   const { draft, validation, saved, saveFailed, retrySave, validateNow } = state;
   const invalid = validation.state === 'invalid' || hasClientProblems;
+  const [publishing, setPublishing] = useState(false);
+  // Why Publish waits, for the button's title.
+  const blocked = state.baseMissing ? 'The revision this draft started from no longer exists. Keep it as a new Account Type first.'
+    : hasClientProblems ? 'Finish the entries marked as problems before publishing.'
+    : validation.state === 'invalid' ? 'Fix the problems before publishing.'
+    : validation.state === 'unreachable' ? "The draft couldn't be validated. Retry the validation before publishing." : undefined;
   useEffect(() => { if (!invalid) setOpen(false); }, [invalid]);
   const stale = base && latest && latest.number > base.number ? latest : undefined;
   const discard = () => {
@@ -93,7 +99,8 @@ function DraftBar({ state, id, base, latest, problems, hasClientProblems, open, 
     {draft?.origin === 'new'
       ? <Button type="button" variant="outline" data-tour="studio:compare" disabled title="Publish once to compare">Compare</Button>
       : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}>Compare</a></Button>}
-    <Button type="button" data-tour="studio:publish" disabled title="Publishing comes in a later step">Publish…</Button>
+    <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} onClick={() => setPublishing(true)}>Publish…</Button>
+    <PublishDialog api={api} state={state} latest={stale ?? latest} open={publishing} onOpenChange={setPublishing} />
   </StickyActionBar>;
 }
 
@@ -102,6 +109,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const { draft, base, validation } = state;
   const [latest, setLatest] = useState<PublishedAccountType>();
   const [problemsOpen, setProblemsOpen] = useState(false);
+  const [keeping, setKeeping] = useState(false);
   const lineage = base?.lineage;
   useEffect(() => {
     if (draft?.origin !== 'edit' || !lineage) return;
@@ -153,23 +161,24 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const label = draft.presentation?.account_type?.label || draft.configuration.name || (draft.origin === 'new' ? 'New Account Type' : 'Untitled Account Type');
   const chip = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft')
     : draft.origin === 'duplicate' ? (base ? `Copy of ${base.presentation?.account_type?.label || base.lineage} revision ${base.number}` : 'Copy of an Account Type') : 'New Account Type';
-  const keepAsNew = (d: Draft): Draft => ({ ...d, origin: 'duplicate', base_revision: undefined });
   const banner = state.baseMissing && <div role="alert" className="notice error studio-banner">
-    <span>The revision this draft was made from is not in this workspace.</span>
-    <Button type="button" variant="outline" size="sm" onClick={() => state.replace(keepAsNew)}>Keep as a new Account Type</Button>
+    <span>The revision this draft started from no longer exists.</span>
+    <Button type="button" variant="outline" size="sm" onClick={() => setKeeping(true)}>Keep as a new Account Type</Button>
     <Button type="button" variant="outline" size="sm" onClick={() => { draftStore.remove(id); window.location.hash = studioPaths.catalog; }}>Discard</Button>
   </div>;
   return <DiagnosticsContext.Provider value={diagnostics}>
     <Layout current={section} href={s => studioPaths.draft(id, s)} counts={counts} banner={banner}
       header={<Header label={label} lineage={draft.configuration.name} chip={chip} crumb={draft.origin === 'new' ? 'New' : 'Draft'} />}
-      bar={<DraftBar state={state} id={id} base={base} latest={latest} problems={merged} hasClientProblems={hasClientProblems}
+      bar={<DraftBar api={api} state={state} id={id} base={base} latest={latest} problems={merged} hasClientProblems={hasClientProblems}
         open={problemsOpen} setOpen={setProblemsOpen} />}>
       <Body section={section} props={props} />
     </Layout>
+    {keeping && <KeepAsNewDialog api={api} draft={draft} onClose={() => setKeeping(false)}
+      onKeep={name => { state.replace(d => ({ ...d, origin: 'new', base_revision: undefined, configuration: { ...d.configuration, name } })); setKeeping(false); }} />}
   </DiagnosticsContext.Provider>;
 }
 
-function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revision: string; section: SectionId }) {
+function RevisionWorkspace({ api, revision, section, published }: { api: AccountApi; revision: string; section: SectionId; published?: boolean }) {
   const [found, setFound] = useState<PublishedAccountType>();
   const [history, setHistory] = useState<PublishedAccountType[]>([]);
   const [failure, setFailure] = useState('');
@@ -193,10 +202,13 @@ function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revisi
   };
   const latest = latestOf(history);
   return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}
-    banner={latest.product_revision !== found.product_revision && <NotLatest latest={latest} />}
+    banner={<>
+      {published && <Notice text="Published. Open an account on this revision to try it." />}
+      {latest.product_revision !== found.product_revision && <NotLatest latest={latest} />}
+    </>}
     aside={<RevisionHistory found={found} history={history} />}
     header={<Header label={presentation?.account_type?.label || found.lineage} lineage={found.lineage} chip={`Revision ${found.number}`} crumb="Revision"
-      actions={<RevisionActions api={api} found={found} history={history} />} />}>
+      actions={<RevisionActions api={api} found={found} history={history} emphasiseOpen={published} />} />}>
     <Body section={section} props={props} />
   </Layout>;
 }
@@ -204,5 +216,5 @@ function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revisi
 export function Workspace({ api, mode, section }: { api: AccountApi; mode: Mode; section: SectionId }) {
   return mode.kind === 'draft'
     ? <DraftWorkspace api={api} id={mode.id} section={section} key={mode.id} />
-    : <RevisionWorkspace api={api} revision={mode.revision} section={section} key={mode.revision} />;
+    : <RevisionWorkspace api={api} revision={mode.revision} section={section} published={mode.published} key={mode.revision} />;
 }

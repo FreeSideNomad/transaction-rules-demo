@@ -78,7 +78,7 @@ export function StudioPage({ route, api, bind }: { route: StudioRoute; api: Acco
         : <section className="studio-missing"><h1>This draft is not in this browser</h1>
           <p>Drafts are kept in the browser that made them.</p><a href={studioPaths.catalog}>Back to Account types</a></section>;
     case 'legacy-edit': return <LegacyEdit api={api} revision={route.revision} section={route.section} bind={bind} key={route.revision + route.section + (bind ?? '')} />;
-    case 'revision': return <Workspace api={api} mode={{ kind: 'revision', revision: route.revision }} section={route.section} />;
+    case 'revision': return <Workspace api={api} mode={{ kind: 'revision', revision: route.revision, published: route.published }} section={route.section} />;
     case 'legacy-new': return <LegacyNew />;
     case 'catalog': return <Catalog api={api} />;
     default: return <Notice text="This page arrives in a later step." />;

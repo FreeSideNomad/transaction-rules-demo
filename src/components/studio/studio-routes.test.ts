@@ -43,3 +43,8 @@ test('a bare revision path has no section', () => {
   expect(studioPaths.revision('r1', 'overview')).toBe('#/studio/account-types/r1');
   expect(studioPaths.revision('r1', 'rules')).toBe('#/studio/account-types/r1?section=rules');
 });
+test('a published notice rides in the query next to the section', () => {
+  expect(parse('#/studio/account-types/r1?published=1')).toEqual({ page: 'revision', revision: 'r1', section: 'overview', published: true });
+  expect(parse('#/studio/account-types/r1?section=rates&published=1')).toEqual({ page: 'revision', revision: 'r1', section: 'rates', published: true });
+  expect(parse('#/studio/account-types/r1?published=1&section=rates')).toEqual({ page: 'revision', revision: 'r1', section: 'rates', published: true });
+});

@@ -1,0 +1,168 @@
+import { useEffect, useState } from 'react';
+import type { AccountApi, Diagnostic, PublishedAccountType } from '../../account-api';
+import { latestOf } from '../../lib/revisions';
+import { suggestedNote } from '../../lib/studio-assemble';
+import { switchRevision } from '../../lib/studio-calendar-edits';
+import { SECTIONS, groupBySection } from '../../lib/studio-diagnostics';
+import { duplicateNameProblem, lineageOf, type Draft } from '../../lib/studio-drafts';
+import { publishDraft, type PublishOutcome } from '../../lib/studio-publish';
+import { requestFailure } from '../../lib/request-failure';
+import { Button } from '../ui/button';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { draftStore } from './drafts-context';
+import type { DraftState } from './hooks/use-draft';
+import { studioPaths } from './studio-routes';
+
+const NOTE_LIMIT = 200;
+// Enter in a text input never submits: these dialogs are not forms.
+const noEnter = (event: React.KeyboardEvent) => { if (event.key === 'Enter') event.preventDefault(); };
+
+type Problem =
+  | { kind: 'calendar'; name: string }
+  | { kind: 'type'; latest?: PublishedAccountType }
+  | { kind: 'failed'; message: string; diagnostics: Diagnostic[] }
+  | { kind: 'unexpected'; message: string };
+
+function PublishForm({ api, state, latest, onOpenChange, onBusy }: {
+  api: AccountApi; state: DraftState; latest?: PublishedAccountType; onOpenChange: (open: boolean) => void; onBusy: (busy: boolean) => void;
+}) {
+  const { draft, base } = state;
+  const [note, setNote] = useState(() => (draft ? suggestedNote(draft, base) : '').slice(0, NOTE_LIMIT));
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<Problem>();
+  if (!draft) return null;
+  const label = draft.presentation?.account_type?.label || draft.configuration.name;
+  const edits = Object.keys(draft.calendar_edits);
+  const editing = draft.origin === 'edit' && !!base;
+  const next = ((latest ?? base)?.number ?? 0) + 1;
+
+  const setWorking = (value: boolean) => { setBusy(value); onBusy(value); };
+  const settle = async (outcome: PublishOutcome) => {
+    if (outcome.kind === 'published') {
+      draftStore.remove(draft.id);
+      window.location.hash = studioPaths.revision(outcome.revision) + '?published=1';
+      return;
+    }
+    // Calendar revisions that did publish are recorded in the draft, so a retry does not publish them twice.
+    state.replace(outcome.draft);
+    if (outcome.kind === 'calendar_conflict') setProblem({ kind: 'calendar', name: outcome.name });
+    else if (outcome.kind === 'type_conflict') {
+      const found = outcome.latest ? await api.getType(outcome.latest).catch(() => undefined) : undefined;
+      setProblem({ kind: 'type', latest: found });
+    } else setProblem({ kind: 'failed', message: outcome.message, diagnostics: outcome.diagnostics });
+  };
+  const publish = async () => {
+    setWorking(true); setProblem(undefined);
+    try { await settle(await publishDraft(api, draft, state.calendars, note)); }
+    catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); }
+    finally { setWorking(false); }
+  };
+
+  const reloadCalendar = async (name: string) => {
+    if (!confirm(`Reload ${name} from its latest revision? The holiday changes made to it in this draft are discarded.`)) return;
+    setWorking(true);
+    try {
+      const found = latestOf(await api.listCalendars(name));
+      state.replace(d => switchRevision(d, name, found.revision));
+      setProblem(undefined);
+    } catch (failure) { setProblem({ kind: 'unexpected', message: requestFailure(failure) }); }
+    finally { setWorking(false); }
+  };
+  const rebase = (revision: string) => { state.replace(d => ({ ...d, base_revision: revision })); onOpenChange(false); };
+
+  const grouped = problem?.kind === 'failed' ? groupBySection(problem.diagnostics) : {};
+  return <>
+    <DialogHeader>
+      <DialogTitle>{editing ? `Publish revision ${next} of ${label}` : `Publish ${label}`}</DialogTitle>
+      <DialogDescription id="publish-help">
+        {editing ? `Accounts already open stay on revision ${base!.number}.` : 'This publishes a new Account Type, starting at revision 1.'}
+      </DialogDescription>
+    </DialogHeader>
+    <DialogBody>
+      <p className="studio-field-label">This creates</p>
+      <ul>
+        {edits.map(name => <li key={name}>A new revision of the calendar {name}</li>)}
+        <li>{editing ? `Revision ${next} of ${label}` : `${label}, revision 1`}</li>
+      </ul>
+      <label className="studio-field"><span className="studio-field-label">Note</span>
+        <input value={note} maxLength={NOTE_LIMIT} onChange={event => setNote(event.target.value)} onKeyDown={noEnter} disabled={busy} />
+      </label>
+      {problem?.kind === 'calendar' && <div role="alert" className="notice error">
+        <span>{`Calendar ${problem.name} changed since you started.`}</span>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void reloadCalendar(problem.name)}>{`Reload ${problem.name} from its latest revision`}</Button>
+      </div>}
+      {problem?.kind === 'type' && <div role="alert" className="notice error">
+        {problem.latest ? <>
+          <span>{`Revision ${problem.latest.number} is now the latest. Compare it with your draft, or rebase the draft on it to keep the lineage linear.`}</span>
+          <Button asChild variant="outline" size="sm"><a href={studioPaths.draftCompare(draft.id, problem.latest.product_revision)}>{`Compare with revision ${problem.latest.number}`}</a></Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => rebase(problem.latest!.product_revision)}>{`Rebase draft on revision ${problem.latest.number}`}</Button>
+        </> : <span>Another revision of this Account Type was published first.</span>}
+      </div>}
+      {problem?.kind === 'failed' && <div role="alert" className="notice error">
+        <span>{problem.message}</span>
+        {problem.diagnostics.length > 0 && <ul>
+          {SECTIONS.filter(section => grouped[section.id]?.length).map(section => <li key={section.id}>
+            <a href={studioPaths.draft(draft.id, section.id)} onClick={() => onOpenChange(false)}>{section.label}</a>
+            <ul>{grouped[section.id]!.map((item, index) => <li key={index}>{item.message}</li>)}</ul>
+          </li>)}
+        </ul>}
+      </div>}
+      {problem?.kind === 'unexpected' && <div role="alert" className="notice error"><span>{problem.message}</span></div>}
+    </DialogBody>
+    <DialogFooter>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>Cancel</Button>
+      <Button type="button" data-tour="studio:publish-confirm" disabled={busy} onClick={() => void publish()}>{busy ? 'Publishing…' : 'Publish'}</Button>
+    </DialogFooter>
+  </>;
+}
+
+/** Shows what a publish will create, asks for the note and runs it, with recovery for the conflicts it can meet. */
+export function PublishDialog({ api, state, open, onOpenChange, latest }: {
+  api: AccountApi; state: DraftState; open: boolean; onOpenChange: (open: boolean) => void; latest?: PublishedAccountType;
+}) {
+  const [busy, setBusy] = useState(false);
+  return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next); }}>
+    <DialogContent aria-describedby="publish-help">
+      {open && <PublishForm api={api} state={state} latest={latest} onOpenChange={onOpenChange} onBusy={setBusy} />}
+    </DialogContent>
+  </Dialog>;
+}
+
+/** A draft whose base revision is gone can only go on as a new Account Type, which needs a name no lineage has. */
+export function KeepAsNewDialog({ api, draft, onKeep, onClose }: {
+  api: AccountApi; draft: Draft; onKeep: (name: string) => void; onClose: () => void;
+}) {
+  const [name, setName] = useState('');
+  const [tried, setTried] = useState(false);
+  const [lineages, setLineages] = useState<string[]>();
+  const [failure, setFailure] = useState('');
+  // The names in use: published lineages, and the lineages other drafts will publish.
+  useEffect(() => {
+    let active = true;
+    api.listTypes().then(list => {
+      if (active) setLineages([...list.map(item => item.lineage), ...draftStore.list().filter(d => d.id !== draft.id && d.origin !== 'edit').map(lineageOf).filter(Boolean)]);
+    }, () => { if (active) setFailure('The existing Account Types could not be listed.'); });
+    return () => { active = false; };
+  }, [api, draft.id]);
+  const problem = lineages && duplicateNameProblem(name, lineages);
+  const keep = () => { setTried(true); if (lineages && !problem) onKeep(name); };
+  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent aria-describedby="keep-help">
+      <DialogHeader>
+        <DialogTitle>Name the new Account Type</DialogTitle>
+        <DialogDescription id="keep-help">The draft keeps its content and is published as a new Account Type, starting at revision 1.</DialogDescription>
+      </DialogHeader>
+      <DialogBody>
+        <label className="studio-field"><span className="studio-field-label">Name</span>
+          <input value={name} onChange={event => setName(event.target.value)} onKeyDown={noEnter}
+            aria-invalid={tried && !!problem} aria-describedby="keep-name-problem" autoFocus />
+        </label>
+        <p id="keep-name-problem" role={tried && (problem || failure) ? 'alert' : undefined} className="field-error">{tried ? (problem ?? failure) : failure}</p>
+      </DialogBody>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+        <Button type="button" disabled={!lineages} onClick={keep}>Keep</Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}

@@ -1,0 +1,115 @@
+import { enableStudioNext, expect, resetWorkspace, test } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await enableStudioNext(page);
+  await resetWorkspace(page);
+});
+
+const readType = (page: import('@playwright/test').Page, revision: string) =>
+  page.evaluate(async revision => ((await window.__getApi!('account-type-revisions/' + revision)).body as any).configuration, revision);
+
+test('publishing an edit lands on the new revision and removes the draft', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  const label = page.getByRole('table', { name: 'Positions' }).getByLabel('Label of balance');
+  await label.fill('Main balance'); await label.press('Enter');
+  await page.locator('[data-tour="studio:publish"]').click();
+  const dialog = page.getByRole('dialog', { name: /Publish revision 2 of Tiered savings/ });
+  await expect(dialog.getByLabel('Note')).not.toHaveValue('');
+  await dialog.locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings');
+  await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/published=1/);
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
+  await expect(page.locator('[data-tour="studio:open-account"]')).toBeVisible();
+  await page.goto('#/studio/account-types');
+  await expect(page.getByRole('region', { name: 'Drafts in this browser' })).toHaveCount(0);
+});
+
+test('the revision view keeps working with both published and section in the address', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2?section=rates&published=1');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings');
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).toHaveAttribute('aria-current', 'page');
+});
+
+test('a stale base keeps the draft and offers rebasing', async ({ page }) => {
+  await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
+  await expect(page.getByText('Draft of revision 1')).toBeVisible();
+  const configuration = await readType(page, 'fixed-mortgage-v1');
+  const other = await page.evaluate(body => window.__postApi!('account-type-revisions', body), { configuration, base_revision: 'fixed-mortgage-v1' });
+  expect(other.status).toBe(201);
+  await page.locator('[data-tour="studio:publish"]').click();
+  await page.locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByRole('dialog')).toContainText('Revision 2 is now the latest');
+  await page.getByRole('button', { name: 'Rebase draft on revision 2' }).click();
+  await expect(page.getByText('Draft of revision 2')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a draft whose base was removed can be kept as a new Account Type', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await expect(page).toHaveURL(/drafts\//);
+  await page.evaluate(() => {
+    const drafts = JSON.parse(localStorage.getItem('studio.drafts.v1')!);
+    for (const draft of Object.values<any>(drafts)) draft.base_revision = 'gone-revision';
+    localStorage.setItem('studio.drafts.v1', JSON.stringify(drafts));
+  });
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('The revision this draft started from no longer exists');
+  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
+  await page.getByRole('button', { name: 'Keep as a new Account Type' }).click();
+  const dialog = page.getByRole('dialog', { name: /Name the new Account Type/ });
+  // The old name is a published lineage, so it is refused.
+  await dialog.getByLabel('Name').fill('tiered_savings');
+  await dialog.getByRole('button', { name: 'Keep' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('already exists');
+  await dialog.getByLabel('Name').fill('kept_saver');
+  await dialog.getByRole('button', { name: 'Keep' }).click();
+  await expect(page.getByText('New Account Type', { exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('Publish waits while the draft has problems and says why', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  const publish = page.locator('[data-tour="studio:publish"]');
+  await expect(publish).toBeEnabled();
+  await page.getByRole('link', { name: /Transactions & rules/ }).click();
+  await page.locator('[data-tour="rule:interest"]').click();
+  const amount = page.locator('[data-tour="rule:interest:amount"]');
+  await amount.getByRole('button', { name: 'Show as text' }).click();
+  await amount.getByRole('textbox').fill('account.nothing * 2');
+  await amount.getByRole('textbox').press('Enter');
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await expect(publish).toBeDisabled();
+  await expect(publish).toHaveAttribute('title', /Fix the problems/);
+});
+
+test('a calendar changed elsewhere stops publishing and can be reloaded from its latest revision', async ({ page }) => {
+  await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
+  await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
+  await page.getByRole('link', { name: /Schedules/ }).click();
+  const name = (await page.locator('[data-tour^="calendar:"]').first().getAttribute('data-tour'))!.split(':')[1];
+  await page.locator(`[data-tour="calendar:${name}:edit"]`).click();
+  const day = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 15);
+  while (day.getDay() === 0 || day.getDay() === 6) day.setDate(day.getDate() + 1);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+  await page.getByLabel('Month').selectOption(date.slice(0, 7));
+  await page.locator(`[data-tour="calendar:${name}:day:${date}"]`).click();
+  await expect(page.locator(`[data-tour="calendar:${name}"]`)).toContainText('edited in this draft');
+  // Someone else publishes the same calendar first.
+  const calendars = await page.evaluate(async () => (await window.__getApi!('calendar-revisions')).body as any[]);
+  const base = calendars.find(c => c.lineage === name);
+  const other = await page.evaluate(body => window.__postApi!('calendar-revisions', body), { calendar: base.calendar, base_revision: base.revision });
+  expect(other.status).toBe(201);
+  await page.locator('[data-tour="studio:publish"]').click();
+  await page.locator('[data-tour="studio:publish-confirm"]').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(`${name} changed since you started`);
+  page.once('dialog', confirm => void confirm.accept());
+  await dialog.getByRole('button', { name: `Reload ${name} from its latest revision` }).click();
+  await expect(dialog.getByRole('button', { name: `Reload ${name} from its latest revision` })).toHaveCount(0);
+  await expect(page.locator('[data-tour="studio:publish-confirm"]')).toBeVisible();
+  await page.locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
+});
