@@ -9,6 +9,8 @@ type Box = { top: number; left: number; width: number; height: number; bottom: n
 const anchorElement = (anchor: string) => document.querySelector(`[data-tour="${CSS.escape(anchor)}"]`);
 // Radix marks an open dialog with data-state, not aria-modal. The tour card is a dialog too, so it is left out.
 const openDialog = () => document.querySelector('[role="dialog"][data-state="open"]:not(.tour-card)');
+// Any other dialog still in the page, open or closing.
+const otherDialog = () => document.querySelector('[role="dialog"]:not(.tour-card)');
 const editable = (target: EventTarget | null) => target instanceof HTMLElement
   && (target.matches('input, textarea, select') || target.isContentEditable);
 
@@ -45,17 +47,27 @@ export function TourOverlay() {
   const [playing, setPlaying] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [resetFailure, setResetFailure] = useState<string>();
+  const [playFailure, setPlayFailure] = useState<string>();
   const index = active?.index;
   const tourAccount = active?.accountId;
 
-  // Each step moves focus to the card, unless a dialog holds it.
+  // Each step moves focus to the card. A step that an action dialog advanced waits for the dialog to go:
+  // Radix hands focus back to the dialog's trigger in a timeout queued as the dialog unmounts,
+  // so the card's own timeout, queued after that, runs last.
   useEffect(() => {
+    setPlayFailure(undefined);
     if (index === undefined) return;
-    if (openDialog()?.contains(document.activeElement)) return;
-    card.current?.focus();
+    let frame = 0, timer = 0;
+    const wait = () => {
+      if (otherDialog()) { frame = requestAnimationFrame(wait); return; }
+      timer = window.setTimeout(() => card.current?.focus(), 0);
+    };
+    wait();
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [index, tourAccount]);
 
-  const exit = active || failure ? leave : undefined;
+  // Escape leaves a running tour. A tour that failed to load keeps its progress: only its Exit button clears it.
+  const exit = active ? leave : undefined;
   useEffect(() => {
     if (!exit) return;
     const onKey = (event: KeyboardEvent) => {
@@ -81,10 +93,14 @@ export function TourOverlay() {
   const { tour, step } = active;
   const at = active.index;
   const onNext = async () => {
+    if (playing) return;
     if (!step.action) { active.next(); return; }
     setPlaying(true);
+    setPlayFailure(undefined);
     // The account screen's onApplied calls active.applied, which advances or flags a mismatch.
-    try { await playStep(step); } finally { setPlaying(false); }
+    try { await playStep(step); }
+    catch (failed) { setPlayFailure(failed instanceof Error ? failed.message : String(failed)); }
+    finally { setPlaying(false); }
   };
   const onReset = async () => {
     setResetting(true);
@@ -105,6 +121,7 @@ export function TourOverlay() {
       <p aria-live="polite">{fillText(step)}</p>
       {failure && <p role="alert">{failure}</p>}
       {resetFailure && <p role="alert">{resetFailure}</p>}
+      {playFailure && <p role="alert">{playFailure}</p>}
       {active.missing && <p role="alert">This tour's account is gone. Reset the scenario to start again.</p>}
       {active.mismatch && <div role="alert" className="tour-mismatch"><p>The account now differs from the tour.</p>
         <Button variant="outline" size="sm" onClick={active.continueAnyway}>Continue anyway</Button></div>}

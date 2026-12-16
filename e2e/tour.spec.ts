@@ -68,3 +68,35 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour · Back-value a deposit · 2');
   await expect(card).toContainText('1 of 6');
 });
+
+test('Next plays an action step through the real dialog', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 0; i < 2; i++) await card.getByRole('button', { name: 'Next' }).click();
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('4 of 6');
+  await expect(page.locator('[data-tour="ledger"]')).toContainText('2026-12-18');
+  // The dialog has closed and the card holds focus again, so Enter goes on to the next step.
+  await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
+  await expect(card).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(card).toContainText('5 of 6');
+});
+
+test('the whole tour plays with Next alone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  for (let i = 1; i < 6; i++) {
+    await expect(card).toContainText(`${i} of 6`);
+    await expect(page.locator('.tour-spotlight')).toBeVisible();
+    await card.getByRole('button', { name: 'Next' }).click();
+  }
+  await card.getByRole('button', { name: 'Finish' }).click();
+  await expect(card).toHaveCount(0);
+});
