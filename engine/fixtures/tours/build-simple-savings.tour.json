@@ -17,6 +17,86 @@
       "build": [
         { "kind": "position", "name": "balance", "label": "Balance", "unit": "currency", "replay_minimum": "0" },
         { "kind": "position", "name": "accrued_interest", "label": "Accrued interest", "unit": "currency" }
-      ] }
+      ] },
+
+    { "id": "money", "screen": "studio:rules", "anchor": "transaction-types", "title": "Money in and out",
+      "text": "A transaction type is a kind of posting. Each says which positions it moves. Add one for deposits and one for withdrawals.",
+      "why": "Customers post these two themselves, from buttons on the account screen. The engine posts the others on a schedule.",
+      "build": [
+        { "kind": "transaction_type", "name": "deposit", "label": "Deposit", "rules": [["Credit", "balance"]] },
+        { "kind": "transaction_type", "name": "withdrawal", "label": "Withdrawal", "rules": [["Debit", "balance"]] }
+      ] },
+    { "id": "rate", "screen": "studio:rates", "anchor": "studio:rates:add", "title": "A tiered rate",
+      "text": "Add a rate table called interest, from 1 January 2026. The first 10,000 earns 2.50% a year, and anything above earns 3.00%. The preview shows the rate at any balance.",
+      "why": "Each band earns its own rate, so a customer never earns less by saving more.",
+      "build": [
+        { "kind": "rate", "name": "interest", "effective": "2026-01-01", "tiers": [
+          { "from": "0", "to": "10000", "rate": "2.5" },
+          { "from": "10000", "to": "1000000000", "rate": "3" } ] }
+      ] },
+    { "id": "schedules", "screen": "studio:schedules", "anchor": "schedules", "title": "When things happen",
+      "text": "A schedule is a list of dates. Interest builds up every day and is paid at each month end. Bind the US calendar, so a month end on a weekend or holiday moves to the business day before it.",
+      "build": [
+        { "kind": "calendar", "name": "US" },
+        { "kind": "schedule", "name": "daily", "frequency": "Daily", "interval": "1", "start": "account.start_date", "end_type": "NoEnd", "adjustment": "AnyDay" },
+        { "kind": "schedule", "name": "month_end", "frequency": "MonthEnd", "interval": "1", "start": "account.start_date", "end_type": "NoEnd", "adjustment": "PreviousBusinessDay", "calendar": "US" }
+      ] },
+    { "id": "accrual", "screen": "studio:rules", "anchor": "rules", "title": "Interest every day",
+      "text": "Add an accrual type that adds to accrued_interest, and a rule that posts it at the end of every day: the year's interest on the balance, divided by 365.",
+      "why": "get_fee applies each band's rate to the part of the balance in that band. Keeping ten decimal places stops a cent being lost each day.",
+      "build": [
+        { "kind": "transaction_type", "name": "accrual", "label": "Interest accrued", "rules": [["Credit", "accrued_interest"]], "accrual": true, "maximum_precision": true },
+        { "kind": "rule", "name": "accrual", "schedule": "daily", "timing": "EndOfDay", "transaction_type": "accrual",
+          "amount": "round(accountType.interest.get_fee(value_date, 0, account.balance) / 365, 10)" }
+      ],
+      "expect": { "valid": true } },
+    { "id": "capitalise", "screen": "studio:rules", "anchor": "rules", "title": "Pay it at month end",
+      "text": "At each month end, pay the interest in accrued_interest into balance, to the cent. The draft stays valid.",
+      "why": "Unlike the accrual, Interest paid posts to the cent, so the payment is rounded to whole cents. The fraction left over stays in accrued_interest and is paid with next month's interest.",
+      "build": [
+        { "kind": "transaction_type", "name": "capitalise", "label": "Interest paid", "rules": [["Credit", "balance"], ["Debit", "accrued_interest"]] },
+        { "kind": "rule", "name": "capitalise", "schedule": "month_end", "timing": "EndOfDay", "transaction_type": "capitalise", "amount": "account.accrued_interest" }
+      ],
+      "expect": { "valid": true } },
+    { "id": "constraint", "screen": "studio:instalment", "anchor": "constraints", "title": "A safety check",
+      "text": "A constraint is checked after every posting. If it fails, the engine refuses the posting. This one keeps the balance from going below zero.",
+      "build": [
+        { "kind": "constraint", "name": "covered", "expression": "account.balance >= 0", "reason": "Insufficient funds" }
+      ],
+      "expect": { "valid": true } },
+    { "id": "opening", "screen": "studio:opening", "anchor": "opening-fields", "title": "The opening form",
+      "text": "Ask for an initial deposit, and post it as a deposit on the opening day. The preview on the right is the real form.",
+      "build": [
+        { "kind": "field", "id": "initial_deposit", "label": "Initial deposit", "type": "decimal", "unit": "currency", "required": true, "min": "1" },
+        { "kind": "opening_transaction", "transaction_type": "deposit", "amount": { "source": "field", "field": "initial_deposit" } }
+      ] },
+    { "id": "screen", "screen": "studio:screen", "anchor": "screen-overview", "title": "The account screen",
+      "text": "Show both positions, lead with the balance, and give the account three buttons: Deposit, Withdraw and Run day ends.",
+      "build": [
+        { "kind": "overview", "featured_positions": ["balance", "accrued_interest"], "summary_position": "balance" },
+        { "kind": "action", "id": "deposit", "action": "post", "label": "Deposit", "transaction_type": "deposit" },
+        { "kind": "action", "id": "withdraw", "action": "post", "label": "Withdraw", "transaction_type": "withdrawal" },
+        { "kind": "action", "id": "day_end", "action": "advance", "label": "Run day ends" }
+      ],
+      "expect": { "valid": true } },
+    { "id": "publish", "screen": "studio:publish", "anchor": "studio:publish", "title": "Publish",
+      "text": "Publishing turns the draft into revision 1 of a new Account Type. Accounts can only open on a published revision.",
+      "action": { "kind": "publish", "note": "Simple Savings, built in the guided tour" } },
+    { "id": "open", "screen": "studio:revision", "anchor": "studio:open-account", "title": "Open an account",
+      "text": "Open a live account on 1 December 2026 with an initial deposit of 15,000.",
+      "values": { "label": "My savings", "opened_on": "2026-12-01", "mode": "live", "value:initial_deposit": "15000" },
+      "action": { "kind": "open", "label": "My savings",
+        "form": { "mode": "live", "opened_on": "2026-12-01", "values": { "initial_deposit": "15000" } } },
+      "expect": { "positions": { "balance": "15000" } } },
+    { "id": "month-end", "screen": "history", "anchor": "action:day_end", "title": "Month end",
+      "text": "Run the day ends to {to}. That runs every day end up to and including 31 December. On 15,000 the interest is about 1.10 a day. The day end of 31 December is a month end, so one posting pays 33.97 into the balance. A fraction of a cent stays in accrued interest for next month.",
+      "control": "day_end", "values": { "to": "2027-01-01" },
+      "action": { "kind": "advance", "to": "2027-01-01" },
+      "expect": { "positions": { "balance": "15033.97", "accrued_interest": "0.002602741" }, "new_postings": { "capitalise": 1 } } },
+    { "id": "refused", "screen": "history", "anchor": "action:withdraw", "title": "The safety check at work",
+      "text": "Try to withdraw {amount}, more than the balance. The engine refuses it with the constraint you wrote, and the account does not change. The tour ends here; the account and the product are yours to keep.",
+      "control": "withdraw", "values": { "amount": "20000", "value_date": "2027-01-01" },
+      "action": { "kind": "post", "transaction_type": "withdrawal", "amount": "20000", "value_date": "2027-01-01" },
+      "expect": { "refused": "covered" } }
   ]
 }
