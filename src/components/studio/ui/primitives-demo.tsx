@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DropdownMenu } from 'radix-ui';
 import { Button } from '../../ui/button';
 import { EditableTable, InlineName, SectionCard, SidePanel, StickyActionBar, TextCell } from '.';
 
@@ -23,8 +24,15 @@ export function PrimitivesDemo() {
     <p>Name: <span data-testid="name">{name}</span></p>
     <InlineName label="balance" value={name}
       onRename={to => /^[a-z][a-z0-9_]*$/.test(to) ? (setName(to), undefined) : 'Use lower-case letters, digits and underscores, starting with a letter.'} />
-    <SidePanel title="Demo panel" open={open} onClose={() => setOpen(false)}><p>Panel body</p></SidePanel>
+    <SidePanel title="Demo panel" open={open} onClose={() => setOpen(false)}>
+      <p>Panel body</p>
+      <Button type="button" variant="outline" onClick={() => setOpen(false)}>Close from parent</Button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild><Button type="button" variant="outline">Panel menu</Button></DropdownMenu.Trigger>
+        <DropdownMenu.Portal><DropdownMenu.Content className="studio-menu"><DropdownMenu.Item className="studio-menu-item">Panel item</DropdownMenu.Item></DropdownMenu.Content></DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </SidePanel>
     <p>Committed: <span data-testid="committed">{committed}</span> Submitted: <span data-testid="submitted">{submitted}</span></p>
-    <StickyActionBar status="Saved">{null}</StickyActionBar>
+    <StickyActionBar status="Saved"><Button type="submit">Submit</Button></StickyActionBar>
   </form>;
 }

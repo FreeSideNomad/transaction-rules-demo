@@ -8,11 +8,11 @@ export function DiagnosticsProvider({ diagnostics, children }: { diagnostics: Di
   return <DiagnosticsContext.Provider value={diagnostics}>{children}</DiagnosticsContext.Provider>;
 }
 
-export function useDiagnostics(pointer: string, deep = false) {
+export function useDiagnostics(pointer: string | undefined, deep = false) {
   const all = useContext(DiagnosticsContext);
   return useMemo(() => {
-    const messages = diagnosticsAt(all, pointer, deep).map(item => item.message);
-    const id = 'diagnostic-' + (pointer.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'document');
+    const messages = pointer === undefined ? [] : diagnosticsAt(all, pointer, deep).map(item => item.message);
+    const id = 'diagnostic-' + ((pointer ?? '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'document');
     const props: { 'aria-invalid'?: true; 'aria-describedby'?: string } =
       messages.length ? { 'aria-invalid': true, 'aria-describedby': id } : {};
     return { id, messages, props };

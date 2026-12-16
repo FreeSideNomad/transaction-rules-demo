@@ -45,12 +45,17 @@ export function sectionOf(pointer: string, source?: 'presentation'): SectionId {
   return configuration.find(([pattern]) => pattern.test(rest))?.[1] ?? 'json';
 }
 
-/** Counts diagnostics per section. Pass the response `code` so presentation pointers are read correctly. */
-export function countBySection(diagnostics: Diagnostic[], code?: string): Partial<Record<SectionId, number>> {
+/** Groups diagnostics by section. Pass the response `code` so presentation pointers are read correctly. */
+export function groupBySection(diagnostics: Diagnostic[], code?: string): Partial<Record<SectionId, Diagnostic[]>> {
   const { presentation: presentationDiagnostics, configuration: configurationDiagnostics, other } = splitDiagnostics(code, diagnostics);
-  const counts: Partial<Record<SectionId, number>> = {};
-  const tally = (s: SectionId) => { counts[s] = (counts[s] ?? 0) + 1; };
-  for (const d of presentationDiagnostics) tally(sectionOf(d.path, 'presentation'));
-  for (const d of [...configurationDiagnostics, ...other]) tally(sectionOf(d.path));
-  return counts;
+  const groups: Partial<Record<SectionId, Diagnostic[]>> = {};
+  const add = (s: SectionId, d: Diagnostic) => { (groups[s] ??= []).push(d); };
+  for (const d of presentationDiagnostics) add(sectionOf(d.path, 'presentation'), d);
+  for (const d of [...configurationDiagnostics, ...other]) add(sectionOf(d.path), d);
+  return groups;
+}
+
+/** Counts diagnostics per section. */
+export function countBySection(diagnostics: Diagnostic[], code?: string): Partial<Record<SectionId, number>> {
+  return Object.fromEntries(Object.entries(groupBySection(diagnostics, code)).map(([id, items]) => [id, items.length]));
 }

@@ -31,7 +31,9 @@ export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, onAd
   const onKeyDown = (event: KeyboardEvent<HTMLTableSectionElement>) => {
     const input = event.target as HTMLElement;
     if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) return;
-    if (event.key === 'Enter') { event.preventDefault(); input.blur(); input.focus(); return; }
+    if (event.key === 'Enter') {
+      if (event.nativeEvent.isComposing) return;
+      event.preventDefault(); input.blur(); input.focus(); return; }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     if (input instanceof HTMLSelectElement) return;
     const cell = input.closest('td'), row = cell?.parentElement as HTMLTableRowElement | null;
@@ -57,11 +59,11 @@ export function TextCell({ label, value, onCommit, pointer, mono, readOnly, tour
     inputMode?: 'decimal' | 'numeric' }) {
   const [local, setLocal] = useState(value);
   useEffect(() => setLocal(value), [value]);
-  const { props } = useDiagnostics(pointer ?? '\u0000');
+  const { props } = useDiagnostics(pointer);
   if (readOnly) return <span className={mono ? 'mono' : undefined} data-tour={tour}>{value}</span>;
   return <>
     <input aria-label={label} value={local} inputMode={inputMode} className={mono ? 'mono' : undefined} data-tour={tour}
-      {...(pointer ? props : {})}
+      {...props}
       onChange={event => setLocal(event.target.value)}
       onBlur={() => { if (local !== value) onCommit(local); }} />
     {pointer && <DiagnosticBadge pointer={pointer} />}

@@ -1,12 +1,13 @@
 import { Popover } from 'radix-ui';
 import { AlertCircle } from 'lucide-react';
 import type { Diagnostic } from '../../../account-api';
-import { SECTIONS, sectionOf, type SectionId } from '../../../lib/studio-diagnostics';
+import { SECTIONS, groupBySection, type SectionId } from '../../../lib/studio-diagnostics';
 import { Button } from '../../ui/button';
 
 /** Lists the problems by section, each linking to where it can be fixed. */
-export function ProblemPopover({ diagnostics, href }: { diagnostics: Diagnostic[]; href: (s: SectionId) => string }) {
-  const groups = SECTIONS.map(s => ({ ...s, items: diagnostics.filter(d => sectionOf(d.path) === s.id) })).filter(g => g.items.length);
+export function ProblemPopover({ diagnostics, href, code }: { diagnostics: Diagnostic[]; href: (s: SectionId) => string; code?: string }) {
+  const grouped = groupBySection(diagnostics, code);
+  const groups = SECTIONS.map(s => ({ ...s, items: grouped[s.id] ?? [] })).filter(g => g.items.length);
   if (!diagnostics.length) return <span className="studio-ok">No problems</span>;
   return <Popover.Root>
     <Popover.Trigger asChild>

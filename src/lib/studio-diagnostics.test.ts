@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { countBySection, sectionOf } from './studio-diagnostics';
+import { countBySection, groupBySection, sectionOf } from './studio-diagnostics';
 test.each([
   ['/configuration/positions/0', 'overview'], ['/configuration/name', 'overview'], ['/configuration/version', 'overview'],
   ['/configuration/rates/0/tiers/2026-01-01/1/to', 'rates'], ['/configuration/schedule_types/0/frequency', 'schedules'],
@@ -46,4 +46,16 @@ test('counts other codes by their prefixed pointers, presentation ones included'
     { path: '/presentation/actions/2', code: 'c', message: 'm' },
     { path: '/configuration/name', code: 'c', message: 'm' },
   ], 'configuration_invalid')).toEqual({ screen: 1, overview: 1 });
+});
+
+test('groups bare presentation_invalid pointers the way the counts do', () => {
+  const diagnostics = [
+    { path: '/opening/fields/0', code: 'c', message: 'a' }, { path: '/actions/2', code: 'c', message: 'b' },
+    { path: '/opening/layout/1', code: 'c', message: 'c' },
+  ];
+  const groups = groupBySection(diagnostics, 'presentation_invalid');
+  expect(Object.fromEntries(Object.entries(groups).map(([id, items]) => [id, items.length])))
+    .toEqual(countBySection(diagnostics, 'presentation_invalid'));
+  expect(groups.opening?.map(d => d.message)).toEqual(['a', 'c']);
+  expect(groups.screen?.map(d => d.message)).toEqual(['b']);
 });

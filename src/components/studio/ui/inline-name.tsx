@@ -9,11 +9,18 @@ export function InlineName({ label, value, onRename, readOnly, tour }:
   const [draft, setDraft] = useState(value);
   const [problem, setProblem] = useState<string>();
   const opener = useRef<HTMLButtonElement>(null);
-  const close = () => { setEditing(false); setProblem(undefined); requestAnimationFrame(() => opener.current?.focus()); };
-  const commit = () => {
-    if (draft === value) return close();
+  // Closing never moves focus by itself: only Enter and Escape return it to the pencil, so a blur
+  // (Tab or a click elsewhere) leaves focus where the user sent it.
+  const close = (restoreFocus: boolean) => {
+    setEditing(false); setProblem(undefined);
+    if (restoreFocus) requestAnimationFrame(() => opener.current?.focus());
+  };
+  // Like TextCell, a blur commits. A rename that returns a problem keeps the old name and closes the editor
+  // on blur (nothing stuck); on Enter the problem stays visible so it can be fixed.
+  const commit = (viaEnter: boolean) => {
+    if (draft === value) return close(viaEnter);
     const found = onRename(draft);
-    if (found) setProblem(found); else close();
+    if (found && viaEnter) setProblem(found); else close(viaEnter);
   };
   if (!editing) return <span className="studio-inline-name" data-tour={tour}>
     <span className="mono">{value}</span>
@@ -24,10 +31,10 @@ export function InlineName({ label, value, onRename, readOnly, tour }:
     <input aria-label={'New name for ' + label} className="mono" value={draft} autoFocus aria-invalid={problem ? true : undefined}
       onChange={event => { setDraft(event.target.value); setProblem(undefined); }}
       onKeyDown={event => {
-        if (event.key === 'Enter') { event.preventDefault(); commit(); }
-        if (event.key === 'Escape') { event.preventDefault(); close(); }
+        if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); commit(true); }
+        if (event.key === 'Escape') { event.preventDefault(); close(true); }
       }}
-      onBlur={() => { if (!problem) close(); }} />
+      onBlur={() => commit(false)} />
     {problem && <small className="field-error" role="alert">{problem}</small>}
   </span>;
 }
