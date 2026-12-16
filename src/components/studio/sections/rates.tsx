@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import type { Diagnostic, PublishedAccountType } from '../../../account-api';
+import type { PublishedAccountType } from '../../../account-api';
 import { addRate, removeRate } from '../../../lib/configuration-edit';
 import { rename, usesOf } from '../../../lib/configuration-rename';
 import { fromRateTables, isRealDate, rateProblems, toRateTables, type RateTable, type RateVersion, type TierRow } from '../../../lib/rate-tables';
@@ -141,22 +141,22 @@ function RateCard({ table, index, props, base, problems, onTable, onRename, onDe
   </SectionCard>;
 }
 
+const NONE: Record<string, RateTable> = {};
+
 export function RatesSection(props: SectionProps) {
-  const { configuration, readOnly, edit, api, draft, report } = props;
+  const { configuration, readOnly, edit, api, draft, updateDraft } = props;
   const derived = useMemo(() => toRateTables(configuration.rates), [configuration.rates]);
-  // Tables with problems stay as typed, so half-entered values are not lost; they reach the configuration once they are sound.
-  const [typed, setTyped] = useState<Record<string, RateTable>>({});
+  // Tables with problems stay as typed, in the draft, so half-entered values survive a change of section or a reload;
+  // they reach the configuration once they are sound. The workspace counts them whichever section is open.
+  const typed = draft?.typed_rates ?? NONE;
+  const setTyped = (change: (current: Record<string, RateTable>) => Record<string, RateTable>) => updateDraft?.(d => {
+    const { typed_rates: _before, ...rest } = d;
+    const next = change(d.typed_rates ?? {});
+    return Object.keys(next).length ? { ...rest, typed_rates: next } : rest;
+  });
   const shown = derived.map(table => typed[table.name] ?? table);
   const signature = JSON.stringify(shown);
-  const typedNames = Object.keys(typed).join('|');
   const problems = useMemo(() => (JSON.parse(signature) as RateTable[]).map(table => rateProblems([table])), [signature]);
-  // Only tables with uncommitted rows are reported: the engine has not seen them. A stored table is the engine's to count.
-  const reported = useMemo<Diagnostic[]>(() => (JSON.parse(signature) as RateTable[]).flatMap((table, index) =>
-    typedNames.split('|').includes(table.name) ? problems[index].map(problem => ({
-      path: `/configuration/rates/${index}/tiers/${problem.date ?? ''}${problem.row !== undefined ? '/' + problem.row : ''}${problem.field ? '/' + problem.field : ''}`,
-      code: 'rate_invalid',
-      message: [problem.date, problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined, problem.message].filter(Boolean).join(', '),
-    })) : []), [signature, typedNames, problems]);
 
   const [base, setBase] = useState<PublishedAccountType>();
   const baseRevision = draft?.origin === 'edit' ? draft.base_revision : undefined;
@@ -167,10 +167,6 @@ export function RatesSection(props: SectionProps) {
     return () => { active = false; };
   }, [api, baseRevision]);
   const baseTables = useMemo(() => base ? toRateTables(base.configuration.rates) : [], [base]);
-
-  // The workspace counts these in the Rates nav item even before the engine has looked at the draft.
-  useEffect(() => report?.('rates', reported), [reported, report]);
-  useEffect(() => () => report?.('rates', []), [report]);
 
   const setTable = (index: number, next: RateTable) => {
     const name = derived[index].name;

@@ -169,3 +169,28 @@ export function changedTables(before: unknown, after: unknown): string[] {
   }
   return changed;
 }
+
+/** Whether `value` has the shape of a rate table, so a stored one cannot make an editor throw. */
+export function isRateTable(value: unknown): value is RateTable {
+  const t = value as RateTable | null;
+  const text = (x: unknown) => typeof x === 'string';
+  return !!t && typeof t === 'object' && text(t.name) && Array.isArray(t.versions) && t.versions.every(v =>
+    !!v && text(v.date) && Array.isArray(v.tiers) && v.tiers.every(r => !!r && text(r.from) && text(r.to) && text(r.percent)));
+}
+
+/**
+ * Problems in tables the user has typed but that are not sound enough to write into the configuration yet.
+ * The engine has not seen those rows, so these are the only place they are counted. `typed` is keyed by table name;
+ * pointers follow the table's position in the configuration.
+ */
+export function typedRateDiagnostics(stored: RateTable[], typed: Record<string, RateTable>): { path: string; code: string; message: string }[] {
+  return stored.flatMap((table, index) => {
+    const shown = typed[table.name];
+    if (!shown) return [];
+    return rateProblems([shown]).map(problem => ({
+      path: `/configuration/rates/${index}/tiers/${problem.date ?? ''}${problem.row !== undefined ? '/' + problem.row : ''}${problem.field ? '/' + problem.field : ''}`,
+      code: 'rate_invalid',
+      message: [problem.date, problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined, problem.message].filter(Boolean).join(', '),
+    }));
+  });
+}

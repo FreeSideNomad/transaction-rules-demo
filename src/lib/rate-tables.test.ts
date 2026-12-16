@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables } from './rate-tables';
+import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics } from './rate-tables';
 
 const savings = [{ name: 'interest', tiers: { '2027-01-01': [
   { from: '0', to: '10000', rate: '0.01825' }, { from: '10000', to: '1000000', rate: '0.0365' },
@@ -84,4 +84,15 @@ test('a numeric rate converts to an exact percentage', () => {
   const base = [{ name: 'r', tiers: { '2027-01-01': [{ from: '0', to: '10', rate: 0.05 }] } }];
   expect(toRateTables(base)[0].versions[0].tiers[0].percent).toBe('5');
   expect(changedTables(base, fromRateTables(toRateTables(base)))).toEqual([]);
+});
+
+describe('typedRateDiagnostics', () => {
+  const stored = toRateTables([{ name: 'interest', tiers: { '2027-01-01': [{ from: '0', to: '100', rate: '0.01' }] } }] as any);
+  test('a typed table with a bad row is reported at its field; a sound or absent one is not', () => {
+    const typed = { interest: { ...stored[0], versions: [{ date: '2027-01-01', tiers: [{ from: '0', to: '', percent: 'x' }] }] } };
+    expect(typedRateDiagnostics(stored, typed).map(d => d.path)).toEqual([
+      '/configuration/rates/0/tiers/2027-01-01/0/to', '/configuration/rates/0/tiers/2027-01-01/0/rate']);
+    expect(typedRateDiagnostics(stored, {})).toEqual([]);
+    expect(typedRateDiagnostics(stored, { gone: typed.interest })).toEqual([]);
+  });
 });

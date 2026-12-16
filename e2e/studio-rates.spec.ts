@@ -69,6 +69,29 @@ test('a half-typed tier is marked in its cell, counted once and listed in the dr
   await expect(page.getByLabel('Problems')).toContainText('tier 1');
 });
 
+test('a half-typed tier survives a change of section and a reload, and keeps counting meanwhile', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
+  const rate = page.locator('[data-tour="rate:interest:tier:1:rate"]');
+  await rate.fill('abc');
+  await rate.press('Enter');
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1 problem');
+  await page.locator('[data-tour="studio:nav:overview"]').click();
+  await expect(page.locator('[data-tour="rate:interest"]')).toHaveCount(0);
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1 problem');
+  await expect(page.getByRole('region', { name: 'Draft actions' }).getByRole('button', { name: '1 problem' })).toBeVisible();
+  await page.locator('[data-tour="studio:nav:rates"]').click();
+  await expect(rate).toHaveValue('abc');
+  await expect(rate).toHaveAttribute('aria-invalid', 'true');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('typed_rates'))).toBe(true);
+  await page.reload();
+  await expect(rate).toHaveValue('abc');
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1 problem');
+  // Once the row is sound again nothing is left to count.
+  await rate.fill('2');
+  await rate.press('Enter');
+  await expect(page.locator('[data-tour="studio:nav:rates"]')).not.toContainText('problem');
+});
+
 test('removing an effective date asks first and the last one stays', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/rates');
   const card = page.locator('[data-tour="rate:interest"]');

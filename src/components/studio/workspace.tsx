@@ -6,6 +6,7 @@ import { withoutCalendars } from '../../lib/configuration-calendars';
 import { engineNamesOf, type Presentation } from '../../lib/presentation-doc';
 import { latestOf } from '../../lib/revisions';
 import { splitDiagnostics } from '../../lib/presentation-diagnostics';
+import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
 import { countBySection, type SectionId } from '../../lib/studio-diagnostics';
 import type { Draft } from '../../lib/studio-drafts';
 import { Notice } from '../page-chrome';
@@ -110,7 +111,12 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
     if (JSON.stringify(previous[source] ?? []) === JSON.stringify(list)) return previous;
     return { ...previous, [source]: list };
   }), []);
-  const ownList = useMemo(() => Object.values(own).flat(), [own]);
+  // Rate rows typed but not sound yet live in the draft, so they count whichever section is open.
+  const typedRates = draft?.typed_rates;
+  const ownList = useMemo(() => [
+    ...(typedRates && draft ? typedRateDiagnostics(toRateTables(draft.configuration.rates), typedRates) : []),
+    ...Object.values(own).flat(),
+  ], [own, typedRates, draft?.configuration.rates]);
   // One list for the nav counts, the bar and the popover. Engine pointers become absolute so the code no longer matters.
   const merged = useMemo(() => [
     ...validation.diagnostics.map(d => validation.code === 'presentation_invalid' && !(d.path === '/presentation' || d.path.startsWith('/presentation/'))

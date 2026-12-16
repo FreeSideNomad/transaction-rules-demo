@@ -2,6 +2,7 @@ import type { PublishedAccountType } from '../account-api';
 import { asConfiguration, type Configuration } from './configuration-doc';
 import { withoutCalendars } from './configuration-calendars';
 import type { Presentation } from './presentation-doc';
+import { isRateTable, type RateTable } from './rate-tables';
 
 export type DraftOrigin = 'edit' | 'duplicate' | 'new';
 export interface CalendarEdit { base_revision: string; calendar: Record<string, unknown> }
@@ -10,6 +11,8 @@ export interface Draft {
   configuration: Configuration; presentation?: Presentation;
   bindings: { name: string; revision: string }[];
   calendar_edits: Record<string, CalendarEdit>;
+  /** Rate tables typed but not yet sound enough for the configuration, by table name. The editors restore them; assembling and publishing ignore them. */
+  typed_rates?: Record<string, RateTable>;
   note?: string; updated_at: string;
   /** The last settled validation, so the catalog can show a status without describing every draft. */
   last_validation?: { state: 'valid' | 'invalid'; count: number };
@@ -47,8 +50,9 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeo
 /** Only the bad parts go: an unusable binding entry or presentation does not cost the whole draft. */
 function withReadableParts(draft: Draft): Draft {
   const bindings = draft.bindings.filter(b => isPlainObject(b) && typeof b.name === 'string' && typeof b.revision === 'string');
-  const { presentation, ...rest } = draft;
-  return { ...rest, bindings, ...(isPlainObject(presentation) ? { presentation } : {}) };
+  const { presentation, typed_rates, ...rest } = draft;
+  const typed = isPlainObject(typed_rates) ? Object.fromEntries(Object.entries(typed_rates).filter(([name, table]) => isRateTable(table) && table.name === name)) : {};
+  return { ...rest, bindings, ...(isPlainObject(presentation) ? { presentation } : {}), ...(Object.keys(typed).length ? { typed_rates: typed as Record<string, RateTable> } : {}) };
 }
 
 export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, now = () => new Date().toISOString(), _newId = randomId): DraftStore {

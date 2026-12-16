@@ -93,6 +93,20 @@ describe('draft store', () => {
   });
 });
 
+describe('typed rates', () => {
+  test('are kept when well formed and dropped when not', () => {
+    const good = { ...blankDraft(id), updated_at: '2026-12-15T10:00:00Z' };
+    const table = { name: 'interest', versions: [{ date: '2027-01-01', tiers: [{ from: '0', to: '', percent: 'x' }] }] };
+    const stored = { a1: { ...good, id: 'a1', typed_rates: { interest: table } }, a2: { ...good, id: 'a2', typed_rates: { interest: { name: 'interest', versions: [null] } } },
+      a3: { ...good, id: 'a3' } };
+    const store = createDraftStore(memory(JSON.stringify(stored)), undefined, id);
+    expect(store.get('a1')?.typed_rates).toEqual({ interest: table });
+    expect(store.get('a2')?.typed_rates).toBeUndefined();
+    expect(store.get('a3')?.typed_rates).toBeUndefined();
+    expect(store.dropped).toBe(0);
+  });
+});
+
 describe('draft store with two tabs', () => {
   const shared = () => { const map = new Map<string, string>();
     return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v), map }; };
