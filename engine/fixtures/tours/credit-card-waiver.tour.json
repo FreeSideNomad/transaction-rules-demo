@@ -15,7 +15,7 @@
         "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" } },
       "expect": { "new_postings": { "late_fee": 0 } } },
     { "id": "due", "screen": "history", "anchor": "action:day_end",
-      "text": "Run day ends to {to}. The waiver covered the 15 January due date, so no fee posted then. It ended on 1 February, so the 15 February late fee of 35 posts as usual.",
+      "text": "Run day ends to {to}. The waiver covered the 15 January due date, so no fee posted then. It ended on 1 February, so the February late fee of 35 posts as usual, on 16 February: 15 February 2027 is a holiday on the card's calendar.",
       "control": "day_end", "values": { "to": "2027-02-18" },
       "action": { "kind": "advance", "to": "2027-02-18" },
       "expect": { "positions": { "fees": "35", "billed_interest": "24.98" }, "new_postings": { "late_fee": 1 } } },
