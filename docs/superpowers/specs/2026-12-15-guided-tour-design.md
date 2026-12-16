@@ -1,6 +1,6 @@
 # Guided tour design
 
-Date: 2026-12-15. Status: approved in brainstorming. It builds on the [optional walkthroughs in PLAN.md](../../../PLAN.md#optional-walkthroughs).
+Date: 2026-12-15. Status: slice 1 (tiered savings) shipped 2026-12-15; slices 2 and 3 pending. It builds on the [optional walkthroughs in PLAN.md](../../../PLAN.md#optional-walkthroughs).
 
 ## Goal
 

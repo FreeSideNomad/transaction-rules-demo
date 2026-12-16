@@ -102,6 +102,7 @@ Keep the same flow across the three catalogs. Find or create an item, edit a dra
 - Use visible text alongside status color for posted versus projected amounts, frozen versus adjusted postings, fixed versus calculated instalments, and inherited versus overridden terms.
 - Preserve unsaved inputs during validation and let users return from a preview to the editor. For direct links to missing or archived items, identify the item state and offer navigation back to its catalog.
 - Keep first-use navigation task-based. The account list, creation form, ledger, forecast, and terms editors are discoverable on their own. Optional walkthroughs can point to these same screens and actions.
+- **Guided tour.** Visitors start a tour from the Accounts page or the top bar's Tour link. A tour opens its own account, highlights each control, and prefills the action dialog. The visitor can act by hand or press Next to have the tour play the step through the real dialog. Progress survives a reload. Reset scenario discards the tour account and opens a fresh one; Exit keeps the account for further exploring.
 
 ## Route map
 
