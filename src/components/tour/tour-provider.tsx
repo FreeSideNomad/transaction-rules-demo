@@ -2,9 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
 import { completesOnApply, meetsExpectation, stepPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
 import { actionIds, constraintReason, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
+import { studioPaths } from '../studio/studio-routes';
 import { configuredAccountPath } from '../account-paths';
 import { draftStore } from '../studio/drafts-context';
-import { startStudioRun, useStudioStep } from './studio-run';
+import { liveStep, startStudioRun, useStudioStep } from './studio-run';
 
 export type ActiveTour = {
   tour: Tour; step: TourStep; index: number; kind: 'account' | 'studio';
@@ -118,7 +119,8 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   // Each step routes to its screen.
   const target = step && progress ? stepPath(step, progress) : undefined;
   useEffect(() => {
-    if (target && location.hash !== target) location.hash = target;
+    // A hash that differs only in its query (the publish dialog's ?published=1) already shows the target.
+    if (target && location.hash !== target && location.hash.split('?')[0] !== target.split('?')[0]) location.hash = target;
   }, [target]);
 
   const start = useCallback(async (id: string) => {
@@ -191,7 +193,7 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
       save({ ...progress, step: Math.max(0, index) });
     };
     return {
-      tour: current, step, index: progress.step, kind: current.kind, accountId: progress.accountId, draftId: progress.draftId,
+      tour: current, step: liveStep(step, current.kind === 'studio', progress.controls), index: progress.step, kind: current.kind, accountId: progress.accountId, draftId: progress.draftId,
       mismatch,
       // The publish dialog removes the draft a moment before the revision view shows: that is not a lost draft.
       missing: studio && !progress.revision ? run.draftMissing && (step.action as { kind?: string } | undefined)?.kind !== 'publish' : missing,
@@ -209,11 +211,18 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
       // Open the fresh account first, so a failure leaves the old one in place.
       reset: async () => {
         if (current.kind === 'studio') {
-          // The next run's draft first; then the old run's draft, if the workspace no longer shows it.
+          // The next run's draft first; then the old run's draft, once the workspace has moved on to the new one.
           const oldDraft = progress.draftId;
           try { await start(current.id); }
           catch (failure) { throw new Error('The scenario could not reset: ' + message(failure)); }
-          if (oldDraft && oldDraft !== latest.current?.draftId) draftStore.remove(oldDraft);
+          const fresh = latest.current?.draftId;
+          if (oldDraft && fresh && oldDraft !== fresh) {
+            // Removing it while the workspace still shows it would flash a lost draft: wait for the hash, for a bounded time.
+            for (let waited = 0; waited < 3000 && !location.hash.startsWith(studioPaths.draft(fresh)); waited += 50) {
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            draftStore.remove(oldDraft);
+          }
           return;
         }
         const previous = progress.accountId ?? '';

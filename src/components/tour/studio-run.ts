@@ -32,7 +32,13 @@ export type StudioStepState = { items?: ChecklistItem[]; valid?: boolean; draftM
 
 /** Polls the run's draft while a build step or checkpoint is showing: the checklist, and whether the draft describes. */
 export function useStudioStep(api: AccountApi, step: TourStep | undefined, draftId: string | undefined, published: boolean): StudioStepState {
-  const [state, setState] = useState<StudioStepState>({ draftMissing: false });
+  // The state is tagged with the step it was computed for: on the render where the step changes, the
+  // previous step's items are still held here until the effect below resets them, and must not be read.
+  const key = `${draftId}:${step?.id}`;
+  const [keyed, setKeyed] = useState<{ key: string; state: StudioStepState }>({ key, state: { draftMissing: false } });
+  const state = keyed.key === key ? keyed.state : { draftMissing: false };
+  const setState = (update: StudioStepState | ((previous: StudioStepState) => StudioStepState)) =>
+    setKeyed(previous => ({ key, state: typeof update === 'function' ? update(previous.key === key ? previous.state : { draftMissing: false }) : update }));
   const build = step?.build as Piece[] | undefined;
   const checkpoint = step?.expect?.valid === true;
   useEffect(() => {
@@ -63,6 +69,12 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
     const loop = () => { void tick().finally(() => { if (active) timer = window.setTimeout(loop, 300); }); };
     loop();
     return () => { active = false; clearTimeout(timer); };
-  }, [api, draftId, build, checkpoint, published]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, draftId, build, checkpoint, published, key]);
   return state;
+}
+
+/** A studio run's step with its control turned into the id the action was published with; other steps are unchanged. */
+export function liveStep(step: TourStep, studio: boolean, controls: Record<string, string> | undefined): TourStep {
+  return studio && step.control ? { ...step, control: controls?.[step.control] ?? step.control } : step;
 }
