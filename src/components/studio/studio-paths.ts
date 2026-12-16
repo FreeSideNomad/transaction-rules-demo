@@ -8,3 +8,4 @@ export const studioCalendarsPath = '#/studio/calendars';
 export const studioCalendarPath = (revision: string) => '#/studio/calendars/' + encodeURIComponent(revision);
 export const studioComparePath = (left: string, right: string) =>
   '#/studio/compare?left=' + encodeURIComponent(left) + '&right=' + encodeURIComponent(right);
+export { studioPaths } from './studio-routes';

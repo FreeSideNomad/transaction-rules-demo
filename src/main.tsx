@@ -17,6 +17,7 @@ import { RevisionComparison } from './components/studio/revision-comparison';
 import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
+import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
 import { Button } from './components/ui/button';
 import { WorkspacePage } from './components/workspace-page';
 import { leaveGuard } from './components/use-unsaved-guard';
@@ -35,17 +36,11 @@ const pages = {
   accounts: { path: 'accounts', label: 'Accounts' },
   'configured-account': { path: 'accounts/detail', label: 'Account detail' },
   'configured-opening': { path: 'accounts/new', label: 'Open account' },
-  'account-type': { path: 'studio/account-types', label: 'Account types' },
-  'account-type-revision': { path: 'studio/account-types/revision', label: 'Account type revision' },
-  'account-type-edit': { path: 'studio/account-types/edit', label: 'Edit Account Type' },
-  'account-type-rates': { path: 'studio/account-types/rates', label: 'Edit rates' },
-  'revision-comparison': { path: 'studio/compare', label: 'Compare revisions' },
+  studio: { path: 'studio/account-types', label: 'Account types' },
   workspace: { path: 'workspace', label: 'Workspace' },
-  calendar: { path: 'studio/calendars', label: 'Calendars' },
-  'calendar-revision': { path: 'studio/calendars/revision', label: 'Calendar revision' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string; section?: 'terms' | 'compare' | 'schedule'; bind?: string; right?: string; other?: string };
+type Route = { page: Page; id?: string; section?: 'terms' | 'compare' | 'schedule'; other?: string; studio?: StudioRoute; bind?: string };
 
 function currentRoute(): Route {
   const hash = window.location.hash;
@@ -61,43 +56,20 @@ function currentRoute(): Route {
     const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : path.endsWith('/schedule') ? 'schedule' : undefined;
     return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
   }
-  const studioType = /^studio\/account-types\/([^/]+?)(\/edit|\/rates)?$/.exec(path);
-  if (studioType) {
-    let id: string;
-    try {
-      id = decodeURIComponent(studioType[1]);
-    } catch {
-      return { page: 'account-type' };
-    }
-    if (id === 'new' && !studioType[2]) return { page: 'account-type-edit' };
-    // 'new' is the create route, never a revision called new.
-    if (id === 'new') return { page: 'account-type' };
-    if (studioType[2] === '/rates') return { page: 'account-type-rates', id };
-    if (studioType[2] === '/edit') {
-      return { page: 'account-type-edit', id, bind: bindParam(hash) };
-    }
-    return { page: 'account-type-revision', id };
-  }
-  if (path === 'studio/compare') {
-    const query = new URLSearchParams(hash.split('?')[1] ?? '');
-    const left = query.get('left'), right = query.get('right');
-    if (left && right) return { page: 'revision-comparison', id: left, right };
-    return { page: 'account-type' };
-  }
-  const studioCalendar = /^studio\/calendars\/([^/]+)$/.exec(path);
-  if (studioCalendar) {
-    try {
-      return { page: 'calendar-revision', id: decodeURIComponent(studioCalendar[1]) };
-    } catch {
-      return { page: 'calendar' };
-    }
-  }
+  const studio = parseStudioRoute(path, new URLSearchParams(hash.split('?')[1] ?? ''));
+  if (studio) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
   return { page: (Object.keys(pages) as Page[]).find(page => pages[page].path === path) ?? 'accounts' };
 }
 
 const useNavigation = create<Route>(() => currentRoute());
 const accountPages = ['configured-account', 'configured-opening'] as const;
-const studioTypePages = ['account-type', 'account-type-revision', 'revision-comparison', 'account-type-edit', 'account-type-rates'] as const;
+// What the breadcrumb calls each Studio page.
+const studioLabels: Record<StudioRoute['page'], string> = {
+  catalog: 'Account types', revision: 'Account type revision', draft: 'Draft', 'draft-compare': 'Compare draft',
+  compare: 'Compare revisions', calendars: 'Calendars', calendar: 'Calendar revision',
+  'legacy-edit': 'Edit Account Type', 'legacy-new': 'Edit Account Type',
+};
+const studioCalendarPages = ['calendars', 'calendar'] as const;
 
 function Accounts() {
   const [query, setQuery] = useState('');
@@ -184,8 +156,23 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
   </section>;
 }
 
+// Until Task 9 adds StudioPage, routes that have no screen yet show the closest old one.
+function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }) {
+  switch (route.page) {
+    case 'catalog': case 'draft': case 'draft-compare': return <AccountTypeList api={browserAccountApi} />;
+    case 'revision': return <AccountTypeRevision id={route.revision} api={browserAccountApi} key={route.revision} />;
+    case 'legacy-new': return <AccountTypeEditor api={browserAccountApi} key={'new' + (bind ?? '')} />;
+    case 'legacy-edit': return route.section === 'rates'
+      ? <RateEditor revision={route.revision} api={browserAccountApi} key={route.revision} />
+      : <AccountTypeEditor base={route.revision} bind={bind} api={browserAccountApi} key={route.revision + (bind ?? '')} />;
+    case 'compare': return <RevisionComparison left={route.left} right={route.right} api={browserAccountApi} key={route.left + route.right} />;
+    case 'calendars': return <CalendarList api={browserAccountApi} />;
+    case 'calendar': return <CalendarRevision id={route.revision} api={browserAccountApi} key={route.revision} />;
+  }
+}
+
 function App() {
-  const { page, id, section, bind, right, other } = useNavigation();
+  const { page, id, section, other, studio: studioRoute, bind } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
     // A declined question about unsaved edits keeps the route, while the guard restores the URL.
@@ -202,16 +189,20 @@ function App() {
       window.removeEventListener('popstate', popped);
     };
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [page, id]);
-  const studio = page === 'calendar' || page === 'calendar-revision' || studioTypePages.some(item => item === page);
+  useEffect(() => { window.scrollTo(0, 0); }, [page, id, studioRoute]);
+  const studio = page === 'studio';
+  const calendars = studioRoute !== undefined && studioCalendarPages.some(item => item === studioRoute.page);
   const navItems = [
     { label: 'Account workspace', links: [
-      { page: 'accounts', icon: List, label: 'All accounts' },
-      { page: 'workspace', icon: HardDrive, label: 'Workspace' },
+      { key: 'accounts', href: '#/accounts', icon: List, label: 'All accounts',
+        current: page === 'accounts', active: accountPages.some(account => account === page) },
+      { key: 'workspace', href: '#/workspace', icon: HardDrive, label: 'Workspace', current: page === 'workspace', active: false },
     ] },
     { label: 'Product Studio', links: [
-      { page: 'account-type', icon: FileSliders, label: 'Account types' },
-      { page: 'calendar', icon: CalendarDays, label: 'Calendars' },
+      { key: 'types', href: studioPaths.catalog, icon: FileSliders, label: 'Account types',
+        current: studioRoute?.page === 'catalog', active: studio && !calendars },
+      { key: 'calendars', href: studioPaths.calendars, icon: CalendarDays, label: 'Calendars',
+        current: studioRoute?.page === 'calendars', active: calendars },
     ] },
   ] as const;
   return <div className="shell">
@@ -225,11 +216,9 @@ function App() {
       <nav aria-label="Workspace navigation" className="workspace-nav">
         {navItems.map(group => <div className="nav-group" key={group.label}>
           <p>{group.label}</p>
-          {group.links.map(item => <a key={item.page} href={'#/' + pages[item.page].path}
-            aria-current={page === item.page ? 'page' : undefined}
-            data-section-active={item.page === 'accounts' && accountPages.some(account => account === page)
-              || item.page === 'calendar' && page === 'calendar-revision'
-              || item.page === 'account-type' && studioTypePages.some(item => item === page) || undefined}>
+          {group.links.map(item => <a key={item.key} href={item.href}
+            aria-current={item.current ? 'page' : undefined}
+            data-section-active={item.active || undefined}>
             <item.icon size={17} aria-hidden="true" />{item.label}</a>)}
         </div>)}
       </nav>
@@ -240,7 +229,7 @@ function App() {
         <nav aria-label="Breadcrumb">
           {page === 'accounts' ? <span aria-current="page">Accounts</span> : <>
             {studio ? <span>Product Studio</span> : <a href="#/accounts">Accounts</a>}
-            <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{pages[page].label}</span>
+            <ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{studioRoute ? studioLabels[studioRoute.page] : pages[page].label}</span>
           </>}
         </nav>
         <div className="topbar-links">
@@ -257,14 +246,8 @@ function App() {
           {page === 'accounts' && <Accounts />}
           {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} other={other} api={browserAccountApi} key={id} />}
           {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
-          {page === 'account-type' && <AccountTypeList api={browserAccountApi} />}
-          {page === 'account-type-revision' && id && <AccountTypeRevision id={id} api={browserAccountApi} key={id} />}
-          {page === 'account-type-edit' && <AccountTypeEditor base={id} bind={bind} api={browserAccountApi} key={(id ?? 'new') + (bind ?? '')} />}
-          {page === 'account-type-rates' && id && <RateEditor revision={id} api={browserAccountApi} key={id} />}
-          {page === 'revision-comparison' && id && right && <RevisionComparison left={id} right={right} api={browserAccountApi} key={id + right} />}
+          {studioRoute && <StudioPageSwitch route={studioRoute} bind={bind} />}
           {page === 'workspace' && <WorkspacePage api={browserAccountApi} />}
-          {page === 'calendar' && <CalendarList api={browserAccountApi} />}
-          {page === 'calendar-revision' && id && <CalendarRevision id={id} api={browserAccountApi} key={id} />}
         </WorkspaceGate>
       </main>
     </div>
