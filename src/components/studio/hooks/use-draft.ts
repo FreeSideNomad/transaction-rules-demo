@@ -146,8 +146,15 @@ export function useDraft(api: AccountApi, id: string): DraftState {
     const count = settled === 'valid' ? 0 : problems;
     const current = latest.current?.last_validation;
     if (current?.state === settled && current.count === count) return;
-    update(d => ({ ...d, last_validation: { state: settled, count } }));
-  }, [settled, problems, update]);
+    // Recording a result is not an edit: it neither marks the draft unsaved nor changes its updated_at.
+    const value = { state: settled, count };
+    const record = (d: Draft): Draft => ({ ...d, last_validation: value });
+    if (!latest.current) return;
+    latest.current = record(latest.current);
+    if (pending.current) pending.current = record(pending.current);
+    setDraft(latest.current);
+    draftStore.recordValidation(latest.current.id, value);
+  }, [settled, problems]);
 
   // A bound calendar that cannot be fetched means the draft can never be assembled: say so rather than wait.
   const unreachable = !assembled && failedCalendars.length > 0;

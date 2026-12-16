@@ -17,6 +17,8 @@ export interface Draft {
 export interface DraftStore {
   list(): Draft[]; get(id: string): Draft | undefined; save(draft: Draft): Draft; remove(id: string): void;
   editDraftFor(lineage: string): Draft | undefined;
+  /** Stores the settled validation without counting as an edit: updated_at and the list order stay. */
+  recordValidation(id: string, value: NonNullable<Draft['last_validation']>): void;
   /** Entries dropped as unreadable since the store was created. */
   dropped: number;
 }
@@ -60,6 +62,7 @@ export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, 
     get: id => drafts[id],
     save: draft => { const saved = { ...draft, updated_at: now() }; drafts = { ...drafts, [saved.id]: saved }; write(); return saved; },
     remove: id => { const { [id]: _gone, ...rest } = drafts; drafts = rest; write(); },
+    recordValidation: (id, value) => { const d = drafts[id]; if (!d) return; drafts = { ...drafts, [id]: { ...d, last_validation: value } }; write(); },
     editDraftFor: lineage => Object.values(drafts).find(d => d.origin === 'edit' && lineageOf(d) === lineage),
   };
 }

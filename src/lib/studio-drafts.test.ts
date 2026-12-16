@@ -58,6 +58,20 @@ describe('draft store', () => {
     expect(reread.get(good.id)?.last_validation).toBeUndefined();
     expect(reread.dropped).toBe(0);
   });
+  test('recording a validation keeps updated_at, the order and persists', () => {
+    const storage = memory();
+    const times = ['2026-12-15T10:00:00Z', '2026-12-15T11:00:00Z', '2026-12-15T12:00:00Z'];
+    const store = createDraftStore(storage, () => times.shift()!, id);
+    const a = store.save({ ...editDraft(revision, id), updated_at: '' });
+    const b = store.save({ ...blankDraft(id), updated_at: '' });
+    store.recordValidation(a.id, { state: 'invalid', count: 3 });
+    expect(store.get(a.id)?.updated_at).toBe('2026-12-15T10:00:00Z');
+    expect(store.get(a.id)?.last_validation).toEqual({ state: 'invalid', count: 3 });
+    expect(store.list().map(d => d.id)).toEqual([b.id, a.id]);
+    expect(JSON.parse(storage.map.get(DRAFTS_KEY)!)[a.id].last_validation.count).toBe(3);
+    store.recordValidation('gone', { state: 'valid', count: 0 });
+    expect(store.get('gone')).toBeUndefined();
+  });
   test('editDraftFor finds only edit drafts of that lineage', () => {
     const store = createDraftStore(memory(), () => 't', id);
     store.save({ ...duplicateDraft(revision, 'bonus_saver', 'Bonus', id), updated_at: '' });

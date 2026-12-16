@@ -8,5 +8,6 @@ const lazy = () => store ??= createDraftStore(localStorage);
 export const draftStore: DraftStore = {
   get dropped() { return lazy().dropped; },
   list: () => lazy().list(), get: id => lazy().get(id), save: draft => lazy().save(draft), remove: id => lazy().remove(id),
+  recordValidation: (id, value) => lazy().recordValidation(id, value),
   editDraftFor: lineage => lazy().editDraftFor(lineage),
 };

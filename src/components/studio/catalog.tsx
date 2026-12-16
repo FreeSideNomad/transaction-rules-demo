@@ -37,6 +37,7 @@ function DraftCard({ draft, revisions }: { draft: Draft; revisions: PublishedAcc
   return <li className="catalog-draft">
     <a className="row-link" href={studioPaths.draft(draft.id)}>{labelOfDraft(draft)}</a>
     <small className="lineage-name">{origin}</small>
+    <small className="lineage-name mono">{lineageOf(draft) || 'no name yet'}</small>
     <span className="catalog-draft-meta">
       <small>{ago(draft.updated_at)}</small>
       {validation ? <Badge tone={validation.state === 'valid' ? 'live' : 'adjustment'}>
@@ -75,11 +76,11 @@ export function Catalog({ api }: { api: AccountApi }) {
     <Notice text={error} error />
     <Notice text={dropped ? `${dropped} unreadable ${dropped === 1 ? 'draft was' : 'drafts were'} removed.` : ''} />
     {drafts.length > 0 && <section className="panel" aria-labelledby="catalog-drafts">
-      <div className="panel-heading"><h2 id="catalog-drafts">Drafts in this browser</h2></div>
+      <div className="catalog-heading"><h2 id="catalog-drafts">Drafts in this browser</h2></div>
       <ul className="catalog-drafts">{drafts.map(draft => <DraftCard key={draft.id} draft={draft} revisions={revisions ?? []} />)}</ul>
     </section>}
     <section className="panel" aria-labelledby="catalog-published">
-      <div className="panel-heading"><h2 id="catalog-published">Published</h2></div>
+      <div className="catalog-heading"><h2 id="catalog-published">Published</h2></div>
       {!revisions ? (error ? null : <p className="empty" role="status">Loading Account Types…</p>)
         : rows.length ? <div className="table-scroll"><table>
           <thead><tr><th>Account Type</th><th>Latest</th><th className="numeric">Accounts</th><th>Modes</th><th>Actions</th></tr></thead>
@@ -104,7 +105,7 @@ export function Catalog({ api }: { api: AccountApi }) {
           })}</tbody>
         </table></div> : <p className="empty">No Account Types are published yet.</p>}
     </section>
-    {duplicating && <DuplicateDialog revision={duplicating} lineages={rows.map(row => row.latest.lineage)}
+    {duplicating && <DuplicateDialog revision={duplicating} lineages={[...rows.map(row => row.latest.lineage), ...drafts.filter(d => d.origin !== 'edit').map(lineageOf).filter(Boolean)]}
       onClose={() => setDuplicating(undefined)} onDone={id => { window.location.hash = studioPaths.draft(id); }} />}
   </>;
 }

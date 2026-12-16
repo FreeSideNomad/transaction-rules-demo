@@ -58,3 +58,42 @@ test('with the switch off the old list is shown', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Account types' })).toBeVisible();
   await expect(page.locator('[data-tour="studio:duplicate:tiered_savings"]')).toHaveCount(0);
 });
+
+const stored = (page: import('@playwright/test').Page) => page.evaluate(() =>
+  Object.values(JSON.parse(localStorage.getItem('studio.drafts.v1') ?? '{}')) as { updated_at: string; last_validation?: unknown }[]);
+
+test('recording a validation is not an edit', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await expect(page).toHaveURL(/#\/studio\/drafts\//);
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  await expect(bar).toContainText('Saved');
+  const before = (await stored(page))[0].updated_at;
+  await expect.poll(async () => (await stored(page))[0].last_validation).toBeTruthy();
+  await expect(bar).toContainText('Valid');
+  await expect(bar).toContainText('Saved');
+  await expect(bar).not.toContainText('Saving');
+  expect((await stored(page))[0].updated_at).toBe(before);
+  await page.goto('#/studio/account-types');
+  expect((await stored(page))[0].updated_at).toBe(before);
+});
+
+test('two copies of one type are told apart by name, and cannot share a new name', async ({ page }) => {
+  await page.goto('#/studio/account-types');
+  for (const name of ['bonus_saver', 'rainy_day']) {
+    await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
+    const dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
+    await dialog.getByLabel('Name').fill(name);
+    await dialog.getByLabel('Label').fill('Tiered savings copy');
+    await dialog.getByRole('button', { name: 'Duplicate' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings copy');
+    await page.goto('#/studio/account-types');
+  }
+  const drafts = page.getByRole('region', { name: 'Drafts in this browser' });
+  await expect(drafts.getByText('bonus_saver', { exact: true })).toBeVisible();
+  await expect(drafts.getByText('rainy_day', { exact: true })).toBeVisible();
+  await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
+  const dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
+  await dialog.getByLabel('Name').fill('bonus_saver');
+  await dialog.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(dialog.getByText('already exists')).toBeVisible();
+});
