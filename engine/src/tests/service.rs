@@ -2330,3 +2330,55 @@ fn a_returning_workspace_gets_the_bundled_calendars_as_new_revisions_and_keeps_i
     block_on(service.ensure_seeded()).unwrap();
     assert_eq!(block_on(store.calendars()).unwrap().len(), count);
 }
+
+const OLD_WORKSPACE: &str = include_str!("fixtures/workspace-0.3.1.json");
+const OLD_EXPORT_DETAIL: &str = "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.";
+
+fn account_ids(accounts: &[Value]) -> Vec<String> {
+    accounts.iter().map(|a| text(&a["id"]).to_string()).collect()
+}
+
+#[test]
+fn a_0_3_1_workspace_starts_clean() {
+    use crate::repo::{Workspace, WorkspaceDump};
+    let fresh = seeded();
+    let fresh_accounts = block_on(fresh.list_accounts()).unwrap();
+
+    // A returning browser's OPFS store holds the old workspace as it was stored.
+    let fixture: Value = serde_json::from_str(OLD_WORKSPACE).unwrap();
+    let store = Arc::new(SqliteStore::in_memory().unwrap());
+    block_on(store.import_workspace(WorkspaceDump {
+        schema: fixture["schema"].as_i64().unwrap(),
+        tables: fixture["tables"].as_object().unwrap().clone(),
+    }))
+    .unwrap();
+    let service = Service::new(store);
+    block_on(service.ensure_seeded()).unwrap();
+
+    block_on(service.list_types(None)).unwrap();
+    let accounts = block_on(service.list_accounts()).unwrap();
+    assert_eq!(account_ids(&accounts), account_ids(&fresh_accounts));
+    let labels: Vec<&str> = accounts.iter().map(|a| a["label"].as_str().unwrap_or("")).collect();
+    assert!(!labels.contains(&"My balloon") && !labels.contains(&"My savings"), "{labels:?}");
+    let balloon = block_on(service.get_account("balloon-mortgage")).unwrap();
+    assert_eq!(balloon["record"]["revision"], 1);
+    for id in account_ids(&accounts) {
+        block_on(service.get_account(&id)).unwrap();
+    }
+
+    let before = block_on(service.export_workspace()).unwrap();
+    block_on(service.ensure_seeded()).unwrap();
+    assert_eq!(block_on(service.export_workspace()).unwrap(), before);
+}
+
+#[test]
+fn importing_a_0_3_1_export_is_refused() {
+    let service = seeded();
+    let before = block_on(service.export_workspace()).unwrap();
+    let accounts = block_on(service.list_accounts()).unwrap();
+    let fixture: Value = serde_json::from_str(OLD_WORKSPACE).unwrap();
+    let detail = failure(block_on(service.import_workspace(fixture)), 422, "invalid_workspace");
+    assert_eq!(detail, OLD_EXPORT_DETAIL);
+    assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
+    assert_eq!(block_on(service.export_workspace()).unwrap(), before);
+}

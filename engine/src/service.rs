@@ -776,6 +776,21 @@ impl Service {
             .as_object()
             .cloned()
             .ok_or_else(|| invalid("The export has no tables."))?;
+        // An export from an earlier release cannot be read by this engine: say so before
+        // any other check, so the visitor learns why rather than seeing a configuration error.
+        let current_generation = tables
+            .get("workspace")
+            .and_then(Value::as_array)
+            .is_some_and(|rows| {
+                rows.iter().any(|row| {
+                    row["name"] == "seeded" && row["value"] == crate::repo::SEED_GENERATION
+                })
+            });
+        if !current_generation {
+            return Err(invalid(
+                "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.",
+            ));
+        }
         // Every stored configuration must describe before the store is touched, so a bad
         // document is refused whole and the store's own transaction does the rest.
         if let Some(rows) = tables.get("account_types").and_then(Value::as_array) {

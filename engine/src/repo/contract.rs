@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 pub async fn run_all(store: &dyn Store) {
     account_types_round_trip(store).await;
     workspace_seed_marker_and_reset(store).await;
+    workspace_older_seed_marker_is_not_seeded(store).await;
     workspace_export_round_trips(store).await;
     workspace_import_refuses_bad_documents(store).await;
     action_commit_checks_revision_and_is_idempotent(store).await;
@@ -88,9 +89,29 @@ async fn workspace_seed_marker_and_reset(store: &dyn Store) {
         .unwrap();
     store.mark_seeded().await.unwrap();
     assert!(store.is_seeded().await.unwrap());
+    let dump = store.export_workspace().await.unwrap();
+    assert_eq!(
+        dump.tables["workspace"],
+        serde_json::json!([{ "name": "seeded", "value": super::SEED_GENERATION }])
+    );
     store.reset().await.unwrap();
     assert!(!store.is_seeded().await.unwrap());
     assert!(store.account_types().await.unwrap().is_empty());
+}
+
+/// A marker written by an earlier release reads as not seeded until it is marked again.
+async fn workspace_older_seed_marker_is_not_seeded(store: &dyn Store) {
+    store.reset().await.unwrap();
+    let mut dump = store.export_workspace().await.unwrap();
+    dump.tables.insert(
+        "workspace".into(),
+        serde_json::json!([{ "name": "seeded", "value": "1" }]),
+    );
+    store.import_workspace(dump).await.unwrap();
+    assert!(!store.is_seeded().await.unwrap());
+    store.mark_seeded().await.unwrap();
+    assert!(store.is_seeded().await.unwrap());
+    store.reset().await.unwrap();
 }
 
 async fn workspace_export_round_trips(store: &dyn Store) {

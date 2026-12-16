@@ -532,15 +532,23 @@ impl Workspace for SqliteStore {
     async fn is_seeded(&self) -> RepoResult<bool> {
         self.with(|db| {
             db.query_row(
-                "SELECT EXISTS(SELECT 1 FROM workspace WHERE name = 'seeded')",
-                [],
+                "SELECT EXISTS(SELECT 1 FROM workspace WHERE name = 'seeded' AND value = ?1)",
+                [super::SEED_GENERATION],
                 |r| r.get(0),
             )
             .map_err(storage)
         })
     }
     async fn mark_seeded(&self) -> RepoResult<()> {
-        self.with(|db| db.execute("INSERT INTO workspace (name, value) VALUES ('seeded', '1') ON CONFLICT (name) DO NOTHING", []).map(|_| ()).map_err(storage))
+        self.with(|db| {
+            db.execute(
+                "INSERT INTO workspace (name, value) VALUES ('seeded', ?1)
+                 ON CONFLICT (name) DO UPDATE SET value = excluded.value",
+                [super::SEED_GENERATION],
+            )
+            .map(|_| ())
+            .map_err(storage)
+        })
     }
     async fn reset(&self) -> RepoResult<()> {
         self.with(|db| {

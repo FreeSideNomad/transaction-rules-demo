@@ -209,15 +209,11 @@ If a forecast twin is added for an instalment type (D1), its rules are covered b
 
 A browser seeded before this release holds the ten instalment accounts as forecast accounts, with their seed ids, at revision 1 unless the user changed them. Stored forecast accounts stay valid: forecast mode is still supported, and their revisions now also offer live.
 
-- **Default (D2): replace untouched seed accounts.**
-  - A new workspace key, `seed_generation` (absent means 1), is set to 2 by this release.
-  - On load, when the stored generation is below 2, `ensure_seeded` checks every bundled seed whose stored account is still untouched: it exists, is at account revision 1, and its mode differs from the bundled seed's. Each such account is deleted with its postings, operations and previews, and re-seeded, in one transaction per account.
-  - Accounts the user changed (revision > 1) and accounts the user opened stay as they are.
-  - The generation is written last, so an interrupted upgrade starts over. The store offers no transaction spanning a delete and a re-seed, so they are separate writes. An upgrade interrupted between them re-seeds the missing account on the next load.
-  - A re-seeded account moves to the end of the Accounts list (new `created_seq`).
-  - An imported export from before this release is upgraded the same way on the next load.
+- **Decision (D2, user, 2026-12-15): returning browsers start clean.** There is no upgrade. This replaces the replace-untouched-seeds default and the upgrade design.
+  - The `seeded` marker in the `workspace` table holds a seed generation (`SEED_GENERATION`, now `"2"`; 0.3.1 wrote `"1"`). A marker with any other value reads as not seeded, so `ensure_seeded` resets the workspace and seeds the 0.4.0 demo data once, with no notice. The visitor's own accounts and changes are discarded.
+  - An export from an earlier release is refused on import (422 `invalid_workspace`, "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it."), before the store is touched.
 - "Reset to demo data" still replaces everything.
-- **Engine state compatibility [A6].** 0.3.2 must load `AccountState` and `ForecastAccount` serialized by 0.3.1. If its CHANGELOG says it can't, the upgrade path becomes a forced reset: the generation bump wipes the workspace, and the Workspace page explains why. The plan's reconciliation task decides which.
+- **Engine state compatibility [A6].** 0.3.2 must load `AccountState` and `ForecastAccount` serialized by 0.3.1. It can't (see A6 below), so the generation bump wipes the workspace: returning browsers start clean (D2).
 
 ### 10. Startup cost
 
@@ -242,7 +238,7 @@ Before (0.3.1, 13 live accounts): Chromium / WebKit / Firefox medians 1363 / 966
 - **[A3] True, as `projection`.** `projection(&LiveAccount) -> Result<ForecastAccount, Error>` continues the live account from its open day's positions, with no postings; then `forecast(&mut copy, to)`. The live account is unchanged.
 - **[A4] True.** `apply_changes` on a live instalment account re-derives the slots after the open day and re-solves them from the later of the change's date and the next day (without adjusting the last payment), reporting `Applied::solved`. A back-dated batch reposts past instalments at their stored amounts. The adapter then re-solves once more with `adjust_final: true`, as its forecast branch does.
 - **[A5] True.** A rolled instalment posts with no `parent`; its triggered children carry the instalment's sequence.
-- **[A6] False.** 0.4.0 renames the business-day adjustments in product and saved-account JSON, and its calendar hash no longer covers per-schedule calendar names. A workspace seeded by 0.3.1, loaded under 0.4.0: as stored, no account opens and no configuration describes; after renaming the adjustments, the 3 seed accounts without calendars open and the 21 with calendars fail with `AccountMismatch`. §9 is replaced by the plan's Task 9: a one-time upgrade renames, replaces untouched seeds, and lists the visitor's accounts it cannot open, with Remove and Reset to demo data.
+- **[A6] False.** 0.4.0 renames the business-day adjustments in product and saved-account JSON, and its calendar hash no longer covers per-schedule calendar names. A workspace seeded by 0.3.1, loaded under 0.4.0: as stored, no account opens and no configuration describes; after renaming the adjustments, the 3 seed accounts without calendars open and the 21 with calendars fail with `AccountMismatch`. §9 is replaced by the plan's Task 9: no upgrade, returning browsers start clean (D2, user, 2026-12-15).
 - **[A7] True by construction.** `advance` and `pending`/`roll` run the same engine day loop. The plan still checks posting equality before using it for seeding.
 - **[A8] True.** A `StartOfDay` instalment due on day D posts when the live account opens day D.
 
@@ -263,7 +259,7 @@ D1–D4 below were settled by default in the plan. D5 is new from the review.
   - (a) replace untouched seed accounts automatically (**default**);
   - (b) leave them as forecast accounts until the user resets.
 
-  On 0.4.0 (A6 false), (a) is extended: the upgrade also replaces untouched seeds that 0.4.0 cannot open, and lists the visitor's changed or opened accounts it cannot open, with Remove and Reset to demo data. Option (b) is no longer viable as worded: 21 of the 24 seed accounts cannot be left as they are, because they no longer open.
+  **Decided (user, 2026-12-15): neither.** 0.4.0 cannot read a 0.3.1 workspace (A6 false), so a returning browser starts clean on the new demo data and an old export cannot be imported.
 - **D3. Where the live schedule lives.** These are the options:
   - (a) a separate Schedule section (**default**);
   - (b) under History, below the ledger.

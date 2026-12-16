@@ -99,6 +99,26 @@ test('importing a file that is not a workspace shows the error in the dialog and
   await expect(savingsLink(page)).toBeVisible();
 });
 
+test('importing an export from an earlier release is refused with the reason and changes nothing', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.getByRole('link', { name: 'All accounts' }).click();
+  await expect(savingsLink(page)).toBeVisible();
+  const accounts = page.locator('main');
+  const before = await accounts.innerText();
+  await page.getByRole('link', { name: 'Workspace' }).click();
+  await page.getByLabel('Workspace file').setInputFiles('engine/src/tests/fixtures/workspace-0.3.1.json');
+  await page.getByRole('button', { name: 'Import…' }).click();
+  const dialog = actionDialog(page, 'Import workspace');
+  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.',
+  );
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('link', { name: 'All accounts' }).click();
+  await expect(savingsLink(page)).toBeVisible();
+  await expect.poll(() => accounts.innerText()).toBe(before);
+});
+
 /** Opening, reset and import are state-changing too: each asks in the same dialog. */
 test('every state-changing workspace and opening action opens a dialog', async ({ page }) => {
   await resetWorkspace(page);

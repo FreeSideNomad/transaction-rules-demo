@@ -164,6 +164,11 @@ pub trait Previews: Send + Sync {
     async fn store_preview(&self, new: NewPreview) -> RepoResult<String>;
     async fn commit_preview(&self, id: &str, commit: Commit) -> RepoResult<Committed>;
 }
+/// The generation of the seeded demo data, stored as the `seeded` marker. Bump it when
+/// stored data from the previous release can no longer be read: a workspace marked with
+/// an older generation reads as not seeded and starts clean on the new demo data.
+pub(crate) const SEED_GENERATION: &str = "2";
+
 #[async_trait]
 pub trait Workspace: Send + Sync {
     async fn is_seeded(&self) -> RepoResult<bool>;

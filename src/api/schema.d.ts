@@ -2352,7 +2352,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             405: components["responses"]["MethodNotAllowed"];
             415: components["responses"]["UnsupportedMediaType"];
-            /** @description The document is not a workspace export, or its format, version or schema is not the one this app reads (invalid_workspace). The workspace is unchanged. */
+            /** @description The document is not a workspace export, or its format, version or schema is not the one this app reads, or it was exported by an earlier release of the demo that the engine cannot read (invalid_workspace). The workspace is unchanged. */
             422: {
                 headers: {
                     [name: string]: unknown;
