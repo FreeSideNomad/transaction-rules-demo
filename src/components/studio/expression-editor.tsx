@@ -117,7 +117,7 @@ export function ExpressionEditor({ label, value, onChange, place, pointer, confi
           disabled={disabled} onMouseDown={event => event.preventDefault()} onClick={() => insert(item.insert)}>{item.label}</button>)}
       </div>)}</div>}
     <div role="status" aria-live="polite" className="expression-result">
-      {outcome?.kind === 'valid' && <span className="studio-expression-valid">{`Valid · ${outcome.type}`}</span>}
+      {outcome?.kind === 'valid' && <span className="expression-valid">{`Valid · ${outcome.type}`}</span>}
       {outcome?.kind === 'invalid' && <><span className="field-error">{outcome.message}</span>{' '}
         <code>{outcome.expression.slice(0, outcome.span[0])}<mark>{outcome.expression.slice(...outcome.span)}</mark>{outcome.expression.slice(outcome.span[1])}</code></>}
       {outcome?.kind === 'failed' && <span className="hint">Could not validate the expression. {outcome.message}</span>}

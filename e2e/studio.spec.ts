@@ -68,6 +68,8 @@ test('a rate change publishes a new savings revision with a rates note', async (
   // A new tier has three empty fields but is listed once.
   await page.getByRole('button', { name: 'Add tier' }).first().click();
   await expect(page.locator('.notice.error li').filter({ hasText: 'tier 3' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remove tier 3' }).first().click();
+  await expect(page.locator('.notice.error')).toHaveCount(0);
   await page.getByLabel('Rate (%) tier 1, 2026-01-01, interest').fill('x');
   await expect(page.getByRole('alert')).toContainText('Enter a number.');
   await expect(page.getByRole('button', { name: 'Publish revision' })).toBeDisabled();

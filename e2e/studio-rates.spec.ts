@@ -83,6 +83,10 @@ test('a half-typed tier survives a change of section and a reload, and keeps cou
   await expect(rate).toHaveValue('abc');
   await expect(rate).toHaveAttribute('aria-invalid', 'true');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('typed_rates'))).toBe(true);
+  // The catalog counts the unfinished row too.
+  await page.goto('#/studio/account-types');
+  await expect(page.locator('.catalog-draft')).toContainText('1 problem');
+  await page.goBack();
   await page.reload();
   await expect(rate).toHaveValue('abc');
   await expect(page.locator('[data-tour="studio:nav:rates"]')).toContainText('1 problem');
@@ -90,6 +94,7 @@ test('a half-typed tier survives a change of section and a reload, and keeps cou
   await rate.fill('2');
   await rate.press('Enter');
   await expect(page.locator('[data-tour="studio:nav:rates"]')).not.toContainText('problem');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('typed_rates'))).toBe(false);
 });
 
 test('removing an effective date asks first and the last one stays', async ({ page }) => {

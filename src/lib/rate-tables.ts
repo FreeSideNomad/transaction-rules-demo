@@ -178,6 +178,10 @@ export function isRateTable(value: unknown): value is RateTable {
     !!v && text(v.date) && Array.isArray(v.tiers) && v.tiers.every(r => !!r && text(r.from) && text(r.to) && text(r.percent)));
 }
 
+/** Own entries only: a table named `constructor` or `toString` must not find an inherited member. */
+export const typedTable = (typed: Record<string, RateTable>, name: string): RateTable | undefined =>
+  Object.hasOwn(typed, name) ? typed[name] : undefined;
+
 /**
  * Problems in tables the user has typed but that are not sound enough to write into the configuration yet.
  * The engine has not seen those rows, so these are the only place they are counted. `typed` is keyed by table name;
@@ -185,12 +189,23 @@ export function isRateTable(value: unknown): value is RateTable {
  */
 export function typedRateDiagnostics(stored: RateTable[], typed: Record<string, RateTable>): { path: string; code: string; message: string }[] {
   return stored.flatMap((table, index) => {
-    const shown = typed[table.name];
+    const shown = typedTable(typed, table.name);
     if (!shown) return [];
     return rateProblems([shown]).map(problem => ({
       path: `/configuration/rates/${index}/tiers/${problem.date ?? ''}${problem.row !== undefined ? '/' + problem.row : ''}${problem.field ? '/' + problem.field : ''}`,
       code: 'rate_invalid',
       message: [problem.date, problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined, problem.message].filter(Boolean).join(', '),
     }));
+  });
+}
+
+/** One message per row: the several empty fields of one tier are listed once, as before fields were reported separately.
+ *  Only neighbouring field problems of one row and message merge, so equal problems of different versions or rows stay apart. */
+const FIELD_ORDER = { from: 0, to: 1, rate: 2 } as const;
+export function collapseFieldProblems(problems: RateProblem[]): RateProblem[] {
+  return problems.filter((p, i) => {
+    const before = problems[i - 1];
+    // Fields of one row come in the order from, to, rate; a field that does not follow the last starts another row or version.
+    return !(p.field && before?.field && FIELD_ORDER[p.field] > FIELD_ORDER[before.field] && before.table === p.table && before.date === p.date && before.row === p.row && before.message === p.message);
   });
 }

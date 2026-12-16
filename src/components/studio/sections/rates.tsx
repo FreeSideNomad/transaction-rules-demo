@@ -3,7 +3,7 @@ import { Plus, X } from 'lucide-react';
 import type { PublishedAccountType } from '../../../account-api';
 import { addRate, removeRate } from '../../../lib/configuration-edit';
 import { rename, usesOf } from '../../../lib/configuration-rename';
-import { fromRateTables, isRealDate, rateProblems, toRateTables, type RateTable, type RateVersion, type TierRow } from '../../../lib/rate-tables';
+import { fromRateTables, isRealDate, rateProblems, toRateTables, typedTable, type RateTable, type RateVersion, type TierRow } from '../../../lib/rate-tables';
 import { ratePreview } from '../../../lib/rate-preview';
 import { Button } from '../../ui/button';
 import { EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
@@ -154,7 +154,7 @@ export function RatesSection(props: SectionProps) {
     const next = change(d.typed_rates ?? {});
     return Object.keys(next).length ? { ...rest, typed_rates: next } : rest;
   });
-  const shown = derived.map(table => typed[table.name] ?? table);
+  const shown = derived.map(table => typedTable(typed, table.name) ?? table);
   const signature = JSON.stringify(shown);
   const problems = useMemo(() => (JSON.parse(signature) as RateTable[]).map(table => rateProblems([table])), [signature]);
 
@@ -179,7 +179,7 @@ export function RatesSection(props: SectionProps) {
     const attempt = rename(configuration, props.presentation, 'rate', from, to);
     if ('problem' in attempt) return attempt.problem;
     setTyped(current => {
-      if (!(from in current)) return current;
+      if (!Object.hasOwn(current, from)) return current;
       const { [from]: moved, ...rest } = current;
       return { ...rest, [to]: { ...moved, name: to } };
     });

@@ -67,6 +67,7 @@ test('Enter in the expression box commits without leaving the page, and so does 
   await box.press('Enter');
   await expect(page).toHaveURL(url);
   await expect.poll(stored).toContain('account.balance * 3');
+  await expect(page).toHaveURL(url);
   await box.fill('account.balance * 4');
   await page.getByRole('heading', { name: 'Rule interest' }).click();
   await expect.poll(stored).toContain('account.balance * 4');

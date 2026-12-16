@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { AccountApi, Diagnostic, PublishedAccountType } from '../../account-api';
 import { same } from '../../lib/presentation-doc';
-import { changedTables, fromRateTables, isRealDate, rateProblems, toRateTables, type RateTable, type RateVersion, type TierRow } from '../../lib/rate-tables';
+import { changedTables, collapseFieldProblems, fromRateTables, isRealDate, rateProblems, toRateTables, type RateTable, type RateVersion, type TierRow } from '../../lib/rate-tables';
 import { displayModelName } from '../../lib/model-name';
 import { Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -131,9 +131,9 @@ export function RateEditor({ revision, api }: { revision: string; api: AccountAp
             return { ...current, versions: [...current.versions, { date: '', tiers: last ? last.tiers.map(row => ({ ...row })) : [] }] };
           })}><Plus />Add effective date</Button></div>
           {tableProblems.length > 0 && <div role="alert" className="notice error"><ul>
-            {[...new Set(tableProblems.map(problem =>
-              [problem.date || 'No date', problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined].filter(Boolean).join(', ') + ': ' + problem.message))]
-              .map(line => <li key={line}>{line}</li>)}
+            {collapseFieldProblems(tableProblems).map((problem, index) => <li key={index}>
+              {[problem.date || 'No date', problem.row !== undefined ? 'tier ' + (problem.row + 1) : undefined].filter(Boolean).join(', ')}: {problem.message}
+            </li>)}
           </ul></div>}
         </div>
       </section>;

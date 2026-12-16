@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react';
 import type { AccountApi, AccountSummaryResource, PublishedAccountType } from '../../account-api';
 import { modeLabels } from '../../lib/presentation';
 import { latestByLineage } from '../../lib/revisions';
+import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
 import { lineageOf, type Draft } from '../../lib/studio-drafts';
 import { Badge, Notice, PageTitle } from '../page-chrome';
 import { Button } from '../ui/button';
@@ -33,7 +34,11 @@ function DraftCard({ draft, revisions }: { draft: Draft; revisions: PublishedAcc
   const origin = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft of a revision')
     : draft.origin === 'duplicate' ? (base ? `Copy of ${baseLabel} revision ${base.number}` : 'Copy of an Account Type')
       : 'New Account Type';
-  const validation = draft.last_validation;
+  // Rows typed but not sound yet were never seen by the engine, so they count here too.
+  const unfinished = typedRateDiagnostics(toRateTables(draft.configuration.rates), draft.typed_rates ?? {}).length;
+  const validation = unfinished
+    ? { state: 'invalid' as const, count: (draft.last_validation?.state === 'invalid' ? draft.last_validation.count : 0) + unfinished }
+    : draft.last_validation;
   return <li className="catalog-draft">
     <a className="row-link" href={studioPaths.draft(draft.id)}>{labelOfDraft(draft)}</a>
     <small className="lineage-name">{origin}</small>

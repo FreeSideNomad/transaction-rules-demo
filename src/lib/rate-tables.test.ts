@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics } from './rate-tables';
+import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics, typedTable, collapseFieldProblems } from './rate-tables';
 
 const savings = [{ name: 'interest', tiers: { '2027-01-01': [
   { from: '0', to: '10000', rate: '0.01825' }, { from: '10000', to: '1000000', rate: '0.0365' },
@@ -94,5 +94,26 @@ describe('typedRateDiagnostics', () => {
       '/configuration/rates/0/tiers/2027-01-01/0/to', '/configuration/rates/0/tiers/2027-01-01/0/rate']);
     expect(typedRateDiagnostics(stored, {})).toEqual([]);
     expect(typedRateDiagnostics(stored, { gone: typed.interest })).toEqual([]);
+  });
+  test('a table named like an object member is not found in the prototype', () => {
+    const odd = toRateTables([{ name: 'constructor', tiers: { '2027-01-01': [{ from: '0', to: '100', rate: '0.01' }] } }] as any);
+    expect(typedRateDiagnostics(odd, {})).toEqual([]);
+    expect(typedTable({}, 'constructor')).toBeUndefined();
+  });
+});
+
+describe('collapseFieldProblems', () => {
+  const empty = [{ from: '', to: '', percent: '' }];
+  test('three empty fields of one tier read as one problem', () => {
+    const list = rateProblems([{ name: 'interest', versions: [{ date: '2027-01-01', tiers: empty }] }]);
+    expect(list).toHaveLength(3);
+    expect(collapseFieldProblems(list)).toHaveLength(1);
+  });
+  test('equal problems of two undated versions, or of two rows, stay separate', () => {
+    const versions = [{ date: '', tiers: empty }, { date: '', tiers: empty }];
+    const list = rateProblems([{ name: 'interest', versions }]).filter(p => p.field);
+    expect(collapseFieldProblems(list)).toHaveLength(2);
+    const rows = rateProblems([{ name: 'interest', versions: [{ date: '2027-01-01', tiers: [...empty, ...empty] }] }]);
+    expect(collapseFieldProblems(rows).filter(p => p.field)).toHaveLength(2);
   });
 });
