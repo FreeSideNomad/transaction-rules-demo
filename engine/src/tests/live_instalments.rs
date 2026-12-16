@@ -1,5 +1,6 @@
 //! Live accounts of Account Types with an instalment rule (transaction-rules 0.4.0).
 
+use super::service::publication;
 use crate::presentation::model::Mode;
 use crate::presentation::recipe::OpeningForm;
 use crate::service::{OpeningRequest, Service};
@@ -198,4 +199,165 @@ fn forecast_instalments_carry_posted_false() {
         .as_array()
         .unwrap();
     assert!(rows.iter().all(|r| r["posted"] == false));
+}
+
+#[test]
+fn forecasting_a_live_account_projects_a_copy_and_changes_nothing() {
+    let service = service();
+    let view = open_live_mortgage(&service, "2026-05-01");
+    let id = view["id"].as_str().unwrap();
+    let revision = view["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(
+        id,
+        revision,
+        json!({ "kind": "forecast", "to": "2027-05-01" }),
+    ))
+    .unwrap();
+    let projection = &preview["snapshot"]["projection"];
+    assert_eq!(projection["through"], "2027-05-01");
+    let projected = projection["postings"].as_array().unwrap();
+    assert!(
+        projected
+            .iter()
+            .all(|p| p["valueDate"].as_str().unwrap() >= "2026-05-01"),
+        "starts from today"
+    );
+    assert_eq!(
+        projected
+            .iter()
+            .filter(|p| p["type"] == "redemption")
+            .count(),
+        12
+    );
+    assert_eq!(
+        preview["snapshot"]["positions"], view["snapshot"]["positions"],
+        "the baseline is today"
+    );
+    assert_ne!(projection["positions"], view["snapshot"]["positions"]);
+    let unchanged = block_on(service.get_account(id)).unwrap();
+    assert_eq!(unchanged["record"]["snapshot"], view["snapshot"]);
+    assert_eq!(unchanged["record"]["revision"], view["revision"]);
+}
+
+#[test]
+fn a_tiered_savings_live_account_can_forecast_too() {
+    let service = service();
+    let view = block_on(service.get_account("tiered-savings")).unwrap();
+    let revision = view["record"]["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(
+        "tiered-savings",
+        revision,
+        json!({ "kind": "forecast", "to": "2027-03-31" }),
+    ))
+    .unwrap();
+    assert!(
+        !preview["snapshot"]["projection"]["postings"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn a_dated_change_on_a_live_mortgage_re_solves_its_future_instalments() {
+    let service = service();
+    // The tracker type re-solves when its margin changes (PRODUCTS.md #6).
+    let preview = block_on(service.preview_opening(
+        "tracker-mortgage-v1",
+        live_form(
+            "2026-01-30",
+            &[
+                ("loan_amount", "400000"),
+                ("term_years", "30"),
+                ("margin_percent", "0"),
+            ],
+        ),
+    ))
+    .unwrap();
+    let opened =
+        block_on(service.open_account("Live tracker", preview["id"].as_str().unwrap(), None))
+            .unwrap();
+    let id = opened["id"].as_str().unwrap().to_owned();
+    // 2026-07-31 is a MonthEnd StartOfDay slot, so at business date 2026-07-31 it is already posted.
+    let view = advance(&service, &id, "2026-07-31");
+    let before = instalments(&view).clone();
+    let revision = view["revision"].as_i64().unwrap();
+    let change = block_on(service.preview_action(
+        &id,
+        revision,
+        json!({ "kind": "property", "name": "margin", "from": "2026-07-31", "value": "0.01" }),
+    ))
+    .unwrap();
+    assert!(
+        change["snapshot"]["projection"]["payment"].is_string(),
+        "the change re-solved"
+    );
+    let after = instalments(&change);
+    let posted = before.iter().filter(|r| r["posted"] == true).count();
+    assert_eq!(
+        after[..posted],
+        before[..posted],
+        "posted instalments are frozen"
+    );
+    assert!(
+        after[posted..]
+            .iter()
+            .zip(&before[posted..])
+            .any(|(a, b)| a["amount"] != b["amount"])
+    );
+}
+
+#[test]
+fn a_backdated_change_replays_and_re_solves_the_future() {
+    // D4 (a): no bundled instalment type allows back-valuation, so publish a copy of the tracker
+    // mortgage that does. Its `margin` property drives daily interest, so a backdated margin
+    // change moves accruals inside the window. (The fixed mortgage's properties, `advance` and
+    // `payment`, drive no posting in a mid-term window.)
+    let service = service();
+    let mut configuration: Value = serde_json::from_str(include_str!(
+        "../../fixtures/catalog/06-tracker-mortgage.json"
+    ))
+    .unwrap();
+    configuration["max_back_value_days"] = json!(31);
+    configuration["name"] = json!("Back-valued tracker");
+    let presentation: Value = serde_json::from_str(include_str!(
+        "../../fixtures/catalog/06-tracker-mortgage.presentation.json"
+    ))
+    .unwrap();
+    let published =
+        block_on(service.publish_type(publication(configuration, Some(presentation)))).unwrap();
+    let revision = published["product_revision"].as_str().unwrap();
+    let preview = block_on(service.preview_opening(
+        revision,
+        live_form(
+            "2026-01-30",
+            &[
+                ("loan_amount", "400000"),
+                ("term_years", "30"),
+                ("margin_percent", "0"),
+            ],
+        ),
+    ))
+    .unwrap();
+    let opened =
+        block_on(service.open_account("Back-valued", preview["id"].as_str().unwrap(), None))
+            .unwrap();
+    let id = opened["id"].as_str().unwrap().to_owned();
+    let view = advance(&service, &id, "2026-08-14");
+    let revision = view["revision"].as_i64().unwrap();
+    let change = block_on(service.preview_action(
+        &id,
+        revision,
+        json!({ "kind": "property", "name": "margin", "from": "2026-08-03", "value": "0.01" }),
+    ))
+    .unwrap();
+    let postings = change["snapshot"]["postings"].as_array().unwrap();
+    assert!(
+        postings.iter().any(|p| p["adjustment"] == true),
+        "the backdated change replays"
+    );
+    assert!(
+        change["snapshot"]["projection"]["payment"].is_string(),
+        "and re-solves"
+    );
 }

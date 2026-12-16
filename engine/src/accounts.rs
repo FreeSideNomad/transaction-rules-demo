@@ -587,7 +587,7 @@ fn apply(
                         .filter(|posting| (from..=action_date).contains(&posting.value_date))
                         .cloned()
                         .collect::<Vec<_>>();
-                    runtime.apply_changes(
+                    let applied = runtime.apply_changes(
                         &mut account,
                         &[AccountChange::Property {
                             name: name.clone(),
@@ -602,6 +602,25 @@ fn apply(
                         action_date,
                         Some((&name, from, Some(value.to_string()))),
                     )?;
+                    if applied.solved.is_some() {
+                        // Fixed slots after the business date keep their amounts; history is not re-fixed.
+                        let kept: BTreeMap<Date, Decimal> = runtime
+                            .instalments(&account)
+                            .into_iter()
+                            .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
+                            .collect();
+                        projection = Some(solve_slots(
+                            runtime,
+                            &mut account,
+                            Some(action_date),
+                            fixed_dates,
+                            adjusted_on,
+                            from.max(action_date),
+                            kept,
+                            true,
+                            Vec::new(),
+                        )?);
+                    }
                 }
                 AccountAction::Date { name, from, value } => {
                     let history = journal
@@ -610,7 +629,7 @@ fn apply(
                         .filter(|posting| (from..=action_date).contains(&posting.value_date))
                         .cloned()
                         .collect::<Vec<_>>();
-                    runtime.apply_changes(
+                    let applied = runtime.apply_changes(
                         &mut account,
                         &[AccountChange::Date {
                             name: name.clone(),
@@ -625,6 +644,25 @@ fn apply(
                         action_date,
                         Some((&name, from, Some(value.to_string()))),
                     )?;
+                    if applied.solved.is_some() {
+                        // Fixed slots after the business date keep their amounts; history is not re-fixed.
+                        let kept: BTreeMap<Date, Decimal> = runtime
+                            .instalments(&account)
+                            .into_iter()
+                            .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
+                            .collect();
+                        projection = Some(solve_slots(
+                            runtime,
+                            &mut account,
+                            Some(action_date),
+                            fixed_dates,
+                            adjusted_on,
+                            from.max(action_date),
+                            kept,
+                            true,
+                            Vec::new(),
+                        )?);
+                    }
                 }
                 AccountAction::Override {
                     id,
@@ -646,7 +684,7 @@ fn apply(
                         .filter(|posting| (from..=action_date).contains(&posting.value_date))
                         .cloned()
                         .collect::<Vec<_>>();
-                    runtime.apply_changes(&mut account, &changes, &history)?;
+                    let applied = runtime.apply_changes(&mut account, &changes, &history)?;
                     runtime.check_rules(
                         runtime.rules(&account),
                         account.calendar_names(),
@@ -657,6 +695,25 @@ fn apply(
                         action_date,
                         Some((&name, from, None)),
                     )?;
+                    if applied.solved.is_some() {
+                        // Fixed slots after the business date keep their amounts; history is not re-fixed.
+                        let kept: BTreeMap<Date, Decimal> = runtime
+                            .instalments(&account)
+                            .into_iter()
+                            .filter(|(date, _)| fixed_dates.contains(date) && *date > action_date)
+                            .collect();
+                        projection = Some(solve_slots(
+                            runtime,
+                            &mut account,
+                            Some(action_date),
+                            fixed_dates,
+                            adjusted_on,
+                            from.max(action_date),
+                            kept,
+                            true,
+                            Vec::new(),
+                        )?);
+                    }
                     if from < action_date {
                         enforce_replay_minimums(
                             runtime.product(),
@@ -704,7 +761,18 @@ fn apply(
                     journal.record(runtime, &mut account, action_date, Some(("solve", from, None)))?;
                     projection = Some(solved);
                 }
-                _ => return Err("This action is not available on a live account.".into()),
+                AccountAction::Forecast { to } => {
+                    if to <= action_date {
+                        return Err("Forecast through a date after the business date.".into());
+                    }
+                    let mut copy = runtime.projection(&account)?;
+                    runtime.forecast(&mut copy, to)?;
+                    projection = Some(json!({
+                        "through": to,
+                        "positions": positions(runtime, &copy),
+                        "postings": posting_rows(runtime, copy.transactions())?,
+                    }));
+                }
             }
             **snapshot = runtime.save_state(&account)?;
         }

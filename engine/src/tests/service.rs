@@ -163,7 +163,7 @@ fn text(value: &Value) -> &str {
     value.as_str().unwrap()
 }
 
-fn publication(configuration: Value, presentation: Option<Value>) -> Publication {
+pub(super) fn publication(configuration: Value, presentation: Option<Value>) -> Publication {
     Publication {
         configuration,
         presentation,

@@ -475,13 +475,11 @@ pub(crate) fn comparison_outcomes(left: &Value, right: &Value) -> Vec<Value> {
         })
         .collect();
     let payments = |view: &Value| -> Vec<Decimal> {
-        if view["mode"] != "forecast" {
-            return Vec::new();
-        }
         view["instalments"]
             .as_array()
             .into_iter()
             .flatten()
+            .filter(|row| row["posted"] != true)
             .filter_map(|row| amount_of(&row["amount"]))
             .collect()
     };
