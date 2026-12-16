@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccountHttpError, type AccountApi, type AccountTypeDisplay, type Diagnostic } from '../../account-api';
-import { draftNames, engineNamesOf, prune, same, type EngineNames, type Presentation } from '../../lib/presentation-doc';
-import { splitDiagnostics } from '../../lib/presentation-diagnostics';
-import { describePublishFailure } from './publish-failure';
+import { AccountHttpError, type AccountApi, type AccountTypeDisplay, type Diagnostic } from '../../../account-api';
+import { draftNames, engineNamesOf, prune, same, type EngineNames, type Presentation } from '../../../lib/presentation-doc';
+import { splitDiagnostics } from '../../../lib/presentation-diagnostics';
+import { describePublishFailure } from '../publish-failure';
 
 interface State {
   display?: AccountTypeDisplay; names?: EngineNames; diagnostics: Diagnostic[]; pending: boolean; failure?: string; current: boolean;

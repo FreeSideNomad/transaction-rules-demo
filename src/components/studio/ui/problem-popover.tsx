@@ -5,11 +5,13 @@ import { SECTIONS, groupBySection, type SectionId } from '../../../lib/studio-di
 import { Button } from '../../ui/button';
 
 /** Lists the problems by section, each linking to where it can be fixed. */
-export function ProblemPopover({ diagnostics, href, code }: { diagnostics: Diagnostic[]; href: (s: SectionId) => string; code?: string }) {
+export function ProblemPopover({ diagnostics, href, code, open, onOpenChange }: {
+  diagnostics: Diagnostic[]; href: (s: SectionId) => string; code?: string; open?: boolean; onOpenChange?: (open: boolean) => void;
+}) {
   const grouped = groupBySection(diagnostics, code);
   const groups = SECTIONS.map(s => ({ ...s, items: grouped[s.id] ?? [] })).filter(g => g.items.length);
   if (!diagnostics.length) return <span className="studio-ok">No problems</span>;
-  return <Popover.Root>
+  return <Popover.Root open={open} onOpenChange={onOpenChange}>
     <Popover.Trigger asChild>
       <Button type="button" variant="outline" size="sm"><AlertCircle />{diagnostics.length} {diagnostics.length === 1 ? 'problem' : 'problems'}</Button>
     </Popover.Trigger>

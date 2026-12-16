@@ -23,6 +23,9 @@ export interface EngineNames {
   instalments: boolean;
 }
 
+/** The units a label can carry. */
+export const UNITS: NonNullable<Label['unit']>[] = ['currency', 'rate', 'percent', 'number', 'years', 'months', 'days'];
+
 export const emptyDocument: Presentation = { presentation_version: 1 };
 
 export function engineNamesOf(descriptor: S['AccountTypeDescriptor'], display: S['AccountTypeDisplay']): EngineNames {

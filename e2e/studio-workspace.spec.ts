@@ -1,0 +1,53 @@
+import { enableStudioNext, expect, resetWorkspace, test } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  // The switch goes first: its init script only runs on a page load, and the reset ends on a loaded page.
+  await enableStudioNext(page);
+  await resetWorkspace(page);
+});
+
+test('the legacy edit route opens a draft that survives reload', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings');
+  await expect(page.getByText('Draft of revision 1')).toBeVisible();
+  const positions = page.getByRole('table', { name: 'Positions' });
+  await positions.getByLabel('Label of balance').fill('Main balance');
+  await positions.getByLabel('Label of balance').press('Enter');
+  await expect(page.getByRole('region', { name: 'Draft actions' })).toContainText('Saved');
+  await page.reload();
+  await expect(positions.getByLabel('Label of balance')).toHaveValue('Main balance');
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await expect(positions.getByLabel('Label of balance')).toHaveValue('Main balance'); // same edit draft reopened
+});
+
+test('validation counts problems per section', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('button', { name: 'Rename balance' }).click();
+  await page.getByLabel('New name for balance').fill('balance2');
+  await page.getByLabel('New name for balance').press('Enter');
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await expect(page.getByRole('region', { name: 'Draft actions' })).toContainText(/Valid|problem/);
+});
+
+test('a position that rules use cannot be deleted, and the menu says why', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  // The Properties table also has a row 1, so the menu is looked up inside Positions.
+  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'More for row 1' }).click();
+  await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: /Delete/ })).toContainText('Used by');
+});
+
+test('a problem the engine reports is counted on its section and shown at its field', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  const positions = page.getByRole('table', { name: 'Positions' });
+  const minimum = positions.getByLabel('Replay minimum of balance');
+  await minimum.fill('not a number');
+  await minimum.press('Enter');
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  await expect(bar.getByRole('button', { name: /problem/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Overview/ })).toContainText('1 problem');
+  await expect(positions.locator('.field-error')).toBeVisible();
+  await bar.getByRole('button', { name: 'Validate' }).click();
+  await expect(page.getByRole('region', { name: 'Problems' }).or(page.getByLabel('Problems'))).toBeVisible();
+});

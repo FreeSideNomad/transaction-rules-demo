@@ -1,0 +1,161 @@
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { AccountHttpError, type AccountApi, type PublishedAccountType } from '../../account-api';
+import { asConfiguration, type Configuration } from '../../lib/configuration-doc';
+import { withoutCalendars } from '../../lib/configuration-calendars';
+import { engineNamesOf, type Presentation } from '../../lib/presentation-doc';
+import { latestOf } from '../../lib/revisions';
+import { splitDiagnostics } from '../../lib/presentation-diagnostics';
+import { countBySection, type SectionId } from '../../lib/studio-diagnostics';
+import type { Draft } from '../../lib/studio-drafts';
+import { Notice } from '../page-chrome';
+import { Button } from '../ui/button';
+import { DiagnosticsContext, ProblemPopover, SectionCard, StickyActionBar, StudioNav } from './ui';
+import { draftStore } from './drafts-context';
+import { useDraft, type DraftState } from './hooks/use-draft';
+import { OverviewSection } from './sections/overview';
+import type { SectionProps } from './sections/types';
+import { studioPaths } from './studio-routes';
+
+type Mode = { kind: 'draft'; id: string } | { kind: 'revision'; revision: string };
+
+// Each later task replaces one entry.
+const SECTION_BODIES: Partial<Record<SectionId, ComponentType<SectionProps>>> = { overview: OverviewSection };
+
+function Header({ label, lineage, chip, crumb }: { label: string; lineage: string; chip: string; crumb: string }) {
+  return <header className="studio-header">
+    <nav className="studio-crumbs" aria-label="Account type path">
+      <a href={studioPaths.catalog}>Account types</a><ChevronRight size={14} aria-hidden="true" /><span>{crumb}</span>
+    </nav>
+    <div className="studio-title"><h1>{label}</h1><span className="badge">{chip}</span></div>
+    {lineage && <p className="mono studio-lineage">{lineage}</p>}
+  </header>;
+}
+
+function Layout({ current, href, counts, header, banner, children, bar }: {
+  current: SectionId; href: (s: SectionId) => string; counts: Partial<Record<SectionId, number>>;
+  header: React.ReactNode; banner?: React.ReactNode; children: React.ReactNode; bar?: React.ReactNode;
+}) {
+  return <div className="studio-workspace">
+    {header}{banner}
+    <div className="studio-layout">
+      <aside className="studio-side"><StudioNav current={current} href={href} counts={counts} /></aside>
+      <div className="studio-section">{children}</div>
+    </div>
+    {bar}
+  </div>;
+}
+
+function Body({ section, props }: { section: SectionId; props: SectionProps }) {
+  const Section = SECTION_BODIES[section];
+  return Section ? <Section {...props} /> : <SectionCard title="Coming next" summary="This section arrives in a later step." />;
+}
+
+function DraftBar({ state, id, base, latest }: { state: DraftState; id: string; base?: PublishedAccountType; latest?: PublishedAccountType }) {
+  const { draft, validation, saved, validateNow } = state;
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (validation.state !== 'invalid') setOpen(false); }, [validation.state]);
+  const stale = base && latest && latest.number > base.number ? latest : undefined;
+  const discard = () => {
+    if (!confirm('Discard this draft? Its changes are removed from this browser.')) return;
+    draftStore.remove(id);
+    window.location.hash = studioPaths.catalog;
+  };
+  const status = <>
+    <span>{saved ? 'Saved' : 'Saving…'}</span>
+    <span aria-hidden="true"> · </span>
+    <span data-tour="studio:draft-state">
+      {validation.state === 'valid' && 'Valid'}
+      {(validation.state === 'running' || validation.state === 'idle') && 'Checking…'}
+      {validation.state === 'invalid' && <ProblemPopover diagnostics={validation.diagnostics} code={validation.code}
+        href={section => studioPaths.draft(id, section)} open={open} onOpenChange={setOpen} />}
+      {validation.state === 'unreachable' && <>Couldn't validate <Button type="button" variant="outline" size="sm" onClick={() => void validateNow()}>Retry</Button></>}
+    </span>
+    {stale && <a className="badge studio-warn" href={studioPaths.draftCompare(id, stale.product_revision)}>Revision {stale.number} is now the latest</a>}
+  </>;
+  return <StickyActionBar status={status}>
+    <Button type="button" variant="outline" data-tour="studio:discard" onClick={discard}>Discard draft</Button>
+    <Button type="button" variant="outline" data-tour="studio:validate"
+      onClick={() => { void validateNow().then(() => setOpen(true)); }}>Validate</Button>
+    {draft?.origin === 'new'
+      ? <Button type="button" variant="outline" data-tour="studio:compare" disabled title="Publish once to compare">Compare</Button>
+      : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}>Compare</a></Button>}
+    <Button type="button" data-tour="studio:publish" disabled title="Publishing comes in a later step">Publish…</Button>
+  </StickyActionBar>;
+}
+
+function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; section: SectionId }) {
+  const state = useDraft(api, id);
+  const { draft, base, validation } = state;
+  const [latest, setLatest] = useState<PublishedAccountType>();
+  const lineage = base?.lineage;
+  useEffect(() => {
+    if (draft?.origin !== 'edit' || !lineage) return;
+    let active = true;
+    api.listTypes(lineage).then(list => { if (active && list.length) setLatest(latestOf(list)); }, () => undefined);
+    return () => { active = false; };
+  }, [api, draft?.origin, lineage]);
+
+  // Diagnostics reach the fields with presentation pointers relative to the document and configuration ones prefixed.
+  const diagnostics = useMemo(() => {
+    const split = splitDiagnostics(validation.code, validation.diagnostics);
+    return [...split.presentation, ...split.configuration, ...split.other];
+  }, [validation.code, validation.diagnostics]);
+  const counts = useMemo(() => countBySection(validation.diagnostics, validation.code), [validation.diagnostics, validation.code]);
+
+  if (!draft) return null;
+  const props: SectionProps = {
+    configuration: draft.configuration, presentation: draft.presentation, names: validation.names, readOnly: false, api,
+    edit: change => state.update(d => {
+      const next = change(d.configuration, d.presentation);
+      return { ...d, configuration: next.configuration, presentation: 'presentation' in next ? next.presentation : d.presentation };
+    }),
+    draft, updateDraft: state.update, calendars: state.calendars,
+  };
+  const label = draft.presentation?.account_type?.label || draft.configuration.name || 'Untitled Account Type';
+  const chip = draft.origin === 'edit' ? (base ? `Draft of revision ${base.number}` : 'Draft')
+    : draft.origin === 'duplicate' ? `Copy of ${base?.presentation?.account_type?.label || base?.lineage || 'an Account Type'}` : 'New Account Type';
+  const keepAsNew = (d: Draft): Draft => ({ ...d, origin: 'duplicate', base_revision: undefined });
+  const banner = state.baseMissing && <div role="alert" className="notice error studio-banner">
+    <span>The revision this draft was made from is not in this workspace.</span>
+    <Button type="button" variant="outline" size="sm" onClick={() => state.replace(keepAsNew(draft))}>Keep as a new Account Type</Button>
+    <Button type="button" variant="outline" size="sm" onClick={() => { draftStore.remove(id); window.location.hash = studioPaths.catalog; }}>Discard</Button>
+  </div>;
+  return <DiagnosticsContext.Provider value={diagnostics}>
+    <Layout current={section} href={s => studioPaths.draft(id, s)} counts={counts} banner={banner}
+      header={<Header label={label} lineage={draft.configuration.name} chip={chip} crumb={draft.origin === 'new' ? 'New' : 'Draft'} />}
+      bar={<DraftBar state={state} id={id} base={base} latest={latest} />}>
+      <Body section={section} props={props} />
+    </Layout>
+  </DiagnosticsContext.Provider>;
+}
+
+function RevisionWorkspace({ api, revision, section }: { api: AccountApi; revision: string; section: SectionId }) {
+  const [found, setFound] = useState<PublishedAccountType>();
+  const [failure, setFailure] = useState('');
+  useEffect(() => {
+    let active = true;
+    setFound(undefined); setFailure('');
+    api.getType(revision).then(type => { if (active) setFound(type); },
+      error => { if (active) setFailure(error instanceof AccountHttpError && error.status === 404 ? 'This revision is not in this workspace.' : 'The revision could not be opened.'); });
+    return () => { active = false; };
+  }, [api, revision]);
+  if (failure) return <Notice text={failure} error />;
+  if (!found) return <p role="status">Loading…</p>;
+  const configuration: Configuration = asConfiguration(withoutCalendars(found.configuration, true));
+  const presentation = (found.presentation ?? undefined) as Presentation | undefined;
+  const props: SectionProps = {
+    configuration, presentation, names: engineNamesOf(found.descriptor, found.display), readOnly: true, api,
+    edit: () => undefined, calendars: {},
+  };
+  return <Layout current={section} href={s => studioPaths.revision(revision, s)} counts={{}}
+    header={<Header label={presentation?.account_type?.label || found.lineage} lineage={found.lineage} chip={`Revision ${found.number}`} crumb={`Revision ${found.number}`} />}>
+    <Body section={section} props={props} />
+  </Layout>;
+}
+
+export function Workspace({ api, mode, section }: { api: AccountApi; mode: Mode; section: SectionId }) {
+  return mode.kind === 'draft'
+    ? <DraftWorkspace api={api} id={mode.id} section={section} key={mode.id} />
+    : <RevisionWorkspace api={api} revision={mode.revision} section={section} key={mode.revision} />;
+}

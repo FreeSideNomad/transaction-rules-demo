@@ -4,7 +4,7 @@ import mortgagePresentationJson from '../../engine/fixtures/mortgage.presentatio
 import savingsJson from '../../engine/fixtures/tiered-savings-v2.json';
 import savingsPresentationJson from '../../engine/fixtures/tiered-savings.presentation.json';
 import { asConfiguration } from './configuration-doc';
-import { rename, renameInExpression } from './configuration-rename';
+import { rename, renameInExpression, usesOf } from './configuration-rename';
 import { same, type Presentation } from './presentation-doc';
 
 const mortgage = asConfiguration(mortgageJson as Record<string, unknown>);
@@ -131,5 +131,23 @@ describe('rename', () => {
     expect(rename(mortgage, mortgageP, 'transaction_type', 'advance', 'redemption')).toEqual({ problem: 'Another transaction type is named redemption.' });
     const same1 = rename(mortgage, mortgageP, 'position', 'accrued', 'accrued');
     expect(same1).toEqual({ configuration: mortgage, presentation: mortgageP });
+  });
+});
+
+describe('usesOf', () => {
+  test('lists what mentions a position, through rules and expressions, once each', () => {
+    expect(usesOf(mortgage, 'position', 'accrued')).toEqual(['interestAccrued', 'interestCapitalized']);
+  });
+  test('reads expressions with the same tokeniser as rename', () => {
+    const c = { ...mortgage, scheduled_transactions: [{ ...mortgage.scheduled_transactions[0], amount_expression: "x.accrued + 'account.accrued'" }] };
+    expect(usesOf(c, 'position', 'accrued')).toEqual(['interestAccrued', 'interestCapitalized']);
+    expect(usesOf({ ...c, transaction_types: [] }, 'position', 'accrued')).toEqual([]);
+  });
+  test('finds a date in a schedule and in the instalment', () => {
+    expect(usesOf(mortgage, 'date', 'end_date')).toEqual(['interest', 'redemption', 'instalment']);
+  });
+  test('a name nothing mentions has no uses', () => {
+    expect(usesOf(mortgage, 'property', 'nothing')).toEqual([]);
+    expect(usesOf(mortgage, 'position', 'nothing')).toEqual([]);
   });
 });

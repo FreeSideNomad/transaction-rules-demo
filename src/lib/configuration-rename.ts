@@ -9,27 +9,64 @@ export type NameKind =
 
 type ExpressionKind = 'position' | 'property' | 'date' | 'rate';
 
+/** True when `tokens[i]` is `<name>` in `account.<name>` (or `accountType.<name>.` for a rate). */
+function isReference(tokens: ReturnType<typeof tokenize>, i: number, kind: ExpressionKind, name: string): boolean {
+  const token = tokens[i];
+  if (token.kind !== 'ident' || token.text !== name) return false;
+  const root = kind === 'rate' ? 'accountType' : 'account';
+  const dot = tokens[i - 1];
+  const owner = tokens[i - 2];
+  if (!dot || dot.text !== '.' || dot.kind !== 'punct' || !owner || owner.kind !== 'ident' || owner.text !== root) return false;
+  const before = tokens[i - 3];
+  if (before && before.text === '.' && before.kind === 'punct') return false;
+  if (kind === 'rate') {
+    const next = tokens[i + 1];
+    if (!next || next.text !== '.' || next.kind !== 'punct') return false;
+  }
+  return true;
+}
+
 /** Rewrites `account.<from>` (or `accountType.<from>.` for a rate) by token ranges, keeping all other text. */
 export function renameInExpression(source: string, kind: ExpressionKind, from: string, to: string): string {
   const tokens = tokenize(source);
-  const root = kind === 'rate' ? 'accountType' : 'account';
   let out = '';
   let at = 0;
   tokens.forEach((token, i) => {
-    if (token.kind !== 'ident' || token.text !== from) return;
-    const dot = tokens[i - 1];
-    const owner = tokens[i - 2];
-    if (!dot || dot.text !== '.' || dot.kind !== 'punct' || !owner || owner.kind !== 'ident' || owner.text !== root) return;
-    const before = tokens[i - 3];
-    if (before && before.text === '.' && before.kind === 'punct') return;
-    if (kind === 'rate') {
-      const next = tokens[i + 1];
-      if (!next || next.text !== '.' || next.kind !== 'punct') return;
-    }
+    if (!isReference(tokens, i, kind, from)) return;
     out += source.slice(at, token.start) + to;
     at = token.end;
   });
   return out + source.slice(at);
+}
+
+const mentions = (source: string | null | undefined, kind: ExpressionKind, name: string) => {
+  if (typeof source !== 'string') return false;
+  const tokens = tokenize(source);
+  return tokens.some((_, i) => isReference(tokens, i, kind, name));
+};
+
+/**
+ * What in the configuration still uses a position, property or date: the names of the transaction types
+ * (for a position in their rules), schedules, scheduled and triggered transactions, validations and
+ * constraints whose expressions mention it, and `instalment` when the instalment names it. Each name once.
+ */
+export function usesOf(c: Configuration, kind: 'position' | 'property' | 'date', name: string): string[] {
+  const found: string[] = [];
+  const add = (use: string) => { if (!found.includes(use)) found.push(use); };
+  const uses = (source: string | null | undefined) => mentions(source, kind, name);
+  for (const t of c.transaction_types) {
+    if (kind === 'position' && t.rules.some(([, position]) => position === name)) add(t.name);
+    if ((t.validations ?? []).some(rule => uses(rule.expression))) add(t.name);
+  }
+  for (const s of c.schedule_types) {
+    if ([s.interval_expression, s.start_date_expression, s.end_date_expression, s.number_of_repeats_expression].some(uses)) add(s.name);
+  }
+  for (const s of c.scheduled_transactions) if (uses(s.amount_expression)) add(s.name);
+  for (const t of c.triggered_transactions) if (uses(t.amount_expression)) add(t.name);
+  for (const rule of Array.isArray(c.constraints) ? c.constraints : []) if (uses(rule.expression)) add(rule.name);
+  const i = c.instalment;
+  if (i && ((kind === 'position' && i.solve_for_zero_position === name) || (kind === 'date' && i.solve_for_date === name))) add('instalment');
+  return found;
 }
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;

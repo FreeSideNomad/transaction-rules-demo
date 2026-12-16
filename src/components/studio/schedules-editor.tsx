@@ -9,7 +9,7 @@ import { Choice } from './configuration-controls';
 import { NameCell, type Renamed } from './names-editor';
 import { DiagnosticText } from './diagnostics-context';
 import type { Presentation } from '../../lib/presentation-doc';
-import type { VocabularyFailure } from './use-vocabulary';
+import type { VocabularyFailure } from './hooks/use-vocabulary';
 
 const FREQUENCIES: { value: Frequency; label: string }[] = [
   { value: 'Daily', label: 'Daily' }, { value: 'Monthly', label: 'Monthly' }, { value: 'MonthEnd', label: 'Month end' },

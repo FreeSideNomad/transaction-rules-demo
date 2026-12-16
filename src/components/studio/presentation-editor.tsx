@@ -9,7 +9,7 @@ import { DiagnosticsProvider } from './diagnostics-context';
 import { LabelsEditor } from './labels-editor';
 import { overrideNames } from '../../lib/override-template';
 import { RecipeEditor } from './recipe-editor';
-import { useDescribe } from './use-describe';
+import { useDescribe } from './hooks/use-describe';
 
 const pretty = (value: unknown) => value == null ? '' : JSON.stringify(value, null, 2);
 

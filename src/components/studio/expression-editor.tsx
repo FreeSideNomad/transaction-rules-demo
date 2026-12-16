@@ -4,7 +4,7 @@ import { insertAt, utf16Span } from '../../lib/expression-text';
 import { requestFailure } from '../../lib/request-failure';
 import { Button } from '../ui/button';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
-import type { VocabularyFailure } from './use-vocabulary';
+import type { VocabularyFailure } from './hooks/use-vocabulary';
 
 type Outcome = { kind: 'valid'; type: string } | { kind: 'invalid'; message: string; expression: string; span: [number, number] } | { kind: 'failed'; message: string };
 

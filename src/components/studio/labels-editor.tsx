@@ -1,5 +1,5 @@
 import type { AccountTypeDisplay } from '../../account-api';
-import { jsonPointer, type EngineNames, type Label, type Presentation } from '../../lib/presentation-doc';
+import { UNITS, jsonPointer, type EngineNames, type Label, type Presentation } from '../../lib/presentation-doc';
 import { setAccountType, setLabel, setTransactionLabel, type LabelKind } from '../../lib/presentation-edit';
 import { ActionsEditor } from './actions-editor';
 import { DiagnosticText, useDiagnostics } from './diagnostics-context';
@@ -10,7 +10,6 @@ interface Props {
   onChange: (next: Presentation) => void; disabled: boolean;
 }
 
-const units: NonNullable<Label['unit']>[] = ['currency', 'rate', 'percent', 'number', 'years', 'months', 'days'];
 const loading = <p className="hint">Loading engine names…</p>;
 
 function LabelRow({ kind, word, name, label, resolved, document, onChange, disabled }: {
@@ -28,7 +27,7 @@ function LabelRow({ kind, word, name, label, resolved, document, onChange, disab
       onChange={event => patch({ description: event.target.value })} /></td>
     <td><select aria-label={`Unit for ${word} ${name}`} value={label?.unit ?? ''} disabled={disabled}
       onChange={event => patch({ unit: (event.target.value || undefined) as Label['unit'] })}>
-      <option value="">Default</option>{units.map(unit => <option key={unit} value={unit}>{unit}</option>)}
+      <option value="">Default</option>{UNITS.map(unit => <option key={unit} value={unit}>{unit}</option>)}
     </select><DiagnosticText pointer={pointer} deep /></td>
   </tr>;
 }

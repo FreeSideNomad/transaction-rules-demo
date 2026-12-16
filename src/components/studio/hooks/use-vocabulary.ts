@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AccountApi, ExpressionVocabulary } from '../../account-api';
-import type { Configuration } from '../../lib/configuration-doc';
-import { requestFailure } from '../../lib/request-failure';
+import type { AccountApi, ExpressionVocabulary } from '../../../account-api';
+import type { Configuration } from '../../../lib/configuration-doc';
+import { requestFailure } from '../../../lib/request-failure';
 
 export interface VocabularyFailure { message: string; retry: () => void }
 

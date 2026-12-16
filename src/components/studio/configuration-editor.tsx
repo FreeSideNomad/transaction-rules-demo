@@ -10,7 +10,7 @@ import { NamesEditor, type Renamed } from './names-editor';
 import { SchedulesEditor } from './schedules-editor';
 import { InstalmentEditor } from './instalment-editor';
 import { TransactionsEditor } from './transactions-editor';
-import { useVocabulary } from './use-vocabulary';
+import { useVocabulary } from './hooks/use-vocabulary';
 
 type Parsed = { configuration?: Configuration; problem?: string };
 

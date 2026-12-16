@@ -17,6 +17,7 @@ import { RevisionComparison } from './components/studio/revision-comparison';
 import { RateEditor } from './components/studio/rate-editor';
 import { AccountTypeRevision } from './components/studio/account-type-revision';
 import { studioTypesPath } from './components/studio/studio-paths';
+import { StudioPage } from './components/studio/studio-page';
 import { PrimitivesDemo } from './components/studio/ui/primitives-demo';
 import { parseStudioRoute, studioPaths, type StudioRoute } from './components/studio/studio-routes';
 import { studioNext, syncStudioFlag } from './components/studio/studio-flag';
@@ -161,10 +162,11 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
   </section>;
 }
 
-// Until Task 9 adds StudioPage, routes that have no screen yet show the closest old one.
+// Routes the new Studio has no screen for yet show the closest old one.
 function StudioPageSwitch({ route, bind }: { route: StudioRoute; bind?: string }) {
-  // Task 9 plugs StudioPage in here; Task 23 deletes the branch and the old switch below.
+  // Task 23 deletes the branch and the old switch below.
   if (studioNext()) {
+    if (route.page === 'draft' || route.page === 'legacy-edit' || route.page === 'legacy-new') return <StudioPage route={route} api={browserAccountApi} />;
     if (route.page === 'primitives') return import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? <PrimitivesDemo /> : <AccountTypeList api={browserAccountApi} />;
   }
   switch (route.page) {

@@ -9,7 +9,7 @@ import { DiagnosticText, useDiagnostics } from './diagnostics-context';
 import { NameCell, type Renamed } from './names-editor';
 import { Choice, TIMINGS } from './configuration-controls';
 import type { Presentation } from '../../lib/presentation-doc';
-import type { VocabularyFailure } from './use-vocabulary';
+import type { VocabularyFailure } from './hooks/use-vocabulary';
 
 type Change = (next: Configuration) => void;
 interface Renaming { document: Presentation | undefined; onRename: (next: Renamed) => string | void }
