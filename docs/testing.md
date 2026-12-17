@@ -1,5 +1,12 @@
 # Testing
 
+## End-to-end tests: extend a journey, don't add one
+
+New or surviving e2e coverage goes into an existing journey that already passes through that screen or state, as
+steps and assertions. A new journey is allowed only when it needs a fresh context (first visit, second tab, offline),
+a starting state no journey reaches, or when adding it to a journey would make that journey depend on unrelated
+state. The reason is written as a comment in the test.
+
 ## Component tests
 
 A component test renders one screen in a test DOM, drives it as a person would, and checks what it shows. It is the
@@ -7,37 +14,49 @@ place for checks that need React and the DOM but not a browser: headings, labels
 opens. It runs in `bun test src` with the pure unit tests, in milliseconds, so prefer it to an e2e test for anything
 that does not need real browser behaviour (layout, focus order, OPFS, the worker, WASM loading).
 
-- Files: `src/**/*.test.tsx`, next to the component.
+- Files: `src/**/*.test.tsx`, next to the component. `bun run typecheck:test` (`tsconfig.test.json`) type-checks
+  every test and `src/test/`; CI runs it beside `bun test src`.
 - DOM: `src/test/setup.ts` (preloaded by `bunfig.toml`) registers happy-dom globally, loads CSS imports as nothing,
-  adds the `@testing-library/jest-dom` matchers to bun's `expect`, and after each test unmounts, clears storage and
-  resets the URL. Testing Library's test id is `data-tour`, the app's tour anchor: `screen.findByTestId('studio:new')`.
+  adds the `@testing-library/jest-dom` matchers to bun's `expect`, and after each test unmounts, clears storage,
+  resets the URL and runs the module resets (below). Testing Library's test id is `data-tour`, the app's tour
+  anchor: `screen.findByTestId('studio:new')`.
 - Queries: use the e2e test's own accessible queries (`getByRole`, `getByLabelText`). Playwright matches names as
   substrings; Testing Library matches them whole, so use a regular expression where a name carries a count.
   Use `userEvent.setup({ delay: null })` for input. `findBy…` waits up to 5 s and a test may take 20 s (set in the
   preload), so a missing element fails with Testing Library's message, not a test timeout.
-- No stylesheet applies: `toBeVisible` sees `hidden` and inline styles only, and computed styles of pseudo-elements
-  are empty. A check of a CSS rule reads `src/styles.css` (see `src/components/terms.test.tsx`).
+- **No stylesheet applies.** A DOM test cannot catch an element that a stylesheet hides (`display: none` from a
+  class, zero size, off screen, covered): `toBeVisible` sees only the `hidden` attribute, inline styles and
+  detachment, and computed styles of pseudo-elements are empty. A check of a CSS rule reads `src/styles.css` (see
+  `src/components/terms.test.tsx`). Visibility that depends on CSS belongs in an e2e journey.
+- **Module state outlives a test.** A variable at module level (a cache, a once-per-page flag, the draft store)
+  keeps its value from one test to the next, because every test file shares one module registry. A module that
+  holds such state registers how to put it back with `onTestReset(() => …)` (`src/lib/test-reset.ts`); the preload
+  runs them after each test. Add one when you add module state.
 
 ```tsx
 import { expect, test } from 'bun:test';
 import { render, screen } from '@testing-library/react';
 import { ConfiguredAccountDetail } from './configured-accounts';
-import { fakeApi } from '../test/fake-api';
+import { fakeApi, fixture } from '../test/fake-api';
 import account from '../test/fixtures/account-credit-card.json';
-import type { AccountDetailResource } from '../account-api';
 
 test('the account page names the account', async () => {
-  render(<ConfiguredAccountDetail id="credit-card" api={fakeApi({ getAccount: async () => account as AccountDetailResource })} />);
+  render(<ConfiguredAccountDetail id="credit-card" api={fakeApi({ 'GET /accounts/{id}': () => fixture(account) })} />);
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(account.record.label);
 });
 ```
 
 ### The fake API
 
-Components take the API as a prop. `fakeApi(overrides)` (`src/test/fake-api.ts`) returns an `AccountApi` whose methods
-reject with `not stubbed: <name>` unless overridden; stub only what the screen calls. `problem(status, body)` makes the
-error the REST client throws for a problem response. Where a stub answers with a fixture made from a request, check
-that the component sent that same request (see `src/components/account-anchors.test.tsx`), so the two cannot drift.
+Components take the API as a prop. `fakeApi(routes)` (`src/test/fake-api.ts`) is the app's own REST client
+(`createRestAccountApi`) over a fake server, so the client's paths, If-Match headers and error mapping run too.
+`routes` maps an operation of `api/openapi.yaml`, written `'GET /accounts/{id}'`, to a handler that receives
+`{ params, query, headers, body }` and returns the operation's success body, typed from the schema. It can also return
+`problem(status, body)` (a problem response, e.g. a refusal read from a fixture), `reply(status, body?)` (any other
+status, such as 204) or `pending()` (never answers). A request no route answers gets 501, which the client throws as
+`not stubbed: GET /…`. Fixtures pass through `fixture(json)`, the one cast tests make (JSON imports widen string
+unions). Where a route answers with a fixture made from a request, check that the component sent that same request
+(see `src/components/account-anchors.test.tsx`), so the two cannot drift.
 
 Studio screens route by URL hash: `renderStudio('#/studio/…', api)` (`src/test/render.tsx`) renders the route and
 follows the Studio's links and redirects.
@@ -45,9 +64,11 @@ follows the Studio's links and redirects.
 ### Fixtures
 
 Responses come from the real engine, not from hand-written JSON. `engine/src/tests/ui_fixtures.rs` seeds the demo
-workspace, sends a list of requests through the HTTP router and compares each reply with `src/test/fixtures/<name>.json`;
-random 32-hex ids are numbered in order of appearance so the files are stable. When the engine changes a reply, the
-Rust test fails. To add a fixture, add a request to `fixtures()` there, then regenerate:
+workspace, sends a list of requests through the HTTP router and compares each reply with `src/test/fixtures/<name>.json`.
+Random ids in the id fields (`id`, `previewId`, `revision`, …) are numbered in order of appearance, so the files are
+stable; a second test checks that a workspace seeded afresh gives the same files. The Rust test fails when the engine
+changes a reply, or when a `.json` file there is no longer generated. To add a fixture, add a request to `fixtures()`
+there, then regenerate (this also removes files no longer generated):
 
 ```sh
 UPDATE_UI_FIXTURES=1 cargo test --manifest-path engine/Cargo.toml ui_fixtures
