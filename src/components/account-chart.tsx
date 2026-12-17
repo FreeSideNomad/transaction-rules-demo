@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { AccountChart as Chart } from '../account-api';
-import { businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks } from '../lib/chart';
+import { areaStacks, businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks } from '../lib/chart';
 import { formatMoney } from '../lib/account-money';
 
 // The plot is drawn in CSS pixels at its frame's width, so text keeps its size on a narrow screen.
@@ -114,17 +114,9 @@ export function AccountChart({ id, chart, currency, live, hasSchedule }: {
   };
   const sideOf = (kind: string): 'left' | 'right' => separate && kind !== 'area' ? 'right' : 'left';
 
-  // Stack areas on the running total of earlier areas on the same side.
+  // Stack areas on the running total of earlier areas on the same side, as the axis range does.
   const areas = chart.series.map((series, index) => ({ series, index })).filter(({ series }) => series.kind === 'area');
-  const stacks = areas.map(({ series, index }, areaIndex) => {
-    const bases = chart.points.map(point => areas.slice(0, areaIndex)
-      .filter(({ series: other }) => !!other.below === !!series.below)
-      .reduce((sum, { series: other }) => sum + num(point.values[other.id]), 0));
-    const sign = series.below ? -1 : 1;
-    const lower = bases.map(base => sign * base);
-    const upper = chart.points.map((point, i) => sign * (bases[i] + num(point.values[series.id])));
-    return { series, index, areaIndex, lower, upper };
-  });
+  const stacks = areaStacks(chart).map((stack, areaIndex) => ({ ...stack, ...areas[areaIndex] }));
   const polygon = (stack: typeof stacks[number], from: number, to: number) => {
     const top = [], bottom = [];
     for (let i = from; i <= to; i++) {

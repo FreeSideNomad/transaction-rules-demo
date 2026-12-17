@@ -12,19 +12,32 @@ export function compactTick(value: number): string {
   return trim(value);
 }
 
-/** The value range a side of the chart must show: stacked areas above and below zero, lines and the limit. */
+export interface AreaStack { id: string; areaIndex: number; lower: number[]; upper: number[] }
+
+/** Each area's band at every point: it stacks on the signed total of earlier areas on its side of
+ * zero, upwards for an area above and downwards for one below. A negative area runs the other way. */
+export function areaStacks(chart: AccountChart): AreaStack[] {
+  const areas = chart.series.filter(series => series.kind === 'area');
+  const totals = { up: chart.points.map(() => 0), down: chart.points.map(() => 0) };
+  return areas.map((series, areaIndex) => {
+    const running = series.below ? totals.down : totals.up;
+    const sign = series.below ? -1 : 1;
+    const lower = running.map(base => sign * base + 0);
+    chart.points.forEach((point, i) => { running[i] += number(point.values[series.id]); });
+    const upper = running.map(total => sign * total + 0);
+    return { id: series.id, areaIndex, lower, upper };
+  });
+}
+
+/** The value range a side of the chart must show: every boundary of the stacked areas, lines and the limit. */
 export function extent(chart: AccountChart, side: 'left' | 'right'): [number, number] {
   const onSide = (kind: string) => chart.scales === 'shared' || (side === 'left') === (kind === 'area');
   let low = 0, high = 0;
-  for (const point of chart.points) {
-    let up = 0, down = 0;
-    for (const series of chart.series) {
-      if (!onSide(series.kind)) continue;
-      const value = number(point.values[series.id]);
-      if (series.kind === 'area') { if (series.below) down -= value; else up += value; }
-      else { low = Math.min(low, value); high = Math.max(high, value); }
-    }
-    low = Math.min(low, down); high = Math.max(high, up);
+  const include = (value: number) => { low = Math.min(low, value); high = Math.max(high, value); };
+  if (onSide('area')) for (const stack of areaStacks(chart)) stack.upper.forEach(include);
+  for (const series of chart.series) {
+    if (series.kind === 'area' || !onSide(series.kind)) continue;
+    for (const point of chart.points) include(number(point.values[series.id]));
   }
   return [low, high];
 }

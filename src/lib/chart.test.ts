@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks, periodStart } from './chart';
+import { areaStacks, businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks, periodStart } from './chart';
 import type { AccountChart } from '../account-api';
 
 const chart: AccountChart = {
@@ -89,4 +89,30 @@ test('axis ticks are round numbers that cover the range', () => {
   expect(niceTicks([-2400, 5000])).toEqual([-4000, -2000, 0, 2000, 4000, 6000]);
   expect(niceTicks([0, 0])).toEqual([0, 0.25]);
   expect(niceTicks([0, 100])).toEqual([0, 25, 50, 75, 100]);
+});
+
+const signed = (values: Record<string, string>[], below: boolean[]): AccountChart => ({
+  businessDate: '2026-12-31', granularity: 'year', scales: 'shared',
+  series: below.map((b, i) => ({ id: `a${i}`, label: `A${i}`, kind: 'area' as const, below: b })),
+  points: values.map((v, i) => ({ date: `2026-0${i + 1}-01`, projected: false, values: v })),
+});
+
+test('a negative area on the upper stack reaches below zero', () => {
+  expect(extent(signed([{ a0: '0' }, { a0: '-500' }], [false]), 'left')).toEqual([-500, 0]);
+});
+
+test('a negative area below zero reaches above zero', () => {
+  expect(extent(signed([{ a0: '0' }, { a0: '-300' }], [true]), 'left')).toEqual([0, 300]);
+});
+
+test('every boundary of a mixed-sign stack counts, not just its total', () => {
+  // Upper stack 1000 then -800: the first layer peaks at 1000 though the stack ends at 200.
+  // Lower stack -200 then 600: the first layer rises to 200, then the stack falls to -400.
+  const chart = signed([{ a0: '1000', a1: '-800', a2: '-200', a3: '600' }], [false, false, true, true]);
+  expect(extent(chart, 'left')).toEqual([-400, 1000]);
+});
+
+test('area stacks are the bounds the chart draws, matching the axis range', () => {
+  const chart = signed([{ a0: '1000', a1: '-800', a2: '-200', a3: '600' }], [false, false, true, true]);
+  expect(areaStacks(chart).map(s => [s.lower[0], s.upper[0]])).toEqual([[0, 1000], [1000, 200], [0, 200], [200, -400]]);
 });
