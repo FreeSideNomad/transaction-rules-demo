@@ -143,5 +143,5 @@ e2e coverage extends a journey rather than adding one. Before: 268 Chromium e2e 
 (run 49990779879), Firefox and WebKit 41.9 min (run 49986197870). Stage 1 (3f35313): 174 e2e, Firefox and WebKit
 about 2.5 min a job (run 50023963328), Pages e2e still 16-17 min (run 50023962730), because every test restored the
 12.6 MB workspace snapshot before rendering. Stage 2: 107 e2e (98 tests), 85 component tests, 649 front-end tests in
-about 7 s; the snapshot is restored only after a test wrote, and Pages runs the e2e in two shards (3.3 and 4.6 min,
-run 50043021711).
+about 7 s; the snapshot is restored only after a test wrote, and Pages runs the e2e in three shards beside the build
+(two shards took 3.4 and 5.6 min, run 50045245287).

@@ -6,12 +6,18 @@ import { onTestReset } from '../../../lib/test-reset';
 // In-flight requests are shared, so mounts that ask together fetch once.
 const cache = new Map<string, CalendarRevision>();
 const inflight = new Map<string, Promise<CalendarRevision>>();
-onTestReset(() => { cache.clear(); inflight.clear(); });
+// A request still out when tests reset the cache must not fill it afterwards (the app never resets).
+let generation = 0;
+onTestReset(() => { cache.clear(); inflight.clear(); generation += 1; });
 
 function fetchOnce(api: AccountApi, id: string): Promise<CalendarRevision> {
   let request = inflight.get(id);
   if (!request) {
-    request = api.getCalendar(id).then(found => { cache.set(id, found); return found; }).finally(() => inflight.delete(id));
+    const started = generation;
+    const pending: Promise<CalendarRevision> = api.getCalendar(id)
+      .then(found => { if (started === generation) cache.set(id, found); return found; })
+      .finally(() => { if (inflight.get(id) === pending) inflight.delete(id); });
+    request = pending;
     inflight.set(id, request);
   }
   return request;
@@ -27,13 +33,16 @@ export function useCalendarRevisions(api: AccountApi, ids: string[]): CalendarRe
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
+    let cached = false;
     for (const id of key ? key.split('\n') : []) {
-      if (cache.has(id)) continue;
+      if (cache.has(id)) { cached = true; continue; }
       fetchOnce(api, id).then(
         () => { if (active) { setFailures(previous => previous.filter(failed => failed !== id)); setLoaded(n => n + 1); } },
         () => { if (active) setFailures(previous => previous.includes(id) ? previous : [...previous, id]); },
       );
     }
+    // Another mount's request can land between this render and this effect: render again to show what it cached.
+    if (cached) setLoaded(n => n + 1);
     return () => { active = false; };
   }, [api, key, attempt]);
   const retry = useCallback(() => { setFailures([]); setAttempt(n => n + 1); }, []);

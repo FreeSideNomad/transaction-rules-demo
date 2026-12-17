@@ -28,8 +28,8 @@ page wrote to the workspace: e2e builds mark the workspace after the first write
 (`SqliteStore::mark_changed` before any request that may write, `note_changes` after one that did), and the restore
 skips syncing but keeps its rollback journal, so a page closed mid-restore leaves the workspace whole. Restoring the 12.6 MB workspace for
 every test was most of the suite's time (profiled on CI, runs 50032540701 and 50038702055). Pages runs Chromium in
-two shards of three workers beside its build job (3.3 and 4.6 min, run 50043021711): four workers overload the
-4-vCPU runner, and the whole suite on one runner took 7-10 min. A test that changes the context itself (a fake clock, permissions,
+three shards of three workers beside its build job: four workers overload the 4-vCPU runner, the whole suite on one
+runner took 7.4-10.2 min (run 50043021711), and two shards 3.4 and 5.6 min (run 50045245287). A test that changes the context itself (a fake clock, permissions,
 context options) asks for `test.use({ freshContext: true })`, and so does one that needs a first visit's empty storage
 from the start.
 
