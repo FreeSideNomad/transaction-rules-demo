@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, resetWorkspace, storedDrafts, test } from './fixtures';
+import { expect, resetWorkspace, savingsLink, storedDrafts, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
@@ -34,9 +34,10 @@ async function edit(page: Page) {
   await expect.poll(() => storedDrafts(page)).toContain('position1');
 }
 
-test('leaving a draft by every route asks nothing and keeps its edits', async ({ page }) => {
-  const asked = dialogs(page);
-  const sections = page.getByRole('navigation', { name: 'Draft sections' });
+test('leaving a draft by every route asks nothing and keeps its edits', async ({ page: first }) => {
+  const askedFirst = dialogs(first);
+  let page = first;
+  const sections = () => page.getByRole('navigation', { name: 'Draft sections' });
   const rate = page.locator('[data-tour="rate:interest:tier:2:rate"]');
 
   // A changed rate is kept when the draft is left, and publishing it asks nothing and removes the draft.
@@ -52,11 +53,27 @@ test('leaving a draft by every route asks nothing and keeps its edits', async ({
   await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
   await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
   await nav(page, 'Account types').click();
-  await expect(drafts(page).getByRole('link', { name: 'Tiered savings' })).toHaveCount(0);
+  await expect(drafts(page)).toHaveCount(0);
+  expect(askedFirst).toEqual([]);
 
-  // Two Backs at once end on an earlier page without a question, and the draft is kept.
+  // A fresh page, so the history below is just the entry page, the catalog and the draft.
+  const context = page.context();
+  await page.close();
+  page = await context.newPage();
+  const asked = dialogs(page);
+  await page.goto('');
+  await expect(savingsLink(page).first()).toBeVisible();
+
+  // Leaving a freshly opened draft with no edit asks nothing, and Back returns to it.
   await openEditor(page);
+  await nav(page, 'Account types').click();
+  await expect(heading(page)).toHaveText('Account types');
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
   await edit(page);
+
+  // Traversals that arrive together must not overshoot, ask, or lose the draft.
+  // Two Backs at once end on an earlier page without a question, and the draft is kept.
   await page.evaluate(() => { history.back(); history.back(); });
   // WebKit runs only one of two traversals queued in the same task; the others run both. Either way the draft is left.
   await expect(page).not.toHaveURL(/studio\/drafts\//);
@@ -88,8 +105,8 @@ test('leaving a draft by every route asks nothing and keeps its edits', async ({
   await expect(added(page)).toBeVisible();
 
   // An edit moves from one section to another and back without being lost.
-  await sections.getByRole('link', { name: /Rates/ }).click();
-  await sections.getByRole('link', { name: /Overview/ }).click();
+  await sections().getByRole('link', { name: /Rates/ }).click();
+  await sections().getByRole('link', { name: /Overview/ }).click();
   await expect(added(page)).toBeVisible();
 
   // Reloading a draft with edits raises no browser warning and keeps the edit.
@@ -110,7 +127,7 @@ test('leaving a draft by every route asks nothing and keeps its edits', async ({
   // A holiday changed in a draft is kept when the draft is left and opened again.
   await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
   await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
-  await sections.getByRole('link', { name: /Schedules/ }).click();
+  await sections().getByRole('link', { name: /Schedules/ }).click();
   const card = page.locator('[data-tour="calendar:bank_fixture"]');
   await card.locator('[data-tour="calendar:bank_fixture:edit"]').click();
   await card.getByLabel('Month').selectOption('2026-06');
@@ -120,7 +137,7 @@ test('leaving a draft by every route asks nothing and keeps its edits', async ({
   await nav(page, 'Account types').click();
   await expect(heading(page)).toHaveText('Account types');
   await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
-  await sections.getByRole('link', { name: /Schedules/ }).click();
+  await sections().getByRole('link', { name: /Schedules/ }).click();
   await expect(page.locator('[data-tour="calendar:bank_fixture"]')).toContainText('edited in this draft');
 
   // Pages with nothing to keep ask nothing either.
