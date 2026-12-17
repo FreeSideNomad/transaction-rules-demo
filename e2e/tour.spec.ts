@@ -66,7 +66,7 @@ test('Next plays an action only on the tour account, never on another one', asyn
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await press(card, 'Next');
   await press(card, 'Next');
   await expect(card).toContainText('3 of 6');
@@ -87,7 +87,7 @@ test('an action that is playing stops when the page goes to another account', as
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await press(card, 'Next');
   await press(card, 'Next');
   await expect(card).toContainText('3 of 6');

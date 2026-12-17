@@ -105,7 +105,7 @@ async function startLoan(page: import('@playwright/test').Page) {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Build a term loan' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText(`1 of ${STEPS}`);
   return card;
 }
