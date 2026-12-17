@@ -51,7 +51,24 @@ test('the mortgage recipe is edited through its JSON and without it, holds Publi
   await expect(pane.getByRole('alert')).toContainText('Not valid JSON');
   await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
   await pane.getByRole('button', { name: 'Revert' }).click();
+  // While the configuration has problems, the pickers follow the draft's own names; then it is put back.
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  const configText = config.getByRole('textbox', { name: 'Configuration JSON text' });
+  const original = await configText.inputValue();
+  const configuration = JSON.parse(original);
+  configuration.transaction_types[0].rules[0][1] = 'nope';
+  configuration.properties.push('extra_prop');
+  await configText.fill(JSON.stringify(configuration, null, 2));
+  await config.getByRole('button', { name: 'Apply' }).click();
   await goTo(page, /Opening form/);
+  await expect(page.getByRole('table', { name: 'Where values come from' }).getByRole('row', { name: /extra_prop/ })).toBeVisible();
+  await goTo(page, /^JSON/);
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  await config.getByRole('textbox', { name: 'Configuration JSON text' }).fill(original);
+  await config.getByRole('button', { name: 'Apply' }).click();
+  await goTo(page, /Opening form/);
+  await expect(page.getByRole('table', { name: 'Where values come from' }).getByRole('row', { name: /extra_prop/ })).toHaveCount(0);
 
   // The same label is edited in the table, which the publish note then reports against the revision.
   const fields = page.getByRole('table', { name: 'Fields' });

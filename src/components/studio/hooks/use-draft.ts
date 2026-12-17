@@ -9,9 +9,9 @@ import type { Draft } from '../../../lib/studio-drafts';
 import { draftStore } from '../drafts-context';
 import { draftSession, usePublishing } from '../draft-session';
 import { describeDraft, type DraftValidation } from '../../../lib/studio-describe';
+import { useCalendarRevisions } from './use-calendar-revisions';
 
 export type { DraftValidation };
-import { useCalendarRevisions } from './use-calendar-revisions';
 
 export interface DraftState {
   draft?: Draft; missing: boolean; base?: PublishedAccountType; baseMissing: boolean;
