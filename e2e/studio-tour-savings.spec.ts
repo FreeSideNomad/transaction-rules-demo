@@ -151,6 +151,8 @@ test('a checkpoint waits while a rate typed in the Studio is not a number', asyn
   await rate.fill('abc');
   await rate.press('Enter');
   await card.getByRole('button', { name: 'Next' }).click();
+  // The play has added both pieces before the page is touched again: the check alone was already showing.
+  await expect(card).toContainText('2 of 3 done', { timeout: 60_000 });
   await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
   await expect(card).toContainText(of(7));
   // Mending the rate lets the checkpoint pass.
@@ -265,7 +267,10 @@ test('an action row begun by hand is finished by Next, not added again', async (
   const card = await startTour(page);
   await playTo(card, 1, 11);
   await page.locator('[data-tour="studio:nav:screen"]').click();
-  await page.locator('[data-tour="screen-actions:add"]').click();
+  // The tour card can cover the button at this width: the keyboard reaches it either way.
+  const add = page.locator('[data-tour="screen-actions:add"]');
+  await add.focus();
+  await add.press('Enter');
   const kinds = page.locator('[data-tour^="screen-action:action_"][data-tour$=":kind"]');
   await expect(kinds).toHaveCount(1);
   // The visitor began the deposit: a post action labelled Deposit, its transaction type not chosen yet.
@@ -305,6 +310,8 @@ test('a checkpoint keeps waiting away from the Studio while a typed rate is not 
   await rate.fill('abc');
   await rate.press('Enter');
   await card.getByRole('button', { name: 'Next' }).click();
+  // The play has added both pieces before the page is touched again: the check alone was already showing.
+  await expect(card).toContainText('2 of 3 done', { timeout: 60_000 });
   await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
   // Away from the Studio no workspace reports the typed rate: the draft itself keeps it, unapplied.
   await page.goto('#/accounts');
@@ -351,6 +358,8 @@ test('a checkpoint waits while the Studio refuses the draft\'s name', async ({ p
   await name.fill('tiered_savings');
   await name.press('Tab');
   await card.getByRole('button', { name: 'Next' }).click();
+  // The play has added both pieces before the page is touched again: the check alone was already showing.
+  await expect(card).toContainText('2 of 3 done', { timeout: 60_000 });
   await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
   await page.waitForTimeout(3000);
   await expect(card).toContainText(of(7));
