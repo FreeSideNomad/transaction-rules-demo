@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "test": "bun test --timeout 20000 src",
     "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
     "build:engine": "cargo build --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir public/engine engine/target/wasm32-unknown-unknown/release/transaction_rules_browser.wasm",
     "generate:api": "bun scripts/generate-api.ts",

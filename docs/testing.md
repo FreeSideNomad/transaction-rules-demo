@@ -11,7 +11,7 @@ state. The reason is written as a comment in the test.
 
 A component test renders one screen in a test DOM, drives it as a person would, and checks what it shows. It is the
 place for checks that need React and the DOM but not a browser: headings, labels, counts, tour anchors, what a click
-opens. It runs in `bun test src` with the pure unit tests, in milliseconds, so prefer it to an e2e test for anything
+opens. It runs in `bun run test` (`bun test --timeout 20000 src`; a bare `bun test src` has a 5 s limit per test) with the pure unit tests, in milliseconds, so prefer it to an e2e test for anything
 that does not need real browser behaviour (layout, focus order, OPFS, the worker, WASM loading).
 
 - Files: `src/**/*.test.tsx`, next to the component. `bun run typecheck:test` (`tsconfig.test.json`) type-checks
@@ -19,7 +19,8 @@ that does not need real browser behaviour (layout, focus order, OPFS, the worker
 - DOM: `src/test/setup.ts` (preloaded by `bunfig.toml`) registers happy-dom globally, loads CSS imports as nothing,
   adds the `@testing-library/jest-dom` matchers to bun's `expect`, and after each test unmounts, clears storage,
   resets the URL and runs the module resets (below). Testing Library's test id is `data-tour`, the app's tour
-  anchor: `screen.findByTestId('studio:new')`.
+  anchor: `screen.findByTestId('studio:new')`. A Studio draft is never described on its own timer here: a test clicks
+  Validate (`setValidateDelay` in use-draft.ts restores a delay).
 - Queries: use the e2e test's own accessible queries (`getByRole`, `getByLabelText`). Playwright matches names as
   substrings; Testing Library matches them whole, so use a regular expression where a name carries a count.
   Use `userEvent.setup({ delay: null })` for input. `findBy…` waits up to 5 s and a test may take 20 s (set in the

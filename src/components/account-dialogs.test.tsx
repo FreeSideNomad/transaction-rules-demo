@@ -44,37 +44,36 @@ const read = (name: string) => JSON.parse(readFileSync(new URL(name, directory),
 const fresh = readdirSync(directory).filter(name => name.startsWith('account-fresh-')).map(name => name.slice('account-fresh-'.length, -'.json'.length));
 
 // The focus a dialog hands back to its button is a browser behaviour: e2e/credit-card.spec.ts checks it.
-test('every account action opens a dialog', async () => {
-  expect(fresh.length).toBeGreaterThan(2);
+test.each(fresh)('every action of a fresh %s account opens a dialog', async name => {
   const user = userEvent.setup({ delay: null });
-  for (const name of fresh) {
-    const account = read(`account-fresh-${name}.json`);
-    const terms = read(`terms-fresh-${name}.json`);
-    for (const tab of ['', '/terms'] as const) {
-      const where = `${name}${tab}`;
-      const { unmount } = render(<ConfiguredAccountDetail id={account.record.id} section={tab ? 'terms' : undefined} api={apiFor(account, terms)} />);
-      const title = await screen.findByRole('heading', { level: 1 });
-      // The header actions, and on the Terms tab the ones in the Account terms panel head (not the ledger's trace menu).
-      const names = Array.from(title.closest('header')!.querySelectorAll('.actions button')).map(button => button.textContent!);
-      if (tab) {
-        const terms = (await screen.findByRole('heading', { name: 'Account terms', level: 2 })).closest('section')!;
-        await within(terms).findByRole('heading', { name: 'Account properties' });
-        names.push(...Array.from(terms.querySelectorAll('.panel-head > button')).map(button => button.textContent!));
-      }
-      // A forecast account is a projection: its overview has no actions, and its Terms tab still has the override.
-      if (tab || account.record.snapshot.mode !== 'forecast') expect(names.length, where).toBeGreaterThan(0);
-      for (const label of names) {
-        await user.click(screen.getAllByRole('button', { name: label })[0]);
-        expect(await screen.findByRole('dialog', { name: label }), `${where} ${label}`).toBeVisible();
-        // One dialog at a time (the e2e test's strict locator implied it).
-        expect(screen.getAllByRole('dialog').length, `${where} ${label}`).toBe(1);
-        await user.keyboard('{Escape}');
-        await waitFor(() => expect(screen.queryAllByRole('dialog').length).toBe(0));
-      }
-      unmount();
+  const account = read(`account-fresh-${name}.json`);
+  const terms = read(`terms-fresh-${name}.json`);
+  for (const tab of ['', '/terms'] as const) {
+    const where = `${name}${tab}`;
+    const { unmount } = render(<ConfiguredAccountDetail id={account.record.id} section={tab ? 'terms' : undefined} api={apiFor(account, terms)} />);
+    const title = await screen.findByRole('heading', { level: 1 });
+    // The header actions, and on the Terms tab the ones in the Account terms panel head (not the ledger's trace menu).
+    const names = Array.from(title.closest('header')!.querySelectorAll('.actions button')).map(button => button.textContent!);
+    if (tab) {
+      const terms = (await screen.findByRole('heading', { name: 'Account terms', level: 2 })).closest('section')!;
+      await within(terms).findByRole('heading', { name: 'Account properties' });
+      names.push(...Array.from(terms.querySelectorAll('.panel-head > button')).map(button => button.textContent!));
     }
+    // A forecast account is a projection: its overview has no actions, and its Terms tab still has the override.
+    if (tab || account.record.snapshot.mode !== 'forecast') expect(names.length, where).toBeGreaterThan(0);
+    for (const label of names) {
+      await user.click(screen.getAllByRole('button', { name: label })[0]);
+      expect(await screen.findByRole('dialog', { name: label }), `${where} ${label}`).toBeVisible();
+      // One dialog at a time (the e2e test's strict locator implied it).
+      expect(screen.getAllByRole('dialog').length, `${where} ${label}`).toBe(1);
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryAllByRole('dialog').length).toBe(0));
+    }
+    unmount();
   }
 });
+
+test('there are fresh accounts of more than two kinds', () => { expect(fresh.length).toBeGreaterThan(2); });
 
 test('re-solving a live mortgage offers only future instalments', async () => {
   const user = userEvent.setup({ delay: null });

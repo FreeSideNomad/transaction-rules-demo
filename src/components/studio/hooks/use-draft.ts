@@ -7,6 +7,7 @@ import { same, type Presentation } from '../../../lib/presentation-doc';
 import { assembleDraft } from '../../../lib/studio-assemble';
 import type { Draft } from '../../../lib/studio-drafts';
 import { draftStore } from '../drafts-context';
+import { onTestReset } from '../../../lib/test-reset';
 import { draftSession, usePublishing } from '../draft-session';
 import { describeDraft, type DraftValidation } from '../../../lib/studio-describe';
 import { useCalendarRevisions } from './use-calendar-revisions';
@@ -34,7 +35,10 @@ export interface DraftState {
 }
 
 const SAVE_DELAY = 300;
-const VALIDATE_DELAY = 800;
+let validateDelay: number | undefined = 800;
+/** Tests describe a draft only when they click Validate (`undefined`), or after a delay of their own; `onTestReset` puts it back. */
+export const setValidateDelay = (ms: number | undefined) => { validateDelay = ms; };
+onTestReset(() => { validateDelay = 800; });
 
 /** Describes the draft 800 ms after it last changed; `now` does it at once. */
 function useValidation(api: AccountApi, configuration: Configuration | undefined, presentation: Presentation | undefined) {
@@ -61,7 +65,7 @@ function useValidation(api: AccountApi, configuration: Configuration | undefined
 
   useEffect(() => {
     setResult(previous => ({ ...previous, state: 'running' }));
-    const timer = setTimeout(() => void run(), VALIDATE_DELAY);
+    const timer = validateDelay === undefined ? undefined : setTimeout(() => void run(), validateDelay);
     return () => { clearTimeout(timer); request.current += 1; };
   }, [stable, run]);
 

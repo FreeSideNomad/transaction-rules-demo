@@ -153,3 +153,17 @@
 | src/components/studio/studio-schedules.test.tsx::a draft leaves calendars to Schedules: its JSON shows them but they are chosen there | json.tsx: hint text "Calendars are chosen in Schedules"; json-check.ts: refusal text; calendars check disabled | the hint and the alert text assertions fail; Unable to find an accessible element with the role "alert" | yes |
 | src/components/studio/studio-rates.test.tsx::an edit draft compares the preview with the revision it was made from | sections/rates.tsx: "Revision N on that date" text; the base line dropped; "% a year" dropped; the earlier rate replaced by the found one | toHaveTextContent fails on 'Revision 1 on that date: 1.825%'; Unable to find an element with the text: /Tier 1 applies: 2% a year/ | yes |
 | src/components/studio/studio-schedules.test.tsx::a draft leaves calendars to Schedules (describe fixture) | studio-api.ts: calendar_mortgage describe fixture removed, 1.5 s wait added to the test | no engine fixture for the validation of calendar_mortgage (fails after 800 ms) | yes (wait removed) |
+
+## Final-review fixes (red-green, 2026-12-17)
+
+Why a flag, not `setDefaultTimeout`: bun applies a `setDefaultTimeout` made in the preload to the first test file only, and bunfig.toml's `[test] timeout` is ignored by bun 1.3.10. `bun test --timeout 20000` (the `test` script and the CI step) reaches every file.
+
+| Finding | Red (simulated) | Green |
+|---|---|---|
+| 1. Global timeout | Two throwaway files, the second sleeping 6 s, `bun test a b`: `(fail) second file sleeps 6 s [5002.01ms]  ^ this test timed out after 5000ms.` (the first file's `setDefaultTimeout(20_000)` did not carry over; `timeout = 20000` under `[test]` in bunfig.toml failed the same way) | `bun test --timeout 20000 a b`: 2 pass, 0 fail. `bun run test` and CI use the flag. `every account action opens a dialog` is now one test per fresh account (`test.each`) |
+| 2. Radix `pointer-events: none` leaking | Throwaway pair: the first test sets `document.body.style.pointerEvents = 'none'`, the next expects no body style: `Received: "pointer-events: none;"` (fail) with the `afterEach` line removed | The `afterEach` calls `document.body.removeAttribute('style')`: 2 pass |
+| 3. Edits racing the 800 ms draft check | `setValidateDelay(0)` in setup's `beforeEach` (the check fires at once, as under load): 4 fail: `a transaction type is added with a rule and appears in the JSON and the suggested note`, `names, replay minimums and settings are edited in Overview`, `an older revision links to the latest, and Compare and Open account work`, `New Account Type opens a blank draft` | `setValidateDelay(undefined)` in `beforeEach` (a draft is described only when a test clicks Validate; `onTestReset` puts 800 ms back): 639 pass, 0 fail. No test relied on the timer |
+
+Seam: `setValidateDelay` in src/components/studio/hooks/use-draft.ts, as `setSampleDelay` in use-sample-account.ts.
+
+Other review fixes: one `same`, `byLineage`, `calendarRevision` route and `at` in src/test; fixtures: ids are numbered per file (the calendar revisions, which types bind by id, are numbered first in every file), `opened-tour-calendar-mortgage-future.json` is `{ "id": … }` and the unchanged-draft comparison runs a two-year term (src/test/fixtures 3992 KB to 3516 KB by `du -sk`; 380 KB to 47 bytes and 182 KB to 71 KB for those two files).

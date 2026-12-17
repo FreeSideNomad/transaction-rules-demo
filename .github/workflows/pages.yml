@@ -62,7 +62,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Test the front-end modules
-        run: bun test src
+        run: bun test --timeout 20000 src
 
       - name: Type-check the front-end tests
         run: bun run typecheck:test
