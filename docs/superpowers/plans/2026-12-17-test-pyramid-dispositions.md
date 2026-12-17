@@ -230,3 +230,11 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - a trigger cycle, and a type that is frozen and internal, are counted and marked where they are fixed → left for component test (engine: engine/src/tests/service.rs::schedules_kinds_and_cycles_are_checked)
 - the header badge keeps the page-chrome style, not the Terms badge style → left for component test
 - studio-publish "Publish waits while the draft has problems and says why" (extended on main with the page reason text and accessible description) → merged into studio-workspace "validation counts problems per section…", which now asserts both
+
+## e2e/terms.spec.ts (file deleted)
+- the Terms tab has headed sections and rules grouped by kind with counts → moved to src/components/terms.test.tsx::the Terms tab has headed sections and rules grouped by kind with counts (headings, counts, row total, Product badge, no " · ", the property row opening to its timeline) and src/components/terms.test.tsx::a property row draws its own disclosure marker in place of the hidden native one (the `summary::before` marker, which the test DOM cannot compute, checked in src/styles.css)
+
+## e2e/studio-anchors.spec.ts (file deleted)
+- a blank draft carries the anchors the tours build with → moved to src/components/studio/studio-anchors.test.tsx::a blank draft carries the anchors the tours build with
+- the open account page and the action dialog carry their anchors → moved to src/components/account-anchors.test.tsx::the open account page carries its anchors (mode select, review, confirm, both Open account buttons, the move to the new account) and src/components/account-anchors.test.tsx::the action dialog carries its anchors (on the account that opening makes, from engine fixtures; also checks the engine's refusal text)
+- an edit draft of a seeded type carries the row, panel and menu anchors → moved to src/components/studio/studio-anchors.test.tsx::an edit draft of a seeded type carries the row, panel and menu anchors
