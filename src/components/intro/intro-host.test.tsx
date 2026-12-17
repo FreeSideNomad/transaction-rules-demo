@@ -56,7 +56,7 @@ test('a concept page starts its own tour', async () => {
   await user.click(intro.getByRole('button', { name: 'Next' }));
   await user.click(intro.getByRole('button', { name: 'Next' }));
   await user.click(await intro.findByRole('button', { name: 'Start this tour' }));
-  expect(await screen.findByRole('dialog', { name: 'Guided tour' })).toHaveTextContent('1 of 8');
+  expect(await screen.findByRole('complementary', { name: 'Guided tour' })).toHaveTextContent('1 of 8');
   expect(started).toEqual(['calendar-mortgage-future']);
 });
 
