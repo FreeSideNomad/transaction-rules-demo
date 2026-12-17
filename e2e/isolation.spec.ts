@@ -7,7 +7,7 @@ import { expect, resetWorkspace, test } from './fixtures';
 type Calendar = { lineage: string; revision: string; calendar: unknown };
 const calendars = () => window.__getApi!('calendar-revisions').then(response => response.body as unknown as Calendar[]);
 
-test.describe('the shared seeded context', () => {
+test.describe('the shared seeded context', { tag: '@cross' }, () => {
   test.describe.configure({ mode: 'serial' });
   let seeded = 0;
 

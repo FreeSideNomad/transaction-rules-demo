@@ -1,7 +1,9 @@
 name: Firefox and WebKit
 
-# Runs the browser suite in Firefox and WebKit beside the Pages workflow, in its own
-# concurrency group, so it never holds or delays a deploy. Chromium gates the deploy there.
+# Runs the cross-browser subset (tests tagged @cross: smoke, OPFS persistence and reload, the
+# second-tab lock, offline, keyboard, one tour, the 375 px sweep) in Firefox and WebKit beside
+# the Pages workflow, in its own concurrency group, so it never holds or delays a deploy.
+# Chromium runs the whole suite there and gates the deploy. See docs/testing.md.
 on:
   push:
     branches: [main]
@@ -29,7 +31,7 @@ jobs:
             workers: 1
     name: ${{ matrix.browser }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -83,8 +85,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.browser }}
 
-      - name: Run the end-to-end tests
-        timeout-minutes: 45
+      - name: Run the cross-browser end-to-end tests
+        timeout-minutes: 12
         env:
           BROWSER: ${{ matrix.browser }}
           WORKERS: ${{ matrix.workers }}
@@ -95,4 +97,4 @@ jobs:
           else
             bunx playwright install --with-deps "$BROWSER"
           fi
-          bunx playwright test --project "$BROWSER" --workers "$WORKERS"
+          bunx playwright test --project "$BROWSER" --workers "$WORKERS" --grep @cross

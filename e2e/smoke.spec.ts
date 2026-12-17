@@ -4,7 +4,7 @@ test.beforeEach(({ page }) => resetWorkspace(page));
 
 // The figures are the engine's: engine/src/tests/catalog/mod.rs::every_instalment_account_leads_with_its_next_payment
 // pins each mortgage's next payment and label. This journey pins only the UI's wiring of them.
-test('lists the seeded demo accounts, each mortgage leading with its next payment', async ({ page }) => {
+test('lists the seeded demo accounts, each mortgage leading with its next payment', { tag: '@cross' }, async ({ page }) => {
   const row = (name: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Open ' + name, exact: true }) });
   for (const name of ['Tiered Savings', 'Tiered savings · forecast', 'Fixed Mortgage', 'Fixed Mortgage · forecast', 'Calendar Mortgage', 'Revolving card', 'Revolving card · twin']) {
     await expect(page.getByRole('link', { name: 'Open ' + name, exact: true })).toBeVisible();
@@ -28,7 +28,7 @@ test('lists the seeded demo accounts, each mortgage leading with its next paymen
   await expect(first).toContainText('USD 2,761.79');
 });
 
-test('a backdated deposit and a day end on savings survive a reload', async ({ page }) => {
+test('a backdated deposit and a day end on savings survive a reload', { tag: '@cross' }, async ({ page }) => {
   await page.getByRole('link', { name: 'Open Tiered Savings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
   await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
@@ -85,7 +85,7 @@ test('a backdated deposit and a day end on savings survive a reload', async ({ p
   await expect(adjustments).toHaveCount(count);
 });
 
-test('a saved mortgage scenario and an account override survive a reload', async ({ page }) => {
+test('a saved mortgage scenario and an account override survive a reload', { tag: '@cross' }, async ({ page }) => {
   await page.getByRole('link', { name: 'Open Fixed Mortgage · forecast', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
   const schedule = panel(page, 'Instalment schedule');
@@ -185,7 +185,7 @@ test('mode and currency keep what is chosen at the keyboard', async ({ page }) =
 test.describe(() => {
   test.use({ freshContext: true });
 
-  test('a second tab is locked out until the first closes and it is reloaded', async ({ context, page }) => {
+  test('a second tab is locked out until the first closes and it is reloaded', { tag: '@cross' }, async ({ context, page }) => {
     const second = await context.newPage();
     await second.goto(page.url());
     const locked = second.getByRole('alert').filter({ hasText: 'open in another tab' });

@@ -15,7 +15,7 @@ async function tabTo(page: Page, locator: Locator, max = 80) {
   throw new Error(`Tab did not reach ${locator} in ${max} presses`);
 }
 
-test('an account flow works with the keyboard alone', async ({ page }) => {
+test('an account flow works with the keyboard alone', { tag: '@cross' }, async ({ page }) => {
   await resetWorkspace(page);
 
   await tabTo(page, page.getByRole('link', { name: /skip to/i }));

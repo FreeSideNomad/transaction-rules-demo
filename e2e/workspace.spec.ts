@@ -19,7 +19,7 @@ async function openSavings(page: Page) {
 
 // One journey through the stored workspace: a deposit, a reset that undoes it, then an export, a
 // second deposit and an import of the export that undoes that one too.
-test('resetting the workspace restores the demo accounts, and exporting and importing restores the workspace', async ({ page }) => {
+test('resetting the workspace restores the demo accounts, and exporting and importing restores the workspace', { tag: '@cross' }, async ({ page }) => {
   await resetWorkspace(page);
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
