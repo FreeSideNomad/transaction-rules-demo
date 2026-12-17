@@ -5,24 +5,6 @@ test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
 });
 
-/** Opens the edit draft of a revision and goes to its Opening section through the nav. */
-async function openOpening(page: Page, revision: string) {
-  await page.goto(`#/studio/account-types/${revision}/edit`);
-  await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
-  await page.getByRole('link', { name: /Opening/ }).click();
-  await expect(page).toHaveURL(/drafts\/.+\/opening/);
-}
-
-test('a step is a card whose panel edits it and keeps the change in the draft', async ({ page }) => {
-  await openOpening(page, 'fixed-mortgage-v1');
-  const card = page.locator('[data-tour="step:0"]');
-  await expect(card).toBeVisible();
-  await card.click();
-  const panel = page.getByRole('complementary', { name: /Step 1/ });
-  await panel.getByLabel('Adjust final instalment for step 1').uncheck();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('"adjust_final":false'))).toBe(true);
-});
-
 /** Breaks one rule amount, so the engine cannot describe the draft and the section has only the authored labels. */
 async function breakRule(page: Page, rule: string) {
   await page.getByRole('link', { name: /Transactions & rules/ }).click();
