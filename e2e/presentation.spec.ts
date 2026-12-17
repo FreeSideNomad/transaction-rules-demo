@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { confirmOpening, actionDialog, expect, panel, publishDraft, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -17,8 +16,6 @@ const reserve = {
   instalment: null,
 };
 
-const bundled = (name: string) => JSON.parse(readFileSync('engine/fixtures/' + name, 'utf8')) as Record<string, unknown>;
-
 const headerButtons = (page: Page) => page.locator('header.page-title').getByRole('button');
 const history = (page: Page) => panel(page, 'Posting history');
 
@@ -33,7 +30,9 @@ async function ordinaryRows(table: Locator) {
   return rows.slice(1).filter(row => !row.includes('Daily interest'));
 }
 
-test('a mortgage opens from its loan amount and term with its labels and schedule', async ({ page }) => {
+// The journey through the account opening form and the live mortgage screens.
+test('mortgages open from their forms in forecast and live mode with their schedules, catalog openings prefill their defaults, and a live mortgage forecasts and re-solves at the keyboard without changing', async ({ page }) => {
+  // Forecast first: the list search below must find this account alone.
   await page.goto('#/accounts/new/fixed-mortgage-v1');
   await page.getByLabel('Account mode').selectOption('forecast');
   await page.getByLabel('Account name').fill('Presented mortgage');
@@ -74,9 +73,7 @@ test('a mortgage opens from its loan amount and term with its labels and schedul
   await expect(page.getByText(`1 of ${total}`)).toBeVisible();
   await page.getByLabel('Account mode').selectOption('Live');
   await expect(page.getByText(`0 of ${total}`)).toBeVisible();
-});
 
-test('a live mortgage opens with its solved schedule under the Schedule section', async ({ page }) => {
   await page.goto('#/accounts/new/fixed-mortgage-v1');
   await expect(page.getByLabel('Account mode')).toHaveValue('live');
   await page.getByLabel('Account name').fill('Presented live mortgage');
@@ -84,7 +81,6 @@ test('a live mortgage opens with its solved schedule under the Schedule section'
   await page.getByLabel('Loan amount').fill('300000');
   await page.getByLabel('Term').fill('25');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  const opening = panel(page, 'Opening preview');
   await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
   await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
   await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
@@ -96,17 +92,44 @@ test('a live mortgage opens with its solved schedule under the Schedule section'
   // The solved schedule's values are the engine's (live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month);
   // a live mortgage's Schedule section has to render it, posted history and next slot together as the seeded one does.
   await page.getByRole('link', { name: 'Schedule', exact: true }).click();
-  const schedule = panel(page, 'Instalment schedule');
-  await expect(schedule.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
+  await expect(panel(page, 'Instalment schedule').getByRole('cell', { name: '2027-04-15' })).toBeVisible();
   await page.goto('#/accounts/detail/fixed-mortgage/schedule');
   const posted = panel(page, 'Instalment schedule');
   await expect(posted.getByRole('row').nth(1)).toContainText('Posted');
   const nextSlot = posted.getByRole('row').filter({ hasText: '2027-01-15' });
   await expect(nextSlot).toHaveCount(1);
   await expect(nextSlot).not.toContainText('Posted');
-});
 
-test('catalog openings prefill their negotiated defaults', async ({ page }) => {
+  // A forecast on a live account compares today with the projection and changes nothing.
+  await page.goto('#/accounts/detail/fixed-mortgage');
+  await expect(page.getByText(/Business date 2026-12-31/)).toBeVisible();
+  const before = await page.locator('.metrics').first().textContent();
+  await page.getByRole('button', { name: 'Run forecast' }).click();
+  const forecast = actionDialog(page, 'Run forecast');
+  await expect(forecast).toContainText('Projects from business date 2026-12-31');
+  await forecast.getByLabel('Forecast through').fill('2027-06-30');
+  await forecast.getByRole('button', { name: 'Forecast', exact: true }).click();
+  await expect(forecast.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(forecast.getByRole('heading', { name: 'On 2027-06-30' })).toBeVisible();
+  await forecast.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('.metrics').first()).toHaveText(before ?? '');
+
+  // `selectOption` fires `input` and `change` together; a keystroke fires them apart, with a render between.
+  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
+  const solve = actionDialog(page, 'Re-solve instalments');
+  await solve.getByRole('button', { name: 'Fix an instalment' }).click();
+  await solve.getByRole('button', { name: 'Preview', exact: true }).click();
+  const solvePreview = solve.getByRole('heading', { name: 'Preview' });
+  await expect(solvePreview).toBeVisible();
+  const instalment = solve.getByLabel('Instalment 1');
+  await instalment.focus();
+  // One keystroke: after a first one had dropped the preview, later ones would stick anyway.
+  await page.keyboard.press('2');
+  await expect(instalment).toHaveValue('2027-02-15');
+  await expect(solvePreview).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(solve).toHaveCount(0);
+
   // The figures these forms produce are the engine's (fixed_positions.rs and catalog/opening.rs); this checks the browser shows the defaults and pages the schedule.
   await page.goto('#/accounts/new/revolving-credit-facility-v1');
   await expect(page.getByLabel('Negotiated drawn rate')).toHaveValue('3.65');
@@ -124,6 +147,32 @@ test('catalog openings prefill their negotiated defaults', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Opened balloon', level: 1 })).toBeVisible();
   // 65 instalments, 20 to a page.
   await expect(panel(page, 'Instalment schedule').getByText('Page 1 of 4')).toBeVisible();
+
+  // A 15-digit amount in the opening preview facts reflows instead of overflowing on a phone.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('#/accounts/new/fixed-mortgage-v1');
+  await page.getByLabel('Account name').fill('Wide amounts');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Loan amount').fill('300000');
+  await page.getByLabel('Term').fill('25');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  const facts = page.locator('.posting-facts');
+  await expect(facts.first()).toBeVisible();
+  const amounts = page.locator('.posting-facts dd .money');
+  const count = await amounts.count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    await amounts.nth(i).evaluate((el) => { el.textContent = 'USD -999,999,999,999,999.00'; });
+    const box = await amounts.nth(i).evaluate((el) => {
+      const dd = el.closest('dd')!;
+      const cell = dd.getBoundingClientRect();
+      const grid = dd.closest('.posting-facts')!.getBoundingClientRect();
+      return { scroll: dd.scrollWidth, client: dd.clientWidth, right: cell.right, gridRight: grid.right, moneyRight: el.getBoundingClientRect().right };
+    });
+    expect(box.scroll).toBeLessThanOrEqual(box.client);
+    expect(box.right).toBeLessThanOrEqual(box.gridRight + 0.5);
+    expect(box.moneyRight).toBeLessThanOrEqual(box.right + 0.5);
+  }
 });
 
 test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {
@@ -183,7 +232,7 @@ test('tracing a position shows the accruals that move it', async ({ page }) => {
   await expect(interest).toHaveCount(0);
 });
 
-test('a deposit posts through its own action and survives a reload', async ({ page }) => {
+test('savings posts a deposit that survives a reload, sends a margin percentage as a fraction, a changed as-of date drops the preview, and an override type chosen at the keyboard drops it too', async ({ page }) => {
   await openSavings(page);
   await runInDialog(page, 'Deposit', 'Post', async dialog => {
     await expect(dialog.getByLabel('Transaction type')).toHaveCount(0);
@@ -204,10 +253,7 @@ test('a deposit posts through its own action and survives a reload', async ({ pa
   await expect(posted).toBeVisible();
   await page.reload();
   await expect(posted).toBeVisible();
-});
 
-test('a percentage is sent as a fraction and a changed as-of date drops the preview', async ({ page }) => {
-  await openSavings(page);
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await page.getByRole('button', { name: 'Change margin' }).click();
   const editor = actionDialog(page, 'Change margin');
@@ -241,91 +287,24 @@ test('a percentage is sent as a fraction and a changed as-of date drops the prev
   await expect(margin.locator('summary .term-value')).toContainText('1.25%');
   await margin.locator('summary').click();
   await expect(margin.locator('.term-row')).toHaveText([/2026-01-02.*0%/, /2026-12-31.*1\.25%/]);
-});
 
-// `selectOption` fires `input` and `change` together; a keystroke fires them apart, with a render between.
-test('selects keep what is chosen at the keyboard while a preview is open', async ({ page }) => {
-  await openSavings(page);
-  await page.getByRole('link', { name: 'Terms', exact: true }).click();
+  // `selectOption` fires `input` and `change` together; a keystroke fires them apart, with a render between.
   await page.getByRole('button', { name: 'Account override', exact: true }).click();
-  const dialog = actionDialog(page, 'Account override');
-  const preview = dialog.getByRole('heading', { name: 'Preview' });
-  const type = dialog.getByLabel('Override type');
+  const override = actionDialog(page, 'Account override');
+  const overridePreview = override.getByRole('heading', { name: 'Preview' });
+  const type = override.getByLabel('Override type');
   await expect(type).toHaveValue('rate');
-  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(preview).toBeVisible();
+  await override.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(overridePreview).toBeVisible();
   await type.focus();
   await page.keyboard.press('c');
   await expect(type).toHaveValue('rule');
-  await expect(preview).toHaveCount(0);
+  await expect(overridePreview).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-
-  await page.getByRole('link', { name: 'All accounts' }).last().click();
-  await page.getByRole('link', { name: 'Open Fixed Mortgage', exact: true }).click();
-  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
-  const solve = actionDialog(page, 'Re-solve instalments');
-  await solve.getByRole('button', { name: 'Fix an instalment' }).click();
-  await solve.getByRole('button', { name: 'Preview', exact: true }).click();
-  const solvePreview = solve.getByRole('heading', { name: 'Preview' });
-  await expect(solvePreview).toBeVisible();
-  const instalment = solve.getByLabel('Instalment 1');
-  await instalment.focus();
-  // One keystroke: after a first one had dropped the preview, later ones would stick anyway.
-  await page.keyboard.press('2');
-  await expect(instalment).toHaveValue('2027-02-15');
-  await expect(solvePreview).toHaveCount(0);
+  await expect(override).toHaveCount(0);
 });
 
-test('a type without instalment fixing re-solves without the fixes an account already has', async ({ page }) => {
-  const published = await page.evaluate(body => window.__postApi!('account-type-revisions', body), {
-    configuration: { ...bundled('mortgage.json'), name: 'mortgage_without_fixing' },
-    presentation: { ...bundled('mortgage.presentation.json'), schedule: { fixable: false } },
-  });
-  expect(published.status).toBe(201);
-  await page.goto('#/accounts/new/' + (published.body as { product_revision: string }).product_revision);
-  await page.getByLabel('Account mode').selectOption('forecast');
-  await page.getByLabel('Account name').fill('Unfixable mortgage');
-  await page.getByLabel('Opening date').fill('2027-03-15');
-  await page.getByLabel('Loan amount').fill('300000');
-  await page.getByRole('button', { name: 'Review opening' }).click();
-  await confirmOpening(page);
-  await expect(page.getByRole('heading', { name: 'Unfixable mortgage', level: 1 })).toBeVisible();
-
-  // No screen of this type fixes an instalment, so the fix is made through the API.
-  const account = 'accounts/' + page.url().split('/').pop();
-  const action = { kind: 'solve', from: '2027-03-15', fixed: { '2027-04-15': '1000' }, adjust_final: true };
-  const preview = await page.evaluate(([path, body]) => window.__postApi!(path, body, { 'If-Match': '"1"' }),
-    [account + '/previews', { action }] as const);
-  expect(preview.status).toBe(201);
-  const applied = await page.evaluate(path => window.__postApi!(path, {}, { 'If-Match': '"1"' }),
-    account + '/previews/' + (preview.body as { id: string }).id + '/apply');
-  expect(applied.status).toBe(200);
-  await page.reload();
-  const schedule = panel(page, 'Instalment schedule');
-  const first = schedule.getByRole('row').filter({ hasText: '2027-04-15' });
-  await expect(first).toContainText('Fixed');
-
-  await runInDialog(page, 'Re-solve instalments', 'Solve', async dialog => {
-    await expect(dialog.getByRole('button', { name: 'Fix an instalment' })).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
-  });
-  await expect(first).toContainText('Calculated');
-});
-
-test('an unknown position is rejected with its path', async ({ page }) => {
-  const response = await page.evaluate(configuration => window.__postApi!('account-type-revisions', {
-    configuration,
-    presentation: { presentation_version: 1, positions: { nowhere: { label: 'Nowhere' } } },
-  }), reserve);
-  expect(response.status).toBe(422);
-  expect(response.body).toMatchObject({
-    code: 'presentation_invalid',
-    diagnostics: [{ path: '/positions/nowhere', code: 'unknown_position' }],
-  });
-});
-
+// Separate: it needs an Account Type published without a presentation document, a state no other journey reaches.
 test('an Account Type without a document opens and works with engine names', async ({ page }) => {
   await page.goto('#/studio/account-types/new');
   await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /^JSON/ }).click();

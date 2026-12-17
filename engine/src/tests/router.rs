@@ -944,3 +944,77 @@ fn an_account_is_deleted_at_its_revision() {
         "account_not_found",
     );
 }
+
+#[test]
+fn a_type_without_instalment_fixing_still_takes_a_fix_and_a_solve_without_one_releases_it() {
+    let app = app();
+    let fixture = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+    let mut configuration = fixture(include_str!("../../fixtures/mortgage.json"));
+    configuration["name"] = json!("mortgage_without_fixing");
+    let mut presentation = fixture(include_str!("../../fixtures/mortgage.presentation.json"));
+    presentation["schedule"] = json!({ "fixable": false });
+    let published = post(
+        &app,
+        REVISIONS,
+        json!({ "configuration": configuration, "presentation": presentation }),
+    );
+    assert_eq!(published.status, 201, "{}", published.body);
+    assert_eq!(published.body["display"]["schedule"]["fixable"], false);
+
+    let preview = post(
+        &app,
+        OPENINGS,
+        json!({ "productRevision": published.body["product_revision"], "form": {
+            "mode": "forecast", "opened_on": "2027-03-15", "values": { "loan_amount": "300000" }
+        } }),
+    );
+    assert_eq!(preview.status, 201, "{}", preview.body);
+    let opened = post(
+        &app,
+        "/api/v1/accounts",
+        json!({ "label": "Unfixable mortgage", "previewId": preview.body["id"] }),
+    );
+    assert_eq!(opened.status, 201, "{}", opened.body);
+    let account = opened.header("location").to_owned();
+
+    // Fixing is a screen setting: the API still fixes an instalment, as a solve with `fixed` asks.
+    let solve = |revision: &str, fixed: Value| {
+        let action = json!({ "action": {
+            "kind": "solve", "from": "2027-03-15", "fixed": fixed, "adjust_final": true
+        } });
+        let quoted = format!("\"{revision}\"");
+        let headers = [JSON, ("if-match", quoted.as_str())];
+        let preview = send(
+            &app,
+            "POST",
+            &format!("{account}/previews"),
+            &headers,
+            &action.to_string(),
+        );
+        assert_eq!(preview.status, 201, "{}", preview.body);
+        let apply = format!(
+            "{account}/previews/{}/apply",
+            preview.body["id"].as_str().unwrap()
+        );
+        let applied = send(&app, "POST", &apply, &[("if-match", quoted.as_str())], "");
+        assert_eq!(applied.status, 200, "{}", applied.body);
+    };
+    let first = |app: &Router| {
+        let read = get(app, &account);
+        read.body["record"]["snapshot"]["instalments"][0].clone()
+    };
+    solve("1", json!({ "2027-04-15": "1000" }));
+    let fixed = first(&app);
+    assert_eq!(
+        (&fixed["date"], &fixed["amount"], &fixed["fixed"]),
+        (&json!("2027-04-15"), &json!("1000"), &json!(true))
+    );
+    // The dialog of such a type sends no fixes, so a re-solve calculates every instalment again.
+    solve("2", json!({}));
+    let released = first(&app);
+    assert_eq!(
+        (&released["date"], &released["fixed"]),
+        (&json!("2027-04-15"), &json!(false))
+    );
+    assert_ne!(released["amount"], "1000");
+}

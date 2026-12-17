@@ -23,3 +23,16 @@ export const instalmentStatus = (row: Instalment) =>
 
 /** Posted rows are history, so the schedule table mutes them. */
 export const instalmentRowClass = (row: Instalment) => row.posted ? 'muted' : undefined;
+
+/**
+ * The fixes a Re-solve dialog starts with: the account's own fixed open rows when its type lets instalments be fixed
+ * (a type with fixing off sends none, so a solve releases any the account already has), then the ones `initial`
+ * asks for as `fixed:<date>`, which win over a kept fix on the same date.
+ */
+export function initialFixes(snapshot: Scheduled, fixable: boolean, initial?: Record<string, string>): [string, string][] {
+  if (!hasSchedule(snapshot)) return [];
+  const kept: [string, string][] = fixable ? openInstalments(snapshot).filter(row => row.fixed).map(row => [row.date, row.amount]) : [];
+  const asked = Object.entries(initial ?? {}).filter(([key]) => key.startsWith('fixed:'))
+    .map(([key, amount]): [string, string] => [key.slice('fixed:'.length), amount]);
+  return [...kept.filter(([date]) => !asked.some(([other]) => other === date)), ...asked];
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { hasSchedule, instalmentRowClass, instalmentStatus, nextInstalment, openInstalments, type Scheduled } from './instalments';
+import { hasSchedule, initialFixes, instalmentRowClass, instalmentStatus, nextInstalment, openInstalments, type Scheduled } from './instalments';
 
 const row = (date: string, amount: string, posted: boolean) => ({ date, amount, fixed: false, adjusted: false, posted });
 const live = (rows: ReturnType<typeof row>[] | undefined): Scheduled => ({ mode: 'live', ...(rows ? { instalments: rows } : {}) });
@@ -47,5 +47,21 @@ describe('instalments', () => {
     ]);
     expect(openInstalments(view).map(r => r.date)).toEqual(['2026-07-15', '2026-08-15']);
     expect(openInstalments(view).filter(r => r.fixed).map(r => r.date)).toEqual(['2026-07-15']);
+  });
+
+  describe('the fixes a Re-solve dialog starts with', () => {
+    const fixedOne = forecast([{ ...row('2027-04-15', '1000', false), fixed: true }, row('2027-05-15', '1798.70', false)]);
+    test('a type that fixes instalments keeps the account\'s fixes', () => {
+      expect(initialFixes(fixedOne, true)).toEqual([['2027-04-15', '1000']]);
+    });
+    test('a type without instalment fixing starts with none, so the solve releases the account\'s fixes', () => {
+      expect(initialFixes(fixedOne, false)).toEqual([]);
+    });
+    test('a fix the tour asks for wins over the kept one on its date, and posted rows are never kept', () => {
+      const view = live([{ ...row('2026-12-15', '0', true), fixed: true }, ...fixedOne.instalments!]);
+      expect(initialFixes(view, true, { 'fixed:2027-04-15': '0', 'fixed:2027-05-15': '5', amount: '9' }))
+        .toEqual([['2027-04-15', '0'], ['2027-05-15', '5']]);
+      expect(initialFixes(live(undefined), true, { 'fixed:2027-04-15': '0' })).toEqual([]);
+    });
   });
 });

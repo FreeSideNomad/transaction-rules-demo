@@ -4,7 +4,7 @@ import {
   type PreviewResource, type AccountTerms,
 } from '../account-api';
 import { formatMoney } from '../lib/account-money';
-import { hasSchedule, instalmentsOf, openInstalments } from '../lib/instalments';
+import { hasSchedule, initialFixes, instalmentsOf, openInstalments } from '../lib/instalments';
 import { dateSummary, dayEndsSummary, forecastSummary, postSummary, propertySummary, solveSummary } from '../lib/action-summary';
 import { formatUnitValue, labelOf, propertyLabel, transactionLabel, type Display } from '../lib/presentation';
 import { ActionFields, buildAction } from './account-actions';
@@ -51,15 +51,8 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
   const [preview, setPreview] = useState<PreviewResource>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [fixed, setFixed] = useState<[string, string][]>(() => {
-    if (action.kind !== 'solve' || !hasSchedule(snapshot)) return [];
-    // A type with fixing off sends none, so a solve releases any the account already has.
-    const kept: [string, string][] = display.schedule.fixable
-      ? openInstalments(snapshot).filter(row => row.fixed).map(row => [row.date, row.amount]) : [];
-    const asked = Object.entries(initial ?? {}).filter(([key]) => key.startsWith('fixed:'))
-      .map(([key, amount]): [string, string] => [key.slice('fixed:'.length), amount]);
-    return [...kept.filter(([date]) => !asked.some(([other]) => other === date)), ...asked];
-  });
+  const [fixed, setFixed] = useState<[string, string][]>(() =>
+    action.kind === 'solve' ? initialFixes(snapshot, display.schedule.fixable, initial) : []);
 
   // Bumped by every edit, so a preview made from older inputs is neither shown nor applied.
   const generation = useRef(0);

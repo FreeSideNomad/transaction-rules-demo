@@ -239,3 +239,64 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - the open account page and the action dialog carry their anchors → moved to src/components/account-anchors.test.tsx::the open account page carries its anchors (mode select, review, confirm, both Open account buttons, the move to the new account) and src/components/account-anchors.test.tsx::the action dialog carries its anchors (on the account that opening makes, from engine fixtures; also checks the engine's refusal text)
 - an edit draft of a seeded type carries the row, panel and menu anchors → moved to src/components/studio/studio-anchors.test.tsx::an edit draft of a seeded type carries the row, panel and menu anchors
 - Note (both files): the ports check headings and anchors with `toBeInTheDocument`/`toBeVisible` in a DOM with no stylesheet, where the e2e tests used Playwright's `toBeVisible`. An element hidden by CSS alone would pass the component test (see docs/testing.md, "No stylesheet applies").
+## Task 6b: presentation, presentation-editor, action-dialog, currency-display, credit-card, live-instalments (38 → 18)
+
+Class C (rendering only, or logic read back through UI wiring such as an alert, a field value, an attribute or a disabled button) is left unchanged for the component-test harness. Kept D checks were folded into the journey that already passes through their screen (user rule, 2026-12-17); the separate D tests carry their reason as a comment above them.
+
+Journeys after this task:
+- MJ = "mortgages open from their forms in forecast and live mode with their schedules, catalog openings prefill their defaults, and a live mortgage forecasts and re-solves at the keyboard without changing" (e2e/presentation.spec.ts)
+- SJ = "savings posts a deposit that survives a reload, sends a margin percentage as a fraction, a changed as-of date drops the preview, and an override type chosen at the keyboard drops it too" (e2e/presentation.spec.ts)
+- EJ = "the mortgage recipe is edited through its JSON and without it, holds Publish back while the JSON or the engine finds a problem, and opens an account with the new form" (e2e/presentation-editor.spec.ts)
+- CJ = "the revolving card shows its figures as right-aligned ISO-code amounts, takes a payment through a dialog that traps focus and shows a refusal, lists what the payment triggered, keeps it after a reload and runs day ends" (e2e/credit-card.spec.ts)
+
+Earlier citations of "a live mortgage opens with its solved schedule under the Schedule section" and "catalog openings prefill their negotiated defaults" (Task 3, smoke, live-instalments, catalog-opening above) now point at MJ, which keeps every one of their checks.
+
+### e2e/presentation.spec.ts (11 → 5)
+- a mortgage opens from its loan amount and term with its labels and schedule → merged into MJ (first: the list search must find this account alone)
+- a live mortgage opens with its solved schedule under the Schedule section → merged into MJ
+- catalog openings prefill their negotiated defaults → merged into MJ
+- savings shows its actions, ledger columns and filters without changing the totals → left for component test (filter logic: src/lib/ledger-view.test.ts)
+- tracing a position shows the accruals that move it → left for component test
+- a deposit posts through its own action and survives a reload → merged into SJ
+- a percentage is sent as a fraction and a changed as-of date drops the preview → merged into SJ
+- selects keep what is chosen at the keyboard while a preview is open → merged: the savings override half into SJ, the Fixed Mortgage re-solve half into MJ (opened by URL instead of from the list; Escape then closes the dialog); the selectOption comment is kept at both
+- a type without instalment fixing re-solves without the fixes an account already has → moved to engine/src/tests/router.rs::a_type_without_instalment_fixing_still_takes_a_fix_and_a_solve_without_one_releases_it (publishing with `schedule.fixable: false` gives a display with fixing off; a fix through the API with If-Match; a solve with no fixes releases it; 201/200 statuses) and src/lib/instalments.test.ts::instalments > the fixes a Re-solve dialog starts with > * (`initialFixes`, extracted unchanged from account-action-dialog.tsx: such a type's dialog starts with no fixes). Not covered any more: the dialog hiding its "Fix an instalment" button for such a type (one JSX condition on `display.schedule.fixable`), for the component test
+- an unknown position is rejected with its path → deleted, covered by engine/src/tests/router.rs::a_document_with_problems_is_refused_with_diagnostics (POST /account-type-revisions with an unknown position: 422 `presentation_invalid`, diagnostics[0].path `/positions/nope`) and engine/src/presentation/tests.rs (`pair("/positions/balanse", "unknown_position")`); the worker's error mapping stays in e2e through CJ's refused payment and studio-publish
+- an Account Type without a document opens and works with engine names → kept, separate: it needs an Account Type published without a presentation document, which no journey reaches
+
+### e2e/presentation-editor.spec.ts (9 → 6)
+- the mortgage revision reads without JSON → left for component test
+- the presentation JSON and the opening preview stay in step → merged into EJ (the JSON rename is now to "Mortgage principal", so the later table edit to "Mortgage amount" is still seen by the note; after the invalid JSON, Revert drops it)
+- the mortgage recipe is edited without JSON and opens an account with the new form → merged into EJ
+- a problem the engine finds is listed with its section and holds Publish back → merged into EJ (same draft and an unused added field: Problems button and list naming Opening form, the engine's message in the field's panel, Publish disabled with its title, the heading; the field is extra_months instead of field_1)
+- a field id must be unique and not empty → left for component test (alert texts and Escape in the field panel)
+- savings labels and actions are edited without JSON → kept, separate: it starts from a Tiered savings draft, which no journey in this file passes through
+- the mortgage configuration reads without JSON → left for component test
+- the pickers follow the draft while the configuration has problems → moved to src/lib/studio-describe-draft.test.ts::describeDraft > * (`describeDraft`, moved unchanged from hooks/use-draft.ts to src/lib/studio-describe.ts: a refused configuration still gives the sections the draft's names, extra_prop included); the sections render `names` the same way for a valid draft, as "the mortgage revision reads without JSON" shows in the Where values come from table
+- the balloon recipe edits its fixed instalment and an override step without JSON → left for component test (control wiring; the defaults are src/lib/override-template.test.ts)
+
+### e2e/action-dialog.spec.ts (6 → 2)
+- a payment posts through a dialog that traps focus and hands it back → merged into CJ (the payment there is previewed before Post)
+- the summary reads the prefilled inputs before anything is typed → left for component test (strings: src/lib/action-summary.test.ts)
+- a rejected post shows its error inside the dialog → merged into CJ
+- run day ends goes through a dialog that says what it will run → merged into CJ (Run without a preview)
+- a deposit previews inside the dialog and an edit drops the preview → deleted, covered by SJ (same Deposit dialog: Preview shows the Deposit row, an amount edit drops the preview, then Post closes it) and CJ (a primary button without a preview: Run day ends)
+- every account action opens a dialog → left for component test (the costliest test of the group, 16 to 30 s in Chromium)
+
+### e2e/currency-display.spec.ts (5 → 0, file deleted)
+- credit-card overview tiles show ISO-code amounts on one right-aligned line → merged into CJ
+- a 15-digit negative amount stays on one line, also on a phone → merged into CJ (at its end, after the day ends)
+- the accounts list right-aligns its amounts as tabular figures → merged into CJ (its first step)
+- the credit-card history right-aligns amounts and shows no dollar sign → merged into CJ
+- a 15-digit amount in the opening preview facts reflows instead of overflowing, also on a phone → merged into MJ (its last step, on a fresh opening review)
+
+### e2e/credit-card.spec.ts (3 → 2)
+- the revolving card opens with its figures, takes a payment and keeps it after a reload → merged into CJ
+- a payment lists the postings it triggered, and each of them names the payment → merged into CJ (same payment of 100 on 2026-12-31)
+- a late-fee waiver on one card shows up when it is compared with its twin → kept, separate: CJ pays the card and runs its day ends, which would change the January statement this compares with the untouched twin
+
+### e2e/live-instalments.spec.ts (4 → 3)
+- re-solving a live mortgage offers only future instalments → left for component test (the option list; its rows are src/lib/instalments.test.ts::instalments > the Fix an instalment choices leave out every posted row, fixed or not)
+- a forecast on a live account compares today with the projection and changes nothing → merged into MJ
+- the schedule address of an account without a schedule shows its default section → left for component test
+- a live forecast cannot end on or before the business date → left for component test (the input's `min`)
