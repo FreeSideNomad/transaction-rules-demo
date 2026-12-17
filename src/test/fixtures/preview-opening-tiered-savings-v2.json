@@ -1,0 +1,61 @@
+{
+  "id": "00000000000000000000000000000002",
+  "opening": {
+    "inputs": {
+      "currency": "USD",
+      "dates": {},
+      "mode": "live",
+      "opened_on": "2026-12-01",
+      "opening_posting": {
+        "amount": "100",
+        "transaction_type": "deposit"
+      },
+      "properties": {
+        "margin": "0"
+      }
+    },
+    "steps": []
+  },
+  "snapshot": {
+    "businessDate": "2026-12-01",
+    "currency": "USD",
+    "mode": "live",
+    "openedOn": "2026-12-01",
+    "operations": [],
+    "positions": [
+      {
+        "amount": "100",
+        "fullPrecision": false,
+        "name": "balance"
+      },
+      {
+        "amount": "0",
+        "fullPrecision": true,
+        "name": "accrued"
+      }
+    ],
+    "postings": [
+      {
+        "actionDate": "2026-12-01",
+        "adjustment": false,
+        "amount": "100",
+        "frozen": false,
+        "fullPrecision": false,
+        "legacyAdjustment": null,
+        "parent": null,
+        "positions": {
+          "accrued": "0",
+          "balance": "100"
+        },
+        "reportedPositions": {
+          "balance": "100"
+        },
+        "sequence": "0",
+        "systemGenerated": false,
+        "type": "deposit",
+        "valueDate": "2026-12-01"
+      }
+    ],
+    "productRevision": "tiered-savings-v2"
+  }
+}

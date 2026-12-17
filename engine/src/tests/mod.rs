@@ -15,6 +15,8 @@ mod router;
 mod service;
 mod studio_tours;
 mod tours;
+#[cfg(not(target_family = "wasm"))]
+mod ui_fixtures;
 
 use serde_json::json;
 

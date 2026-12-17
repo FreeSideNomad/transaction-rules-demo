@@ -1,0 +1,602 @@
+{
+  "product": {
+    "base_revision": null,
+    "calendars": [],
+    "configuration": {
+      "compatible_versions": [
+        0
+      ],
+      "constraints": [
+        {
+          "expression": "account.balance >= 0",
+          "name": "savings_balance",
+          "reason": "Insufficient funds."
+        }
+      ],
+      "dates": [],
+      "instalment": null,
+      "max_back_value_days": 15,
+      "name": "tiered_savings",
+      "positions": [
+        "balance",
+        "accrued"
+      ],
+      "properties": [
+        "margin"
+      ],
+      "rates": [
+        {
+          "name": "interest",
+          "tiers": {
+            "2026-01-01": [
+              {
+                "from": "0",
+                "rate": "0.01825",
+                "to": "10000"
+              },
+              {
+                "from": "10000",
+                "rate": "0.0365",
+                "to": "1000000"
+              }
+            ]
+          }
+        }
+      ],
+      "replay_minimums": {
+        "balance": "0"
+      },
+      "schedule_types": [
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "daily",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        }
+      ],
+      "scheduled_transactions": [
+        {
+          "amount_expression": "round((accountType.interest.get_fee(value_date, 0, account.balance) + account.balance * account.margin) / 365, 10)",
+          "name": "interest",
+          "schedule": "daily",
+          "timing": "EndOfDay",
+          "transaction_type": "daily_interest"
+        }
+      ],
+      "transaction_types": [
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "deposit",
+          "rules": [
+            [
+              "Credit",
+              "balance"
+            ]
+          ],
+          "validations": [
+            {
+              "expression": "transaction.amount > 0",
+              "name": "transaction.amount > 0",
+              "reason": "Deposit amount must be positive."
+            }
+          ]
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": true,
+          "name": "daily_interest",
+          "rules": [
+            [
+              "Credit",
+              "accrued"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "withdrawal",
+          "rules": [
+            [
+              "Debit",
+              "balance"
+            ]
+          ],
+          "validations": [
+            {
+              "expression": "transaction.amount > 0",
+              "name": "transaction.amount > 0",
+              "reason": "Withdrawal amount must be positive."
+            },
+            {
+              "expression": "transaction.amount <= account.balance",
+              "name": "transaction.amount <= account.balance",
+              "reason": "Insufficient funds on the value date."
+            }
+          ]
+        }
+      ],
+      "triggered_transactions": [],
+      "version": 1
+    },
+    "descriptor": {
+      "calendars": [],
+      "capabilities": {
+        "backValuationDays": 15,
+        "instalments": false
+      },
+      "dates": [],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "name": "tiered_savings",
+      "positions": [
+        "balance",
+        "accrued"
+      ],
+      "properties": [
+        "margin"
+      ],
+      "transactionTypes": [
+        "deposit",
+        "withdrawal"
+      ]
+    },
+    "display": {
+      "account_type": {
+        "label": "Tiered savings",
+        "name": "tiered_savings"
+      },
+      "actions": [
+        {
+          "id": "deposit",
+          "inputs": {},
+          "kind": "post",
+          "label": "Deposit",
+          "modes": [
+            "live"
+          ],
+          "placement": "header",
+          "transaction_type": "deposit"
+        },
+        {
+          "id": "withdraw",
+          "inputs": {},
+          "kind": "post",
+          "label": "Withdraw",
+          "modes": [
+            "live"
+          ],
+          "placement": "header",
+          "transaction_type": "withdrawal"
+        },
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends",
+          "modes": [
+            "live"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "margin",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New margin",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change margin",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "terms",
+          "property": "margin"
+        },
+        {
+          "id": "override",
+          "inputs": {},
+          "kind": "override",
+          "label": "Account override",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "terms"
+        }
+      ],
+      "dates": [],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:balance"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "calendars": {
+          "available": [],
+          "default": []
+        },
+        "currency_default": "USD",
+        "dates": {},
+        "fields": [
+          {
+            "id": "initial_deposit",
+            "label": "Initial deposit",
+            "min": "0.01",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "0",
+            "help": "Added to the tiered rate, in percent per year.",
+            "id": "margin_percent",
+            "label": "Bonus margin",
+            "modes": [
+              "live",
+              "forecast"
+            ],
+            "type": "decimal",
+            "unit": "percent"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "initial_deposit",
+              "margin_percent"
+            ]
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "opening_transaction": {
+          "amount": {
+            "field": "initial_deposit",
+            "source": "field"
+          },
+          "transaction_type": "deposit"
+        },
+        "properties": {
+          "margin": {
+            "of": {
+              "field": "margin_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          }
+        },
+        "steps": []
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "daily_interest"
+              ],
+              "id": "interest",
+              "label": "Interest earned"
+            }
+          ],
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "balance"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "balance",
+          "accrued"
+        ],
+        "summary_position": "balance"
+      },
+      "positions": [
+        {
+          "label": "Balance",
+          "name": "balance",
+          "unit": "currency"
+        },
+        {
+          "label": "Interest earned",
+          "name": "accrued",
+          "unit": "currency"
+        }
+      ],
+      "properties": [
+        {
+          "label": "Bonus margin",
+          "name": "margin",
+          "unit": "rate"
+        }
+      ],
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": false
+      },
+      "transaction_types": [
+        {
+          "accrual": false,
+          "external": true,
+          "label": "Deposit",
+          "name": "deposit"
+        },
+        {
+          "accrual": true,
+          "external": false,
+          "label": "Daily interest",
+          "name": "daily_interest"
+        },
+        {
+          "accrual": false,
+          "external": true,
+          "label": "Withdrawal",
+          "name": "withdrawal"
+        }
+      ]
+    },
+    "lineage": "tiered_savings",
+    "note": null,
+    "number": 1,
+    "presentation": {
+      "account_type": {
+        "label": "Tiered savings"
+      },
+      "actions": [
+        {
+          "id": "deposit",
+          "kind": "post",
+          "label": "Deposit",
+          "transaction_type": "deposit"
+        },
+        {
+          "id": "withdraw",
+          "kind": "post",
+          "label": "Withdraw",
+          "transaction_type": "withdrawal"
+        },
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends"
+        },
+        {
+          "id": "margin",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New margin",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change margin",
+          "placement": "terms",
+          "property": "margin"
+        },
+        {
+          "id": "override",
+          "kind": "override",
+          "label": "Account override",
+          "placement": "terms"
+        }
+      ],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:balance"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "fields": [
+          {
+            "id": "initial_deposit",
+            "label": "Initial deposit",
+            "min": "0.01",
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "0",
+            "help": "Added to the tiered rate, in percent per year.",
+            "id": "margin_percent",
+            "label": "Bonus margin",
+            "type": "decimal",
+            "unit": "percent"
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "opening_transaction": {
+          "amount": {
+            "field": "initial_deposit",
+            "source": "field"
+          },
+          "transaction_type": "deposit"
+        },
+        "properties": {
+          "margin": {
+            "of": {
+              "field": "margin_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          }
+        }
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "daily_interest"
+              ],
+              "id": "interest",
+              "label": "Interest earned"
+            }
+          ],
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "balance"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "balance",
+          "accrued"
+        ],
+        "summary_position": "balance"
+      },
+      "positions": {
+        "accrued": {
+          "label": "Interest earned",
+          "unit": "currency"
+        },
+        "balance": {
+          "label": "Balance",
+          "unit": "currency"
+        }
+      },
+      "presentation_version": 1,
+      "properties": {
+        "margin": {
+          "label": "Bonus margin",
+          "unit": "rate"
+        }
+      },
+      "transaction_types": {
+        "daily_interest": {
+          "accrual": true,
+          "label": "Daily interest"
+        },
+        "deposit": {
+          "label": "Deposit"
+        },
+        "withdrawal": {
+          "label": "Withdrawal"
+        }
+      }
+    },
+    "product_revision": "tiered-savings-v2"
+  },
+  "record": {
+    "id": "00000000000000000000000000000003",
+    "label": "Anchors",
+    "revision": 1,
+    "snapshot": {
+      "businessDate": "2026-12-01",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2026-12-01",
+      "operations": [],
+      "positions": [
+        {
+          "amount": "100",
+          "fullPrecision": false,
+          "name": "balance"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": true,
+          "name": "accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-12-01",
+          "adjustment": false,
+          "amount": "100",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "balance": "100"
+          },
+          "reportedPositions": {
+            "balance": "100"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2026-12-01"
+        }
+      ],
+      "productRevision": "tiered-savings-v2"
+    }
+  }
+}

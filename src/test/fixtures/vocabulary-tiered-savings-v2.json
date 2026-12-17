@@ -1,0 +1,210 @@
+{
+  "account": [
+    {
+      "detail": "position",
+      "insert": "account.balance",
+      "label": "account.balance"
+    },
+    {
+      "detail": "position",
+      "insert": "account.accrued",
+      "label": "account.accrued"
+    },
+    {
+      "detail": "property",
+      "insert": "account.margin",
+      "label": "account.margin"
+    },
+    {
+      "detail": "opening date",
+      "insert": "account.start_date",
+      "label": "account.start_date"
+    }
+  ],
+  "functions": [
+    {
+      "detail": "Absolute value. Returns a number.",
+      "insert": "abs(x)",
+      "label": "abs(x)"
+    },
+    {
+      "detail": "Largest whole number not above x. Returns a number.",
+      "insert": "floor(x)",
+      "label": "floor(x)"
+    },
+    {
+      "detail": "Smallest whole number not below x. Returns a number.",
+      "insert": "ceil(x)",
+      "label": "ceil(x)"
+    },
+    {
+      "detail": "x without its fraction. Returns a number.",
+      "insert": "trunc(x)",
+      "label": "trunc(x)"
+    },
+    {
+      "detail": "Square root. Returns a number.",
+      "insert": "sqrt(x)",
+      "label": "sqrt(x)"
+    },
+    {
+      "detail": "e raised to x. Returns a number.",
+      "insert": "exp(x)",
+      "label": "exp(x)"
+    },
+    {
+      "detail": "Natural logarithm. Returns a number.",
+      "insert": "ln(x)",
+      "label": "ln(x)"
+    },
+    {
+      "detail": "Base 10 logarithm. Returns a number.",
+      "insert": "log10(x)",
+      "label": "log10(x)"
+    },
+    {
+      "detail": "The smallest of the numbers. Returns a number.",
+      "insert": "min(a, b)",
+      "label": "min(a, b)"
+    },
+    {
+      "detail": "The largest of the numbers. Returns a number.",
+      "insert": "max(a, b)",
+      "label": "max(a, b)"
+    },
+    {
+      "detail": "x raised to the power y. Returns a number.",
+      "insert": "pow(x, y)",
+      "label": "pow(x, y)"
+    },
+    {
+      "detail": "Rounds x to a number of decimal places. Returns a number.",
+      "insert": "round(x, places)",
+      "label": "round(x, places)"
+    },
+    {
+      "detail": "A date from its parts. Returns a date.",
+      "insert": "date(year, month, day)",
+      "label": "date(year, month, day)"
+    },
+    {
+      "detail": "A period of n days. Returns a period.",
+      "insert": "days(n)",
+      "label": "days(n)"
+    },
+    {
+      "detail": "A period of n months. Returns a period.",
+      "insert": "months(n)",
+      "label": "months(n)"
+    },
+    {
+      "detail": "A period of n years. Returns a period.",
+      "insert": "years(n)",
+      "label": "years(n)"
+    },
+    {
+      "detail": "A date n months later, clamped to month end. Returns a date.",
+      "insert": "add_months(date, n)",
+      "label": "add_months(date, n)"
+    },
+    {
+      "detail": "The year of a date. Returns a number.",
+      "insert": "year(date)",
+      "label": "year(date)"
+    },
+    {
+      "detail": "The month of a date, 1 to 12. Returns a number.",
+      "insert": "month(date)",
+      "label": "month(date)"
+    },
+    {
+      "detail": "The day of the month of a date. Returns a number.",
+      "insert": "day(date)",
+      "label": "day(date)"
+    },
+    {
+      "detail": "The number of days in the month of a date. Returns a number.",
+      "insert": "days_in_month(date)",
+      "label": "days_in_month(date)"
+    },
+    {
+      "detail": "The number of days in the year of a date. Returns a number.",
+      "insert": "days_in_year(date)",
+      "label": "days_in_year(date)"
+    },
+    {
+      "detail": "The first day of the month of a date. Returns a date.",
+      "insert": "start_of_month(date)",
+      "label": "start_of_month(date)"
+    },
+    {
+      "detail": "The last day of the month of a date. Returns a date.",
+      "insert": "end_of_month(date)",
+      "label": "end_of_month(date)"
+    },
+    {
+      "detail": "The days from one date to another. Returns a number.",
+      "insert": "days_between(from, to)",
+      "label": "days_between(from, to)"
+    }
+  ],
+  "operators": [
+    "(",
+    ")",
+    "+",
+    "-",
+    "*",
+    "/",
+    "%",
+    "^",
+    "==",
+    "!=",
+    "<",
+    "<=",
+    ">",
+    ">=",
+    "&&",
+    "||",
+    "!",
+    "?",
+    ":"
+  ],
+  "rates": [
+    {
+      "detail": "The rate for an amount on a date",
+      "insert": "accountType.interest.get_rate(date, amount)",
+      "label": "accountType.interest.get_rate(date, amount)"
+    },
+    {
+      "detail": "The fee between two amounts on a date",
+      "insert": "accountType.interest.get_fee(date, from, to)",
+      "label": "accountType.interest.get_fee(date, from, to)"
+    },
+    {
+      "detail": "The daily fee for a number of users",
+      "insert": "accountType.interest.get_daily_fee(users, date)",
+      "label": "accountType.interest.get_daily_fee(users, date)"
+    }
+  ],
+  "variables": [
+    {
+      "detail": "The day being processed",
+      "insert": "value_date",
+      "label": "value_date"
+    },
+    {
+      "detail": "The amount of the transaction being processed",
+      "insert": "transaction.amount",
+      "label": "transaction.amount",
+      "places": [
+        "triggered_amount",
+        "validation"
+      ]
+    },
+    {
+      "detail": "Per-account loyalty boost, an input every account must then be opened with (extensions.customer)",
+      "insert": "customer.loyalty_boost",
+      "label": "customer.loyalty_boost"
+    }
+  ]
+}
