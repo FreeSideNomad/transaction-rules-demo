@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex, niceTicks, periodStart } from './chart';
+import { businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks, periodStart } from './chart';
 import type { AccountChart } from '../account-api';
 
 const chart: AccountChart = {
@@ -45,9 +45,21 @@ test('a period starts the day after the previous point', () => {
 });
 
 test('posted points open the ledger for their period and projected points the schedule', () => {
-  expect(clickTarget('m1', chart, 1, true)).toBe('#/accounts/detail/m1?from=2026-01-16&to=2026-12-31');
-  expect(clickTarget('m1', chart, 2, true)).toBe('#/accounts/detail/m1/schedule?at=2027-01-01');
-  expect(clickTarget('m1', chart, 2, false)).toBeUndefined();
+  const live = { live: true, hasSchedule: true };
+  expect(clickTarget('m1', chart, 1, live)).toBe('#/accounts/detail/m1?from=2026-01-16&to=2026-12-31');
+  expect(clickTarget('m1', chart, 2, live)).toBe('#/accounts/detail/m1/schedule?at=2027-01-01');
+  expect(clickTarget('m1', chart, 2, { live: true, hasSchedule: false })).toBeUndefined();
+});
+
+test('a forecast account has no ledger or schedule to jump to', () => {
+  const forecast = { ...chart, businessDate: null, points: chart.points.map((p, i) => ({ ...p, projected: i > 0 })) };
+  for (const index of [0, 1, 2]) expect(clickTarget('f1', forecast, index, { live: false, hasSchedule: true })).toBeUndefined();
+});
+
+test('a chart needs two points to draw', () => {
+  expect(drawable(chart)).toBe(true);
+  expect(drawable({ ...chart, points: chart.points.slice(0, 1) })).toBe(false);
+  expect(drawable({ ...chart, points: [] })).toBe(false);
 });
 
 test('the business-date index is the last posted point, or the opening for a forecast', () => {

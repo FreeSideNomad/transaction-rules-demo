@@ -28,6 +28,7 @@ import { ActionDialog } from './action-dialog';
 import { useTour } from './tour/tour-provider';
 import { AccountComparisonSection } from './account-comparison';
 import { AccountChart } from './account-chart';
+import { drawable } from '../lib/chart';
 
 import { configuredAccountPath } from './account-paths';
 export { configuredAccountPath };
@@ -227,17 +228,21 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
     return () => { active = false; };
   }, [api, id]);
 
-  // The chart is read again whenever the account changes; an Account Type without one has no chart.
+  // The chart is drawn on the History section only, and read again whenever the account
+  // changes; an Account Type without one, or a chart without a span to draw, has no chart.
+  // A reload keeps the previous chart on screen until the new one arrives.
+  const chartShown = requested === undefined || (requested === 'schedule' && !!record
+    && !(record.snapshot.mode === 'live' && hasSchedule(record.snapshot)));
+  useEffect(() => { setChart(undefined); }, [id]);
   useEffect(() => {
-    if (record?.revision === undefined) return;
+    if (record?.revision === undefined || !chartShown) return;
     let active = true;
-    setChart(undefined);
-    void api.getChart(id).then(value => { if (active) setChart(value); })
+    void api.getChart(id).then(value => { if (active) setChart(drawable(value) ? value : 'none'); })
       .catch(failure => {
         if (active) setChart(failure instanceof AccountHttpError && failure.status === 404 && failure.code === 'no_chart' ? 'none' : 'failed');
       });
     return () => { active = false; };
-  }, [api, id, record?.revision, chartAttempt]);
+  }, [api, id, record?.revision, chartAttempt, chartShown]);
 
   function select(action: Display['actions'][number]) {
     setAppliedOverride(undefined);
@@ -281,9 +286,10 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
       instalment={summaryInstalment(display, snapshot)} />
     {!section && (chart === undefined ? <div className="panel chart-skeleton" aria-hidden="true" />
-      : chart === 'failed' ? <p className="panel panel-body chart-error">The chart could not be loaded. <button type="button" onClick={() => setChartAttempt(n => n + 1)}>Retry</button></p>
+      : chart === 'failed' ? <p className="panel panel-body chart-error">The chart could not be loaded. <button type="button" onClick={() => { setChart(undefined); setChartAttempt(n => n + 1); }}>Retry</button></p>
         : chart !== 'none' && <div className="panel account-chart-panel"><div className="panel-body">
-          <AccountChart id={id} chart={chart} currency={snapshot.currency} hasSchedule={hasSchedule(snapshot)} /></div></div>)}
+          <AccountChart id={id} chart={chart} currency={snapshot.currency}
+            live={snapshot.mode === 'live'} hasSchedule={snapshot.mode === 'live' && hasSchedule(snapshot)} /></div></div>)}
     {section === 'compare' && snapshot.mode === 'live' && <div data-tour="comparison"><AccountComparisonSection id={id} revision={product.product_revision}
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} /></div>}
     {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable key={at} rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} at={at} />}

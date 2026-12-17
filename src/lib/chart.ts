@@ -63,12 +63,20 @@ export function periodStart(chart: AccountChart, index: number): string {
   return index === 0 ? chart.points[0].date : nextDay(chart.points[index - 1].date);
 }
 
-export function clickTarget(accountId: string, chart: AccountChart, index: number, hasSchedule: boolean): string | undefined {
+/** A chart needs a span to draw: one point (a forecast with no end date, say) is left out. */
+export function drawable(chart: AccountChart): boolean {
+  return chart.points.length >= 2;
+}
+
+/** Where a point leads: a live account's ledger for a posted period, or its schedule for a
+ * projected one. A forecast account has neither, so its points only show their values. */
+export function clickTarget(accountId: string, chart: AccountChart, index: number,
+  account: { live: boolean; hasSchedule: boolean }): string | undefined {
   const point = chart.points[index];
-  if (!point) return undefined;
+  if (!point || !account.live) return undefined;
   const from = periodStart(chart, index);
   if (!point.projected) return `${configuredAccountPath(accountId)}?from=${from}&to=${point.date}`;
-  return hasSchedule ? `${configuredAccountPath(accountId)}/schedule?at=${from}` : undefined;
+  return account.hasSchedule ? `${configuredAccountPath(accountId)}/schedule?at=${from}` : undefined;
 }
 
 export function chartSummary(chart: AccountChart, currency: string): string {

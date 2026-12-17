@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { AccountChart as Chart } from '../account-api';
-import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex, niceTicks } from '../lib/chart';
+import { businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks } from '../lib/chart';
 import { formatMoney } from '../lib/account-money';
 
 // The plot is drawn in CSS pixels at its frame's width, so text keeps its size on a narrow screen.
@@ -60,8 +60,10 @@ function dateLabel(date: string, granularity: string) {
   return `${month} ${date.slice(2, 4)}`;
 }
 
-export function AccountChart({ id, chart, currency, hasSchedule }: {
-  id: string; chart: Chart; currency: string; hasSchedule: boolean;
+export function AccountChart({ id, chart, currency, live, hasSchedule }: {
+  id: string; chart: Chart; currency: string;
+  /** Only a live account's points lead to its ledger or schedule. */
+  live: boolean; hasSchedule: boolean;
 }) {
   const prefix = useId().replace(/:/g, '');
   const [active, setActive] = useState<number | null>(null);
@@ -83,7 +85,7 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
     const observer = new ResizeObserver(measure);
     observer.observe(frame);
     return () => observer.disconnect();
-  }, [count > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [count > 1]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the tooltip inside the frame: beside the point when it fits, flipped or pinned otherwise.
   useLayoutEffect(() => {
@@ -98,11 +100,11 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
     left = Math.max(0, Math.min(left, box.width - width));
     tip.style.left = `${left}px`;
   }, [active, chart, W, RIGHT]);
-  if (!count) return null;
+  if (!drawable(chart)) return null;
 
   const today = businessIndex(chart);
   const hasProjection = chart.points.some(point => point.projected);
-  const xs = chart.points.map((_, i) => LEFT + (count > 1 ? (RIGHT - LEFT) * i / (count - 1) : (RIGHT - LEFT) / 2));
+  const xs = chart.points.map((_, i) => LEFT + (RIGHT - LEFT) * i / (count - 1));
   const leftTicks = niceTicks(extent(chart, 'left')), rightTicks = separate ? niceTicks(extent(chart, 'right')) : leftTicks;
   const range = (ticks: number[]): [number, number] => [ticks[0], ticks[ticks.length - 1]];
   const left = range(leftTicks), right = range(rightTicks);
@@ -167,7 +169,7 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
   };
   const go = (index: number | null) => {
     if (index === null) return;
-    const target = clickTarget(id, chart, index, hasSchedule);
+    const target = clickTarget(id, chart, index, { live, hasSchedule });
     if (target) window.location.hash = target;
   };
   const key = (event: KeyboardEvent<SVGSVGElement>) => {
@@ -183,11 +185,12 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
   const lineSeries = chart.series.map((series, index) => ({ series, index })).filter(({ series }) => series.kind === 'line');
   const markStride = Math.max(1, Math.ceil(count / 24));
   const limit = chart.series.find(series => series.kind === 'limit');
+  const navigable = active !== null && clickTarget(id, chart, active, { live, hasSchedule }) !== undefined;
 
   return (
     <div className="account-chart-card" data-testid="account-chart">
       <div className="account-chart-frame" ref={frameRef}>
-        <svg ref={svgRef} className="account-chart" viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
+        <svg ref={svgRef} className={navigable ? 'account-chart chart-navigable' : 'account-chart'} viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
           aria-label={chartSummary(chart, currency)}
           onPointerDown={move} onPointerMove={move} onPointerLeave={leave} onBlur={() => setActive(null)}
           onKeyDown={key} onClick={click}>
@@ -204,7 +207,6 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
           <line x1={LEFT} x2={RIGHT} y1={y(0, 'left')} y2={y(0, 'left')} className="chart-zero" />
           {stacks.map(stack => (
             <g key={stack.series.id} data-series={stack.series.id}>
-              {count === 1 && <line x1={xs[0]} x2={xs[0]} y1={y(stack.lower[0], 'left')} y2={y(stack.upper[0], 'left')} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="8" />}
               {today > 0 && <polygon points={polygon(stack, 0, today)} fill={`url(#${prefix}-fill-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" />}
               {today < count - 1 && <polygon points={polygon(stack, today, count - 1)} fill={`url(#${prefix}-hatch-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" strokeDasharray="4 3" />}
             </g>

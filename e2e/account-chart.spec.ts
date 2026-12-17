@@ -43,3 +43,34 @@ test('at 375 px the chart fits', async ({ page }) => {
   await expect(page.getByTestId('account-chart')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test('a forecast chart shows values without jumping, and an open-ended forecast has none', async ({ page }) => {
+  await page.goto('./#/accounts/detail/fixed-mortgage-forecast');
+  const chart = page.getByTestId('account-chart');
+  const img = chart.getByRole('img');
+  await expect(img).toHaveAttribute('aria-label', /Projected/);
+  await expect(img).not.toHaveClass(/chart-navigable/);
+  const url = page.url();
+  await img.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(chart.getByRole('status')).toContainText('Projected');
+  await page.keyboard.press('Enter');
+  const box = (await img.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  expect(page.url()).toBe(url);
+
+  await page.goto('./#/accounts/detail/tiered-savings-forecast');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('[data-tour="nav:history"]')).toHaveText('Forecast');
+  await expect(page.locator('.chart-skeleton')).toHaveCount(0);
+  await expect(page.getByTestId('account-chart')).toHaveCount(0);
+  await expect(page.locator('.account-chart-panel')).toHaveCount(0);
+});
+
+test('a live chart points at what it leads to', async ({ page }) => {
+  await page.goto('./#/accounts/detail/fixed-mortgage');
+  const img = page.getByTestId('account-chart').getByRole('img');
+  await img.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(img).toHaveClass(/chart-navigable/);
+});
