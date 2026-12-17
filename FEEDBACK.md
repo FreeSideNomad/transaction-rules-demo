@@ -12,3 +12,14 @@ General observations from the user. Each entry becomes a task to do later; none 
 - [ ] UI: show the account's currency once, for example in the account header or next to the balance title. Show amounts without the code in tables, tiles, the ledger, schedules, dialogs and previews.
 - [ ] Keep the code only where amounts in different currencies could appear side by side, such as the all-accounts list or comparisons between accounts.
 - [ ] Update the tests that assert ISO-code amounts, for example `e2e/currency-display.spec.ts` and the money formatting unit tests.
+
+## 2026-12-17: Product Studio should show details in a modal pop-up
+
+**Observation.** In general, Product Studio should display details in a modal pop-up, not in a section below.
+
+**Task (not started):**
+- [ ] List every place in Product Studio where choosing an item opens its details in a section below the list.
+- [ ] Prototype the modal pattern on one of them and agree it before changing the rest.
+- [ ] Move the remaining details into the same modal, with one shared component.
+- [ ] Decide how the modal works at phone width, and with the Studio tours, whose steps point at these details.
+- [ ] Update the component tests and the Studio journeys that open details.
