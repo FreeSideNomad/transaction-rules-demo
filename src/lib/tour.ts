@@ -27,6 +27,29 @@ export const expectsRefusal = (step: TourStep) => step.expect?.refused !== undef
 export const completesOnApply = (step: TourStep) =>
   step.action !== undefined && !isPreviewOnly(step) && !expectsRefusal(step) && !STUDIO_ACTIONS.has((step.action as { kind: string }).kind);
 
+/** What an action applied to the tour account does to the step: moves it on, flags the account as differing, or leaves it.
+ *  A step that expects a refusal flags any applied action; a step that does not complete on apply (a forecast, a studio step) ignores it. */
+export function appliedOutcome(step: TourStep, before: AccountResource, after: AccountResource): 'advance' | 'mismatch' | 'ignore' {
+  if (expectsRefusal(step)) return 'mismatch';
+  if (!completesOnApply(step)) return 'ignore';
+  return meetsExpectation(step, before, after) ? 'advance' : 'mismatch';
+}
+
+/** A build step's checklist read against the draft: complete when every piece is held (and a checkpoint's draft is valid),
+ *  waiting while a piece is missing or a checkpoint's draft is known to be invalid. Neither while the checklist or the check is pending. */
+export function buildState(items: readonly { held: boolean }[] | undefined, checkpoint: boolean, valid: boolean | undefined) {
+  const ready = !!items && items.length > 0;
+  const held = ready && items.every(item => item.held);
+  return { complete: held && (!checkpoint || valid === true), waiting: ready && (!held || (checkpoint && valid === false)) };
+}
+
+/** Whether a build step moves on by itself: only once it is complete after it was seen waiting, never on arrival,
+ *  so Back to a finished step stays put. Returns whether it has now been seen waiting. */
+export function buildStepMove(seenWaiting: boolean, state: { complete: boolean; waiting: boolean }): { seenWaiting: boolean; advance: boolean } {
+  if (state.waiting) return { seenWaiting: true, advance: false };
+  return { seenWaiting, advance: state.complete && seenWaiting };
+}
+
 /** Where a step happens, once the run has what it needs: a draft, a revision or an account. */
 export function stepPath(step: TourStep, progress: TourProgress): string | undefined {
   if (step.screen.startsWith('studio:')) {

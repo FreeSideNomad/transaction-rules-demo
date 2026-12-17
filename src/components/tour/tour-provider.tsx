@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
-import { canGoBack, completesOnApply, expectsRefusal, meetsExpectation, stepPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
+import { appliedOutcome, buildState, buildStepMove, canGoBack, meetsExpectation, stepPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
 import { actionIds, canonical, constraintReason, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
 import { studioPaths } from '../studio/studio-routes';
 import { configuredAccountPath } from '../account-paths';
@@ -178,18 +178,15 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   const run = useStudioStep(api, studio ? step : undefined, progress?.draftId, progress?.revision !== undefined);
   const build = (step?.build ?? []) as unknown[];
   const checkpoint = step?.expect?.valid === true;
-  const ready = !!run.items && run.items.length > 0;
-  const held = ready && run.items!.every(item => item.held);
-  const complete = held && (!checkpoint || run.valid === true);
-  // Pieces still to do, seen on this step.
-  const waiting = ready && (!held || (checkpoint && run.valid === false));
+  const { complete, waiting } = buildState(run.items, checkpoint, run.valid);
   // A build step advances when it becomes complete after it was seen waiting, never on arrival: Back to a finished step stays put.
   const seenWaiting = useRef(false);
   useEffect(() => { seenWaiting.current = false; }, [progress?.step, progress?.draftId]);
   useEffect(() => {
     if (!studio || !build.length && !checkpoint) return;
-    if (waiting) { seenWaiting.current = true; return; }
-    if (complete && seenWaiting.current && progress && current) save(forward(progress, current, {}));
+    const move = buildStepMove(seenWaiting.current, { complete, waiting });
+    seenWaiting.current = move.seenWaiting;
+    if (move.advance && progress && current) save(forward(progress, current, {}));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [studio, complete, waiting, progress?.step, progress?.draftId]);
 
@@ -303,11 +300,11 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
       },
       applied: (before, after) => {
         // A step that expects a refusal stays when the action goes through: the account is no longer the tour's.
-        if (expectsRefusal(step)) { if (isCurrent()) setMismatch(true); return; }
         // A preview-only step ignores other writes: the step stays, and Next still plays the forecast.
-        if (!completesOnApply(step) || !isCurrent()) return;
-        if (meetsExpectation(step, before, after)) go(progress.step + 1);
-        else setMismatch(true);
+        if (!isCurrent()) return;
+        const outcome = appliedOutcome(step, before, after);
+        if (outcome === 'advance') go(progress.step + 1);
+        else if (outcome === 'mismatch') setMismatch(true);
       },
       continueAnyway: () => go(progress.step + 1),
       prefill: step.control && step.values ? { control: live(step.control), values: step.values } : undefined,

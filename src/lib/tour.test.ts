@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountResource, TourStep } from '../account-api';
-import { canGoBack, completesOnApply, fillText, onDraft, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY, onRevision, showsPath } from './tour';
+import { appliedOutcome, buildState, buildStepMove, canGoBack, completesOnApply, fillText, onDraft, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY, onRevision, showsPath } from './tour';
 
 const step: TourStep = {
   id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
@@ -163,5 +163,52 @@ describe('studio run guards', () => {
     expect(canGoBack(steps, 1, true)).toBe(false);
     // Once the account is open, Back stops after the open step.
     expect(canGoBack(steps, 3, true, true)).toBe(false);
+  });
+});
+
+describe('what an applied action does to the step', () => {
+  const before = account('20034.5', [row('daily_interest')]);
+  const matching = account('21034.5', [row('daily_interest'), row('deposit'), row('daily_interest', true), row('daily_interest', true)]);
+  test('the values the tour asks for move the step on; different values bring up the mismatch notice', () => {
+    expect(appliedOutcome(step, before, matching)).toBe('advance');
+    // The visitor deposited 5 instead of 1000.
+    expect(appliedOutcome(step, before, account('20039.5', [row('daily_interest'), row('deposit')]))).toBe('mismatch');
+  });
+  test('an unrelated write on a forecast step leaves the step there with no notice', () => {
+    const forecast = { ...step, action: { kind: 'forecast', to: '2027-12-31' }, expect: undefined } as TourStep;
+    expect(appliedOutcome(forecast, before, account('1', []))).toBe('ignore');
+  });
+  test('an action the engine accepted on a step that expects a refusal brings up the mismatch notice', () => {
+    expect(appliedOutcome({ ...step, expect: { refused: 'covered' } } as TourStep, before, matching)).toBe('mismatch');
+  });
+});
+
+describe('a build step moving on by itself', () => {
+  const held = [{ held: true }, { held: true }], short = [{ held: true }, { held: false }];
+  // Plays the checklist states a step goes through and says whether the step moved on at the last of them.
+  const walk = (states: ReturnType<typeof buildState>[]) =>
+    states.reduce((at, state) => buildStepMove(at.seenWaiting, state), { seenWaiting: false, advance: false }).advance;
+  test('a step with a piece missing waits, and moves on once the piece is held', () => {
+    expect(buildState(short, false, undefined)).toEqual({ complete: false, waiting: true });
+    expect(walk([buildState(short, false, undefined)])).toBe(false);
+    expect(walk([buildState(short, false, undefined), buildState(held, false, undefined)])).toBe(true);
+  });
+  test('a checkpoint with every piece held waits for a valid draft', () => {
+    // The term loan's instalment step: its pieces are played, but an earlier rule's amount is broken.
+    const invalid = buildState(held, true, false), checking = buildState(held, true, undefined), valid = buildState(held, true, true);
+    expect(invalid).toEqual({ complete: false, waiting: true });
+    expect(checking).toEqual({ complete: false, waiting: false });
+    expect(walk([invalid])).toBe(false);
+    expect(walk([invalid, checking])).toBe(false);
+    // Mending the amount makes the draft valid, and the step moves on.
+    expect(walk([invalid, checking, valid])).toBe(true);
+  });
+  test('Back to a finished step stays there: a complete step moves on only after it was seen waiting', () => {
+    expect(walk([buildState(held, false, undefined)])).toBe(false);
+    expect(walk([buildState(held, true, true), buildState(held, true, true)])).toBe(false);
+  });
+  test('a step whose checklist has not loaded neither waits nor moves on', () => {
+    expect(buildState(undefined, true, undefined)).toEqual({ complete: false, waiting: false });
+    expect(buildState([], false, undefined)).toEqual({ complete: false, waiting: false });
   });
 });
