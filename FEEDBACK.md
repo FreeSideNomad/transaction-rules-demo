@@ -49,3 +49,26 @@ General observations from the user. Each entry becomes a task to do later; none 
 - [ ] Goal Saver: decide how to model `withdrew_this_month`, since it is a flag and not a currency amount.
 - [ ] Properties: decide which data types they need, and whether a display unit is enough or the engine must check the type.
 - [ ] Check that no screen lets a user edit a position's value directly.
+
+## 2026-12-17: Formula editors are squashed inside inline tables
+
+**Observation.** Formula editors need space. They can't be squeezed into the cells of an inline table. The user sent a screenshot of the Schedule types table in Product Studio, calling it a mess.
+
+**What the screenshot shows:**
+- The "Every" editor's buttons run into the "Starts" column: "Insert" is drawn over "Show as text" on one row and is hidden behind "Show as chips" on the other.
+- The formula `account.start_date days` is cut off at the edge of its cell.
+- The same syntax error appears twice under one field.
+- The Frequency choice is cut off ("Month e").
+
+**What the code does today (read at 6f21fa9, nothing changed):**
+- Two tables put formula editors in their cells: Schedule types (`src/components/studio/sections/schedules.tsx`, "Every" at 12% width and "Starts" at 20%) and Constraints (`src/components/studio/sections/instalment.tsx`, "Rule" at 45%).
+- The error probably repeats because `src/components/studio/expression-field.tsx` shows its own check result and then a `DiagnosticBadge` for the same field.
+- Schedule types already has a Details panel with the same fields, so the row could be read-only.
+
+**Task (not started):**
+- [ ] Show formulas in table rows as short, read-only text or chips, with no editing buttons.
+- [ ] Edit formulas at full width in the details modal (see "Product Studio should show details in a modal pop-up" above; do the two together).
+- [ ] Apply this to Schedule types and Constraints, and keep formula editors out of table cells from then on.
+- [ ] Show each error once per field.
+- [ ] Give the Frequency choice enough width for its longest option.
+- [ ] Move the tour anchors for "Every" and "Starts" to wherever the editors end up, and update the component tests.
