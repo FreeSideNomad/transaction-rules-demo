@@ -56,7 +56,7 @@ test('a studio tour starts a draft, ticks its checklist from Next and moves on b
   await page.goto('#/accounts');
   await page.getByRole('button', { name: /^Start Build/ }).first().click();
   await expect(page).toHaveURL(/#\/studio\/drafts\/[^/]+/);
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText('1 of');
   await card.getByRole('button', { name: 'Next' }).click();
   await expect(card).toContainText('2 of');
@@ -71,7 +71,7 @@ test('Back from an unfinished build step to a finished one stays there', async (
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: /^Start Build/ }).first().click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await card.getByRole('button', { name: 'Next' }).click();
   await expect(card).toContainText('2 of');
   await card.getByRole('button', { name: 'Next' }).click();

@@ -9,7 +9,7 @@ async function startTour(page: Page) {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Build a savings account' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText(of(1));
   return card;
 }

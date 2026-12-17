@@ -1,10 +1,10 @@
 import type { Locator } from '@playwright/test';
 import { expect, resetWorkspace, test } from './fixtures';
 
-// The card follows its step's anchor, which can still grow while the step's screen renders, so a
-// pointer's press and release can land on different spots and make no click. The card's buttons are
+// The tour's panel is docked, but its step's screen can still grow and shift while it renders, so a
+// pointer's press and release could land on different spots and make no click. The panel's buttons are
 // checked as a click would be (visible, enabled, steady, nothing over them), then pressed from the
-// keyboard, which reaches the button wherever the card is.
+// keyboard, which reaches the button wherever it is.
 async function press(card: Locator, name: 'Next' | 'Finish' | 'Exit' | 'Reset scenario') {
   const button = card.getByRole('button', { name });
   await button.click({ trial: true });
@@ -27,7 +27,7 @@ test('a visitor starts a tour and walks it by hand', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText('1 of 6');
   await expect(page).toHaveURL(/#\/accounts\/detail\/[^/]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tour · Back-value a deposit · 1');
@@ -52,7 +52,7 @@ test('a reload resumes the tour and exit keeps the account', async ({ page }) =>
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await press(card, 'Next');
   await page.reload();
   await expect(card).toContainText('2 of 6');
@@ -104,7 +104,7 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await press(card, 'Next');
   await press(card, 'Next');
   await page.locator('[data-tour="action:deposit"]').click();
@@ -125,12 +125,12 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
 });
 
 for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) {
-  test(`at ${size.width} px the card stays clear of the open action dialog`, async ({ page }) => {
+  test(`at ${size.width} px the panel stays clear of the open action dialog`, async ({ page }) => {
     await page.setViewportSize(size);
     await resetWorkspace(page);
     await page.goto('#/accounts');
     await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-    const card = page.getByRole('dialog', { name: 'Guided tour' });
+    const card = page.getByRole('complementary', { name: 'Guided tour' });
     for (let i = 0; i < 2; i++) await press(card, 'Next');
     await expect(card).toContainText('3 of 6');
     await page.locator('[data-tour="action:deposit"]').click();
@@ -139,14 +139,12 @@ for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) 
     const apply = dialog.locator('[data-tour="dialog:apply"]');
     await expect(apply).toBeEnabled();
     await expect(apply).toBeInViewport();
-    // Nothing of the tour lies over the dialog's primary button. Radix makes the page behind click-through,
-    // so elementFromPoint alone would look past the card: compare the boxes as well.
+    // The dialog has the screen: the panel stays docked under its backdrop, so nothing of the tour is
+    // over the dialog's primary button, and the button is what a click on it would reach.
     await expect.poll(() => apply.evaluate(button => {
       const rect = button.getBoundingClientRect();
       const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      const card = document.querySelector('.tour-card')!.getBoundingClientRect();
-      const overlaps = card.left < rect.right && rect.left < card.right && card.top < rect.bottom && rect.top < card.bottom;
-      return top !== null && button.contains(top) && !overlaps;
+      return top !== null && button.contains(top) && !top.closest('.tour-card');
     })).toBe(true);
     await apply.click();
     await expect(card).toContainText('4 of 6');
@@ -160,7 +158,7 @@ test('after a played step the next anchor is scrolled into view', async ({ page 
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 0; i < 3; i++) await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
   await expect(card).toBeFocused();
@@ -177,7 +175,7 @@ test('a workspace reset mid-tour brings up the missing-account notice', async ({
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText('1 of 6');
   const account = page.url();
   await page.getByRole('link', { name: 'Workspace' }).click();
@@ -194,7 +192,7 @@ test('Next plays an action step through the real dialog', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 0; i < 2; i++) await press(card, 'Next');
   await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
@@ -211,7 +209,7 @@ test('the whole tour plays with Next alone', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 6; i++) {
     await expect(card).toContainText(`${i} of 6`);
     await expect(page.locator('.tour-spotlight')).toBeVisible();
@@ -225,7 +223,7 @@ test('exit while a step plays stops it and leaves no progress or posting behind'
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 0; i < 2; i++) await press(card, 'Next');
   await expect(card).toContainText('3 of 6');
   const ledger = page.locator('[data-tour="ledger"]');
@@ -254,7 +252,7 @@ test('the tour works from the keyboard', async ({ page }) => {
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).focus();
   await page.keyboard.press('Enter');
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(card).toContainText('2 of 6');
@@ -267,7 +265,7 @@ test('at 375 px the card docks to the bottom and the anchor stays visible', asyn
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   const box = (await card.boundingBox())!;
   expect(box.y + box.height).toBeGreaterThan(812 - 24);
   await expect(page.locator('[data-tour="positions"]')).toBeInViewport();
@@ -278,7 +276,7 @@ test('the mortgage tour plays with Next alone', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 8; i++) {
     await expect(card).toContainText(`${i} of 8`);
     if (i === 3) {
@@ -306,7 +304,7 @@ test('a visitor takes the payment holiday by hand through the prefilled dialog',
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 5; i++) await press(card, 'Next');
   await expect(card).toContainText('5 of 8');
   await page.locator('[data-tour="action:solve"]').click();
@@ -324,7 +322,7 @@ test('the card tour plays with Next alone', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 7; i++) {
     await expect(card).toContainText(`${i} of 7`);
     // After the day ends the waiver has lapsed: the 15 February fee is on the card.
@@ -351,7 +349,7 @@ test('a visitor adds the late-fee waiver by hand through the prefilled override 
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await press(card, 'Next');
   await expect(card).toContainText('2 of 7');
   await page.locator('[data-tour="action:override"]').click();
@@ -379,7 +377,7 @@ test('a reload on the mortgage schedule step resumes there', async ({ page }) =>
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await press(card, 'Next');
   await expect(card).toContainText('2 of 8');
   await expect(page).toHaveURL(/\/schedule$/);
@@ -388,13 +386,13 @@ test('a reload on the mortgage schedule step resumes there', async ({ page }) =>
   await expect(page.locator('[data-tour="schedule"]')).toBeVisible();
 });
 
-test('at 375 px the compare step keeps its anchor visible above the docked card', async ({ page }) => {
+test('at 375 px the compare step keeps its anchor visible above the docked panel', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 4; i++) await press(card, 'Next');
   await expect(card).toContainText('4 of 7');
   await expect(page).toHaveURL(/compare\?with=credit-card-twin$/);
@@ -408,7 +406,7 @@ test('an unrelated write on the forecast step leaves the tour there and Next sti
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: "Start Change a mortgage's future" }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 3; i++) await press(card, 'Next');
   await expect(card).toContainText('3 of 8');
   // The visitor runs day ends by hand instead of the forecast.
@@ -425,29 +423,31 @@ test('an unrelated write on the forecast step leaves the tour there and Next sti
   await expect(card).toContainText('4 of 8');
 });
 
-test('at 375 px the waterfall step leaves the ledger pager reachable above the docked card', async ({ page }) => {
+test('at 375 px the waterfall step leaves the ledger pager reachable above the docked panel', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Waive a late fee' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let i = 1; i < 6; i++) await press(card, 'Next');
   await expect(card).toContainText('6 of 7');
   const pager = page.locator('.panel-footer').filter({ hasText: /Page \d+ of \d+/ });
   const next = pager.getByRole('button', { name: 'Next' });
   while (await next.isEnabled()) {
-    // The ledger ends the page: scrolled to the very end, the pager sits above the docked card.
-    // Scrolled and measured in one go, and again until it holds: the step and each new page bring
-    // the tour's anchor back into view a moment later, which can scroll the page up again.
+    // The ledger ends the page: the body is the page's scroll container and ends where the sheet begins,
+    // so scrolled to its very end the pager sits above the docked panel. Scrolled and measured in one go,
+    // and again until it holds: the step and each new page bring the tour's anchor back into view a
+    // moment later, which can scroll the body up again.
     await expect.poll(() => next.evaluate(button => {
-      scrollTo(0, document.documentElement.scrollHeight);
+      document.body.scrollTo(0, document.body.scrollHeight);
       const pager = button.getBoundingClientRect(), dock = document.querySelector('.tour-card')!.getBoundingClientRect();
+      const body = document.body, bodyBottom = body.getBoundingClientRect().top + body.clientHeight;
       return {
-        fits: pager.bottom <= dock.top, pagerBottom: pager.bottom, dockTop: dock.top, scrollY,
-        end: document.documentElement.scrollHeight - innerHeight,
+        fits: pager.bottom <= dock.top, bodyEndsAtDock: Math.abs(bodyBottom - dock.top) <= 1,
+        pagerBottom: pager.bottom, dockTop: dock.top, bodyBottom,
       };
-    })).toMatchObject({ fits: true });
+    })).toMatchObject({ fits: true, bodyEndsAtDock: true });
     await next.click();
   }
   const row = page.locator('[data-tour="ledger"] tr').filter({ hasText: 'Triggered postings (5)' });

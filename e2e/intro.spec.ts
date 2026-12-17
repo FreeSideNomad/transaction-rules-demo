@@ -54,7 +54,7 @@ test('a tour card hands off to the guided tour', async ({ page }) => {
   const card = intro(page).getByRole('listitem').filter({ hasText: 'Back-value a deposit' });
   await card.getByRole('button', { name: 'Start · 6 steps' }).click();
   await expect(intro(page)).toHaveCount(0);
-  const tourCard = page.getByRole('dialog', { name: 'Guided tour' });
+  const tourCard = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(tourCard).toContainText('1 of 6');
   await page.reload();
   await expect(tourCard).toContainText('1 of 6');
@@ -66,7 +66,7 @@ test('a concept page starts its own tour', async ({ page }) => {
   await pause(page);
   await nextScene(page, 2);
   await intro(page).getByRole('button', { name: 'Start this tour' }).click();
-  await expect(page.getByRole('dialog', { name: 'Guided tour' })).toContainText('1 of 8');
+  await expect(page.getByRole('complementary', { name: 'Guided tour' })).toContainText('1 of 8');
 });
 
 test('the top bar replays the intro', async ({ page }) => {

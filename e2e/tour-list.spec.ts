@@ -39,7 +39,7 @@ test('the Studio catalog offers the studio tours and starting one opens its draf
   await expect(card.getByRole('heading', { level: 3 })).toHaveCount(0);
   await card.getByRole('button', { name: 'Start Build a term loan' }).click();
   await expect(page).toHaveURL(/#\/studio\/drafts\//, { timeout: 30_000 });
-  await expect(page.getByRole('dialog', { name: 'Guided tour' })).toContainText('1 of');
+  await expect(page.getByRole('complementary', { name: 'Guided tour' })).toContainText('1 of');
 });
 
 test('both entry points keep their tours inside the card on a phone', async ({ page }) => {

@@ -5,7 +5,7 @@ async function startSavings(page: import('@playwright/test').Page) {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Build a savings account' }).click();
-  return page.getByRole('dialog', { name: 'Guided tour' });
+  return page.getByRole('complementary', { name: 'Guided tour' });
 }
 
 const atStep = (n: number) => new RegExp(`· ${n} of \\d+$`);
@@ -69,7 +69,7 @@ test('reset starts run 2 and removes run 1’s draft; exit keeps the draft', asy
   await expect(page.getByText('Simple Savings (tour 2)')).toBeVisible();
 });
 
-test('the card docks at 375 px and the spotlit table stays visible', async ({ page }, testInfo) => {
+test('the panel docks at 375 px and the spotlit table stays visible', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const card = await startSavings(page);
   await card.getByRole('button', { name: 'Next' }).click();
@@ -79,8 +79,9 @@ test('the card docks at 375 px and the spotlit table stays visible', async ({ pa
   await expect(table).toBeInViewport();
   const box = await card.boundingBox();
   expect(box!.y + box!.height).toBeGreaterThan(700);
-  // Long piece labels wrap inside the card rather than widening it or overflowing.
-  expect(box!.x + box!.width).toBeLessThanOrEqual(375 - 12 + 1);
+  // The sheet spans the viewport; long piece labels wrap inside it rather than widening it or overflowing.
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
   const overflowing = await card.locator('.tour-checklist, .tour-checklist-label').evaluateAll(elements =>
     elements.filter(element => element.scrollWidth > element.clientWidth).length);
   expect(overflowing).toBe(0);

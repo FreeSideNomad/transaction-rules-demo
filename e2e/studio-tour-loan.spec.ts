@@ -8,7 +8,7 @@ test('Term Loan plays end to end with Next only', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Build a term loan' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText(`1 of ${STEPS}`);
   await expect(page).toHaveURL(/#\/studio\/drafts\//);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Term Loan (tour 1)');
@@ -46,7 +46,7 @@ test('a checkpoint waits for a valid draft', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Build a term loan' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let step = 1; step < 11; step++) {
     await card.getByRole('button', { name: 'Next' }).click();
     await expect(card).toContainText(`${step + 1} of ${STEPS}`, { timeout: 60_000 });
@@ -79,7 +79,7 @@ test('Reset after the loan opens starts a fresh run and keeps the published prod
   await resetWorkspace(page);
   await page.goto('#/accounts');
   await page.getByRole('button', { name: 'Start Build a term loan' }).click();
-  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
   for (let step = 1; step < 16; step++) {
     await card.getByRole('button', { name: 'Next' }).click();
     await expect(card).toContainText(`${step + 1} of ${STEPS}`, { timeout: 60_000 });
