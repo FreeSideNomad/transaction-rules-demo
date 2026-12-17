@@ -155,6 +155,9 @@ test('Page Down on the focused panel scrolls the page', async ({ page }) => {
   await page.evaluate(() => { document.body.scrollTop = 0; });
   await card.focus();
   await expect(card).toBeFocused();
+  // Page Down scrolls the panel's own text first (tour-overlay.tsx), so it reaches the page only once the panel has
+  // settled at its size with nothing of its own left to scroll; under load the key could land before that.
+  await expect.poll(() => card.evaluate(panel => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(1);
   const before = await page.evaluate(() => document.body.scrollTop);
   await page.keyboard.press('PageDown');
   await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(before + 100);

@@ -108,7 +108,7 @@ jobs:
         timeout-minutes: 20
         # Builds its own copy under the Pages base path in `dist-e2e/`, apart from `dist/`.
         # A cache hit skips the browser download and installs only the system packages.
-        # Each of the four workers seeds one shared context and restores its snapshot for every test (e2e/fixtures.ts).
+        # Each of the three workers seeds one shared context; a page restores its snapshot only after a test wrote to it (e2e/fixtures.ts). Four workers overload the 4-vCPU runner (load 7-8; page boot 5.5 s against 2.8 s with three, run 50038702055).
         env:
           CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
         run: |
@@ -117,7 +117,7 @@ jobs:
           else
             bunx playwright install --with-deps chromium
           fi
-          bunx playwright test --project chromium --workers 4
+          bunx playwright test --project chromium --workers 3
 
       - name: Build the static app
         env:

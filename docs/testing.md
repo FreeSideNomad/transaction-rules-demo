@@ -7,6 +7,17 @@ steps and assertions. A new journey is allowed only when it needs a fresh contex
 a starting state no journey reaches, or when adding it to a journey would make that journey depend on unrelated
 state. The reason is written as a comment in the test.
 
+## How the e2e suite stays fast
+
+Each Playwright worker seeds one shared browser context once and saves the workspace as a snapshot (`e2e/fixtures.ts`).
+A test's page starts pristine (storage cleared) and its worker restores the snapshot at boot, but only when an earlier
+page wrote to the workspace: e2e builds mark the workspace after the first write since the snapshot
+(`SqliteStore::note_changes`), and the restore runs without a rollback journal. Restoring the 12.6 MB workspace for
+every test was most of the suite's time (profiled on CI, runs 50032540701 and 50038702055). Pages runs Chromium with
+three workers: four overload the 4-vCPU runner. A test that changes the context itself (a fake clock, permissions,
+context options) asks for `test.use({ freshContext: true })`, and so does one that needs a first visit's empty storage
+from the start.
+
 ## Component tests
 
 A component test renders one screen in a test DOM, drives it as a person would, and checks what it shows. It is the
