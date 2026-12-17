@@ -336,3 +336,21 @@ covered_tests! {
     brokerage_margin => "brokerage-margin",
     treasury_sweep => "treasury-sweep",
 }
+
+/// The ledger shows a posting by its presentation label, so a bundled presentation labels every
+/// transaction type the engine stores (the internal ones never post).
+#[test]
+fn every_bundled_presentation_labels_each_stored_transaction_type() {
+    for bundle in BUNDLES {
+        let configuration: Value = serde_json::from_str(bundle.configuration).unwrap();
+        let presentation = bundle.presentation().unwrap();
+        for kind in configuration["transaction_types"].as_array().unwrap() {
+            if kind["internal"] == true {
+                continue;
+            }
+            let name = text(&kind["name"]);
+            let label = &presentation["transaction_types"][name.as_str()]["label"];
+            assert!(label.as_str().is_some_and(|label| !label.is_empty()), "{} labels no {name}", text(&configuration["name"]));
+        }
+    }
+}

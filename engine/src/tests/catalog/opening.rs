@@ -209,3 +209,25 @@ fn opened_treasury_sweep_matches_the_baseline() {
     );
     assert_eq!(got, seeded("treasury-sweep"));
 }
+
+#[test]
+fn a_facility_opened_with_the_negotiated_defaults_bills_its_interest_and_commitment_fee() {
+    // The browser journey "a new revolving credit facility bills its negotiated interest and
+    // commitment fee": the rate (3.65) and utilisation fee (0.365) are left at the form's defaults.
+    let service = seeded_service();
+    let form = OpeningRequest::Form(serde_json::from_value(json!({
+        "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
+        "values": { "facility_limit": "1000000", "initial_draw": "400000" }
+    })).unwrap());
+    let preview = block_on(service.preview_opening("revolving-credit-facility-v1", form)).unwrap();
+    let account = block_on(service.open_account("Opened facility", preview["id"].as_str().unwrap(), None)).unwrap();
+    let id = account["id"].as_str().unwrap();
+    let revision = block_on(service.get_account(id)).unwrap()["record"]["revision"].as_i64().unwrap();
+    let preview = block_on(service.preview_action(id, revision, advance("2027-03-01"))).unwrap();
+    block_on(service.apply_action(id, revision, preview["id"].as_str().unwrap())).unwrap();
+    let positions = figures(&service, id)["positions"].clone();
+    let amount = |name: &str| positions.as_array().unwrap().iter().find(|p| p["name"] == name).unwrap()["amount"].clone();
+    assert_eq!(amount("billed_interest"), "2500.00");
+    assert_eq!(amount("billed_commitment"), "672.00");
+    assert_eq!(amount("drawn"), "400000");
+}

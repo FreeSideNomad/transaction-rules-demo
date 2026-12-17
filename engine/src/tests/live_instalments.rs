@@ -476,3 +476,35 @@ fn a_dated_change_that_removes_a_fixed_slot_still_applies_and_re_solves() {
     assert_eq!(rows.len(), 239, "a 20-year term has 239 slots from the first month end");
     assert!(rows.iter().all(|row| row["date"] != last_year.as_str()));
 }
+
+#[test]
+fn a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month() {
+    // The form of the "a live mortgage opens with its solved schedule" browser journey.
+    let service = service();
+    let preview = block_on(service.preview_opening(
+        "fixed-mortgage-v1",
+        live_form("2027-03-15", &[("loan_amount", "300000"), ("term_years", "25")]),
+    ))
+    .unwrap();
+    let opened = block_on(service.open_account("Presented live mortgage", preview["id"].as_str().unwrap(), None)).unwrap();
+    let snapshot = &opened["snapshot"];
+    assert_eq!(snapshot["mode"], "live");
+    assert_eq!(snapshot["businessDate"], "2027-03-15");
+    let rows = instalments(&opened);
+    assert_eq!(rows.len(), 300);
+    assert_eq!(rows[0]["date"], "2027-04-15");
+    assert_eq!(rows[0]["posted"], false);
+    assert!(rows[0]["amount"].as_str().unwrap().parse::<f64>().unwrap() > 0.0);
+}
+
+#[test]
+fn a_seeded_live_mortgage_lists_its_posted_history_and_its_next_slot_unposted() {
+    let service = service();
+    block_on(service.ensure_seeded()).unwrap();
+    let account = block_on(service.get_account("fixed-mortgage")).unwrap();
+    let rows = instalments(&account["record"]);
+    assert_eq!((rows[0]["date"].as_str(), rows[0]["posted"].clone()), (Some("2026-02-15"), json!(true)));
+    let next = rows.iter().find(|row| row["date"] == "2027-01-15").unwrap();
+    assert_eq!(next["posted"], false);
+    assert_eq!(rows.iter().filter(|row| row["posted"] == true).count(), 11);
+}

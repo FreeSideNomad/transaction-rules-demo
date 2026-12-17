@@ -209,3 +209,66 @@ fn every_instalment_seed_is_live_at_year_end() {
         assert_eq!((snapshot["mode"].as_str(), snapshot["businessDate"].as_str()), (Some("live"), Some("2026-12-31")), "{id}");
     }
 }
+
+/// (seed account id, the summary instalment's label, date and amount): what the Accounts list and
+/// the account overview lead with. The UI shows the first unposted instalment with a non-zero
+/// amount (`nextInstalment` in src/lib/instalments.ts) under the presentation's
+/// `overview.summary_instalment` label. A forecast account has nothing posted, so it leads with
+/// its first instalment.
+const LEADING_INSTALMENTS: &[(&str, &str, &str, &str)] = &[
+    ("fixed-mortgage", "Monthly payment", "2027-01-15", "2761.79"),
+    ("fixed-mortgage-forecast", "Monthly payment", "2026-02-15", "2761.79"),
+    ("calendar-mortgage", "Monthly payment", "2027-01-15", "2761.97"),
+    // the 2026-12-31 slot posted when the year-end day opened
+    ("tracker-mortgage", "Monthly payment", "2027-01-29", "2463.01"),
+    ("interest-only-mortgage", "Repayment after interest-only", "2027-01-15", "3311.79"),
+    ("balloon-mortgage", "Monthly payment", "2027-01-29", "8206.18"),
+    ("personal-loan", "Monthly payment", "2027-01-15", "1134.49"),
+    ("equipment-lease", "Lease payment", "2027-01-04", "1027.06"),
+    ("student-loan", "Next payment", "2027-01-04", "590.06"),
+];
+
+fn is_zero(amount: &Value) -> bool {
+    amount.as_str().unwrap().parse::<f64>().unwrap() == 0.0
+}
+
+#[test]
+fn every_instalment_account_leads_with_its_next_payment() {
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
+    block_on(service.ensure_seeded()).unwrap();
+    for (id, label, date, amount) in LEADING_INSTALMENTS {
+        let snapshot = block_on(service.get_account(id)).unwrap()["record"]["snapshot"].clone();
+        let next = snapshot["instalments"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["posted"] != true && !is_zero(&item["amount"]))
+            .unwrap_or_else(|| panic!("{id} has no next instalment"));
+        assert_eq!((next["date"].as_str(), next["amount"].as_str()), (Some(*date), Some(*amount)), "{id}");
+        let revision = snapshot["productRevision"].as_str().unwrap();
+        let presentation = &block_on(service.get_type(revision)).unwrap()["presentation"];
+        assert_eq!(presentation["overview"]["summary_instalment"]["label"], *label, "{id}");
+    }
+}
+
+#[test]
+fn a_paid_off_loan_has_no_next_payment_so_it_leads_with_its_position() {
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
+    block_on(service.ensure_seeded()).unwrap();
+    let snapshot = block_on(service.get_account("deferred-interest-financing")).unwrap()["record"]["snapshot"].clone();
+    let open = snapshot["instalments"].as_array().unwrap().iter().filter(|item| item["posted"] != true && !is_zero(&item["amount"])).count();
+    assert_eq!(open, 0);
+}
+
+#[test]
+fn every_seeded_figure_is_featured_on_its_overview() {
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
+    block_on(service.ensure_seeded()).unwrap();
+    for (id, position, _) in SEEDED {
+        let snapshot = block_on(service.get_account(id)).unwrap()["record"]["snapshot"].clone();
+        let revision = snapshot["productRevision"].as_str().unwrap();
+        let presentation = &block_on(service.get_type(revision)).unwrap()["presentation"];
+        let featured = presentation["overview"]["featured_positions"].as_array().unwrap();
+        assert!(featured.iter().any(|name| name == position), "{id}: overview does not feature {position}");
+    }
+}

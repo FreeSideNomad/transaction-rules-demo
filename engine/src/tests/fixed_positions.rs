@@ -1,3 +1,5 @@
+use crate::presentation::model::Mode;
+use crate::presentation::recipe::OpeningForm;
 use crate::service::{OpeningRequest, Service};
 use futures::executor::block_on;
 use serde_json::{Value, json};
@@ -76,4 +78,28 @@ fn fixed_positions_rejects_a_date_fixed_twice() {
     )
     .unwrap_err();
     assert_eq!(error, "The instalment on 2030-06-28 is fixed twice.");
+}
+
+#[test]
+fn a_balloon_mortgage_opened_from_its_form_fixes_the_default_balloon_as_the_last_instalment() {
+    // The form of the browser journey "a new balloon mortgage opens with its balloon as the fixed
+    // last instalment": the balloon is left at the recipe's default of 150000.
+    let service = Service::new(Arc::new(crate::tests::seeded_store()));
+    block_on(service.ensure_seeded()).unwrap();
+    let form = OpeningRequest::Form(OpeningForm {
+        mode: Some(Mode::Forecast),
+        opened_on: "2025-01-31".into(),
+        currency: None,
+        calendars: None,
+        values: [("loan_amount", "500000"), ("maturity", "2030-06-30")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
+    });
+    let preview = block_on(service.preview_opening("balloon-mortgage-v1", form)).unwrap();
+    let opened = block_on(service.open_account("Opened balloon", preview["id"].as_str().unwrap(), None)).unwrap();
+    let rows = opened["snapshot"]["instalments"].as_array().unwrap();
+    assert_eq!(rows.len(), 65);
+    assert_eq!((rows[0]["date"].as_str(), rows[0]["amount"].as_str(), rows[0]["fixed"].clone()), (Some("2025-02-28"), Some("6944.60"), json!(false)));
+    assert_eq!((rows[64]["date"].as_str(), rows[64]["amount"].as_str(), rows[64]["fixed"].clone()), (Some("2030-06-28"), Some("150000"), json!(true)));
 }
