@@ -214,6 +214,14 @@ export function setOverview(doc: Presentation, patch: Partial<NonNullable<Presen
   return prune({ ...doc, overview: { ...(doc.overview ?? {}), ...patch } });
 }
 
+/** A chart line's positions with `position` turned on or off, in the type's position order
+ * (names the type no longer has stay, at the end). The last position stays: a line sums at least one. */
+export function toggleLinePosition(current: string[] | undefined, position: string, on: boolean, order: string[]): string[] {
+  const chosen = new Set(current ?? []);
+  if (on) chosen.add(position); else if (chosen.size > 1) chosen.delete(position);
+  return [...order.filter(name => chosen.has(name)), ...[...chosen].filter(name => !order.includes(name))];
+}
+
 export function setActions(doc: Presentation, actions: Action[] | undefined): Presentation {
   const next = { ...doc };
   if (actions) next.actions = actions; else delete next.actions;

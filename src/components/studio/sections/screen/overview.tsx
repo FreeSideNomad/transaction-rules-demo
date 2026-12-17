@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { labelOf, labelWithin } from '../../../../lib/presentation';
-import { setOverview } from '../../../../lib/presentation-edit';
+import { setOverview, toggleLinePosition } from '../../../../lib/presentation-edit';
 import { Button } from '../../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../../diagnostics-context';
 import { SectionCard, TextCell } from '../../ui';
@@ -45,17 +45,28 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
       <div className="studio-field"><span className="studio-field-label">Chart</span>
         {lines.length === 0 && areaCount === 0 && <p className="studio-muted">No chart.</p>}
         {areaCount > 0 && <p className="studio-muted">{areaCount === 1 ? '1 area' : `${areaCount} areas`} in the chart.</p>}
-        {lines.map((item, index) => <div key={index} className="studio-chart-series">
-          <select aria-label={`Position for line ${index + 1}`} value={item.positions[0] ?? ''} disabled={readOnly}
-            onChange={event => patchLine(index, { positions: [event.target.value] })}>
-            {(options.some(option => option.value === item.positions[0]) ? options : [...options, { value: item.positions[0] ?? '', label: item.positions[0] ?? '' }])
-              .map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
-          <TextCell label={`Label for line ${index + 1}`} value={item.label} readOnly={readOnly} pointer={`/overview/chart/lines/${index}/label`}
-            onCommit={value => patchLine(index, { label: value || item.id })} />
-          {!readOnly && <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove line ${index + 1}`}
-            onClick={() => setLines(lines.filter((_, at) => at !== index))}><Trash2 /></Button>}
-          <DiagnosticText pointer={`/overview/chart/lines/${index}`} deep />
-        </div>)}
+        {lines.map((item, index) => {
+          // A line sums one or more positions; a stored line without them shows none checked.
+          const chosen = item.positions ?? [];
+          const choices = [...options, ...chosen.filter(name => !positions.includes(name)).map(name => ({ value: name, label: name }))];
+          return <div key={index} className="studio-chart-line">
+            <div className="studio-chart-series">
+              <TextCell label={`Label for line ${index + 1}`} value={item.label} readOnly={readOnly} pointer={`/overview/chart/lines/${index}/label`}
+                onCommit={value => patchLine(index, { label: value || item.id })} />
+              {!readOnly && <Button type="button" variant="ghost" size="icon-xs" aria-label={`Remove line ${index + 1}`}
+                onClick={() => setLines(lines.filter((_, at) => at !== index))}><Trash2 /></Button>}
+            </div>
+            <div className="studio-check-row" role="group" aria-label={`Positions in line ${index + 1}`}>
+              {choices.map(option => {
+                const on = chosen.includes(option.value);
+                return <label key={option.value} className="studio-check"><input type="checkbox" checked={on}
+                  disabled={readOnly || (on && chosen.length === 1)}
+                  onChange={event => patchLine(index, { positions: toggleLinePosition(chosen, option.value, event.target.checked, positions) })} />{option.label}</label>;
+              })}
+            </div>
+            <DiagnosticText pointer={`/overview/chart/lines/${index}`} deep />
+          </div>;
+        })}
         {!readOnly && <div><Button type="button" variant="outline" size="sm" disabled={positions.length === 0}
           onClick={() => { const id = newLineId(); setLines([...lines, { id, label: id, positions: [positions[0]] }]); }}><Plus />Add line</Button></div>}
         <DiagnosticText pointer="/overview/chart" />

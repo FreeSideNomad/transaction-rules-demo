@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Presentation } from './presentation-doc';
-import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, toggleLinePosition, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
 
 const mortgage = (): Presentation => ({
   presentation_version: 1,
@@ -165,5 +165,21 @@ describe('addGroupKeepingFields', () => {
   test('later groups start empty and the others stay as they are', () => {
     const next = addGroupKeepingFields({ presentation_version: 1, opening: { fields, layout: [{ title: 'One', fields: ['a'] }] } });
     expect(next.opening?.layout).toEqual([{ title: 'One', fields: ['a'] }, { title: 'Section 2', fields: [] }]);
+  });
+});
+
+describe('chart line positions', () => {
+  const order = ['purchases', 'cash_advances', 'fees'];
+  test('a position joins in the type order and leaves without collapsing the others', () => {
+    expect(toggleLinePosition(['fees', 'purchases'], 'cash_advances', true, order)).toEqual(['purchases', 'cash_advances', 'fees']);
+    expect(toggleLinePosition(['purchases', 'cash_advances', 'fees'], 'cash_advances', false, order)).toEqual(['purchases', 'fees']);
+  });
+  test('the last position stays, and a line without positions gains one', () => {
+    expect(toggleLinePosition(['fees'], 'fees', false, order)).toEqual(['fees']);
+    expect(toggleLinePosition(undefined, 'fees', true, order)).toEqual(['fees']);
+  });
+  test('a name the type no longer has stays at the end until it is turned off', () => {
+    expect(toggleLinePosition(['gone', 'fees'], 'purchases', true, order)).toEqual(['purchases', 'fees', 'gone']);
+    expect(toggleLinePosition(['gone', 'fees'], 'gone', false, order)).toEqual(['fees']);
   });
 });

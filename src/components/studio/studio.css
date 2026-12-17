@@ -132,6 +132,7 @@
 .studio-step > .studio-rule-card { flex: 1; }
 .studio-screen-preview { display: grid; gap: 12px; padding: 14px 16px; }
 .studio-chart-series { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.studio-chart-line { display: grid; gap: 6px; padding-bottom: 8px; }
 .studio-row-buttons { display: inline-flex; gap: 2px; }
 .studio-revision-actions { align-items: end; }
 .studio-compare { display: grid; gap: 2px; }

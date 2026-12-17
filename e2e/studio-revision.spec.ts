@@ -57,3 +57,15 @@ test('an older revision links to the latest, and Compare and Open account work',
   await page.locator('[data-tour="studio:duplicate-confirm"]').click();
   await expect(page).toHaveURL(/drafts\//);
 });
+
+test('a chart line keeps every position it sums, and they are edited as a list', async ({ page }) => {
+  await page.goto('#/studio/account-types/credit-card-v1');
+  await page.locator('[data-tour="studio:edit-draft"]').click();
+  await expect(page).toHaveURL(/drafts\//);
+  await page.locator('[data-tour="studio:nav:screen"]').click();
+  const line = page.getByRole('group', { name: 'Positions in line 1' });
+  await expect(line.getByRole('checkbox', { checked: true })).toHaveCount(5);
+  await line.getByRole('checkbox', { name: 'Fees' }).uncheck();
+  await expect(line.getByRole('checkbox', { checked: true })).toHaveCount(4);
+  await expect(page.locator('[data-tour="studio:nav:screen"]')).not.toContainText('problem');
+});
