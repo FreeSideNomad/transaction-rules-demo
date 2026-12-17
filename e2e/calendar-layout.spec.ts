@@ -10,7 +10,9 @@ async function openGb2026(page: Page) {
   await page.getByLabel('Month', { exact: true }).selectOption('2026-01');
 }
 
-test('a holiday in the month grid is marked and named, unlike an ordinary day', async ({ page }) => {
+// At 800 px the sidebar leaves too little room for both panels side by side, so Holidays must fit beside or below the month.
+test('at medium width a holiday in the month grid is marked and named, and the Holidays table sits beside or below the month and shows its dates', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
   await openGb2026(page);
   const grid = page.getByRole('group', { name: 'Days of 2026-01' });
   const holiday = grid.getByRole('button', { name: '2026-01-01' });
@@ -20,13 +22,8 @@ test('a holiday in the month grid is marked and named, unlike an ordinary day', 
   await expect(ordinary).toHaveAttribute('aria-pressed', 'false');
   const background = (locator: typeof holiday) => locator.evaluate(node => getComputedStyle(node).backgroundColor);
   expect(await background(holiday)).not.toBe(await background(ordinary));
-});
 
-// At 800 px the sidebar leaves too little room for both panels side by side, so Holidays must fit beside or below the month.
-test('at medium width the Holidays table sits beside or below the month and shows its dates', async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 900 });
-  await openGb2026(page);
-  const month = page.getByRole('group', { name: 'Days of 2026-01' });
+  const month = grid;
   const table = page.getByRole('table', { name: 'Holidays in 2026' });
   const section = page.locator('.studio-cal-body');
   const monthBox = (await month.boundingBox())!;

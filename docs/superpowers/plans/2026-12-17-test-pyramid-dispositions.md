@@ -56,3 +56,10 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - reduced motion: nothing advances on its own → kept; now on Playwright's fake clock run 30 s instead of a 10 s real wait (the first scene lasts 21 s, so the old wait could not see an advance; see evidence)
 - sound is fetched only when it is turned on → kept
 - every scene fits 375 px → kept
+
+## e2e/terms.spec.ts (1 → 1)
+- the Terms tab has headed sections and rules grouped by kind with counts → left for component test
+
+## e2e/calendar-layout.spec.ts (2 → 1)
+- a holiday in the month grid is marked and named, unlike an ordinary day → merged into "at medium width a holiday in the month grid is marked and named, and the Holidays table sits beside or below the month and shows its dates"
+- at medium width the Holidays table sits beside or below the month and shows its dates → merged into "at medium width a holiday in the month grid is marked and named, and the Holidays table sits beside or below the month and shows its dates"
