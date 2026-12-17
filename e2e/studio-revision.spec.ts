@@ -59,6 +59,8 @@ test('an older revision links to the latest, and Compare and Open account work',
 });
 
 test('a chart line keeps every position it sums, and they are edited as a list', async ({ page }) => {
+  // The chart-line editor is behind the charts feature toggle, off by default.
+  await page.evaluate(() => localStorage.setItem('feature.charts', '1'));
   await page.goto('#/studio/account-types/credit-card-v1');
   await page.locator('[data-tour="studio:edit-draft"]').click();
   await expect(page).toHaveURL(/drafts\//);
@@ -68,4 +70,14 @@ test('a chart line keeps every position it sums, and they are edited as a list',
   await line.getByRole('checkbox', { name: 'Fees' }).uncheck();
   await expect(line.getByRole('checkbox', { checked: true })).toHaveCount(4);
   await expect(page.locator('[data-tour="studio:nav:screen"]')).not.toContainText('problem');
+});
+
+test('with charts off, the overview editor has no chart lines', async ({ page }) => {
+  await page.goto('#/studio/account-types/credit-card-v1');
+  await page.locator('[data-tour="studio:edit-draft"]').click();
+  await expect(page).toHaveURL(/drafts\//);
+  await page.locator('[data-tour="studio:nav:screen"]').click();
+  await expect(page.getByRole('group', { name: 'Featured positions' }).or(page.locator('[data-tour="studio:overview:summary-position"]')).first()).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Positions in line 1' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add line' })).toHaveCount(0);
 });

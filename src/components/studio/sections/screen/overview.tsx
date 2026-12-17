@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { chartsEnabled } from '../../../../lib/features';
 import { labelOf, labelWithin } from '../../../../lib/presentation';
 import { newChartLineId, setOverview, toggleLinePosition } from '../../../../lib/presentation-edit';
 import { Button } from '../../../ui/button';
@@ -23,7 +24,9 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
   }));
   const patchLine = (index: number, change: Partial<(typeof lines)[number]>) => setLines(lines.map((item, at) => at === index ? { ...item, ...change } : item));
   const dSummary = useDiagnostics('/overview/summary_position');
-  return <SectionCard title="Overview" tour="screen-overview" summary="The positions the account screen features, its summary and its chart.">
+  // The chart-line editor follows the charts feature toggle (src/lib/features.ts), off by default.
+  const charts = chartsEnabled();
+  return <SectionCard title="Overview" tour="screen-overview" summary={charts ? 'The positions the account screen features, its summary and its chart.' : 'The positions the account screen features and its summary.'}>
     <div className="studio-panel-fields">
       <div className="studio-field"><span className="studio-field-label">Featured positions</span>
         <OrderedList label="Featured positions" tour="studio:overview:featured" items={featured} options={options} readOnly={readOnly} empty="No positions are featured."
@@ -41,7 +44,9 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
           onCommit={value => apply(p => setOverview(p, { summary_instalment: value ? { label: value } : undefined }))} />
         <small className="studio-muted">A live account shows its next unposted instalment under this label, a forecast account its first.</small>
         <DiagnosticText pointer="/overview/summary_instalment" deep /></div>}
-      <div className="studio-field"><span className="studio-field-label">Chart</span>
+      {/* Off, a stored chart keeps its diagnostics in view, so a problem it has is not hidden. */}
+      {!charts && <DiagnosticText pointer="/overview/chart" deep />}
+      {charts && <div className="studio-field"><span className="studio-field-label">Chart</span>
         {lines.length === 0 && areaCount === 0 && <p className="studio-muted">No chart.</p>}
         {areaCount > 0 && <p className="studio-muted">{areaCount === 1 ? '1 area' : `${areaCount} areas`} in the chart.</p>}
         {lines.map((item, index) => {
@@ -71,7 +76,7 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
         {!readOnly && <div><Button type="button" variant="outline" size="sm" disabled={positions.length === 0}
           onClick={() => { const id = newChartLineId(chart); setLines([...lines, { id, label: id, positions: [positions[0]] }]); }}><Plus />Add line</Button></div>}
         <DiagnosticText pointer="/overview/chart" />
-      </div>
+      </div>}
     </div>
   </SectionCard>;
 }

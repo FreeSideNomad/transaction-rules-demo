@@ -29,6 +29,7 @@ import { useTour } from './tour/tour-provider';
 import { AccountComparisonSection } from './account-comparison';
 import { AccountChart } from './account-chart';
 import { drawable } from '../lib/chart';
+import { chartsEnabled } from '../lib/features';
 
 import { configuredAccountPath } from './account-paths';
 export { configuredAccountPath };
@@ -232,8 +233,10 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
   // The chart is drawn on the History section only, and read again whenever the account
   // changes; an Account Type without one, or a chart without a span to draw, has no chart.
   // A reload keeps the previous chart on screen until the new one arrives.
-  const chartShown = requested === undefined || (requested === 'schedule' && !!record
-    && !(record.snapshot.mode === 'live' && hasSchedule(record.snapshot)));
+  // Charts are behind a feature toggle, off by default (src/lib/features.ts): off, none is asked for.
+  const [charts] = useState(() => chartsEnabled());
+  const chartShown = charts && (requested === undefined || (requested === 'schedule' && !!record
+    && !(record.snapshot.mode === 'live' && hasSchedule(record.snapshot))));
   useEffect(() => { setChart(undefined); }, [id]);
   useEffect(() => {
     if (record?.revision === undefined || !chartShown) return;
@@ -286,7 +289,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
       instalment={summaryInstalment(display, snapshot)} />
-    {!section && (chart === undefined ? <div className="panel chart-skeleton" aria-hidden="true" />
+    {!section && charts && (chart === undefined ? <div className="panel chart-skeleton" aria-hidden="true" />
       : chart === 'failed' ? <p className="panel panel-body chart-error">The chart could not be loaded. <button type="button" onClick={() => { setChart(undefined); setChartAttempt(n => n + 1); }}>Retry</button></p>
         : chart !== 'none' && <div className="panel account-chart-panel"><div className="panel-body">
           <AccountChart id={id} chart={chart} currency={snapshot.currency}
@@ -366,7 +369,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>}
       </div>
-      {period && <LedgerPeriod id={id} period={period} settled={chart !== undefined} jumps={jumps} />}
+      {period && <LedgerPeriod id={id} period={period} settled={!charts || chart !== undefined} jumps={jumps} />}
       <div className="ledger-filters">
         <fieldset>
           <legend>Origin</legend>

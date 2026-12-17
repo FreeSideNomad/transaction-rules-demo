@@ -1,13 +1,11 @@
 import { basename } from 'node:path';
-import { actionDialog, chartSettled, expect, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
+import { actionDialog, expect, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test('resetting the workspace restores the demo accounts', async ({ page }) => {
   await resetWorkspace(page);
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
   await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
-  await expect(page.getByTestId('account-chart')).toBeVisible();
-  await chartSettled(page);
   const main = page.locator('main');
   const before = await main.innerText();
 
@@ -48,8 +46,6 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
   await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
-  await expect(page.getByTestId('account-chart')).toBeVisible();
-  await chartSettled(page);
   const main = page.locator('main');
   const before = await main.innerText();
 

@@ -24,9 +24,9 @@ declare global {
 }
 
 export const savingsLink = (page: Page) => page.getByRole('link', { name: 'Open Tiered Savings', exact: true });
-/** Waits until the account overview's chart has loaded (or been ruled out), so page text is stable. */
-export async function chartSettled(page: Page) {
-  await expect(page.locator('.chart-skeleton')).toHaveCount(0);
+/** Turns the account overview charts on (they are off by default; see src/lib/features.ts) for every page load. */
+export async function enableCharts(page: Page) {
+  await page.addInitScript(() => localStorage.setItem('feature.charts', '1'));
 }
 export const panel = (page: Page, heading: string) =>
   page.locator('section.panel').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
