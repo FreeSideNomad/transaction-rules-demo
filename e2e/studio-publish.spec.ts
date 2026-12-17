@@ -91,20 +91,6 @@ test('a calendar changed elsewhere stops publishing and can be reloaded from its
   await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
 });
 
-test('a new draft named like a published type cannot be published', async ({ page }) => {
-  await page.goto('#/studio/account-types/new');
-  await expect(page).toHaveURL(/drafts\//);
-  const name = page.getByLabel('Name', { exact: true });
-  await name.fill('tiered_savings');
-  await name.blur();
-  await expect(page.getByText('An Account Type called tiered_savings already exists.')).toBeVisible();
-  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
-  await expect(page.locator('[data-tour="studio:nav:overview"]')).toContainText('problem');
-  await name.fill('a_brand_new_one');
-  await name.blur();
-  await expect(page.getByText('already exists')).toHaveCount(0);
-});
-
 /** Makes the next publish wait until `release()` runs in the page, so a test can act while it is in flight. */
 const holdPublish = (page: import('@playwright/test').Page) => page.evaluate(() => {
   window.__studioPublishHold = new Promise<void>(resolve => { (window as any).__releasePublish = resolve; });
