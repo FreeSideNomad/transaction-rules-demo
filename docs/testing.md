@@ -1,5 +1,18 @@
 # Testing
 
+## Which layer a check belongs in
+
+- **Rust unit and service tests** (`cargo test`): engine behaviour, money, dates, repository contracts, the REST
+  router against OpenAPI, and the engine fixtures the component tests read (`ui_fixtures`).
+- **Front-end unit tests** (`*.test.ts`, `bun run test`): pure modules in `src/lib` and hooks' logic with no DOM.
+- **Component tests** (`*.test.tsx`, happy-dom): what one screen shows and does with given data: headings, labels,
+  counts, tour anchors, which controls exist or are disabled and why, dialogs that open, requests a click sends. The
+  data is an engine fixture made from the exact request the screen sends.
+- **E2E journeys** (`e2e/`, Playwright): only what needs a real browser, the real worker and OPFS: persistence across
+  reloads and tabs, the workspace lock, offline, real keystrokes, focus and scrolling, layout and narrow screens,
+  money moving end to end through the worker, browser history, and the three browser engines (`@cross`).
+  A check that passes with happy-dom and a fixture does not belong here.
+
 ## End-to-end tests: extend a journey, don't add one
 
 New or surviving e2e coverage goes into an existing journey that already passes through that screen or state, as
@@ -14,8 +27,9 @@ A test's page starts pristine (storage cleared) and its worker restores the snap
 page wrote to the workspace: e2e builds mark the workspace after the first write since the snapshot
 (`SqliteStore::mark_changed` before any request that may write, `note_changes` after one that did), and the restore
 skips syncing but keeps its rollback journal, so a page closed mid-restore leaves the workspace whole. Restoring the 12.6 MB workspace for
-every test was most of the suite's time (profiled on CI, runs 50032540701 and 50038702055). Pages runs Chromium with
-three workers: four overload the 4-vCPU runner. A test that changes the context itself (a fake clock, permissions,
+every test was most of the suite's time (profiled on CI, runs 50032540701 and 50038702055). Pages runs Chromium in
+two shards of three workers beside its build job (3.3 and 4.6 min, run 50043021711): four workers overload the
+4-vCPU runner, and the whole suite on one runner took 7-10 min. A test that changes the context itself (a fake clock, permissions,
 context options) asks for `test.use({ freshContext: true })`, and so does one that needs a first visit's empty storage
 from the start.
 

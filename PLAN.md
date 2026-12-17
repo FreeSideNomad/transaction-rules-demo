@@ -131,3 +131,17 @@ The backend validates the presentation document against the engine descriptor wh
 React depends on typed account operations. The browser transport sends these through the worker to Rust and stores revisions and accepted account snapshots in IndexedDB. A future server transport can implement the same contract. Previews return typed candidates, and commits check the current account revision. Keep engine snapshots opaque and bind every account to its exact product and calendar revisions.
 
 Begin by opening and restoring a newly configured product through the generic API and UI. Then move the current savings and mortgage workflows to the common screens and commands, including posting replay, day-end batches, forecast solving, and Terms. Retain working demo links and exercise the full workflows from fresh seed data. Add further products only after the same workflow can be exercised with a previously unknown configuration, including its field names and transaction names.
+
+## Test strategy
+
+A test pyramid, set 2026-12-17 ([classification](docs/superpowers/specs/2026-12-17-e2e-classification.md),
+[plan](docs/superpowers/plans/2026-12-17-test-pyramid.md), [dispositions](docs/superpowers/plans/2026-12-17-test-pyramid-dispositions.md),
+[red-green evidence](docs/superpowers/plans/2026-12-17-test-pyramid-evidence.md)). [docs/testing.md](docs/testing.md) says which
+layer each check belongs in. Rendering checks moved from Playwright to component tests (happy-dom, Testing Library,
+a fake API over the real REST client, engine-generated fixtures); e2e keeps journeys that need a real browser, and new
+e2e coverage extends a journey rather than adding one. Before: 268 Chromium e2e tests, the Pages e2e step 16.3 min
+(run 49990779879), Firefox and WebKit 41.9 min (run 49986197870). Stage 1 (3f35313): 174 e2e, Firefox and WebKit
+about 2.5 min a job (run 50023963328), Pages e2e still 16-17 min (run 50023962730), because every test restored the
+12.6 MB workspace snapshot before rendering. Stage 2: 107 e2e (98 tests), 85 component tests, 649 front-end tests in
+about 7 s; the snapshot is restored only after a test wrote, and Pages runs the e2e in two shards (3.3 and 4.6 min,
+run 50043021711).
