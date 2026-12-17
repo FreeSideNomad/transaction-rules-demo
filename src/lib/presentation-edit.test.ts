@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Presentation } from './presentation-doc';
-import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, toggleLinePosition, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, toggleLinePosition, newChartLineId, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
 
 const mortgage = (): Presentation => ({
   presentation_version: 1,
@@ -181,5 +181,14 @@ describe('chart line positions', () => {
   test('a name the type no longer has stays at the end until it is turned off', () => {
     expect(toggleLinePosition(['gone', 'fees'], 'purchases', true, order)).toEqual(['purchases', 'fees', 'gone']);
     expect(toggleLinePosition(['gone', 'fees'], 'gone', false, order)).toEqual(['fees']);
+  });
+});
+
+describe('new chart line ids', () => {
+  test('a new line skips the ids of lines and areas', () => {
+    expect(newChartLineId(undefined)).toBe('line1');
+    expect(newChartLineId({ scales: 'shared', areas: [{ id: 'line1', label: 'Paid', add: ['payment'] }] })).toBe('line2');
+    expect(newChartLineId({ scales: 'shared', lines: [{ id: 'line2', label: 'B', positions: ['b'] }],
+      areas: [{ id: 'line1', label: 'Paid', add: ['payment'] }] })).toBe('line3');
   });
 });

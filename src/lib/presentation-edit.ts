@@ -222,6 +222,15 @@ export function toggleLinePosition(current: string[] | undefined, position: stri
   return [...order.filter(name => chosen.has(name)), ...[...chosen].filter(name => !order.includes(name))];
 }
 
+/** An id for a new chart line that no line or area has, nor `limit`, the series a chart's limit draws. */
+export function newChartLineId(chart: NonNullable<Presentation['overview']>['chart'] | undefined): string {
+  const taken = new Set([...(chart?.lines ?? []), ...(chart?.areas ?? [])].map(series => series.id));
+  if (chart?.limit) taken.add('limit');
+  let n = (chart?.lines?.length ?? 0) + 1;
+  while (taken.has(`line${n}`)) n += 1;
+  return `line${n}`;
+}
+
 export function setActions(doc: Presentation, actions: Action[] | undefined): Presentation {
   const next = { ...doc };
   if (actions) next.actions = actions; else delete next.actions;

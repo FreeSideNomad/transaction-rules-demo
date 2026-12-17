@@ -1,6 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { labelOf, labelWithin } from '../../../../lib/presentation';
-import { setOverview, toggleLinePosition } from '../../../../lib/presentation-edit';
+import { newChartLineId, setOverview, toggleLinePosition } from '../../../../lib/presentation-edit';
 import { Button } from '../../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../../diagnostics-context';
 import { SectionCard, TextCell } from '../../ui';
@@ -22,7 +22,6 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
     chart: next.length || areaCount ? { ...(chart ?? { scales: 'shared' as const }), lines: next.length ? next : undefined } : undefined,
   }));
   const patchLine = (index: number, change: Partial<(typeof lines)[number]>) => setLines(lines.map((item, at) => at === index ? { ...item, ...change } : item));
-  const newLineId = () => { let n = lines.length + 1; while (lines.some(line => line.id === `line${n}`)) n += 1; return `line${n}`; };
   const dSummary = useDiagnostics('/overview/summary_position');
   return <SectionCard title="Overview" tour="screen-overview" summary="The positions the account screen features, its summary and its chart.">
     <div className="studio-panel-fields">
@@ -68,7 +67,7 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
           </div>;
         })}
         {!readOnly && <div><Button type="button" variant="outline" size="sm" disabled={positions.length === 0}
-          onClick={() => { const id = newLineId(); setLines([...lines, { id, label: id, positions: [positions[0]] }]); }}><Plus />Add line</Button></div>}
+          onClick={() => { const id = newChartLineId(chart); setLines([...lines, { id, label: id, positions: [positions[0]] }]); }}><Plus />Add line</Button></div>}
         <DiagnosticText pointer="/overview/chart" />
       </div>
     </div>
