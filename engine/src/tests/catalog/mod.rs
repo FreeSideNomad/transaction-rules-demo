@@ -252,7 +252,7 @@ fn every_instalment_account_leads_with_its_next_payment() {
 }
 
 #[test]
-fn a_paid_off_loan_has_no_next_payment_so_it_leads_with_its_position() {
+fn a_paid_off_loan_has_no_open_instalment_to_lead_with() {
     let service = Service::new(Arc::new(crate::tests::seeded_store()));
     block_on(service.ensure_seeded()).unwrap();
     let snapshot = block_on(service.get_account("deferred-interest-financing")).unwrap()["record"]["snapshot"].clone();

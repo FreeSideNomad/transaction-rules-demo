@@ -84,6 +84,10 @@ test('a live mortgage opens with its solved schedule under the Schedule section'
   await page.getByLabel('Loan amount').fill('300000');
   await page.getByLabel('Term').fill('25');
   await page.getByRole('button', { name: 'Review opening' }).click();
+  const opening = panel(page, 'Opening preview');
+  await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
+  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
+  await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
   await confirmOpening(page);
 
   await expect(page.getByRole('heading', { name: 'Presented live mortgage', level: 1 })).toBeVisible();
@@ -100,6 +104,26 @@ test('a live mortgage opens with its solved schedule under the Schedule section'
   const nextSlot = posted.getByRole('row').filter({ hasText: '2027-01-15' });
   await expect(nextSlot).toHaveCount(1);
   await expect(nextSlot).not.toContainText('Posted');
+});
+
+test('catalog openings prefill their negotiated defaults', async ({ page }) => {
+  // The figures these forms produce are the engine's (fixed_positions.rs and catalog/opening.rs); this checks the browser shows the defaults and pages the schedule.
+  await page.goto('#/accounts/new/revolving-credit-facility-v1');
+  await expect(page.getByLabel('Negotiated drawn rate')).toHaveValue('3.65');
+  await expect(page.getByLabel('Utilisation fee')).toHaveValue('0.365');
+
+  await page.goto('#/accounts/new/balloon-mortgage-v1');
+  await page.getByLabel('Account mode').selectOption('forecast');
+  await page.getByLabel('Account name').fill('Opened balloon');
+  await page.getByLabel('Opening date').fill('2025-01-31');
+  await page.getByLabel('Loan amount').fill('500000');
+  await page.getByLabel('Maturity date').fill('2030-06-30');
+  await expect(page.getByLabel('Balloon payment')).toHaveValue('150000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await confirmOpening(page);
+  await expect(page.getByRole('heading', { name: 'Opened balloon', level: 1 })).toBeVisible();
+  // 65 instalments, 20 to a page.
+  await expect(panel(page, 'Instalment schedule').getByText('Page 1 of 4')).toBeVisible();
 });
 
 test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {
