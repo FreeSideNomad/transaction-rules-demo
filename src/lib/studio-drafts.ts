@@ -134,6 +134,10 @@ export function blankDraft(newId = randomId): Omit<Draft, 'updated_at'> {
   return { id: newId(), origin: 'new', configuration: asConfiguration({ name: '' }), presentation: { presentation_version: 1 }, bindings: [], calendar_edits: {} };
 }
 
+/** The names a new lineage cannot take: the published lineages, and those other new or copied drafts will publish. */
+export const namesInUse = (published: string[], drafts: Draft[], self: string): string[] =>
+  [...published, ...drafts.filter(d => d.id !== self && d.origin !== 'edit').map(lineageOf).filter(Boolean)];
+
 export function duplicateNameProblem(name: string, lineages: string[]): string | undefined {
   if (!name.trim()) return 'Enter a name.';
   if (!/^[a-z][a-z0-9_]*$/.test(name)) return 'Use lower-case letters, digits and underscores, starting with a letter.';

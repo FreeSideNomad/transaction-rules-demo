@@ -1,29 +1,15 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { asConfiguration, configurationProblem, type Configuration } from '../../../lib/configuration-doc';
-import { prune, same, type Presentation } from '../../../lib/presentation-doc';
-import { presentationShapeProblem } from '../../../lib/presentation-shape';
-import { unfinishedTableProblem } from '../../../lib/rate-tables';
+import { asConfiguration, type Configuration } from '../../../lib/configuration-doc';
+import { prune, type Presentation } from '../../../lib/presentation-doc';
 import { assembleDraft } from '../../../lib/studio-assemble';
-import { duplicateNameProblem, lineageOf, type Draft, type JsonPending } from '../../../lib/studio-drafts';
+import { type Draft, type JsonPending } from '../../../lib/studio-drafts';
 import { Button } from '../../ui/button';
 import { draftStore } from '../drafts-context';
 import { DiagnosticsContext, SectionCard } from '../ui';
+import { configurationJsonProblem, isStale, pendingOutcome, presentationJsonProblem } from './json-check';
 import type { SectionProps } from './types';
 
 type Kind = 'configuration' | 'presentation';
-const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-/** Why this text cannot be applied, or the parsed object. */
-function parse(text: string, check: (value: Record<string, unknown>) => string | undefined): { value: Record<string, unknown> } | { problem: string } {
-  let value: unknown;
-  try { value = JSON.parse(text); }
-  catch (error) { return { problem: 'Not valid JSON: ' + (error instanceof Error ? error.message : String(error)) }; }
-  if (!isObject(value)) return { problem: 'The JSON must be an object.' };
-  const problem = check(value);
-  return problem ? { problem } : { value };
-}
-
-const CHANGED = 'The draft changed since you started editing. Revert and edit again.';
 
 function JsonPane({ title, path, value, editable, busy, hint, pending, setPending, check, apply }: {
   title: string; path: '/configuration' | '/presentation'; value: unknown; editable: boolean; busy?: boolean; hint?: string;
@@ -37,8 +23,8 @@ function JsonPane({ title, path, value, editable, busy, hint, pending, setPendin
   const text = pending?.text;
   const base = pending?.base;
   const type = (next: string) => { if (base !== undefined) setPending({ text: next, base }); };
-  const stale = pending !== undefined && pending.base !== shown;
-  const parsed = text === undefined ? undefined : parse(text, value => stale ? CHANGED : check(value));
+  const stale = isStale(pending, shown);
+  const parsed = pendingOutcome(pending, shown, check);
   const problem = parsed && 'problem' in parsed ? parsed.problem : undefined;
   const leave = () => setPending(undefined);
   // What the engine or the workspace reports at this document, apart from the note about unapplied text.
@@ -96,28 +82,13 @@ export function JsonSection({ configuration, presentation, readOnly, api, draft,
     return () => { active = false; };
   }, [api, naming]);
 
-  const checkConfiguration = (value: Record<string, unknown>): string | undefined => {
-    const shape = configurationProblem(value);
-    if (shape) return shape;
-    if (draft && typeof value.name !== 'string') return 'The configuration needs its name.';
-    if (draft && value.name !== draft.configuration.name) {
-      if (draft.origin === 'edit') return 'The name is the lineage and cannot change on an edit draft.';
-      if (lineagesFailed) return "The names that exist couldn't be loaded, so the new name can't be checked. Reload and try again.";
-      if (!lineages) return 'Checking the names that exist…';
-      const taken = duplicateNameProblem(value.name as string, [...lineages, ...draftStore.list().filter(d => d.id !== draft.id && d.origin !== 'edit').map(lineageOf).filter(Boolean)]);
-      if (taken) return taken;
-    }
-    const unfinished = unfinishedTableProblem(draft?.typed_rates, draft?.configuration.rates, value.rates);
-    if (unfinished) return unfinished;
-    if ('calendars' in value && !same(value.calendars, assembled?.calendars)) return 'The calendars differ from the ones chosen. Choose calendars in Schedules, not here.';
-    return undefined;
-  };
+  const checkConfiguration = (value: Record<string, unknown>): string | undefined => configurationJsonProblem(value,
+    { draft, lineages, lineagesFailed, drafts: () => draftStore.list(), calendars: assembled?.calendars });
   const applyConfiguration = (value: Record<string, unknown>) => updateDraft?.(d => {
     const { calendars: _calendars, ...rest } = value;
     return withPending({ ...d, configuration: asConfiguration(bound ? rest : value) }, 'configuration', undefined);
   });
-  const checkPresentation = (value: Record<string, unknown>): string | undefined =>
-    'presentation_version' in value && typeof value.presentation_version !== 'number' ? 'presentation_version must be a number.' : presentationShapeProblem(value);
+  const checkPresentation = presentationJsonProblem;
   const applyPresentation = (value: Record<string, unknown>) => updateDraft?.(d =>
     withPending({ ...d, presentation: prune(value as Presentation) }, 'presentation', undefined));
 

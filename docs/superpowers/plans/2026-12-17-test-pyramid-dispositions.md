@@ -177,3 +177,17 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 ### e2e/studio-walkthrough.spec.ts
 - the Studio tour path works through drivers and every anchor it names exists → deleted, covered by e2e/studio-drivers.spec.ts "the tour drivers perform a whole change through the Studio controls" (duplicate, openSection, setRateTier, setRuleAmount, validate, publish, openAccount, and the studio:duplicate/rate/rule/draft-state anchors) and "compare runs from the draft workspace and the form shows what was run" (compare, compare:form/through/diff); studio:new is in "a driver whose component is not on screen rejects naming itself", studio:open-account in e2e/studio-publish.spec.ts
 - a calendar holiday is toggled by the tour, compared and published → kept (the only e2e for the toggleHoliday driver)
+
+## e2e/studio-json.spec.ts (task 6a)
+- JSON is read-only until advanced editing is switched on, and bad text cannot be applied → left for component test (its logic: src/components/studio/sections/json-check.test.ts::text started before the draft changed cannot be applied over the change, src/components/studio/publish-gate.test.ts::one check serves the bar and the dialog)
+- text typed just before a reload is still there afterwards → merged into "unapplied text survives a change of section and a reload, and holds Publish back until it is reverted"
+- a presentation the sections could not show is refused → moved to src/components/studio/sections/json-check.test.ts::a presentation the sections could not show is refused (shapes also in src/lib/presentation-shape.test.ts::rows that are not objects are refused, naming where they are and ::text the workspace renders directly must be text)
+- applying valid JSON edits the draft → merged into "applying valid JSON edits the draft: the presentation reaches the heading and the configuration the stored draft"
+- the read-only revision view shows JSON without an Edit button → left for component test
+- a valid configuration applies and lands in the draft → merged into "applying valid JSON edits the draft: the presentation reaches the heading and the configuration the stored draft"
+- the name of an edit draft cannot be changed from the JSON → moved to src/components/studio/sections/json-check.test.ts::the name of an edit draft cannot be changed from the JSON
+- pasted calendars that differ from the chosen ones are refused → moved to src/components/studio/sections/json-check.test.ts::pasted calendars that differ from the chosen ones are refused, the same ones pass
+- unapplied text survives a change of section and still holds Publish back → merged into "unapplied text survives a change of section and a reload, and holds Publish back until it is reverted"
+- a revision shows its calendars in the configuration JSON → left for component test
+- a configuration without its name is refused → moved to src/components/studio/sections/json-check.test.ts::a configuration without its name is refused
+- text started before the draft changed cannot be applied over the change → moved to src/components/studio/sections/json-check.test.ts::text started before the draft changed cannot be applied over the change
