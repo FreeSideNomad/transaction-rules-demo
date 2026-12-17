@@ -141,7 +141,9 @@ export async function workspaceSnapshot(op: 'snapshot' | 'restore'): Promise<num
   const current = await settled();
   if (current.state !== 'ready') throw new Error('The workspace is ' + current.state + '.');
   const began = performance.now();
-  const reply = await send<Extract<Outbound, { type: 'snapshot' }>>({ type: op });
+  const reply = await send<Extract<Outbound, { type: 'snapshot' | 'response' }>>({ type: op });
+  // A worker that stops before it answers settles every pending request with a 500 response instead.
+  if (reply.type !== 'snapshot') throw new Error('The account service stopped before the ' + op + ' finished.');
   if (reply.error) throw new Error(reply.error);
   return Math.round(performance.now() - began);
 }

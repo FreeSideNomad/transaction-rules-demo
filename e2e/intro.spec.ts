@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
-import { expect, storedDrafts, test } from './fixtures';
+import { expect, initStorage, storedDrafts, test } from './fixtures';
 
 const intro = (page: Page) => page.locator('.intro');
 const counter = (page: Page) => intro(page).locator('.intro-counter');
 
 /** A first visit, with the intro allowed to play under automation. */
 async function firstVisit(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('intro-autoplay', '1'));
+  await initStorage(page, { 'intro-autoplay': '1' });
   await page.goto('');
   await expect(intro(page)).toBeVisible();
 }
@@ -140,14 +140,18 @@ test('starting the tour from a draft with edits asks nothing and keeps the draft
   expect(await storedDrafts(page)).toContain('position1');
 });
 
-test('reduced motion: nothing advances on its own', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // A fake clock: 30 s is past the first scene's 21, so a scene timer that ran would have advanced.
-  await page.clock.install();
-  await firstVisit(page);
-  await expect(intro(page).getByRole('button', { name: 'Pause' })).toHaveCount(0);
-  await page.clock.runFor(30_000);
-  await expect(counter(page)).toHaveText('1 / 6');
+test.describe(() => {
+  // A fresh context: page.clock patches the whole context's timers, and closing the page does not undo it.
+  test.use({ freshContext: true });
+  test('reduced motion: nothing advances on its own', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // A fake clock: 30 s is past the first scene's 21, so a scene timer that ran would have advanced.
+    await page.clock.install();
+    await firstVisit(page);
+    await expect(intro(page).getByRole('button', { name: 'Pause' })).toHaveCount(0);
+    await page.clock.runFor(30_000);
+    await expect(counter(page)).toHaveText('1 / 6');
+  });
 });
 
 test('sound is fetched only when it is turned on', async ({ page, browserName }) => {

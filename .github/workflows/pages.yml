@@ -15,7 +15,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    # Loose until main's first runs give measured times; then tightened (docs/testing.md).
+    timeout-minutes: 35
     permissions:
       contents: read
       pages: read
@@ -104,10 +105,10 @@ jobs:
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
 
       - name: Run the browser end-to-end tests
-        timeout-minutes: 12
+        timeout-minutes: 20
         # Builds its own copy under the Pages base path in `dist-e2e/`, apart from `dist/`.
         # A cache hit skips the browser download and installs only the system packages.
-        # Chromium gives every test its own context and OPFS, so it runs four workers.
+        # Each of the four workers seeds one shared context and restores its snapshot for every test (e2e/fixtures.ts).
         env:
           CACHE_HIT: ${{ steps.playwright-cache.outputs.cache-hit }}
         run: |

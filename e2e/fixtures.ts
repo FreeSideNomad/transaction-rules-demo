@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test as base, webkit, type BrowserContext, type Locator, type Page } from '@playwright/test';
@@ -18,10 +18,13 @@ import { expect, test as base, webkit, type BrowserContext, type Locator, type P
 // Its OPFS data outlives the profile folder on macOS (Playwright's WebKit keeps it per origin under
 // ~/Library/WebKit/org.webkit.Playwright), so WebKit always resets the workspace before its snapshot.
 type TestFixtures = { freshContext: boolean };
-type WorkerFixtures = { seededContext: BrowserContext };
+/** The worker's seeded context, made on first use so a worker whose tests all ask for a fresh context never seeds it. */
+type WorkerFixtures = { seededContext: () => Promise<BrowserContext> };
 
 /** Pages handed to a test with the snapshot just restored, still on about:blank. */
 const pristine = new WeakSet<Page>();
+/** The blank page each worker keeps open in its shared context (see seededContext). */
+const keepers = new WeakSet<Page>();
 /** For the isolation guard's red run only: hands out pages without restoring the snapshot. */
 const skipRestore = !!process.env.E2E_SKIP_RESTORE;
 
@@ -43,24 +46,41 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   freshContext: [false, { option: true }],
 
   seededContext: [async ({ browser, browserName }, use, workerInfo) => {
-    const { baseURL } = workerInfo.project.use;
-    const context = browserName === 'webkit'
-      ? await webkit.launchPersistentContext(mkdtempSync(join(tmpdir(), 'pw-webkit-')), { baseURL })
-      : await browser.newContext({ baseURL });
-    const page = await context.newPage();
-    await settle(page);
-    if (browserName === 'webkit') {
-      expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
+    // The project's context options (a device's user agent and scale, locale, colour scheme) apply to the shared
+    // context too; the viewport is set on each page. A test that changes one with test.use needs freshContext.
+    const { baseURL, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, colorScheme } = workerInfo.project.use;
+    const options = { baseURL, userAgent, deviceScaleFactor, isMobile, hasTouch, locale, timezoneId, colorScheme };
+    let profile: string | undefined;
+    let made: Promise<BrowserContext> | undefined;
+    const seed = async () => {
+      profile = browserName === 'webkit' ? mkdtempSync(join(tmpdir(), 'pw-webkit-')) : undefined;
+      const context = profile
+        ? await webkit.launchPersistentContext(profile, options)
+        : await browser.newContext(options);
+      const page = await context.newPage();
       await settle(page);
+      if (browserName === 'webkit') {
+        expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
+        await settle(page);
+      }
+      await page.evaluate(() => window.__snapshotWorkspace!());
+      // A blank page stays open for the worker's run: a persistent context (WebKit) closes with its last page.
+      // It never loads the app, so it holds no workspace lock.
+      keepers.add(await context.newPage());
+      await page.close();
+      return context;
+    };
+    await use(() => (made ??= seed()));
+    try {
+      if (made) await (await made).close();
+    } finally {
+      // A caller-supplied profile outlives its persistent context: remove it, even when seeding failed.
+      if (profile) rmSync(profile, { recursive: true, force: true });
     }
-    await page.evaluate(() => window.__snapshotWorkspace!());
-    await page.close();
-    await use(context);
-    await context.close();
   }, { scope: 'worker', timeout: 180_000 }],
 
   context: async ({ freshContext, browserName, context, baseURL, headless, viewport, seededContext }, use, testInfo) => {
-    if (!freshContext) return use(seededContext);
+    if (!freshContext) return use(await seededContext());
     if (browserName !== 'webkit') return use(context);
     const persistent = await webkit.launchPersistentContext(testInfo.outputPath('profile'), { baseURL, headless, viewport });
     await use(persistent);
@@ -76,7 +96,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     }
     await use(page);
     // Every page the test opened in the shared context goes, so none keeps the workspace lock.
-    if (!freshContext) await Promise.all(context.pages().map(open => open.close()));
+    if (!freshContext) await Promise.all(context.pages().filter(open => !keepers.has(open)).map(open => open.close()));
   },
 });
 
@@ -92,10 +112,21 @@ declare global {
   }
 }
 
+/**
+ * Sets localStorage entries before the app runs, on every document of the page. In the shared context the
+ * same script first starts the page pristine (see startPristine), so the entries are never cleared after
+ * being set: Playwright does not define the order of separate init scripts.
+ */
+export async function initStorage(page: Page, entries: Record<string, string>) {
+  const prelude = pristine.has(page) && !skipRestore ? `(${startPristine})();` : '';
+  const sets = Object.entries(entries).map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`);
+  await page.addInitScript(prelude + sets.join(''));
+}
+
 export const savingsLink = (page: Page) => page.getByRole('link', { name: 'Open Tiered Savings', exact: true });
 /** Turns the account overview charts on (they are off by default; see src/lib/features.ts) for every page load. */
 export async function enableCharts(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('feature.charts', '1'));
+  await initStorage(page, { 'feature.charts': '1' });
 }
 export const panel = (page: Page, heading: string) =>
   page.locator('section.panel').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });

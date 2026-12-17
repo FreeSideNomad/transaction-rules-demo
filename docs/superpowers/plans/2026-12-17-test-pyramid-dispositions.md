@@ -93,12 +93,12 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 ## e2e/live-instalments.spec.ts
 - a live mortgage leads with its next payment and shows posted instalments → merged into e2e/presentation.spec.ts "a live mortgage opens with its solved schedule under the Schedule section" (the Schedule section's Posted row and unposted next slot), with the row label in the merged smoke test; engine/src/tests/live_instalments.rs::a_seeded_live_mortgage_lists_its_posted_history_and_its_next_slot_unposted (new) pins the data
 - re-solving a live mortgage offers only future instalments → kept
-- a forecast on a live account compares today with the projection and changes nothing → kept
+- a forecast on a live account compares today with the projection and changes nothing → kept (later merged into a journey by Task 6b/6c; see its entry below)
 - the schedule address of an account without a schedule shows its default section → kept
 - a live forecast cannot end on or before the business date → kept
 
 ## e2e/presentation.spec.ts
-- a live mortgage opens with its solved schedule under the Schedule section → kept, with its live-mode opening-preview checks restored (no Regular payment row, first instalment non-zero, 2027-04-15 row) plus the Schedule-section wiring (header line and buttons, schedule cell, posted row); the schedule values are also pinned by engine/src/tests/live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month (new)
+- a live mortgage opens with its solved schedule under the Schedule section → kept, with its live-mode opening-preview checks restored (no Regular payment row, first instalment non-zero, 2027-04-15 row) plus the Schedule-section wiring (header line and buttons, schedule cell, posted row); the schedule values are also pinned by engine/src/tests/live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month (new) (later merged into a journey by Task 6b/6c; see its entry below)
 - (new e2e) catalog openings prefill their negotiated defaults in e2e/presentation.spec.ts → holds the browser-only checks from catalog-opening.spec.ts: Balloon payment 150000, drawn rate 3.65, utilisation fee 0.365, "Page 1 of 4"
 - (the other presentation tests are untouched)
 # Test pyramid: dispositions
@@ -333,7 +333,7 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - an open-ended top tier is reported in place → moved to src/lib/rate-tables.test.ts::an open-ended top tier is a problem at that tier's upper bound; its in-place alert ("tier 2") is asserted in the kept "a half-typed tier is marked in its cell, counted once, listed in the draft bar and holds Publish back, and an open-ended top tier is reported in place", the nav's "1 problem" in the savings journey's Rates step
 - an edit draft compares the preview with the revision it was made from → kept, left for component test
 - a new rate table can be added and a used one cannot be deleted → deleted, covered by src/lib/configuration-edit.test.ts::configuration edits > rates: add and remove (rate1) and src/lib/configuration-rename.test.ts::usesOf > finds the transactions that read a rate table (what disables Delete)
-- a half-typed tier is marked in its cell, counted once and listed in the draft bar → kept, left for component test
+- a half-typed tier is marked in its cell, counted once and listed in the draft bar → kept, left for component test (later merged into a journey by Task 6b/6c; see its entry below)
 - a half-typed tier survives a change of section and a reload, and keeps counting meanwhile → merged into e2e/studio.spec.ts "a savings draft is relabelled, re-rated, given a new calendar, compared and published; the new revision compares, opens accounts and is edited again in a new draft, while the seeded forecast stays on revision 1" (its Rates step, on revision 2's edit draft; the step also checks Delete interest is disabled and the new effective date's tab is selected)
 - removing an effective date asks first and the last one stays → merged into e2e/studio.spec.ts "a savings draft is relabelled, re-rated, given a new calendar, compared and published; the new revision compares, opens accounts and is edited again in a new draft, while the seeded forecast stays on revision 1" (its Rates step) (same draft, same Rates section)
 

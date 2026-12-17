@@ -91,7 +91,14 @@ function ImportSection({ api, onDone }: Pick<Report, 'onDone'> & { api: AccountA
     setBusy(true);
     setError('');
     try {
-      const parsed = parseWorkspaceFile(await file.text());
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        // A file that cannot be read is reported as before, not as the browser's error.
+        text = '';
+      }
+      const parsed = parseWorkspaceFile(text);
       if ('error' in parsed) {
         setError(parsed.error);
         return;
