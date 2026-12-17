@@ -709,6 +709,27 @@ fn a_series_cannot_be_called_limit_when_the_chart_has_a_limit() {
 }
 
 #[test]
+fn an_area_cannot_count_an_internal_transaction_type() {
+    // Internal postings are never journalled, so an area would count them only once
+    // they are forecast.
+    let chart = json!({
+        "areas": [ { "id": "waived", "label": "Waived", "add": ["purchase"], "subtract": ["late_fee", "waive_purch_int"] } ],
+        "scales": "shared"
+    });
+    let found = codes(
+        document(json!({ "overview": { "chart": chart } })),
+        &names(include_str!("../../fixtures/credit-card.json")),
+    );
+    assert_eq!(
+        found,
+        [pair(
+            "/overview/chart/areas/0/subtract/1",
+            "internal_transaction_type"
+        )]
+    );
+}
+
+#[test]
 fn a_chart_needs_a_series() {
     let found = chart_codes(json!({ "scales": "shared" }));
     assert_eq!(found, [pair("/overview/chart", "empty_chart")]);

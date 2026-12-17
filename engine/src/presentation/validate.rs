@@ -760,12 +760,22 @@ impl<'a> Checker<'a> {
                 }
                 for (key, list) in [("add", &area.add), ("subtract", &area.subtract)] {
                     for (j, name) in list.iter().enumerate() {
+                        let at = format!("{path}/{key}/{j}");
+                        // Internal postings are never journalled: posted history would count
+                        // none of them, and the forecast all of them.
+                        if names.internal_transaction_types.contains(name) {
+                            let message = format!(
+                                "{name} is an internal transaction type, which the account's history does not record."
+                            );
+                            self.push(at, "internal_transaction_type", message);
+                            continue;
+                        }
                         self.known(
                             &names.transaction_types,
                             name,
                             "transaction type",
                             "unknown_transaction_type",
-                            format!("{path}/{key}/{j}"),
+                            at,
                         );
                     }
                 }

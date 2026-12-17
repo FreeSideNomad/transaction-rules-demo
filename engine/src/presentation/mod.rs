@@ -60,6 +60,8 @@ pub struct EngineNames {
     pub transaction_types: Vec<String>,
     /// The descriptor's `transactionTypes`.
     pub external_transaction_types: Vec<String>,
+    /// The configuration's internal types, which change positions but are never journalled.
+    pub internal_transaction_types: Vec<String>,
     pub modes: Vec<Mode>,
     pub instalments: bool,
 }
@@ -86,6 +88,11 @@ impl EngineNames {
                 .map(String::from)
                 .collect(),
             external_transaction_types: strings(&descriptor["transactionTypes"]),
+            internal_transaction_types: items(&configuration["transaction_types"])
+                .filter(|kind| kind["internal"] == true)
+                .filter_map(|kind| kind["name"].as_str())
+                .map(String::from)
+                .collect(),
             modes: items(&descriptor["modes"])
                 .filter_map(|mode| Mode::deserialize(mode).ok())
                 .collect(),
