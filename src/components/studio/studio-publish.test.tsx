@@ -16,10 +16,13 @@ test('a new draft named like a published type cannot be published', async () => 
   fill(name, 'tiered_savings');
   await user.tab();
   expect(await screen.findByText('An Account Type called tiered_savings already exists.')).toBeVisible();
+  // Publish waits for the name, not only for the validation that never answers here.
   expect(screen.getByTestId('studio:publish')).toBeDisabled();
+  expect(screen.getByTestId('studio:publish').getAttribute('title')).toBe('Finish the entries marked as problems before publishing.');
   expect(screen.getByTestId('studio:nav:overview')).toHaveTextContent('problem');
   await user.click(name);
   fill(name, 'a_brand_new_one');
   await user.tab();
   expect(screen.queryByText(/already exists/)).not.toBeInTheDocument();
+  expect(screen.getByTestId('studio:publish').getAttribute('title')).toBe('Checking the draft…');
 });
