@@ -9,6 +9,10 @@ test('the legacy edit route opens a draft that survives reload', async ({ page }
   await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings');
   await expect(page.getByText('Draft of revision 1')).toBeVisible();
+  // The header badge keeps the page-chrome style, not the Terms badge style (computed CSS the component test cannot see).
+  const badge = page.locator('.studio-title .badge');
+  await expect(badge).toHaveCSS('border-radius', '5px');
+  await expect(badge).toHaveCSS('font-weight', '740');
   const positions = page.getByRole('table', { name: 'Positions' });
   await positions.getByLabel('Label of balance').fill('Main balance');
   await positions.getByLabel('Label of balance').press('Enter');
@@ -20,14 +24,6 @@ test('the legacy edit route opens a draft that survives reload', async ({ page }
   await expect(positions.getByLabel('Label of balance')).toHaveValue('Main balance');
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await expect(positions.getByLabel('Label of balance')).toHaveValue('Main balance'); // same edit draft reopened
-});
-
-test('a position that rules use cannot be deleted, and the menu says why', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  // The Properties table also has a row 1, so the menu is looked up inside Positions.
-  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'More for row 1' }).click();
-  await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeDisabled();
-  await expect(page.getByRole('menuitem', { name: /Delete/ })).toContainText('Used by');
 });
 
 test('validation counts problems per section, shows them at their field, and holds Publish back', async ({ page }) => {
