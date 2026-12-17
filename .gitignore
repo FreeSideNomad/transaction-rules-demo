@@ -5,3 +5,5 @@ public/engine/
 dist-e2e/
 test-results/
 playwright-report/
+dist-e2e-*/
+.pw-*.config.ts
