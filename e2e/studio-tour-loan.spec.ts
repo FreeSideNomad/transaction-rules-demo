@@ -99,3 +99,33 @@ test('Reset after the loan opens starts a fresh run and keeps the published prod
   await page.goto('#/studio/account-types');
   await expect(page.getByText('Term Loan (tour 1)')).toBeVisible();
 });
+
+async function startLoan(page: import('@playwright/test').Page) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Build a term loan' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await expect(card).toContainText(`1 of ${STEPS}`);
+  return card;
+}
+async function loanTo(card: import('@playwright/test').Locator, step: number) {
+  for (let at = 1; at < step; at++) {
+    await card.getByRole('button', { name: 'Next' }).click();
+    await expect(card).toContainText(`${at + 1} of ${STEPS}`, { timeout: 60_000 });
+  }
+}
+
+test('an opening step added by hand just before Next is not added again', async ({ page }) => {
+  test.setTimeout(300_000);
+  const card = await startLoan(page);
+  await loanTo(card, 12);
+  await page.locator('[data-tour="studio:nav:opening"]').click();
+  // Added by hand, and Next pressed before the autosave writes it.
+  await page.locator('[data-tour="studio:opening-steps:add"]').click();
+  await page.locator('[data-tour="studio:opening-steps:add:solve"]').click();
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText(`13 of ${STEPS}`, { timeout: 60_000 });
+  await page.locator('[data-tour="studio:nav:opening"]').click();
+  await expect(page.locator('[data-tour^="step:"][data-kind="solve"]')).toHaveCount(1);
+});

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DRAFTS_KEY, blankDraft, createDraftStore, duplicateDraft, duplicateNameProblem, editDraft } from './studio-drafts';
+import { DRAFTS_KEY, blankDraft, createDraftStore, duplicateDraft, duplicateNameProblem, editDraft, heldBack } from './studio-drafts';
 import type { PublishedAccountType } from '../account-api';
 
 const memory = (initial?: string) => {
@@ -206,5 +206,20 @@ describe('drafts saved before charts had lines and areas', () => {
     // a base that was already stale stays as it was
     const stale = { ...draft, json_pending: { presentation: { text: 't', base: 'old base' } } };
     expect(createDraftStore(memory(JSON.stringify({ old: stale }))).get('old')?.json_pending?.presentation?.base).toBe('old base');
+  });
+});
+
+describe('heldBack', () => {
+  const rates = [{ name: 'interest', tiers: { '2027-01-01': [{ from: '0', to: '100', rate: '0.01' }] } }];
+  const draft = { ...editDraft(revision, id), configuration: { ...editDraft(revision, id).configuration, rates } } as ReturnType<typeof editDraft>;
+  test('a saved draft with nothing held back is finished', () => {
+    expect(heldBack(draft)).toBe(false);
+  });
+  test('a rate row typed but not a number holds the draft back, as Studio will not publish it', () => {
+    const typed = { interest: { name: 'interest', versions: [{ date: '2027-01-01', tiers: [{ from: '0', to: '100', percent: 'abc' }] }] } };
+    expect(heldBack({ ...draft, typed_rates: typed as never })).toBe(true);
+  });
+  test('JSON typed but not applied holds the draft back', () => {
+    expect(heldBack({ ...draft, json_pending: { configuration: { text: '{', base: '{}' } } })).toBe(true);
   });
 });

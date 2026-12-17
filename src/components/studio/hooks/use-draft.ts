@@ -24,8 +24,6 @@ export interface DraftValidation {
 
 export interface DraftState {
   draft?: Draft; missing: boolean; base?: PublishedAccountType; baseMissing: boolean;
-  /** The base revision could not be loaded for a reason that may pass (not a 404); `retryBase` asks again. */
-  baseFailed: boolean; retryBase(): void;
   calendars: Record<string, CalendarRevision>; assembled?: Configuration;
   validation: DraftValidation;
   saved: boolean;
@@ -108,9 +106,6 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const [lost, setLost] = useState(false);
   const [base, setBase] = useState<PublishedAccountType>();
   const [baseMissing, setBaseMissing] = useState(false);
-  const [baseFailed, setBaseFailed] = useState(false);
-  const [baseAttempt, setBaseAttempt] = useState(0);
-  const retryBase = useCallback(() => setBaseAttempt(n => n + 1), []);
   const { revisions: calendars, failed: failedCalendars, retry: retryCalendars } =
     useCalendarRevisions(api, draft?.bindings.map(binding => binding.revision).filter(Boolean) ?? []);
 
@@ -136,17 +131,13 @@ export function useDraft(api: AccountApi, id: string): DraftState {
 
   const baseRevision = draft?.base_revision;
   useEffect(() => {
-    setBase(undefined); setBaseMissing(false); setBaseFailed(false);
+    setBase(undefined); setBaseMissing(false);
     if (!baseRevision) return;
     let active = true;
     api.getType(baseRevision).then(found => { if (active) setBase(found); })
-      .catch(failure => {
-        if (!active) return;
-        if (failure instanceof AccountHttpError && failure.status === 404) setBaseMissing(true);
-        else setBaseFailed(true);
-      });
+      .catch(failure => { if (active && failure instanceof AccountHttpError && failure.status === 404) setBaseMissing(true); });
     return () => { active = false; };
-  }, [api, baseRevision, baseAttempt]);
+  }, [api, baseRevision]);
 
   const assembled = useMemo(() => draft && assembleDraft(draft, calendars), [draft, calendars]);
   const validation = useValidation(api, assembled, draft?.presentation);
@@ -207,7 +198,7 @@ export function useDraft(api: AccountApi, id: string): DraftState {
   const unreachable = !assembled && failedCalendars.length > 0;
   const validateNow = useCallback(async () => { retryCalendars(); await validation.now(); }, [retryCalendars, validation.now]);
   return {
-    draft, missing: !draft, base, baseMissing, baseFailed, retryBase, calendars, assembled, saved, lost, publishing: locked, saveFailed, retrySave: flush, update, replace, validateNow,
+    draft, missing: !draft, base, baseMissing, calendars, assembled, saved, lost, publishing: locked, saveFailed, retrySave: flush, update, replace, validateNow,
     validation: unreachable ? { state: 'unreachable' as const, diagnostics: [] } : validation.result,
   };
 }

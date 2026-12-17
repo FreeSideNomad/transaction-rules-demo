@@ -5,7 +5,6 @@ import { actionIds, canonical, constraintReason, type ChecklistItem, type Piece 
 import { studioPaths } from '../studio/studio-routes';
 import { configuredAccountPath } from '../account-paths';
 import { draftStore } from '../studio/drafts-context';
-import { draftSession } from '../studio/draft-session';
 import { liveStep, startStudioRun, useStudioStep } from './studio-run';
 
 export type ActiveTour = {
@@ -158,9 +157,8 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   // Each start and each Exit takes a new token. A start that finishes after a later one began, or after Exit
   // (a slow Reset), saves nothing and removes the draft or account it made.
   const token = useRef(0);
-  // A caller that does work of its own before starting (a Reset's account lookup) takes its token first, so Exit
-  // pressed during that work counts too.
-  const begin = useCallback(async (id: string, mine = ++token.current): Promise<boolean> => {
+  const begin = useCallback(async (id: string): Promise<boolean> => {
+    const mine = ++token.current;
     const started = await api.getTour(id);
     if (started.kind === 'studio') {
       const run = await startStudioRun(api, started);
@@ -201,13 +199,9 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
     const kind = (step.action as { kind?: string } | undefined)?.kind;
     if (kind !== 'publish' && kind !== 'open') return;
     let active = true;
-    const check = async (event?: Event) => {
+    const check = async () => {
       if (kind === 'publish') {
         const draft = progress.draftId ? draftStore.get(progress.draftId) : undefined;
-        // A publish running in this tab finishes by itself: it removes the draft and shows the revision view.
-        // With the draft still here, only the check on arrival (after a reload) looks for a commit it missed: a page
-        // change meanwhile is the visitor's own, such as publishing another draft of the same name.
-        if (draft && (event || draftSession.isPublishing(draft.id))) return;
         const revision = /^#\/studio\/account-types\/([^/?]+)/.exec(location.hash)?.[1];
         // Publishing removes the draft. Without the revision view in the hash (a reload in between), the run's lineage finds it.
         // So does a reload after the engine committed the publish but before the page removed the draft: the draft is
@@ -215,11 +209,10 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         const type = !draft && revision && revision !== 'new' ? await api.getType(decodeURIComponent(revision)).catch(() => undefined)
           : progress.lineage ? (await api.listTypes(progress.lineage).catch(() => [])).at(-1) : undefined;
         // A missed commit published this very draft, as it is still stored: the revision holds the draft's configuration
-        // (the engine adds only the bound calendars), and the draft has not changed while the lineage was looked up.
-        const ours = !draft || (draftStore.get(draft.id)?.updated_at === draft.updated_at && !!type
-          && fingerprint(type.configuration) === fingerprint(draft.configuration as unknown as Record<string, unknown>));
+        // (the engine adds only the bound calendars).
+        const ours = !draft || (!!type && fingerprint(type.configuration) === fingerprint(draft.configuration as unknown as Record<string, unknown>));
         if (active && latest.current?.step === progress.step && type && type.lineage === progress.lineage && ours) {
-          if (draft && draftStore.get(draft.id) && !draftSession.isPublishing(draft.id)) draftStore.remove(draft.id);
+          if (draft && draftStore.get(draft.id)) draftStore.remove(draft.id);
           save(forward(progress, current, { revision: type.product_revision }));
         }
       } else {
@@ -298,10 +291,9 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
           return;
         }
         const previous = progress.accountId ?? '';
-        const mine = ++token.current;
         const old = await api.getAccount(previous).catch(() => undefined);
         let restarted: boolean;
-        try { restarted = await begin(current.id, mine); }
+        try { restarted = await begin(current.id); }
         catch (failure) { throw new Error('The scenario could not reset: ' + message(failure)); }
         if (!restarted) return;
         // The fresh account is open by now. An old one already gone is fine; any other failure is reported.

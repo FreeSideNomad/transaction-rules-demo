@@ -1,4 +1,3 @@
-import { requestFailure } from '../../lib/request-failure';
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { AccountApi, AccountSummaryResource, PublishedAccountType } from '../../account-api';
@@ -68,7 +67,7 @@ export function Catalog({ api }: { api: AccountApi }) {
       if (!active) return;
       setRevisions(types);
       setAccounts(opened);
-    }).catch(failure => { if (active) setError(requestFailure(failure)); });
+    }).catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, [api]);
   const drafts = draftStore.list();

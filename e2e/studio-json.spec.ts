@@ -144,3 +144,11 @@ test('text started before the draft changed cannot be applied over the change', 
   await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
   await expect(config.getByRole('button', { name: 'Apply' })).toBeEnabled();
 });
+
+test('the read-only JSON is named for a screen reader by its pane', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  await page.getByRole('link', { name: /^JSON/ }).click();
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await expect(config).toContainText('"tiered_savings"');
+  await expect(config.locator('pre')).toHaveAccessibleName('Configuration JSON');
+});

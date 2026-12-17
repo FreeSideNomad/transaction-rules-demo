@@ -177,6 +177,11 @@ test('the publish step holds through a slow publish, resumes after a commit the 
   await expect(card.getByRole('button', { name: 'Exit' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(card).toContainText(of(12));
+  // Enter on the card is the Next button: it waits too, and the failure stays.
+  await card.focus();
+  await card.press('Enter');
+  await page.waitForTimeout(1000);
+  await expect(card).toContainText('did not finish within 30 s');
   await page.evaluate(() => {
     const w = window as unknown as { __studioPublishHold?: Promise<void>; __releasePublish?: () => void };
     delete w.__studioPublishHold;
@@ -211,8 +216,13 @@ test('the publish step holds through a slow publish, resumes after a commit the 
   await expect(page).toHaveURL(/#\/accounts\/detail\//);
   await expect(card).toContainText('The account now differs from the tour.');
   await expect(card).toContainText(of(13));
-  // Next does not open a second account, and a reload keeps the notice.
+  // Next does not open a second account, not even by Enter on the card, and a reload keeps the notice.
   await expect(card.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await card.focus();
+  await card.press('Enter');
+  await page.waitForTimeout(1000);
+  await expect(card).not.toContainText('Next went back');
+  await expect(page).toHaveURL(/#\/accounts\/detail\//);
   await page.reload();
   await expect(card).toContainText('The account now differs from the tour.');
   await expect(card).toContainText(of(13));
@@ -229,4 +239,119 @@ test('a published product that is gone offers a reset', async ({ page }) => {
   await page.reload();
   await expect(card).toContainText("This tour's published product is gone.");
   await expect(card.getByRole('button', { name: 'Next' })).toBeDisabled();
+  // Enter on the card is the Next button: it plays nothing either, so Reset stays open.
+  await card.focus();
+  await card.press('Enter');
+  await page.waitForTimeout(1000);
+  await expect(card.getByRole('button', { name: 'Reset scenario' })).toBeEnabled({ timeout: 1000 });
+});
+
+test('typing by hand keeps focus in the next field when the step moves on', async ({ page }) => {
+  const card = await startTour(page);
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText(of(2));
+  const description = page.locator('[data-tour="studio:identity:description"]');
+  await description.fill('A simple savings account that pays tiered interest at each month end.');
+  // Tab commits the description and moves on to Version; the step ticks and moves on without taking focus from there.
+  await description.press('Tab');
+  await expect(card).toContainText(of(3));
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('textbox', { name: 'Version', exact: true })).toBeFocused();
+});
+
+test('an action row begun by hand is finished by Next, not added again', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 11);
+  await page.locator('[data-tour="studio:nav:screen"]').click();
+  await page.locator('[data-tour="screen-actions:add"]').click();
+  const kinds = page.locator('[data-tour^="screen-action:action_"][data-tour$=":kind"]');
+  await expect(kinds).toHaveCount(1);
+  // The visitor began the deposit: a post action labelled Deposit, its transaction type not chosen yet.
+  await kinds.selectOption('post');
+  const label = page.locator('input[data-tour^="screen-action:action_"][data-tour$=":label"]');
+  await label.fill('Deposit');
+  await label.press('Tab');
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText(of(12), { timeout: 60_000 });
+  // Deposit, Withdraw and Run day ends: the row begun by hand became the deposit.
+  await page.locator('[data-tour="studio:nav:screen"]').click();
+  await expect(kinds).toHaveCount(3);
+});
+
+test('the open step stops when the page goes to another product\'s opening form', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 13);
+  // The open step types at a visitor's pace; meanwhile the visitor goes to another product's opening form.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(page).toHaveURL(/#\/accounts\/new\//);
+  await page.evaluate(() => { location.hash = '#/accounts/new/tiered-savings-v2'; });
+  await expect(card).toContainText('the page moved elsewhere', { timeout: 30_000 });
+  await expect(card).toContainText(of(13));
+  await expect(page).toHaveURL(/#\/accounts\/new\/tiered-savings-v2/);
+});
+
+test('a checkpoint keeps waiting away from the Studio while a typed rate is not a number', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 7);
+  await page.locator('[data-tour="studio:nav:rates"]').click();
+  const rate = page.locator('[data-tour="rate:interest:tier:1:rate"]').locator('input').or(page.locator('input[data-tour="rate:interest:tier:1:rate"]')).first();
+  await rate.fill('abc');
+  await rate.press('Enter');
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
+  // Away from the Studio no workspace reports the typed rate: the draft itself keeps it, unapplied.
+  await page.goto('#/accounts');
+  await page.waitForTimeout(3000);
+  await expect(card).toContainText('Draft is not valid yet');
+  await expect(card).toContainText(of(7));
+});
+
+test('a reload with a draft changed since its publish stays on Publish and keeps the draft', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 12);
+  const drafts = await page.evaluate(() => localStorage.getItem('studio.drafts.v1')!);
+  const draftUrl = page.url();
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText(of(13), { timeout: 60_000 });
+  // The draft comes back from before the publish, with a setting the published revision does not hold.
+  await page.evaluate(([drafts, draftUrl]) => {
+    const stored = JSON.parse(drafts) as Record<string, { configuration: Record<string, unknown> }>;
+    for (const draft of Object.values(stored)) draft.configuration.max_back_value_days = 77;
+    localStorage.setItem('studio.drafts.v1', JSON.stringify(stored));
+    const progress = JSON.parse(localStorage.getItem('tour')!);
+    delete progress.revision;
+    localStorage.setItem('tour', JSON.stringify({ ...progress, step: 11 }));
+    location.href = draftUrl;
+  }, [drafts, draftUrl]);
+  await page.reload();
+  await expect(card).toContainText(of(12));
+  await page.waitForTimeout(3000);
+  await expect(card).toContainText(of(12));
+  const draftId = await page.evaluate(() => JSON.parse(localStorage.getItem('tour')!).draftId as string);
+  expect(await page.evaluate(id => localStorage.getItem('studio.drafts.v1')?.includes(id) ?? false, draftId)).toBe(true);
+});
+
+test('a checkpoint waits while the Studio refuses the draft\'s name', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 7);
+  // A name a published Account Type already has: the saved draft describes, but Studio will not publish it.
+  await page.locator('[data-tour="studio:nav:overview"]').click();
+  const name = page.getByRole('textbox', { name: 'Name', exact: true });
+  await name.fill('tiered_savings');
+  await name.press('Tab');
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
+  await page.waitForTimeout(3000);
+  await expect(card).toContainText(of(7));
 });

@@ -2,7 +2,7 @@ import type { PublishedAccountType } from '../account-api';
 import { asConfiguration, type Configuration } from './configuration-doc';
 import { withoutCalendars } from './configuration-calendars';
 import { upgradedPresentation, type Presentation } from './presentation-doc';
-import { isRateTable, type RateTable } from './rate-tables';
+import { isRateTable, toRateTables, typedRateDiagnostics, type RateTable } from './rate-tables';
 
 export type DraftOrigin = 'edit' | 'duplicate' | 'new';
 export interface CalendarEdit { base_revision: string; calendar: Record<string, unknown> }
@@ -140,3 +140,8 @@ export function duplicateNameProblem(name: string, lineages: string[]): string |
   if (lineages.includes(name)) return 'An Account Type called ' + name + ' already exists.';
   return undefined;
 }
+
+/** Whether a draft keeps entries Studio has not applied yet: rate rows typed but not sound, or JSON typed but not
+ *  applied. The saved configuration then looks finished, yet Publish waits. */
+export const heldBack = (draft: Pick<Draft, 'configuration' | 'typed_rates' | 'json_pending'>): boolean =>
+  !!draft.json_pending || typedRateDiagnostics(toRateTables(draft.configuration.rates), draft.typed_rates ?? {}).length > 0;

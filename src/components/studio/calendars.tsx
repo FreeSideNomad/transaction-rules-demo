@@ -34,7 +34,7 @@ export function CalendarCatalog({ api }: { api: AccountApi }) {
       if (!active) return;
       setCalendars(found);
       setTypes(published);
-    }).catch(failure => { if (active) setError(requestFailure(failure)); });
+    }).catch(failure => { if (active) setError(String(failure)); });
     return () => { active = false; };
   }, [api]);
   const rows = latestByLineage(calendars ?? []);
@@ -118,7 +118,7 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
       if (bound !== draft) draftStore.save(bound);
       setError('');
       window.location.hash = studioPaths.draft(draft.id, 'schedules');
-    } catch (failure) { if (here()) setError(`The draft of ${typeLabel(type)} could not be opened. ${requestFailure(failure)}`); }
+    } catch (failure) { if (here()) setError(`The draft of ${typeLabel(type)} could not be opened. ${String(failure)}`); }
   };
 
   return <>

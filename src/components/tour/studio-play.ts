@@ -313,16 +313,15 @@ async function playPiece(piece: Piece, x: Ctx) {
     case 'opening_step': {
       // "Add step" makes a step of the kind with its defaults; a piece names only steps whose defaults it wants (F1 checks this).
       // A step of that kind on screen that the saved draft does not hold yet (added by hand a moment ago) is the piece:
-      // adding it again would run it twice. A saved one with other settings is not, so the piece's own step is added.
+      // adding it again would run it twice.
       const kind = String(piece.step.kind);
       const shown = document.querySelectorAll(`[data-tour^="step:"][data-kind="${CSS.escape(kind)}"]`).length;
       const savedCount = () => ((x.draftId ? draftStore.get(x.draftId)?.presentation?.opening?.steps : undefined) as { kind?: unknown }[] | undefined ?? [])
         .filter(step => step.kind === kind).length;
       if (shown > savedCount() && x.draftId) {
-        // Let the autosave catch up, then decide by its settings: a step begun with other settings is left as it is.
+        // Let the autosave catch up: the step begun by hand is then the piece.
         await until(() => savedCount() >= shown, x.signal, 'the draft save').catch(failure => { if (isAbort(failure)) throw failure; });
-        const draft = draftStore.get(x.draftId);
-        if (draft && pieceHeld(piece, draft)) return;
+        if (draftStore.get(x.draftId)) return;
       }
       await press('studio:opening-steps:add', x);
       return press(`studio:opening-steps:add:${String(piece.step.kind)}`, x);

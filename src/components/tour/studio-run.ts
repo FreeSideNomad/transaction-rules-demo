@@ -3,11 +3,10 @@ import type { AccountApi, CalendarRevision, Tour, TourStep } from '../../account
 import { asConfiguration } from '../../lib/configuration-doc';
 import type { Presentation } from '../../lib/presentation-doc';
 import { assembleDraft } from '../../lib/studio-assemble';
-import { blankDraft, lineageOf, type Draft } from '../../lib/studio-drafts';
+import { blankDraft, heldBack, lineageOf, type Draft } from '../../lib/studio-drafts';
 import { checklist, nextRunNumber, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
 import { draftStore } from '../studio/drafts-context';
 import { draftSession } from '../studio/draft-session';
-import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
 
 type Start = NonNullable<Tour['start']>;
 
@@ -60,8 +59,7 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
       if (!checkpoint) return;
       // Entries Studio holds but has not applied keep the draft from publishing, so it is not valid yet: rate rows typed
       // but not sound and JSON not applied (both kept in the draft), and anything a workspace on it reports.
-      const unfinished = draftSession.hasUnfinished(draftId) || !!draft.json_pending
-        || typedRateDiagnostics(toRateTables(draft.configuration.rates), draft.typed_rates ?? {}).length > 0;
+      const unfinished = draftSession.hasUnfinished(draftId) || heldBack(draft);
       if (draft.updated_at === validatedAt) {
         const valid = described && !unfinished;
         if (active) setState(previous => previous.valid === undefined || previous.valid === valid ? previous : { ...previous, valid });

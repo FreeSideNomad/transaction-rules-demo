@@ -83,6 +83,23 @@ test('Next plays an action only on the tour account, never on another one', asyn
   await expect(card).toContainText('4 of 6', { timeout: 30_000 });
 });
 
+test('an action that is playing stops when the page goes to another account', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await press(card, 'Next');
+  await press(card, 'Next');
+  await expect(card).toContainText('3 of 6');
+  // The deposit plays at a visitor's pace; meanwhile the page goes to another account with the same Deposit button.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await card.getByRole('button', { name: 'Next' }).click();
+  await page.goto('#/accounts/tiered-savings');
+  await expect(card).toContainText('the page moved elsewhere', { timeout: 30_000 });
+  await expect(card).toContainText('3 of 6');
+  await expect(page.locator('[data-tour="dialog"]')).toHaveCount(0);
+});
+
 test('different values bring up the mismatch notice and reset opens a fresh account', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');

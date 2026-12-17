@@ -68,3 +68,9 @@ test('Edit in a draft reuses the type\'s one edit draft and binds a newer calend
   await expect(page.locator('[data-tour="calendar:bank_fixture"]')).toContainText('Bound: revision 2');
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('studio.drafts.v1')!)).length)).toBe(1);
 });
+
+test('a calendar revision that does not exist is reported in words, not as an error object', async ({ page }) => {
+  await page.goto('#/studio/calendars/no-such-calendar');
+  await expect(page.getByRole('link', { name: 'Back to Calendars' })).toBeVisible();
+  await expect(page.getByText(/^(Error|AccountHttpError): /)).toHaveCount(0);
+});
