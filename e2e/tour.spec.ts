@@ -46,7 +46,7 @@ test('the tour list offers every tour in order, account tours first', async ({ p
     /Waive a late fee/, /Build a savings account/, /Build a term loan/]);
 });
 
-test('the deposit tour plays end to end with Next and the keyboard, and a reload resumes it', async ({ page }) => {
+test('the deposit tour plays end to end with Next and the keyboard, and a reload resumes it', { tag: '@cross' }, async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 600 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resetWorkspace(page);
