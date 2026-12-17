@@ -299,8 +299,6 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         });
       },
       applied: (before, after) => {
-        // A step that expects a refusal stays when the action goes through: the account is no longer the tour's.
-        // A preview-only step ignores other writes: the step stays, and Next still plays the forecast.
         if (!isCurrent()) return;
         const outcome = appliedOutcome(step, before, after);
         if (outcome === 'advance') go(progress.step + 1);

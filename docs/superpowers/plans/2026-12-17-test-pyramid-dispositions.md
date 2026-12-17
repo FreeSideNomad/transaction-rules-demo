@@ -114,6 +114,8 @@ New journeys (titles as they are now):
 - S1 = "Simple Savings plays end to end with Next: featured order, a reload mid-publish, the refusal, then a reset keeps the product"
 - S2 = "a visitor builds the first steps by hand and from the keyboard, a reload resumes, and Next brings them back to the draft"
 
+Not every assertion is kept exactly as it was. In JM and JC, the by-hand payment-holiday and waiver steps now check the prefill and preview by hand, then close the dialog and let Next play the step: applying them by hand is no longer done, and applying from a dialog by hand is covered by J2's deposit. In J1, two steps are played with Enter instead of the Next button (both call the same `onNext`).
+
 Unit tests added: `src/lib/tour.test.ts::what an applied action does to the step > *` (3) and `src/lib/tour.test.ts::a build step moving on by itself > *` (4), on `appliedOutcome`, `buildState` and `buildStepMove`, extracted unchanged from `tour-provider.tsx`.
 
 ### e2e/tour.spec.ts
@@ -157,19 +159,20 @@ Not changed.
 ### e2e/studio-tour-savings.spec.ts
 - Simple Savings plays end to end with Next only → merged into S1 (figures also pinned by engine/src/tests/studio_tours.rs::every_studio_tour_reaches_its_expected_figures). The account is checked at 15,032.97 after the refusal, not 15,033.97, because S1 first makes an accepted 1.00 withdrawal (from the next test)
 - a build step typed by hand ticks and moves on → merged into S2
-- after publishing: Back stays shut, a reload mid-publish resumes, and only the refusal ends the tour → merged into S1. The refusal is now played by Finish, after the prefilled 20000 is checked by hand and the dialog is closed. The tour ends only when the dialog's error contains the constraint's reason "Insufficient funds" (`refused` in tour-provider.tsx), so that assertion still holds
+- after publishing: Back stays shut, a reload mid-publish resumes, and only the refusal ends the tour → merged into S1, with the by-hand refusal as before (Preview on the prefilled 20000, `dialog:error` shows "Insufficient funds", the tour ends). S1 then restores the run's progress on the refusal step and lets Finish play the refusal, which was the end-to-end test's ending
 - Next puts featured positions back in order → merged into S1, step 11 (the repair plan is also src/lib/studio-pieces.test.ts::playback repairs a featured list with the right positions in the wrong order)
 - Next goes back to the tour draft before it plays, and never edits another page → merged into S2 (on step 3 instead of 2)
 
-### e2e/studio-tour-loan.spec.ts (file deleted)
-- Term Loan plays end to end with Next only → deleted, covered by engine/src/tests/studio_tours.rs::every_studio_tour_reaches_its_expected_figures (pins principal 12120, fees 120, instalments 2027-01-04 1051.78 and 2027-12-01 1051.76, then principal 11155.38) and engine/src/tests/studio_tours.rs::every_studio_tour_is_valid. Every loan piece kind is still played through the real Studio controls by e2e/studio-play.spec.ts "every kind of piece plays through the real Studio controls", and the savings run of the same player is S1
-- a checkpoint waits for a valid draft → moved to src/lib/tour.test.ts::a build step moving on by itself > a checkpoint with every piece held waits for a valid draft (the checklist lines are src/components/tour/tour-checklist.test.ts::a checkpoint adds the validity line, which says when it is still checking)
-- Reset after the loan opens starts a fresh run and keeps the published product → merged into S1's tail (a reset with a published product from an earlier run in the workspace: the product is still listed afterwards, and the fresh run starts at step 1 on its own draft). Not covered: a reset of the run that did the publishing. The code path is the same `reset` studio branch; there the draft it removes is already gone.
+### e2e/studio-tour-loan.spec.ts
+Review follow-up: one journey is restored. It is the only e2e that builds an instalment product in the Studio, publishes it, opens it and checks the figures, which guards against drift between the TS piece player and Rust `tours::fold`. JL = "Term Loan plays end to end with Next, its checkpoint waits for a valid draft, and Reset after the loan opens keeps the product".
+- Term Loan plays end to end with Next only → merged into JL (the figures are also pinned by engine/src/tests/studio_tours.rs::every_studio_tour_reaches_its_expected_figures)
+- a checkpoint waits for a valid draft → merged into JL; JL also presses Back to the finished checkpoint and checks that it stays there. The decision is also in src/lib/tour.test.ts::a build step moving on by itself > a checkpoint with every piece held waits for a valid draft
+- Reset after the loan opens starts a fresh run and keeps the published product → merged into JL. After Finish, the run's saved progress from the last step is restored and the page reloaded, as a reload before Finish would leave it. Reset there starts run 2, and run 1's product is still listed.
 
 ### e2e/studio-play.spec.ts
 - every kind of piece plays through the real Studio controls → kept
 - a studio tour starts a draft, ticks its checklist from Next and moves on by itself → merged into S1 (the draft URL; step 2 played by Next moves on to 3 by itself, and the description is checked there)
-- Back from an unfinished build step to a finished one stays there → moved to src/lib/tour.test.ts::a build step moving on by itself > Back to a finished step stays there: a complete step moves on only after it was seen waiting
+- Back from an unfinished build step to a finished one stays there → moved to src/lib/tour.test.ts::a build step moving on by itself > Back to a finished step stays there: a complete step moves on only after it was seen waiting; in the browser, JL presses Back to a finished step (the checkpoint) and checks that it stays there
 
 ### e2e/studio-walkthrough.spec.ts
 - the Studio tour path works through drivers and every anchor it names exists → deleted, covered by e2e/studio-drivers.spec.ts "the tour drivers perform a whole change through the Studio controls" (duplicate, openSection, setRateTier, setRuleAmount, validate, publish, openAccount, and the studio:duplicate/rate/rule/draft-state anchors) and "compare runs from the draft workspace and the form shows what was run" (compare, compare:form/through/diff); studio:new is in "a driver whose component is not on screen rejects naming itself", studio:open-account in e2e/studio-publish.spec.ts

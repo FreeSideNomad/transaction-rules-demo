@@ -65,8 +65,8 @@ test('a visitor builds the first steps by hand and from the keyboard, a reload r
   await expect(progress(card)).toHaveText(atStep(3));
   await card.getByRole('button', { name: 'Next' }).click();
   await expect(progress(card)).toHaveText(atStep(4), { timeout: 60_000 });
-  // Escape exits.
-  await card.focus();
+  // The step moved on, so the card has focus again, and Escape exits.
+  await expect(card).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
 });

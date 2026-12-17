@@ -28,7 +28,8 @@ export const completesOnApply = (step: TourStep) =>
   step.action !== undefined && !isPreviewOnly(step) && !expectsRefusal(step) && !STUDIO_ACTIONS.has((step.action as { kind: string }).kind);
 
 /** What an action applied to the tour account does to the step: moves it on, flags the account as differing, or leaves it.
- *  A step that expects a refusal flags any applied action; a step that does not complete on apply (a forecast, a studio step) ignores it. */
+ *  A step that expects a refusal stays when the action goes through: the account is no longer the tour's.
+ *  A preview-only step ignores other writes: the step stays, and Next still plays the forecast. So does a studio step. */
 export function appliedOutcome(step: TourStep, before: AccountResource, after: AccountResource): 'advance' | 'mismatch' | 'ignore' {
   if (expectsRefusal(step)) return 'mismatch';
   if (!completesOnApply(step)) return 'ignore';

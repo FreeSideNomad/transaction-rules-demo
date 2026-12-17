@@ -2,8 +2,8 @@ import { expect, resetWorkspace, test } from './fixtures';
 
 const STEPS = 17;
 
-test('Term Loan plays end to end with Next only', async ({ page }) => {
-  test.setTimeout(360_000);
+test('Term Loan plays end to end with Next, its checkpoint waits for a valid draft, and Reset after the loan opens keeps the product', async ({ page }) => {
+  test.setTimeout(420_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resetWorkspace(page);
   await page.goto('#/accounts');
@@ -14,6 +14,29 @@ test('Term Loan plays end to end with Next only', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Term Loan (tour 1)');
   for (let step = 1; step < STEPS; step++) {
     await expect(card).toContainText(`${step} of ${STEPS}`);
+    if (step === 11) {
+      // Step 11 (instalment) is a checkpoint: it moves on only once its pieces are held and the draft is valid.
+      await expect(card).toContainText('Equal monthly payments');
+      // Break the draft first: an earlier rule's amount that is not an expression.
+      await page.locator('[data-tour="studio:nav:rules"]').click();
+      await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'nope'));
+      // Next plays every piece of the step, but the step stays while the draft is not valid.
+      await card.getByRole('button', { name: 'Next' }).click();
+      await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
+      await expect(card.getByRole('listitem').filter({ hasText: 'Instalment on' })).toHaveAttribute('data-held', 'true');
+      await page.waitForTimeout(1500);
+      await expect(card).toContainText(`11 of ${STEPS}`);
+      // Mending the amount makes the draft valid, and the tour moves on by itself.
+      await page.locator('[data-tour="studio:nav:rules"]').click();
+      await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'account.accrued_interest'));
+      await expect(card).toContainText(`12 of ${STEPS}`, { timeout: 60_000 });
+      // Back to the finished checkpoint stays there: every piece and the valid draft are ticked.
+      await card.getByRole('button', { name: 'Back' }).click();
+      await expect(card).toContainText(`11 of ${STEPS}`);
+      await expect(card.getByRole('listitem').filter({ hasText: 'Draft is valid' })).toHaveAttribute('data-held', 'true');
+      await page.waitForTimeout(1500);
+      await expect(card).toContainText(`11 of ${STEPS}`);
+    }
     if (step === 16) {
       // The schedule step: twelve payments, the first moved off the New Year holiday, the last adjusted.
       const schedule = page.locator('[data-tour="schedule"]');
@@ -32,59 +55,17 @@ test('Term Loan plays end to end with Next only', async ({ page }) => {
   }
   await expect(page).toHaveURL(/#\/accounts\/detail\//);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('My loan');
+  // The run's progress on the last step, with the loan open, to come back to after Finish.
+  const opened = await page.evaluate(() => localStorage.getItem('tour')!);
   // Finish plays the last step: the day ends through 4 January post the first payment, and the tour ends.
   await card.getByRole('button', { name: 'Finish' }).click();
   await expect(card).toHaveCount(0, { timeout: 60_000 });
   await expect(page.locator('[data-tour="position:principal"]')).toContainText('11,155.38');
-  await page.goto('#/studio/account-types');
-  await expect(page.getByText('Term Loan (tour 1)')).toBeVisible();
-});
-
-test('a checkpoint waits for a valid draft', async ({ page }) => {
-  test.setTimeout(240_000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await resetWorkspace(page);
-  await page.goto('#/accounts');
-  await page.getByRole('button', { name: 'Start Build a term loan' }).click();
-  const card = page.getByRole('complementary', { name: 'Guided tour' });
-  for (let step = 1; step < 11; step++) {
-    await card.getByRole('button', { name: 'Next' }).click();
-    await expect(card).toContainText(`${step + 1} of ${STEPS}`, { timeout: 60_000 });
-  }
-  // Step 11 (instalment) is a checkpoint: it moves on only once its pieces are held and the draft is valid.
-  await expect(card).toContainText('Equal monthly payments');
-  // Break the draft first: an earlier rule's amount that is not an expression.
-  await page.locator('[data-tour="studio:nav:rules"]').click();
-  await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'nope'));
-  // Next plays every piece of the step, but the step stays while the draft is not valid.
-  await card.getByRole('button', { name: 'Next' }).click();
-  await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
-  await expect(card.getByRole('listitem').filter({ hasText: 'Instalment on' })).toHaveAttribute('data-held', 'true');
-  await page.waitForTimeout(1500);
-  await expect(card).toContainText(`11 of ${STEPS}`);
-  // Mending the amount makes the draft valid, and the tour moves on by itself.
-  await page.locator('[data-tour="studio:nav:rules"]').click();
-  await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'account.accrued_interest'));
-  await expect(card).toContainText(`12 of ${STEPS}`, { timeout: 60_000 });
-  // Back to the checkpoint: every piece and the valid draft are ticked.
-  await card.getByRole('button', { name: 'Back' }).click();
-  await expect(card).toContainText(`11 of ${STEPS}`);
-  const valid = card.getByRole('listitem').filter({ hasText: 'Draft is valid' });
-  await expect(valid).toHaveAttribute('data-held', 'true');
-});
-
-test('Reset after the loan opens starts a fresh run and keeps the published product', async ({ page }) => {
-  test.setTimeout(360_000);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await resetWorkspace(page);
-  await page.goto('#/accounts');
-  await page.getByRole('button', { name: 'Start Build a term loan' }).click();
-  const card = page.getByRole('complementary', { name: 'Guided tour' });
-  for (let step = 1; step < 16; step++) {
-    await card.getByRole('button', { name: 'Next' }).click();
-    await expect(card).toContainText(`${step + 1} of ${STEPS}`, { timeout: 60_000 });
-  }
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('My loan');
+  // Back on the run after the loan opened (as a reload before Finish would leave it): Reset starts a fresh run
+  // and keeps the product this run published.
+  await page.evaluate(progress => localStorage.setItem('tour', progress), opened);
+  await page.reload();
+  await expect(card).toContainText(`${STEPS} of ${STEPS}`);
   await card.getByRole('button', { name: 'Reset scenario' }).click();
   await expect(card).toContainText(`1 of ${STEPS}`, { timeout: 60_000 });
   await expect(page).toHaveURL(/#\/studio\/drafts\//);
@@ -100,6 +81,7 @@ test('Reset after the loan opens starts a fresh run and keeps the published prod
   await expect(page.getByText('Term Loan (tour 1)')).toBeVisible();
 });
 
+// Added on main by the findings sweep (2026-12-17), kept as it is.
 async function startLoan(page: import('@playwright/test').Page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resetWorkspace(page);

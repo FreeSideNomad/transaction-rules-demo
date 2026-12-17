@@ -71,15 +71,24 @@ test('Simple Savings plays end to end with Next: featured order, a reload mid-pu
   await expect(card).toContainText('The account now differs from the tour.');
   await expect(card).toContainText(of(15));
   await expect(balance).toContainText('15,032.97');
-  // The dialog opens prefilled with the withdrawal the engine refuses.
+  // The run's progress on the refusal step, to come back to and let Finish play it.
+  const refusal = await page.evaluate(() => localStorage.getItem('tour')!);
+  // By hand, the prefilled withdrawal: Preview is refused, and the refusal was the last step's goal, so the tour is over.
   await withdraw.click();
   await expect(dialog.locator('[name="amount"]')).toHaveValue('20000');
+  await dialog.locator('[data-tour="dialog:preview"]').click();
+  await expect(dialog.locator('[data-tour="dialog:error"]')).toContainText('Insufficient funds');
+  await expect(card).toHaveCount(0);
   await dialog.locator('[data-tour="dialog:close"]').click();
   await expect(dialog).toHaveCount(0);
-  // Finish plays the withdrawal; the engine refuses it with the constraint, and that ends the tour.
+  // Back on the refusal step (as a reload before it would leave it): Finish plays the withdrawal; the engine refuses it
+  // with the constraint, and that ends the tour.
+  await page.evaluate(progress => localStorage.setItem('tour', progress), refusal);
+  await page.reload();
+  await expect(card).toContainText(of(15));
   await card.getByRole('button', { name: 'Finish' }).click();
   await expect(card).toHaveCount(0, { timeout: 60_000 });
-  // The refused withdrawal left the account as it was.
+  // The refused withdrawals left the account as it was.
   await expect(balance).toContainText('15,032.97');
   await page.goto('#/studio/account-types');
   await expect(page.getByText('Simple Savings (tour 1)')).toBeVisible();
