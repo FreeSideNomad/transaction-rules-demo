@@ -1,26 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AccountHttpError, type AccountApi, type AccountTypeDisplay, type CalendarRevision, type Diagnostic, type PublishedAccountType,
+  AccountHttpError, type AccountApi, type CalendarRevision, type PublishedAccountType,
 } from '../../../account-api';
 import type { Configuration } from '../../../lib/configuration-doc';
-import { draftNames, engineNamesOf, prune, same, type EngineNames, type Presentation } from '../../../lib/presentation-doc';
+import { same, type Presentation } from '../../../lib/presentation-doc';
 import { assembleDraft } from '../../../lib/studio-assemble';
 import type { Draft } from '../../../lib/studio-drafts';
 import { draftStore } from '../drafts-context';
 import { draftSession, usePublishing } from '../draft-session';
-import { describeFailure } from '../../../lib/studio-describe';
-import { useCalendarRevisions } from './use-calendar-revisions';
+import { describeDraft, type DraftValidation } from '../../../lib/studio-describe';
 
-export interface DraftValidation {
-  state: 'idle' | 'running' | 'valid' | 'invalid' | 'unreachable';
-  diagnostics: Diagnostic[];
-  /** The error code of the describe response. `presentation_invalid` means the pointers are relative to the presentation document. */
-  code?: string;
-  display?: AccountTypeDisplay;
-  names?: EngineNames;
-  /** The inputs this result was produced for. */
-  input?: { configuration: Configuration; presentation: Presentation | undefined };
-}
+export type { DraftValidation };
+import { useCalendarRevisions } from './use-calendar-revisions';
 
 export interface DraftState {
   draft?: Draft; missing: boolean; base?: PublishedAccountType; baseMissing: boolean;
@@ -44,24 +35,6 @@ export interface DraftState {
 
 const SAVE_DELAY = 300;
 const VALIDATE_DELAY = 800;
-
-async function describeDraft(api: AccountApi, configuration: Configuration, presentation: Presentation | undefined): Promise<DraftValidation> {
-  const sent = presentation && prune(presentation);
-  try {
-    const { descriptor, display } = await api.describeType(configuration, sent);
-    return { state: 'valid', diagnostics: [], display, names: engineNamesOf(descriptor, display) };
-  } catch (failure) {
-    const outcome = describeFailure(failure);
-    if (outcome.state === 'unreachable') return { state: 'unreachable', diagnostics: [] };
-    const invalid: DraftValidation = { ...outcome, names: draftNames(configuration) };
-    if (!sent) return invalid;
-    try {
-      // The configuration alone still tells the sections which names exist.
-      const bare = await api.describeType(configuration);
-      return { ...invalid, display: bare.display, names: engineNamesOf(bare.descriptor, bare.display) };
-    } catch { return invalid; }
-  }
-}
 
 /** Describes the draft 800 ms after it last changed; `now` does it at once. */
 function useValidation(api: AccountApi, configuration: Configuration | undefined, presentation: Presentation | undefined) {
