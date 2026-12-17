@@ -10,9 +10,14 @@ import mortgage from '../test/fixtures/account-live-mortgage.json';
 import unfixable from '../test/fixtures/account-unfixable-mortgage.json';
 import checking from '../test/fixtures/account-fresh-everyday-checking.json';
 
-const apiFor = (account: { record: { id: string } }, terms?: unknown) => fakeApi({
+type Fixture = { record: { id: string; snapshot: { openedOn: string; businessDate?: string } } };
+const apiFor = (account: Fixture, terms?: unknown) => fakeApi({
   'GET /accounts/{id}': ({ params }) => { expect(params.id).toBe(account.record.id); return fixture(account); },
-  'GET /accounts/{id}/terms': () => fixture(terms),
+  // The request engine/src/tests/ui_fixtures.rs made the terms for: as of the business date of a live account, else the opening date.
+  'GET /accounts/{id}/terms': ({ params, query }) => {
+    expect([params.id, query.get('asOf')]).toEqual([account.record.id, account.record.snapshot.businessDate ?? account.record.snapshot.openedOn]);
+    return fixture(terms);
+  },
 });
 
 /** The dialog an action opened, as the e2e `actionDialog` finds it: by the action's label. */
@@ -61,6 +66,8 @@ test('every account action opens a dialog', async () => {
       for (const label of names) {
         await user.click(screen.getAllByRole('button', { name: label })[0]);
         expect(await screen.findByRole('dialog', { name: label }), `${where} ${label}`).toBeVisible();
+        // One dialog at a time (the e2e test's strict locator implied it).
+        expect(screen.getAllByRole('dialog').length, `${where} ${label}`).toBe(1);
         await user.keyboard('{Escape}');
         await waitFor(() => expect(screen.queryAllByRole('dialog').length).toBe(0));
       }

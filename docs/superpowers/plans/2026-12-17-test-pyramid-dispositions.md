@@ -58,7 +58,7 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - every scene fits 375 px → kept
 
 ## e2e/terms.spec.ts (1 → 1)
-- the Terms tab has headed sections and rules grouped by kind with counts → left for component test
+- the Terms tab has headed sections and rules grouped by kind with counts → superseded, see below (moved to src/components/terms.test.tsx)
 
 ## e2e/calendar-layout.spec.ts (2 → 1; the remaining test stays e2e: month-grid and Holidays table geometry, computed background colour and scroll width at 800 px are layout, with no class C test left to port)
 - a holiday in the month grid is marked and named, unlike an ordinary day → merged into "at medium width a holiday in the month grid is marked and named, and the Holidays table sits beside or below the month and shows its dates"
@@ -92,10 +92,10 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 
 ## e2e/live-instalments.spec.ts
 - a live mortgage leads with its next payment and shows posted instalments → merged into e2e/presentation.spec.ts "a live mortgage opens with its solved schedule under the Schedule section" (the Schedule section's Posted row and unposted next slot), with the row label in the merged smoke test; engine/src/tests/live_instalments.rs::a_seeded_live_mortgage_lists_its_posted_history_and_its_next_slot_unposted (new) pins the data
-- re-solving a live mortgage offers only future instalments → kept
+- re-solving a live mortgage offers only future instalments → superseded, see the later live-instalments section (component test src/components/account-dialogs.test.tsx)
 - a forecast on a live account compares today with the projection and changes nothing → kept (later merged into a journey by Task 6b/6c; see its entry below)
-- the schedule address of an account without a schedule shows its default section → kept
-- a live forecast cannot end on or before the business date → kept
+- the schedule address of an account without a schedule shows its default section → superseded, see the later live-instalments section (component test src/components/account-dialogs.test.tsx)
+- a live forecast cannot end on or before the business date → superseded, see the later live-instalments section (component test src/components/account-dialogs.test.tsx)
 
 ## e2e/presentation.spec.ts
 - a live mortgage opens with its solved schedule under the Schedule section → kept, with its live-mode opening-preview checks restored (no Regular payment row, first instalment non-zero, 2027-04-15 row) plus the Schedule-section wiring (header line and buttons, schedule cell, posted row); the schedule values are also pinned by engine/src/tests/live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month (new) (later merged into a journey by Task 6b/6c; see its entry below)
@@ -256,7 +256,7 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a mortgage opens from its loan amount and term with its labels and schedule → merged into MJ (first: the list search must find this account alone)
 - a live mortgage opens with its solved schedule under the Schedule section → merged into MJ
 - catalog openings prefill their negotiated defaults → merged into MJ
-- savings shows its actions, ledger columns and filters without changing the totals → component tests src/components/account-ledger.test.tsx::savings shows its actions, ledger columns and filters without changing the totals (header actions, six column headers, Deposit and Daily interest cells, Show accruals and origin filters, totals unchanged, the empty message; filter logic stays in src/lib/ledger-view.test.ts) and ::the Terms tab of savings has its own and the account override actions (the Terms-tab buttons, split off); the accounts list row leading with `Balance` (src/main.tsx, no component test renders it) moved to the first step of SJ
+- savings shows its actions, ledger columns and filters without changing the totals → component tests src/components/account-ledger.test.tsx::savings shows its actions, ledger columns and filters without changing the totals (header actions, six column headers, Deposit and Daily interest cells, Show accruals and origin filters, totals unchanged, the empty message; filter logic stays in src/lib/ledger-view.test.ts) and ::the Terms tab of savings has its own and the account override actions (the Terms-tab buttons, split off); the fixture spans 2026-01-02 to 2026-01-12, so ledger pagination is left to src/lib/ledger-view.test.ts and PostingTable, not covered here; the focus a Terms-tab action hands back stays e2e (SJ, Cancel and Escape on Change margin); the accounts list row leading with `Balance` (src/main.tsx, no component test renders it) moved to the first step of SJ
 - tracing a position shows the accruals that move it → component test src/components/account-ledger.test.tsx::tracing a position shows the accruals that move it (all assertions)
 - a deposit posts through its own action and survives a reload → merged into SJ
 - a percentage is sent as a fraction and a changed as-of date drops the preview → merged into SJ

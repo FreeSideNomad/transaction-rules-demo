@@ -283,20 +283,38 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         get(app, &format!("/api/v1/accounts/{}", tour_account["id"].as_str().unwrap())),
     );
 
-    // Every account action opens a dialog on every kind of account: a fresh live or forecast account of each
-    // demo type (as the seed opens it, before its history), and its Terms tab.
-    // One account of each distinct set of actions: the dialogs follow the Account Type's presentation and the mode.
+    // Every account action opens a dialog on every kind of account: a fresh live or forecast account of each demo
+    // type (as the seed opens it, before its history, with a two-year term at most so that its schedule stays short), and
+    // its Terms tab. The dialogs follow what each action is (kind, placement, modes, whether it names its transaction type), not its
+    // label, so one account stands for every type with the same set of action shapes.
     let mut opened_kinds = std::collections::HashSet::new();
     for bundle in crate::seed::BUNDLES {
         for seed in bundle.seeds().unwrap() {
-            let (account, file_account, file_terms) = open_fresh(app, &seed.id, &seed.product_revision, &seed.form);
-            let kind = (account["record"]["snapshot"]["mode"].to_string(), account["product"]["display"]["actions"].to_string());
-            if !opened_kinds.insert(kind) {
+            let mut form = seed.form.clone();
+            if let Some(term) = form.values.get_mut("term_years") {
+                if term.parse::<u32>().is_ok_and(|years| years > 2) {
+                    *term = "2".to_string();
+                }
+            }
+            let (account, file_account, file_terms) = open_fresh(app, &seed.id, &seed.product_revision, &form);
+            let mut shapes: Vec<String> = account["product"]["display"]["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|action| {
+                    format!("{} {} {} {}", action["kind"], action["placement"], action["modes"],
+                        action.get("transaction_type").is_some())
+                })
+                .collect();
+            shapes.sort();
+            shapes.dedup();
+            if !opened_kinds.insert((account["record"]["snapshot"]["mode"].to_string(), shapes)) {
                 continue;
             }
             keep(file_account, account.clone());
             let id = account["record"]["id"].as_str().unwrap();
-            let date = &seed.form.opened_on;
+            // The Terms tab asks as of the business date of a live account and the opening date of a forecast.
+            let date = account["record"]["snapshot"]["businessDate"].as_str().unwrap_or(&form.opened_on).to_string();
             keep(file_terms, get(app, &format!("/api/v1/accounts/{id}/terms?asOf={date}")));
         }
     }

@@ -209,6 +209,14 @@ test('savings posts a deposit that survives a reload, sends a margin percentage 
   await expect(preview).toBeVisible();
   // The dialog is modal, so the as-of date changes behind it: the next one starts from the new date, with no preview.
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+  // A Terms-tab action hands focus back to its button, on Cancel and on Escape (the component test checks only that it opens).
+  const opener = page.getByRole('button', { name: 'Change margin' });
+  await expect(opener).toBeFocused();
+  await opener.click();
+  await expect(editor).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(editor).toHaveCount(0);
+  await expect(opener).toBeFocused();
   const asOf = page.getByLabel('As-of date');
   await asOf.fill('2026-12-30');
   await page.getByRole('button', { name: 'Change margin' }).click();

@@ -638,10 +638,10 @@
         }
       }
     },
-    "product_revision": "00000000000000000000000000000024"
+    "product_revision": "0000000000000000000000000000001c"
   },
   "record": {
-    "id": "00000000000000000000000000000025",
+    "id": "0000000000000000000000000000001d",
     "label": "Unfixable mortgage",
     "revision": 1,
     "snapshot": {
@@ -835,7 +835,7 @@
           "name": "interest_capitalized"
         }
       ],
-      "productRevision": "00000000000000000000000000000024"
+      "productRevision": "0000000000000000000000000000001c"
     }
   }
 }
