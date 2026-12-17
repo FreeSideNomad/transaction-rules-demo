@@ -3,7 +3,7 @@ import { Plus, X } from 'lucide-react';
 import type { PublishedAccountType } from '../../../account-api';
 import { addRate, removeRate } from '../../../lib/configuration-edit';
 import { rename, usesOf } from '../../../lib/configuration-rename';
-import { fromRateTables, isRealDate, rateProblems, toRateTables, typedTable, type RateTable, type RateVersion, type TierRow } from '../../../lib/rate-tables';
+import { fromRateTables, isRealDate, rateProblems, sameRateText, toRateTables, typedTable, withEffectiveDate, type RateTable, type RateVersion, type TierRow } from '../../../lib/rate-tables';
 import { ratePreview } from '../../../lib/rate-preview';
 import { Button } from '../../ui/button';
 import { EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
@@ -14,18 +14,6 @@ import type { SectionProps } from './types';
 const chained = (tiers: TierRow[]): TierRow[] => tiers.map((row, i) => i === 0 ? row : { ...row, from: tiers[i - 1].to });
 const latestVersion = (table: RateTable): RateVersion | undefined =>
   table.versions.filter(v => isRealDate(v.date)).reduce<RateVersion | undefined>((best, v) => !best || v.date > best.date ? v : best, undefined);
-/** The table with a new effective date, which starts as a copy of the nearest earlier date (or the first); or the problem with the date. */
-function withEffectiveDate(table: RateTable, input: string): { table: RateTable } | { problem: string } {
-  const date = input.trim();
-  if (!isRealDate(date)) return { problem: 'Use a date like 2027-01-01.' };
-  if (table.versions.some(v => v.date === date)) return { problem: 'That effective date already exists.' };
-  // The nearest earlier date is the natural starting point; with none earlier, the first date.
-  const dated = table.versions.filter(v => isRealDate(v.date));
-  const earlier = dated.filter(v => v.date < date).reduce<RateVersion | undefined>((best, v) => !best || v.date > best.date ? v : best, undefined);
-  const from = earlier ?? dated.reduce<RateVersion | undefined>((best, v) => !best || v.date < best.date ? v : best, undefined);
-  const tiers = from ? from.tiers.map(row => ({ ...row })) : [{ from: '0', to: '', percent: '' }];
-  return { table: { ...table, versions: [...table.versions, { date, tiers }].sort((a, b) => a.date.localeCompare(b.date)) } };
-}
 const today = () => new Date().toISOString().slice(0, 10);
 
 function Preview({ table, base }: { table: RateTable; base?: { table?: RateTable; number: number } }) {
@@ -207,10 +195,7 @@ export function RatesSection(props: SectionProps) {
     current.current.setTable(index, next);
     setChosen(previous => ({ ...previous, [name]: date }));
     // The shown value is re-derived from the stored number, so "2.50" settles as "2.5".
-    const wanted = value.trim();
-    const same = (shown: string | undefined) => shown === wanted
-      || (shown !== undefined && shown.trim() !== '' && wanted !== '' && Number.isFinite(Number(wanted)) && Number(shown) === Number(wanted));
-    await settled(() => same(current.current.shown[index]?.versions.find(v => v.date === date)?.tiers[tier - 1]?.[key]));
+    await settled(() => sameRateText(current.current.shown[index]?.versions.find(v => v.date === date)?.tiers[tier - 1]?.[key], value.trim()));
   });
   const renameTable = (index: number) => (to: string) => {
     const from = derived[index].name;

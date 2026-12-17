@@ -54,20 +54,3 @@ test('compare runs from the draft workspace and the form shows what was run', as
   await expect(page.locator('[data-tour="compare:through"]')).toHaveValue('2027-01-31');
   await expect(page.locator('[data-tour="compare:diff"]')).toContainText('4.65');
 });
-
-test('a rate written with trailing zeros settles on the value the table shows', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
-  await expect(page.locator('[data-tour="rate:interest"]')).toBeVisible();
-  // Before the fix the driver never settled here and the call timed out.
-  await page.evaluate(() => window.__studioDrivers!.setRateTier('interest', '2026-01-01', 2, 'rate', '4.50'));
-  await expect.poll(() => page.locator('[data-tour="rate:interest"] input').evaluateAll(inputs =>
-    inputs.some(input => (input as HTMLInputElement).value === '4.5'))).toBe(true);
-});
-
-test('a driver whose component is not on screen rejects naming itself', async ({ page }) => {
-  await page.goto('#/studio/account-types');
-  await page.evaluate(() => window.__studioDriverWait!(500));
-  await expect(page.locator('[data-tour="studio:new"]')).toBeVisible();
-  const message = await page.evaluate(() => window.__studioDrivers!.openAccount().then(() => '', (e: Error) => e.message));
-  expect(message).toContain('openAccount');
-});

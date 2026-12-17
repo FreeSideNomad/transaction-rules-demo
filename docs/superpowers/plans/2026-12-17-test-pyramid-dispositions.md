@@ -324,3 +324,20 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a holiday toggle moves a previewed date → moved to src/lib/studio-calendar-edits.test.ts::a calendar edited in the draft previews with the edit, an unedited one with its bound revision, an unbound one with nothing (the preview's calendar, extracted from SchedulesSection as `calendarBody`), with src/lib/schedule-preview.test.ts::monthly dates move past weekends and holidays and src/lib/calendar-resolve.test.ts::a schedule that names calendars uses all of them together
 - a calendar is made the default in its edit panel, published with the type, and shown on the calendar page → merged into e2e/studio.spec.ts "a holiday, a new calendar and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays"
 - a published revision shows its bound calendars and previews with them → kept, left for component test (its date figures depend on the bundled calendars)
+
+## e2e/studio-rates.spec.ts (7 -> 4)
+
+- edit a tier on a new effective date and preview it → moved to src/lib/rate-tables.test.ts::withEffectiveDate > a new date starts as a copy of the nearest earlier date and is kept in date order, ::withEffectiveDate > with no earlier date it copies the first, and with no dates it starts one open tier and ::withEffectiveDate > a date that is not real, or is already there, is refused (`withEffectiveDate` extracted from the Rates section), with src/lib/rate-preview.test.ts::picks the latest effective date on or before the date, then the tier; typing a new effective date and Enter stays in the kept "removing an effective date asks first and the last one stays", and the preview text in the kept e2e/studio-drivers.spec.ts "the tour drivers perform a whole change through the Studio controls"
+- an open-ended top tier is reported in place → moved to src/lib/rate-tables.test.ts::an open-ended top tier is a problem at that tier's upper bound (the nav's "1 problem" stays in the kept half-typed tier tests)
+- an edit draft compares the preview with the revision it was made from → kept, left for component test
+- a new rate table can be added and a used one cannot be deleted → deleted, covered by src/lib/configuration-edit.test.ts::configuration edits > rates: add and remove (rate1) and src/lib/configuration-rename.test.ts::usesOf > finds the transactions that read a rate table (what disables Delete)
+- a half-typed tier is marked in its cell, counted once and listed in the draft bar → kept, left for component test
+- a half-typed tier survives a change of section and a reload, and keeps counting meanwhile → kept (a reload)
+- removing an effective date asks first and the last one stays → kept (a confirm dialog)
+
+## e2e/studio-drivers.spec.ts (4 -> 2)
+
+- the tour drivers perform a whole change through the Studio controls → kept
+- compare runs from the draft workspace and the form shows what was run → kept, left for component test
+- a rate written with trailing zeros settles on the value the table shows → moved to src/lib/rate-tables.test.ts::a rate written with trailing zeros is the same as the value shown (`sameRateText`, extracted from the setRateTier driver)
+- a driver whose component is not on screen rejects naming itself → deleted, covered by src/components/studio/tour-drivers.test.ts::a driver with no handler rejects naming itself once the wait is over

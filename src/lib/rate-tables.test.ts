@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics, typedTable, unfinishedTableProblem, collapseFieldProblems } from './rate-tables';
+import { changedTables, compareDecimal, fromRateTables, rateProblems, shiftDecimal, toRateTables, typedRateDiagnostics, typedTable, unfinishedTableProblem, collapseFieldProblems, sameRateText, withEffectiveDate } from './rate-tables';
 
 const savings = [{ name: 'interest', tiers: { '2027-01-01': [
   { from: '0', to: '10000', rate: '0.01825' }, { from: '10000', to: '1000000', rate: '0.0365' },
@@ -138,4 +138,42 @@ describe('unfinishedTableProblem', () => {
     expect(unfinishedTableProblem(undefined, [], [])).toBeUndefined();
     expect(unfinishedTableProblem({}, [], [])).toBeUndefined();
   });
+});
+
+test('an open-ended top tier is a problem at that tier\'s upper bound', () => {
+  const tables = toRateTables(savings);
+  tables[0].versions[0].tiers[1].to = '';
+  expect(rateProblems(tables)).toEqual([{ table: 'interest', date: '2027-01-01', row: 1, field: 'to', message: 'Enter a number.' }]);
+});
+
+describe('withEffectiveDate', () => {
+  const table = { name: 'interest', versions: [
+    { date: '2026-01-01', tiers: [{ from: '0', to: '10', percent: '1' }] },
+    { date: '2028-01-01', tiers: [{ from: '0', to: '10', percent: '3' }] },
+  ] };
+  test('a new date starts as a copy of the nearest earlier date and is kept in date order', () => {
+    const added = withEffectiveDate(table, ' 2027-01-01 ');
+    expect(added).toEqual({ table: { name: 'interest', versions: [
+      table.versions[0], { date: '2027-01-01', tiers: [{ from: '0', to: '10', percent: '1' }] }, table.versions[1],
+    ] } });
+    expect('table' in added && added.table.versions[1].tiers[0]).not.toBe(table.versions[0].tiers[0]);
+  });
+  test('with no earlier date it copies the first, and with no dates it starts one open tier', () => {
+    expect(withEffectiveDate(table, '2025-06-01')).toMatchObject({ table: { versions: [{ date: '2025-06-01', tiers: [{ percent: '1' }] }, {}, {}] } });
+    expect(withEffectiveDate({ name: 'r', versions: [] }, '2027-01-01')).toEqual({ table: { name: 'r', versions: [
+      { date: '2027-01-01', tiers: [{ from: '0', to: '', percent: '' }] }] } });
+  });
+  test('a date that is not real, or is already there, is refused', () => {
+    expect(withEffectiveDate(table, '2027-02-30')).toEqual({ problem: 'Use a date like 2027-01-01.' });
+    expect(withEffectiveDate(table, '2028-01-01')).toEqual({ problem: 'That effective date already exists.' });
+  });
+});
+
+test('a rate written with trailing zeros is the same as the value shown', () => {
+  expect(sameRateText('4.5', '4.50')).toBe(true);
+  expect(sameRateText('4.5', '4.5')).toBe(true);
+  expect(sameRateText('4.6', '4.50')).toBe(false);
+  expect(sameRateText('', '0')).toBe(false);
+  expect(sameRateText(undefined, '4.5')).toBe(false);
+  expect(sameRateText('abc', 'abc')).toBe(true);
 });

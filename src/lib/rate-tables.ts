@@ -224,3 +224,22 @@ export function unfinishedTableProblem(typed: Record<string, RateTable> | undefi
   }
   return undefined;
 }
+
+/** The table with a new effective date, which starts as a copy of the nearest earlier date (or the first); or the problem with the date. */
+export function withEffectiveDate(table: RateTable, input: string): { table: RateTable } | { problem: string } {
+  const date = input.trim();
+  if (!isRealDate(date)) return { problem: 'Use a date like 2027-01-01.' };
+  if (table.versions.some(v => v.date === date)) return { problem: 'That effective date already exists.' };
+  // The nearest earlier date is the natural starting point; with none earlier, the first date.
+  const dated = table.versions.filter(v => isRealDate(v.date));
+  const earlier = dated.filter(v => v.date < date).reduce<RateVersion | undefined>((best, v) => !best || v.date > best.date ? v : best, undefined);
+  const from = earlier ?? dated.reduce<RateVersion | undefined>((best, v) => !best || v.date < best.date ? v : best, undefined);
+  const tiers = from ? from.tiers.map(row => ({ ...row })) : [{ from: '0', to: '', percent: '' }];
+  return { table: { ...table, versions: [...table.versions, { date, tiers }].sort((a, b) => a.date.localeCompare(b.date)) } };
+}
+
+/** Whether a shown value is the value written: the shown one is re-derived from the stored number, so "2.50" shows as "2.5". */
+export function sameRateText(shown: string | undefined, wanted: string): boolean {
+  return shown === wanted
+    || (shown !== undefined && shown.trim() !== '' && wanted !== '' && Number.isFinite(Number(wanted)) && Number(shown) === Number(wanted));
+}
