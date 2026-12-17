@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { runTestResets } from '../../lib/test-reset';
 import { registerDriver, setDriverWait, settled, studioDrivers } from './tour-drivers';
 
 test('a driver call waits for its handler and resolves with its result', async () => {
@@ -28,4 +29,15 @@ test('a driver with no handler rejects naming itself once the wait is over', asy
   setDriverWait(40);
   try { await expect(studioDrivers.toggleHoliday('a', '2027-01-01')).rejects.toThrow('toggleHoliday'); }
   finally { setDriverWait(10_000); }
+});
+
+// A driver call still waiting when a test ends must not run a handler a later test registers: it navigated a later
+// revision page to Open account mid-test (CI runs 50045245287 and 50049322500).
+test('a driver call left waiting by a reset never runs a handler registered after it', async () => {
+  let ran = false;
+  const left = studioDrivers.openAccount();
+  runTestResets();
+  registerDriver('openAccount', async () => { ran = true; });
+  await expect(left).rejects.toThrow('openAccount');
+  expect(ran).toBe(false);
 });

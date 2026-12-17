@@ -25,7 +25,9 @@ let wait = 10_000;
 /** How long a call waits for its handler; tests shorten it. */
 export function setDriverWait(ms: number) { wait = ms; }
 const handlers: { [K in keyof StudioDrivers]?: StudioDrivers[K] } = {};
-onTestReset(() => { wait = 10_000; for (const name of Object.keys(handlers) as (keyof StudioDrivers)[]) delete handlers[name]; });
+// A wait still polling when tests reset ends there (the app never resets): it must not run a later test's handler.
+let generation = 0;
+onTestReset(() => { wait = 10_000; generation += 1; for (const name of Object.keys(handlers) as (keyof StudioDrivers)[]) delete handlers[name]; });
 
 /** Registers the handler of a driver and returns the function that removes it; a later registration replaces an earlier one. */
 export function registerDriver<K extends keyof StudioDrivers>(name: K, run: StudioDrivers[K]): () => void {
@@ -44,7 +46,9 @@ export function useDriver<K extends keyof StudioDrivers>(name: K, run: StudioDri
 export function settled(check: () => boolean, timeout = wait): Promise<void> {
   return new Promise((resolve, reject) => {
     const started = Date.now();
+    const born = generation;
     const poll = () => {
+      if (born !== generation) return reject(new Error('The wait ended with the test that started it.'));
       let ready = false;
       try { ready = check(); } catch (failure) { return reject(failure); }
       if (ready) return resolve();
