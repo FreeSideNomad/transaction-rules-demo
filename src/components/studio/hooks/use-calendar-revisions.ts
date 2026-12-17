@@ -33,16 +33,16 @@ export function useCalendarRevisions(api: AccountApi, ids: string[]): CalendarRe
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    let cached = false;
+    let missed = false;
     for (const id of key ? key.split('\n') : []) {
-      if (cache.has(id)) { cached = true; continue; }
+      if (cache.has(id)) { missed ||= !(id in revisions); continue; }
       fetchOnce(api, id).then(
         () => { if (active) { setFailures(previous => previous.filter(failed => failed !== id)); setLoaded(n => n + 1); } },
         () => { if (active) setFailures(previous => previous.includes(id) ? previous : [...previous, id]); },
       );
     }
     // Another mount's request can land between this render and this effect: render again to show what it cached.
-    if (cached) setLoaded(n => n + 1);
+    if (missed) setLoaded(n => n + 1);
     return () => { active = false; };
   }, [api, key, attempt]);
   const retry = useCallback(() => { setFailures([]); setAttempt(n => n + 1); }, []);

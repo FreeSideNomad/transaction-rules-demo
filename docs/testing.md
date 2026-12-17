@@ -24,8 +24,9 @@ state. The reason is written as a comment in the test.
 
 Each Playwright worker seeds one shared browser context once and saves the workspace as a snapshot (`e2e/fixtures.ts`).
 A test's page starts pristine (storage cleared) and its worker restores the snapshot at boot, but only when an earlier
-page wrote to the workspace: e2e builds mark the workspace after the first write since the snapshot
-(`SqliteStore::mark_changed` before any request that may write, `note_changes` after one that did), and the restore
+page may have written to it: e2e builds mark the workspace before any request other than a GET
+(`SqliteStore::mark_changed`, so a preview or a refused request counts too) and after any request that wrote
+(`note_changes`), and the restore
 skips syncing but keeps its rollback journal, so a page closed mid-restore leaves the workspace whole. Restoring the 12.6 MB workspace for
 every test was most of the suite's time (profiled on CI, runs 50032540701 and 50038702055). Pages runs Chromium in
 three shards of three workers beside its build job: four workers overload the 4-vCPU runner, the whole suite on one

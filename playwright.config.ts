@@ -12,11 +12,11 @@ export default defineConfig({
   timeout: 90_000,
   // Playwright's WebKit keeps OPFS in one store per origin for every persistent profile, so
   // parallel WebKit tests would share (and race on) one database. Chromium isolates each
-  // context's OPFS, so the Pages workflow passes `--workers 4` for its Chromium-only run.
+  // context's OPFS, so the Pages workflow passes `--workers 3 --shard n/3` for its Chromium-only run.
   workers: 1,
   reporter: 'list',
   // Opening, resetting or importing the workspace reseeds 23 live accounts. On a shared CI
-  // runner with four workers that can take longer than 15 s, so CI waits up to 30 s.
+  // runner with three workers that can take longer than 15 s, so CI waits up to 30 s.
   expect: { timeout: process.env.CI ? 30_000 : 15_000 },
   use: {
     baseURL: `http://127.0.0.1:${port}${base}`,

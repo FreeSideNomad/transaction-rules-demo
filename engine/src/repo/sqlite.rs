@@ -163,8 +163,8 @@ impl SqliteStore {
         let synchronous: i64 = target.query_row("PRAGMA synchronous", [], |row| row.get(0)).map_err(storage)?;
         target.execute_batch("PRAGMA synchronous = OFF").map_err(storage)?;
         let restored = backup(&source, &mut target);
-        target.execute_batch(&format!("PRAGMA synchronous = {synchronous}")).map_err(storage)?;
-        restored?;
+        let reset = target.execute_batch(&format!("PRAGMA synchronous = {synchronous}")).map_err(storage);
+        restored.and(reset)?;
         self.clean_at.store(target.total_changes(), Ordering::SeqCst);
         Ok(())
     }
