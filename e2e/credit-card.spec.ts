@@ -3,9 +3,39 @@ import { actionDialog, expect, panel, resetWorkspace, runInDialog, test } from '
 
 test.beforeEach(({ page }) => resetWorkspace(page));
 
+const tiles = (page: Page) => page.locator('.metrics section strong.money');
+
+// One line, no overflow, right-aligned and unbroken, whatever the text inside.
+async function expectOneLineTile(page: Page, index: number) {
+  const box = await tiles(page).nth(index).evaluate((el) => {
+    const style = getComputedStyle(el);
+    return {
+      textAlign: style.textAlign,
+      whiteSpace: style.whiteSpace,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      height: el.getBoundingClientRect().height,
+      lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2,
+    };
+  });
+  expect(box.textAlign).toBe('right');
+  expect(box.whiteSpace).toBe('nowrap');
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+  expect(box.height).toBeLessThan(1.6 * box.lineHeight);
+}
+
 const metric = (page: Page, name: string) => page.locator('.metrics section').filter({ hasText: name }).locator('strong');
 
-test('the revolving card opens with its figures, takes a payment and keeps it after a reload', async ({ page }) => {
+test('the revolving card shows its figures as right-aligned ISO-code amounts, takes a payment through a dialog that traps focus and shows a refusal, lists what the payment triggered, keeps it after a reload and runs day ends', async ({ page }) => {
+  // The accounts list right-aligns its amounts as tabular figures.
+  await page.goto('#/accounts');
+  const cell = page.locator('tr').filter({ hasText: 'Revolving card' }).first().locator('td.numeric').first();
+  await expect(cell).toBeVisible();
+  expect(((await cell.textContent()) ?? '')).toMatch(/^USD\s/);
+  const style = await cell.evaluate((el) => ({ align: getComputedStyle(el).textAlign, variant: getComputedStyle(el).fontVariantNumeric }));
+  expect(style.align).toBe('right');
+  expect(style.variant).toContain('tabular-nums');
+
   await page.goto('#/accounts/credit-card');
   await expect(page.getByRole('heading', { name: 'Revolving card', level: 1, exact: true })).toBeVisible();
   await expect(page.getByText('Revolving credit card · USD · Business date 2026-12-31')).toBeVisible();
@@ -14,31 +44,58 @@ test('the revolving card opens with its figures, takes a payment and keeps it af
   await expect(page.locator('header.page-title').getByRole('button')).toHaveText([
     'Purchase', 'Cash advance', 'Balance transfer', 'Payment', 'Run day ends',
   ]);
+  // The overview tiles show ISO-code amounts on one right-aligned line.
+  const count = await tiles(page).count();
+  expect(count).toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    const text = ((await tiles(page).nth(i).textContent()) ?? '').replace(/ /g, ' ');
+    expect(text).toMatch(/^USD -?[\d,]+\.\d{2,6}$/);
+    await expectOneLineTile(page, i);
+  }
+  // The history right-aligns its amounts and shows no dollar sign.
+  const history = panel(page, 'Posting history');
+  await expect(history).toBeVisible();
+  const header = history.locator('th.numeric').first();
+  await expect(header).toBeVisible();
+  expect(await header.evaluate((el) => getComputedStyle(el).textAlign)).toBe('right');
+  const cells = history.locator('td.numeric');
+  expect(await cells.count()).toBeGreaterThan(0);
+  expect(await cells.first().evaluate((el) => getComputedStyle(el).textAlign)).toBe('right');
+  await expect(page.locator('body')).not.toContainText(/\$\d/);
 
-  await runInDialog(page, 'Payment', 'Post', async dialog => {
-    await dialog.getByLabel('Amount', { exact: true }).fill('100');
-    await dialog.getByLabel('Value date').fill('2026-12-31');
-    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
-  });
+  // The payment dialog traps focus and hands it back.
+  const opener = page.getByRole('button', { name: 'Payment', exact: true });
+  await opener.click();
+  const dialog = actionDialog(page, 'Payment');
+  await expect(dialog.getByLabel('Amount', { exact: true })).toBeFocused();
+  for (let i = 0; i < 8; i++) {
+    await page.keyboard.press('Tab');
+    expect(await dialog.evaluate(node => node.contains(document.activeElement))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+
+  // A post the server refuses shows its error inside the dialog, which stays open.
+  await opener.click();
+  await dialog.getByLabel('Amount', { exact: true }).fill('100');
+  await dialog.getByLabel('Value date').fill('2020-01-01'); // before the account opened
+  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByLabel('Value date').fill('2026-12-31');
+  await expect(dialog).toContainText('Posts Payment of');
+  await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
   // The payment clears no interest, fees or cash advances, so all 100 goes to purchases.
   await expect(metric(page, 'Purchases')).toHaveText('USD 742.46');
 
-  await page.reload();
-  await expect(metric(page, 'Purchases')).toHaveText('USD 742.46');
-});
-
-test('a payment lists the postings it triggered, and each of them names the payment', async ({ page }) => {
-  await page.goto('#/accounts/credit-card');
-  await runInDialog(page, 'Payment', 'Post', async dialog => {
-    await dialog.getByLabel('Amount', { exact: true }).fill('100');
-    await dialog.getByLabel('Value date').fill('2026-12-31');
-    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-  });
-
   // A year of history fills many pages: trace only the payment, so that the ledger lists payments and
   // what they triggered, and go to the last page, where the new payment is.
-  const history = panel(page, 'Posting history');
   await traceOnly(page, 'Payment to allocate');
   await lastPage(page);
   const payment = history.locator('tbody tr').filter({ hasText: 'Triggered postings (5)' }).last();
@@ -52,6 +109,24 @@ test('a payment lists the postings it triggered, and each of them names the paym
     'Payment to balance transfers USD 0.00',
   ]);
   await expect(history.locator('tbody tr').filter({ hasText: 'Triggered by Payment' }).last()).toContainText('Payment to purchases');
+
+  await page.reload();
+  await expect(metric(page, 'Purchases')).toHaveText('USD 742.46');
+
+  // Run day ends goes through a dialog that says what it will run, and runs without a preview.
+  await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
+  const run = actionDialog(page, 'Run day ends');
+  await run.getByLabel('Run through').fill('2027-01-02');
+  await expect(run).toContainText(/Runs day ends from \d{4}-\d{2}-\d{2} to \d{4}-\d{2}-\d{2} \(2 days\)/);
+  await run.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(run).toHaveCount(0);
+  await expect(page.getByText(/Business date 2027-01-02/)).toBeVisible();
+
+  // A 15-digit negative amount stays on one line, also on a phone.
+  await tiles(page).first().evaluate((el) => { el.textContent = 'USD -999,999,999,999,999.00'; });
+  await expectOneLineTile(page, 0);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expectOneLineTile(page, 0);
 });
 
 /** Leaves only the named position traced in the ledger. */
@@ -101,6 +176,7 @@ async function findRow(page: Page, text: string | RegExp) {
   throw new Error('no ledger row with ' + String(text));
 }
 
+// Separate: the journey above pays the card and runs its day ends, which would change the January statement this compares with the untouched twin.
 test('a late-fee waiver on one card shows up when it is compared with its twin', async ({ page }) => {
   // 0. Over 2026 the card paid the statements of January and June in full, in February and July, and so owes no interest on
   // purchases for those cycles (the grace period), while the twin paid part each time and was billed.
