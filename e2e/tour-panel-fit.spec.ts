@@ -136,12 +136,16 @@ test('a window that narrows under an open dialog leaves the page ending at the p
   const dialog = page.locator('[data-tour="dialog"]');
   await expect(dialog).toBeVisible();
   await page.setViewportSize(PHONE);
-  await page.keyboard.press('Escape');
-  await expect(dialog).toHaveCount(0);
-  await expect.poll(async () => {
+  const endsAtPanel = async () => {
     const { bodyBottom, panelTop } = await bodyEnd(page);
     return Math.abs(bodyBottom - panelTop) <= 1 ? 'ends at the panel' : `${bodyBottom} vs ${panelTop}`;
-  }).toBe('ends at the panel');
+  };
+  // Measured while the dialog is still open, not only once it has gone.
+  await expect.poll(endsAtPanel).toBe('ends at the panel');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(endsAtPanel).toBe('ends at the panel');
 });
 
 test('Page Down on the focused panel scrolls the page', async ({ page }) => {

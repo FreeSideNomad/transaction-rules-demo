@@ -295,7 +295,7 @@ html[data-tour-panel] .shell { min-height: 100%; }
 @media print {
   html[data-tour-panel] { overflow: visible; }
   html[data-tour-panel] body { height: auto; width: auto; overflow: visible; }
-  .tour-card, .tour-spotlight { display: none; }
+  .tour-card, .tour-spotlight, .tour-pointer { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-spotlight { transition: none; } }
 .tour-pointer { position: fixed; top: 0; left: 0; z-index: 62; width: 18px; height: 18px; margin: -9px 0 0 -9px;
