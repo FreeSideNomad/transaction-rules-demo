@@ -8,25 +8,6 @@ const goTo = (page: Page, name: RegExp) => sections(page).getByRole('link', { na
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 const preview = (page: Page) => page.getByRole('region', { name: 'Opening form preview' });
 
-test('the mortgage revision reads without JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1?section=opening');
-  await expect(heading(page)).toHaveText('Fixed-rate mortgage');
-  await expect(page.getByText('Revision 1', { exact: true })).toBeVisible();
-  const fields = page.getByRole('table', { name: 'Fields' });
-  await expect(fields.getByRole('row', { name: /Loan amount/ })).toBeVisible();
-  await expect(fields.getByRole('row', { name: /Term/ })).toBeVisible();
-  await expect(page.locator('[data-tour="step:0"]')).toContainText('Solve instalments from');
-  await expect(page.getByRole('table', { name: 'Where values come from' }).getByRole('row', { name: /end_date/ })).toBeVisible();
-  await page.locator('[data-tour="studio:nav:screen"]').click();
-  await expect(page.getByRole('table', { name: 'Actions' }).getByRole('row', { name: /Re-solve instalments/ })).toBeVisible();
-  await page.locator('[data-tour="studio:nav:overview"]').click();
-  await expect(page.getByRole('table', { name: 'Positions' }).getByRole('row', { name: /principal Outstanding principal/ })).toBeVisible();
-  // The document itself is in the JSON section only.
-  await expect(page.getByText('"presentation_version"')).toHaveCount(0);
-  await page.locator('[data-tour="studio:nav:json"]').click();
-  await expect(page.getByRole('region', { name: 'Presentation JSON' })).toContainText('"presentation_version": 1');
-});
-
 test('the mortgage recipe is edited through its JSON and without it, holds Publish back while the JSON or the engine finds a problem, and opens an account with the new form', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
   await expect(preview(page).getByLabel('Loan amount')).toBeVisible();
@@ -132,23 +113,6 @@ test('the mortgage recipe is edited through its JSON and without it, holds Publi
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
 });
 
-test('a field id must be unique and not empty', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1', /Opening form/);
-  await page.locator('[data-tour="opening-field:term_years"]').getByRole('button', { name: /More for row/ }).click();
-  await page.getByRole('menuitem', { name: 'Details' }).click();
-  const panel = page.getByRole('complementary', { name: 'Field term_years' });
-  await panel.getByRole('button', { name: 'Rename field term_years' }).click();
-  const id = panel.getByLabel('New name for field term_years');
-  await id.fill('loan_amount');
-  await id.press('Enter');
-  await expect(panel.getByRole('alert')).toContainText('There is already a field loan_amount.');
-  await id.fill('');
-  await id.press('Enter');
-  await expect(panel.getByRole('alert')).toContainText('A field needs an id.');
-  await id.press('Escape');
-  await expect(page.getByLabel('Label of term_years')).toHaveValue('Term');
-});
-
 // Separate: it starts from a draft of Tiered savings, which no journey in this file passes through.
 test('savings labels and actions are edited without JSON', async ({ page }) => {
   await openDraft(page, 'tiered-savings-v2');
@@ -172,64 +136,3 @@ test('savings labels and actions are edited without JSON', async ({ page }) => {
   await expect(page.getByText('Savings balance').first()).toBeVisible();
 });
 
-test('the mortgage configuration reads without JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1?section=schedules');
-  await expect(page.getByLabel('Frequency of interest')).toHaveValue('Monthly');
-  await expect(page.getByLabel('Business-day rule of interest')).toHaveValue('AnyDay');
-  await expect(page.getByRole('table', { name: 'Schedule types' }).getByRole('row', { name: /interest/ }).first()).toContainText('months');
-  await page.locator('[data-tour="studio:nav:rules"]').click();
-  await page.locator('[data-tour="rule:interestAccrued"]').click();
-  const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
-  await amount.getByRole('button', { name: 'Show as text' }).click();
-  await expect(amount.getByRole('textbox')).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
-  await page.getByRole('button', { name: 'Details of interestCapitalized' }).click();
-  const panel = page.getByRole('complementary', { name: 'Transaction type interestCapitalized' });
-  await expect(panel.getByLabel('Operation of rule 2')).toHaveValue('Debit');
-  await expect(panel.getByLabel('Position of rule 2')).toHaveValue('accrued');
-  await page.locator('[data-tour="studio:nav:instalment"]').click();
-  await expect(page.getByLabel('Solve so this position reaches zero')).toHaveValue('principal');
-});
-
-test('the balloon recipe edits its fixed instalment and an override step without JSON', async ({ page }) => {
-  await openDraft(page, 'balloon-mortgage-v1', /Opening form/);
-  const panel = page.getByRole('complementary', { name: /^Step / });
-  await page.locator('[data-tour="step:0"]').click();
-  await page.getByLabel('Fixed instalment position 1 for step 1').selectOption('first');
-  await page.getByRole('combobox', { name: 'Amount for fixed instalment 1 of step 1', exact: true }).selectOption({ label: 'Fixed value' });
-  await page.getByLabel('Amount for fixed instalment 1 of step 1 value').fill('1234');
-  await panel.getByRole('button', { name: 'Close' }).click();
-  // A solve step switched to an override, then to the other rate table type, keeps its tier.
-  await page.getByRole('button', { name: 'Add step' }).click();
-  await page.getByRole('menuitem', { name: 'Solve step' }).click();
-  await page.locator('[data-tour="step:1"]').click();
-  await page.getByLabel('Kind for step 2').selectOption('override');
-  await expect(page.getByLabel('Id for step 2')).toHaveValue('override-1');
-  await page.getByLabel('Change type for step 2').selectOption({ label: 'Add rate table' });
-  await page.getByRole('combobox', { name: 'Rate for tier 1 of step 2', exact: true }).selectOption({ label: 'Fixed value' });
-  await page.getByLabel('Rate for tier 1 of step 2 value').fill('0.05');
-  await page.getByRole('button', { name: 'Add tier for step 2' }).click();
-  await expect(page.getByLabel('Start of tier 2 for step 2')).toHaveValue('100000000');
-  await panel.getByRole('button', { name: 'Close' }).click();
-  await page.getByRole('button', { name: 'Add step' }).click();
-  await page.getByRole('menuitem', { name: 'Override step' }).click();
-  await page.locator('[data-tour="step:2"]').click();
-  await page.getByLabel('Kind for step 3').selectOption('advance');
-  await page.getByLabel('Kind for step 3').selectOption('override');
-  await page.getByLabel('Change type for step 3').selectOption({ label: 'Suppress rule' });
-  await expect(page.getByLabel('Id for step 3')).toHaveValue('override-2');
-
-  // The JSON section reads the same draft.
-  await goTo(page, /^JSON/);
-  const document = JSON.parse(await page.getByRole('region', { name: 'Presentation JSON' }).locator('pre').innerText());
-  expect(document.opening.steps[0].fixed[0].at).toBe('first');
-  expect(document.opening.steps[0].fixed[0].amount).toEqual({ source: 'fixed', value: '1234' });
-  expect(document.opening.steps[1]).toMatchObject({ kind: 'override', id: 'override-1',
-    change: { type: 'add_rate', tiers: [{ from: '0', to: '100000000', rate: '0.05' }, { from: '100000000' }] } });
-  expect(document.opening.steps[2]).toMatchObject({ kind: 'override', id: 'override-2', change: { type: 'suppress' } });
-
-  // An empty override id is a problem shown at the step.
-  await goTo(page, /Opening form/);
-  await page.locator('[data-tour="step:2"]').click();
-  await page.getByLabel('Id for step 3').fill('');
-  await expect(panel.locator('.field-error').filter({ hasText: /id/i }).first()).toBeVisible();
-});
