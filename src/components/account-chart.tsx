@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { AccountChart as Chart } from '../account-api';
 import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex } from '../lib/chart';
 import { formatMoney } from '../lib/account-money';
@@ -7,8 +7,21 @@ import { formatMoney } from '../lib/account-money';
 const W = 720, H = 260, LEFT = 48, RIGHT = 672, TOP = 16, BOTTOM = 216;
 const AREA_COLOURS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'];
 const LINE_COLOURS = ['var(--chart-line)', 'var(--chart-line-2)', 'var(--chart-line-3)'];
+const HATCH_ANGLES = [45, -45, 90, 0];
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const num = (value: string | undefined) => Number(value ?? 0);
+
+/** A marker whose shape belongs to one line: circle, square, triangle. Hollow when projected. */
+function LineMarker({ n, x, y, colour, projected, size = 3.5 }: {
+  n: number; x: number; y: number; colour: string; projected: boolean; size?: number;
+}) {
+  const props = { fill: projected ? 'var(--surface)' : colour, stroke: colour, strokeWidth: 1.5 };
+  switch (n % 3) {
+    case 0: return <circle cx={x} cy={y} r={size} {...props} />;
+    case 1: return <rect x={x - size} y={y - size} width={size * 2} height={size * 2} {...props} />;
+    default: return <polygon points={`${x},${y - size - 1} ${x + size + 1},${y + size} ${x - size - 1},${y + size}`} {...props} />;
+  }
+}
 
 /** Marks laid over a posted fill so series differ by pattern as well as colour. */
 function Marks({ n, size = 8 }: { n: number; size?: number }) {
@@ -30,7 +43,7 @@ function Defs({ prefix, count }: { prefix: string; count: number }) {
           <pattern key={`f${i}`} id={`${prefix}-fill-${i}`} width="8" height="8" patternUnits="userSpaceOnUse">
             <rect width="8" height="8" fill={colour} /><Marks n={i} />
           </pattern>,
-          <pattern key={`h${i}`} id={`${prefix}-hatch-${i}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <pattern key={`h${i}`} id={`${prefix}-hatch-${i}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform={`rotate(${HATCH_ANGLES[i % HATCH_ANGLES.length]})`}>
             <rect width="6" height="6" fill={colour} opacity="0.12" />
             <path d="M0 0V6" stroke={colour} strokeWidth="2" />
           </pattern>,
@@ -52,7 +65,24 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
   const prefix = useId().replace(/:/g, '');
   const [active, setActive] = useState<number | null>(null);
   const [table, setTable] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
   const count = chart.points.length;
+
+  // Keep the tooltip inside the frame: beside the point when it fits, flipped or pinned otherwise.
+  useLayoutEffect(() => {
+    const frame = frameRef.current, tip = tipRef.current, svg = svgRef.current;
+    if (!frame || !tip || !svg || active === null) return;
+    const ctm = svg.getScreenCTM?.();
+    const xUser = chart.points.length > 1 ? LEFT + (RIGHT - LEFT) * active / (chart.points.length - 1) : (LEFT + RIGHT) / 2;
+    const box = frame.getBoundingClientRect();
+    const px = ctm ? xUser * ctm.a + ctm.e - box.left : (xUser / W) * box.width;
+    const width = tip.offsetWidth;
+    let left = px + 10 + width <= box.width ? px + 10 : px - 10 - width;
+    left = Math.max(0, Math.min(left, box.width - width));
+    tip.style.left = `${left}px`;
+  }, [active, chart]);
   if (!count) return null;
 
   const today = businessIndex(chart);
@@ -96,10 +126,29 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
   const labelled = chart.points.map((_, i) => i).filter(i => i % step === 0 || i === count - 1)
     .filter(i => i === count - 1 || count - 1 - i >= step / 2 || step === 1);
 
+  /** Nearest point index for a client position, mapped through the SVG's own transform (handles letterboxing). */
+  const indexAt = (svg: SVGSVGElement, clientX: number, clientY: number): number | null => {
+    const ctm = svg.getScreenCTM?.();
+    let x: number;
+    if (ctm && ctm.a) {
+      const inverse = ctm.inverse();
+      x = inverse.a * clientX + inverse.c * clientY + inverse.e;
+    } else {
+      const box = svg.getBoundingClientRect();
+      if (!box.width) return null;
+      x = (clientX - box.left) * W / box.width;
+    }
+    return nearestIndex(xs, x);
+  };
   const move = (event: PointerEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (!box.width) return;
-    setActive(nearestIndex(xs, (event.clientX - box.left) * W / box.width));
+    const index = indexAt(event.currentTarget, event.clientX, event.clientY);
+    if (index !== null) setActive(index);
+  };
+  const leave = (event: PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType !== 'touch') setActive(null);
+  };
+  const click = (event: MouseEvent<SVGSVGElement>) => {
+    go(indexAt(event.currentTarget, event.clientX, event.clientY) ?? active);
   };
   const go = (index: number | null) => {
     if (index === null) return;
@@ -117,16 +166,16 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
 
   const point = active === null ? null : chart.points[active];
   const lineSeries = chart.series.map((series, index) => ({ series, index })).filter(({ series }) => series.kind === 'line');
+  const markStride = Math.max(1, Math.ceil(count / 24));
   const limit = chart.series.find(series => series.kind === 'limit');
-  const leftOfTooltip = active !== null && xs[active] > (LEFT + RIGHT) / 2;
 
   return (
     <div className="account-chart-card" data-testid="account-chart">
-      <div className="account-chart-frame">
-        <svg className="account-chart" viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
+      <div className="account-chart-frame" ref={frameRef}>
+        <svg ref={svgRef} className="account-chart" viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
           aria-label={chartSummary(chart, currency)}
-          onPointerMove={move} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
-          onKeyDown={key} onClick={() => go(active)}>
+          onPointerDown={move} onPointerMove={move} onPointerLeave={leave} onBlur={() => setActive(null)}
+          onKeyDown={key} onClick={click}>
           <Defs prefix={prefix} count={Math.max(1, areas.length)} />
           {ticks(left).map(value => (
             <g key={`l${value}`}>
@@ -140,6 +189,7 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
           <line x1={LEFT} x2={RIGHT} y1={y(0, 'left')} y2={y(0, 'left')} className="chart-zero" />
           {stacks.map(stack => (
             <g key={stack.series.id} data-series={stack.series.id}>
+              {count === 1 && <line x1={xs[0]} x2={xs[0]} y1={y(stack.lower[0], 'left')} y2={y(stack.upper[0], 'left')} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="8" />}
               {today > 0 && <polygon points={polygon(stack, 0, today)} fill={`url(#${prefix}-fill-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" />}
               {today < count - 1 && <polygon points={polygon(stack, today, count - 1)} fill={`url(#${prefix}-hatch-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" strokeDasharray="4 3" />}
             </g>
@@ -150,6 +200,9 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
               <g key={series.id} data-series={series.id} fill="none" stroke={colour} strokeWidth="2">
                 {today > 0 && <polyline points={line(series.id, side, 0, today)} />}
                 {today < count - 1 && <polyline points={line(series.id, side, today, count - 1)} strokeDasharray="5 3" />}
+                {chart.points.map((pt, i) => i % markStride === 0 || i === count - 1 ? (
+                  <LineMarker key={i} n={n} x={xs[i]} y={y(num(pt.values[series.id]), side)} colour={colour} projected={i > today} />
+                ) : null)}
               </g>
             );
           })}
@@ -173,8 +226,7 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
           )}
         </svg>
         {point && active !== null && (
-          <div className="chart-tooltip" role="status"
-            style={{ left: `${(xs[active] / W) * 100}%`, transform: leftOfTooltip ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}>
+          <div className="chart-tooltip" role="status" ref={tipRef}>
             <strong>{point.date}</strong>
             <span>{point.projected ? 'Projected' : 'Posted'}</span>
             {chart.series.map(series => (
@@ -194,7 +246,10 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
                   <rect width="22" height="12" fill={`url(#${prefix}-fill-${area.areaIndex})`} stroke={AREA_COLOURS[area.areaIndex % 4]} />
                 </> : series.kind === 'limit'
                   ? <line x1="0" x2="22" y1="6" y2="6" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="2 3" />
-                  : <line x1="0" x2="22" y1="6" y2="6" stroke={LINE_COLOURS[Math.max(0, lineIndex) % LINE_COLOURS.length]} strokeWidth="2" />}
+                  : <>
+                    <line x1="0" x2="22" y1="6" y2="6" stroke={LINE_COLOURS[Math.max(0, lineIndex) % LINE_COLOURS.length]} strokeWidth="2" />
+                    <LineMarker n={Math.max(0, lineIndex)} x={11} y={6} colour={LINE_COLOURS[Math.max(0, lineIndex) % LINE_COLOURS.length]} projected={false} size={3} />
+                  </>}
               </svg>
               {series.label}
             </li>
