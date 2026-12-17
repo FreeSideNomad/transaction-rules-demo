@@ -212,3 +212,20 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - a calendar cannot be bound into a draft that is being published → kept
 - a failed publish shows the draft the outcome left, without the calendar edit that was published → kept
 - a change that cannot be saved because the draft is gone is reported → kept
+
+## e2e/configuration-editor.spec.ts (task 6a)
+- a transaction type is added with a rule and appears in the JSON and the suggested note → left for component test (its logic: src/lib/configuration-note.test.ts::configuration note added, removed and changed, matched by name; src/lib/configuration-edit.test.ts::configuration edits addItem appends blank items and keeps unknown members)
+- valid JSON with the wrong shape is refused with a problem and the sections still show the draft → moved to src/components/studio/sections/json-check.test.ts::valid JSON with the wrong shape is refused before anything else is checked (shape: src/lib/configuration-doc.test.ts::configurationProblem reports a type without rules)
+- an expression is built from the Insert menu, validated, then broken → merged into "an unreachable server is named as such, the palette can be retried, and then an expression is built from the Insert menu, validated and broken"
+- the palette and validation show why the server rejected the names → kept (a 422 with diagnostics mapped through the worker)
+- an unreachable server is named as such, and the palette can be retried → merged into "an unreachable server is named as such, the palette can be retried, and then an expression is built from the Insert menu, validated and broken"
+- renaming a position follows its rules, expressions and labels, publishes and opens an account → kept
+- a refused rename names the problem and leaves the draft unchanged → deleted, covered by src/lib/configuration-rename.test.ts::rename refusals leave the documents alone
+- names, replay minimums and settings are edited in Overview → moved to src/components/studio/sections/overview-values.test.ts::a whole-number setting takes digits, is removed when cleared, and refuses a minus sign or a fraction; the edits covered by src/lib/configuration-edit.test.ts::configuration edits replay minimums: set, delete, empty map removed, ::settings: set, null deletes, absent keeps and ::names: add takes the first unused number, remove drops by index
+- a property rename reaches the presentation labels → moved to src/lib/configuration-rename.test.ts::rename property renames its presentation label
+- a name the engine refuses is counted on Overview and listed in the problems → left for component test (engine: engine/src/tests/service.rs::a_duplicate_name_is_reported_and_expressions_are_skipped)
+- a month-end interest schedule and a savings constraint publish and read back → kept
+- a new Account Type is named in Overview and an existing one cannot be renamed → left for component test
+- renaming a transaction type follows the instalment and the presentation label without JSON → deleted, covered by src/lib/configuration-rename.test.ts::rename transaction type
+- a trigger cycle, and a type that is frozen and internal, are counted and marked where they are fixed → left for component test (engine: engine/src/tests/service.rs::schedules_kinds_and_cycles_are_checked)
+- the header badge keeps the page-chrome style, not the Terms badge style → left for component test

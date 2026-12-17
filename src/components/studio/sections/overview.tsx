@@ -4,6 +4,7 @@ import { rename, usesOf, type NameKind } from '../../../lib/configuration-rename
 import { UNITS, emptyDocument, prune, type Label, type Presentation } from '../../../lib/presentation-doc';
 import { setAccountType, setLabel, type LabelKind } from '../../../lib/presentation-edit';
 import { DiagnosticBadge, EditableTable, InlineName, SectionCard, TextCell, type Column } from '../ui';
+import { settingNumber, whole } from './overview-values';
 import type { SectionProps } from './types';
 
 type Kind = Extract<NameKind, 'position' | 'property' | 'date'>;
@@ -20,8 +21,6 @@ const dropLabel = (p: Presentation | undefined, kind: LabelKind, name: string): 
   return prune({ ...p, [kind]: rest });
 };
 
-/** A whole number, or nothing at all, typed into a text cell. */
-const whole = (text: string) => /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
 
 function Field({ title, problem, children }: { title: string; problem?: string; children: ReactNode }) {
   return <div className="studio-field"><span className="studio-field-label">{title}</span>{children}
@@ -33,7 +32,7 @@ function Identity({ configuration: c, presentation: p, readOnly, edit, draft }: 
   const setProblem = (key: string, problem?: string) => setProblems(previous => ({ ...previous, [key]: problem }));
   const label = (patch: Partial<Label>) => edit((cc, pp) => ({ configuration: cc, presentation: setAccountType(pp ?? emptyDocument, patch) }));
   const number = (key: 'version' | 'max_back_value_days') => (text: string) => {
-    const value = text.trim() === '' ? null : whole(text);
+    const value = settingNumber(text);
     if (value === undefined) return setProblem(key, 'Enter a whole number.');
     setProblem(key); edit(cc => ({ configuration: setSettings(cc, { [key]: value }) }));
   };

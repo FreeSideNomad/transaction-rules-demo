@@ -85,6 +85,10 @@ describe('rename', () => {
     expect((r.presentation as any).actions[3].property).toBe('spread');
     expect(Object.keys((r.presentation as any).opening.properties)).toEqual(['spread']);
   });
+  test('property renames its presentation label', () => {
+    const r = ok(rename(savings, savingsP, 'property', 'margin', 'bonus_margin'));
+    expect((r.presentation as any).properties).toEqual({ bonus_margin: (savingsP as any).properties.margin });
+  });
   test('transaction type renames the opening transaction and actions', () => {
     const r = ok(rename(savings, savingsP, 'transaction_type', 'deposit', 'credit'));
     expect((r.presentation as any).opening.opening_transaction.transaction_type).toBe('credit');

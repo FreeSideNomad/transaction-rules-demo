@@ -39,51 +39,6 @@ test('a transaction type is added with a rule and appears in the JSON and the su
   await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/Transactions: added bonus/);
 });
 
-test('valid JSON with the wrong shape is refused with a problem and the sections still show the draft', async ({ page }) => {
-  await openDraft(page, 'tiered-savings-v2', /^JSON/);
-  const config = page.getByRole('region', { name: 'Configuration JSON' });
-  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
-  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
-  const configuration = JSON.parse(await text.inputValue());
-  configuration.transaction_types = [{ name: 'a' }];
-  await text.fill(JSON.stringify(configuration));
-  await expect(config.getByRole('alert')).toContainText('transaction_types[0] has no rules list.');
-  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  await goTo(page, /Transactions & rules/);
-  await expect(page.getByRole('table', { name: 'Transaction types' })).toContainText('deposit');
-});
-
-/** The interest rule's amount of the mortgage, in text. */
-async function openInterestAmount(page: Page) {
-  await openDraft(page, 'fixed-mortgage-v1', /Transactions & rules/);
-  await page.locator('[data-tour="rule:interestAccrued"]').click();
-  const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
-  await amount.getByRole('button', { name: 'Show as text' }).click();
-  return amount;
-}
-
-test('an expression is built from the Insert menu, validated, then broken', async ({ page }) => {
-  const amount = await openInterestAmount(page);
-  const box = amount.getByRole('textbox');
-  const insert = async (item: string | RegExp, exact = false) => {
-    await amount.getByRole('button', { name: 'Insert' }).click();
-    await page.getByRole('menuitem', { name: item, exact }).click();
-  };
-  await box.fill('');
-  await insert('account.principal');
-  await insert('*', true);
-  // A function arrives with its parameters.
-  await insert(/accountType\.interest\.get_rate/);
-  await expect(box).toHaveValue(/^account\.principal \* accountType\.interest\.get_rate\(.+\)$/);
-  await box.fill('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
-  await box.press('Enter');
-  await expect(amount.getByRole('status')).toHaveText('Valid · number');
-  await box.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
-  await box.press('Enter');
-  await expect(amount.getByRole('status')).not.toHaveText(/^Valid/);
-  await expect(amount.getByRole('status')).not.toHaveText('');
-});
-
 test('the palette and validation show why the server rejected the names', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1');
   const broken = await applyConfiguration(page, c => { c.properties = [...c.properties, c.properties[0]]; });
@@ -119,7 +74,7 @@ const dropRequests = (page: Page, path: string) => page.evaluate(path => {
 const droppedRequests = (page: Page) => page.evaluate(() => (window as unknown as { __asked?: number }).__asked ?? 0);
 const restoreRequests = (page: Page) => page.evaluate(() => { delete (window as unknown as { __drop?: string }).__drop; });
 
-test('an unreachable server is named as such, and the palette can be retried', async ({ page }) => {
+test('an unreachable server is named as such, the palette can be retried, and then an expression is built from the Insert menu, validated and broken', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1', /Transactions & rules/);
   await page.locator('[data-tour="rule:interestAccrued"]').click();
   const amount = page.locator('[data-tour="rule:interestAccrued:amount"]');
@@ -144,6 +99,27 @@ test('an unreachable server is named as such, and the palette can be retried', a
   await page.getByRole('menuitem', { name: 'Retry the palette' }).click();
   await expect(page.getByRole('menuitem', { name: 'account.principal' })).toBeVisible();
   await expect(page.getByText(/The palette is unavailable/)).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // With the server back, an expression is built from the Insert menu, validated, then broken.
+  const box = amount.getByRole('textbox');
+  const insert = async (item: string | RegExp, exact = false) => {
+    await amount.getByRole('button', { name: 'Insert' }).click();
+    await page.getByRole('menuitem', { name: item, exact }).click();
+  };
+  await box.fill('');
+  await insert('account.principal');
+  await insert('*', true);
+  // A function arrives with its parameters.
+  await insert(/accountType\.interest\.get_rate/);
+  await expect(box).toHaveValue(/^account\.principal \* accountType\.interest\.get_rate\(.+\)$/);
+  await box.fill('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
+  await box.press('Enter');
+  await expect(amount.getByRole('status')).toHaveText('Valid · number');
+  await box.fill('account.principal * accountType.interest.get_rate(value_date, account.principal / 365');
+  await box.press('Enter');
+  await expect(amount.getByRole('status')).not.toHaveText(/^Valid/);
+  await expect(amount.getByRole('status')).not.toHaveText('');
 });
 
 test('renaming a position follows its rules, expressions and labels, publishes and opens an account', async ({ page }) => {
@@ -177,68 +153,6 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   // The account opens and shows its solved schedule under the renamed position.
   await expect(page.getByRole('heading', { name: 'Instalment schedule' })).toBeVisible();
   await expect(page.getByText('USD 1,104.76').first()).toBeVisible();
-});
-
-test('a refused rename names the problem and leaves the draft unchanged', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1', /^JSON/);
-  const before = await jsonOf(page).innerText();
-  await goTo(page, /Overview/);
-  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'Rename accrued' }).click();
-  const name = page.getByLabel('New name for accrued');
-  await name.fill('principal');
-  await name.press('Enter');
-  await expect(page.getByRole('alert').filter({ hasText: 'Another position is named principal.' })).toBeVisible();
-  await name.press('Escape');
-  await goTo(page, /^JSON/);
-  expect(await jsonOf(page).innerText()).toBe(before);
-});
-
-test('names, replay minimums and settings are edited in Overview', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1');
-  const positions = page.getByRole('table', { name: 'Positions' });
-  await positions.getByRole('button', { name: 'Add position' }).or(page.getByRole('button', { name: 'Add position' })).click();
-  const minimum = positions.getByLabel('Replay minimum of position1');
-  await minimum.fill('0.01');
-  await minimum.press('Enter');
-  const days = page.getByLabel('Max back-value days');
-  await days.fill('30');
-  await days.press('Tab');
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).toContainText('"position1": "0.01"');
-  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
-  await goTo(page, /Overview/);
-  // Only whole numbers are accepted: a minus sign is refused where it was typed and the setting stays.
-  await days.fill('-5');
-  await days.press('Tab');
-  await expect(page.getByText('Enter a whole number.')).toBeVisible();
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
-  await goTo(page, /Overview/);
-  await days.fill('');
-  await days.press('Tab');
-  const version = page.getByLabel('Version', { exact: true });
-  await version.fill('2');
-  await version.press('Tab');
-  await version.fill('');
-  await version.press('Tab');
-  await positions.getByRole('row').filter({ has: page.getByRole('button', { name: 'Rename position1' }) }).getByRole('button', { name: /More for row/ }).click();
-  await page.getByRole('menuitem', { name: /Delete/ }).click();
-  await expect(page.getByRole('button', { name: 'Rename position1' })).toHaveCount(0);
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).not.toContainText('max_back_value_days');
-  await expect(jsonOf(page)).not.toContainText('"version"');
-  await expect(jsonOf(page)).not.toContainText('position1');
-});
-
-test('a property rename reaches the presentation labels', async ({ page }) => {
-  await openDraft(page, 'tiered-savings-v2');
-  const properties = page.getByRole('table', { name: 'Properties' });
-  await properties.getByRole('button', { name: 'Rename margin' }).click();
-  const name = page.getByLabel('New name for margin');
-  await name.fill('bonus_margin');
-  await name.press('Enter');
-  await expect(properties.getByLabel('Label of bonus_margin')).toBeVisible();
-  await expect(properties.getByLabel('Label of margin')).toHaveCount(0);
 });
 
 test('a name the engine refuses is counted on Overview and listed in the problems', async ({ page }) => {
@@ -298,19 +212,6 @@ test('a new Account Type is named in Overview and an existing one cannot be rena
   await openDraft(page, 'tiered-savings-v2');
   await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Identity' })).toContainText('tiered_savings');
-});
-
-test('renaming a transaction type follows the instalment and the presentation label without JSON', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1', /Transactions & rules/);
-  const row = page.locator('[data-tour="transaction-type:redemption"]');
-  await row.getByRole('button', { name: 'Rename redemption' }).click();
-  const name = page.getByLabel('New name for redemption');
-  await name.fill('repayment');
-  await name.press('Enter');
-  await expect(page.locator('[data-tour="transaction-type:repayment"]').getByLabel('Label of repayment')).toHaveValue('Repayment');
-  await expect(page.getByLabel('Label of redemption')).toHaveCount(0);
-  await goTo(page, /Instalment/);
-  await expect(page.getByLabel('Posts', { exact: true })).toHaveValue('repayment');
 });
 
 test('a trigger cycle, and a type that is frozen and internal, are counted and marked where they are fixed', async ({ page }) => {
