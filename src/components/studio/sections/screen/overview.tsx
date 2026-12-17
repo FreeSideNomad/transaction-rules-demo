@@ -56,10 +56,12 @@ export function OverviewCard({ presentation, names, display, readOnly, edit }: S
                 onClick={() => setLines(lines.filter((_, at) => at !== index))}><Trash2 /></Button>}
             </div>
             <div className="studio-check-row" role="group" aria-label={`Positions in line ${index + 1}`}>
+              <span id={`line-${index}-hint`} className="sr-only">A line sums at least one position.</span>
               {choices.map(option => {
                 const on = chosen.includes(option.value);
                 return <label key={option.value} className="studio-check"><input type="checkbox" checked={on}
                   disabled={readOnly || (on && chosen.length === 1)}
+                  aria-describedby={on && chosen.length === 1 ? `line-${index}-hint` : undefined}
                   onChange={event => patchLine(index, { positions: toggleLinePosition(chosen, option.value, event.target.checked, positions) })} />{option.label}</label>;
               })}
             </div>

@@ -182,7 +182,7 @@ export function AccountChart({ id, chart, currency, live, hasSchedule }: {
   return (
     <div className="account-chart-card" data-testid="account-chart">
       <div className="account-chart-frame" ref={frameRef}>
-        <svg ref={svgRef} className={navigable ? 'account-chart chart-navigable' : 'account-chart'} viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
+        <svg ref={svgRef} className={navigable ? 'account-chart chart-navigable' : 'account-chart'} viewBox={`0 0 ${W} ${H}`} role="group" aria-roledescription="chart" tabIndex={0}
           aria-label={chartSummary(chart, currency)}
           onPointerDown={move} onPointerMove={move} onPointerLeave={leave} onBlur={() => setActive(null)}
           onKeyDown={key} onClick={click}>
@@ -197,6 +197,9 @@ export function AccountChart({ id, chart, currency, live, hasSchedule }: {
             <text key={`r${value}`} x={RIGHT + 6} y={y(value, 'right') + 4} className="chart-tick chart-tick-right">{compactTick(value)}</text>
           ))}
           <line x1={LEFT} x2={RIGHT} y1={y(0, 'left')} y2={y(0, 'left')} className="chart-zero" />
+          {separate && right[0] < 0 && right[1] > 0 && (
+            <line x1={LEFT} x2={RIGHT} y1={y(0, 'right')} y2={y(0, 'right')} className="chart-zero" />
+          )}
           {stacks.map(stack => (
             <g key={stack.series.id} data-series={stack.series.id}>
               {today > 0 && <polygon points={polygon(stack, 0, today)} fill={`url(#${prefix}-fill-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" />}
@@ -219,7 +222,7 @@ export function AccountChart({ id, chart, currency, live, hasSchedule }: {
             <polyline data-series={limit.id} points={line(limit.id, sideOf('limit'), 0, count - 1)}
               fill="none" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="2 3" />
           )}
-          {hasProjection && (
+          {hasProjection && live && (
             <g className="chart-today">
               <line x1={xs[today]} x2={xs[today]} y1={TOP} y2={BOTTOM} strokeDasharray="4 3" />
               {/* Beside the line, away from the axis labels at either edge. */}
@@ -237,8 +240,12 @@ export function AccountChart({ id, chart, currency, live, hasSchedule }: {
             <line data-point-index={active} x1={xs[active]} x2={xs[active]} y1={TOP} y2={BOTTOM} className="chart-crosshair" />
           )}
         </svg>
+        {/* One persistent live region: it is announced reliably, unlike a node mounted per move. */}
+        <div className="sr-only" role="status" aria-live="polite" data-testid="chart-live">
+          {point ? `${point.date}, ${point.projected ? 'Projected' : 'Posted'}. ${chart.series.map(series => `${series.label} ${formatMoney(point.values[series.id] ?? '0', currency)}`).join('; ')}` : ''}
+        </div>
         {point && active !== null && (
-          <div className="chart-tooltip" role="status" ref={tipRef}>
+          <div className="chart-tooltip" aria-hidden="true" ref={tipRef}>
             <strong>{point.date}</strong>
             <span>{point.projected ? 'Projected' : 'Posted'}</span>
             {chart.series.map(series => (

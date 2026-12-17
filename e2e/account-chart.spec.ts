@@ -6,17 +6,17 @@ test.beforeEach(async ({ page }) => { await resetWorkspace(page); });
 test('a mortgage chart shows its past and projection, and clicks jump to the evidence', async ({ page }) => {
   await page.goto('./#/accounts/detail/fixed-mortgage');
   const chart = page.getByTestId('account-chart');
-  await expect(chart.getByRole('img')).toHaveAttribute('aria-label', /Projected to 2056/);
-  await chart.getByRole('img').focus();
+  await expect(chart.getByRole('group')).toHaveAttribute('aria-label', /Projected to 2056/);
+  await chart.getByRole('group').focus();
   await page.keyboard.press('ArrowRight');
-  await expect(chart.getByRole('status')).toContainText('Projected');
+  await expect(chart.getByTestId('chart-live')).toContainText('Projected');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/schedule\?at=2027-01-01$/);
   await expect(page.locator('tr[data-date^="2027-01"]').first()).toBeInViewport();
   // A window little taller than the chart leaves the ledger below it: the jump must bring it into view.
   await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto('./#/accounts/detail/fixed-mortgage');
-  await chart.getByRole('img').focus();
+  await chart.getByRole('group').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\?from=2026-01-16&to=2026-12-31$/);
   await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).toBeInViewport();
@@ -25,7 +25,7 @@ test('a mortgage chart shows its past and projection, and clicks jump to the evi
 test('a card chart ends today and has a limit', async ({ page }) => {
   await page.goto('./#/accounts/detail/credit-card');
   const chart = page.getByTestId('account-chart');
-  await expect(chart.getByRole('img')).not.toHaveAttribute('aria-label', /Projected/);
+  await expect(chart.getByRole('group')).not.toHaveAttribute('aria-label', /Projected/);
   await expect(chart).toContainText('Limit');
 });
 
@@ -49,13 +49,13 @@ test('at 375 px the chart fits', async ({ page }) => {
 test('a forecast chart shows values without jumping, and an open-ended forecast has none', async ({ page }) => {
   await page.goto('./#/accounts/detail/fixed-mortgage-forecast');
   const chart = page.getByTestId('account-chart');
-  const img = chart.getByRole('img');
+  const img = chart.getByRole('group');
   await expect(img).toHaveAttribute('aria-label', /Projected/);
   await expect(img).not.toHaveClass(/chart-navigable/);
   const url = page.url();
   await img.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(chart.getByRole('status')).toContainText('Projected');
+  await expect(chart.getByTestId('chart-live')).toContainText('Projected');
   await page.keyboard.press('Enter');
   const box = (await img.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -71,8 +71,32 @@ test('a forecast chart shows values without jumping, and an open-ended forecast 
 
 test('a live chart points at what it leads to', async ({ page }) => {
   await page.goto('./#/accounts/detail/fixed-mortgage');
-  const img = page.getByTestId('account-chart').getByRole('img');
+  const img = page.getByTestId('account-chart').getByRole('group');
   await img.focus();
   await page.keyboard.press('ArrowRight');
   await expect(img).toHaveClass(/chart-navigable/);
+});
+
+test('reduced motion leaves no transitions on the chart', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./#/accounts/detail/fixed-mortgage');
+  const chart = page.getByTestId('account-chart');
+  await expect(chart).toBeVisible();
+  await chart.getByRole('group').focus();
+  await page.keyboard.press('ArrowRight');
+  const moving = await chart.evaluate(root =>
+    [...root.querySelectorAll('*')].some(el => getComputedStyle(el).transitionDuration.split(',').some(d => parseFloat(d) > 0)));
+  expect(moving).toBe(false);
+});
+
+test('the chart is one labelled group and announces the active point in a persistent live region', async ({ page }) => {
+  await page.goto('./#/accounts/detail/fixed-mortgage');
+  const chart = page.getByTestId('account-chart');
+  await expect(chart.getByRole('group')).toHaveAttribute('aria-roledescription', 'chart');
+  const live = chart.getByTestId('chart-live');
+  await expect(live).toHaveText('');
+  await chart.getByRole('group').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(live).toContainText('Projected');
+  await expect(chart.locator('.chart-tooltip')).toHaveAttribute('aria-hidden', 'true');
 });

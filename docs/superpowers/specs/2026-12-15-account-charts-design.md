@@ -1,6 +1,6 @@
 # Account overview charts: design
 
-Date: 2026-12-15. Status: approved in brainstorming (sections 1 to 5); awaiting user review of this document.
+Date: 2026-12-15. Status: Implemented 2026-12-17 on claude/account-charts; see the plan.
 
 ## Goal
 
@@ -98,7 +98,7 @@ The `overview.chart` object in each Account Type's presentation document is repl
 
 ### Points
 
-- **First and last.** The first point is the account's opening date. The last point is the `future.until` date for term accounts, or the business date for open-ended ones.
+- **First and last.** The first point is the account's opening date. The last point is the `future.until` date for term accounts, or the last instalment's due date if that is later (amendment), or the business date for open-ended ones.
 - **In between.** There is a point at every month end. If that gives more than 60 points, there is one at every year end instead, and `granularity` says which.
 - **Business date.** A point always falls on the business date, even between month ends.
 - **`projected` flag.** Points after the business date are `projected: true`, and points on or before it are `false`. A forecast-mode account has no business date in this sense: every point after opening is projected.
@@ -111,7 +111,7 @@ The calculation lives in `engine/src/chart.rs`, called by `Service::account_char
   - Precondition, checked in the plan's first task: stored postings carry per-position changes. If they do not, lines read positions from a replay on a copy, at each point date.
 - **Projected values** (term accounts) come from a projection to `future.until`. It runs on a copy of the account, as the live forecast preview does (`snapshot.projection`: `positions` and `postings`). Areas continue from the posted totals. Lines read projected positions.
 - **The account is never written.** The revision, snapshot and postings are unchanged by a chart request.
-- **Performance.** The plan times the Fixed Mortgage chart in WASM in Chromium. If it is over 300 ms, the response is cached by `(account id, revision)` and invalidated by any write to the account. The measured time is recorded here when known.
+- **Performance.** The plan times the Fixed Mortgage chart in WASM in Chromium. If it is over 300 ms, the response is cached by `(account id, revision)` and invalidated by any write to the account. **Measured:** the native release build takes about 28 ms for the Fixed Mortgage chart, and WASM in Chromium takes 25.9 ms on average. No cache was added.
 
 ## 3. On screen
 
@@ -160,6 +160,17 @@ Term types project to the date in "Future". Open-ended types stop at today.
 | Revolving credit facility | — | Interest (`bill_int`); Commitment fees (`bill_comm`) | Drawn (`drawn`); Limit (`facility_limit`) | separate |
 | Brokerage margin | — | Margin interest and custody fees settled (`settle_margin` + `settle_custody`) | Cash (`cash`); Margin loan (`margin_loan`) | separate |
 | Treasury sweep | — | Swept to reserve (`sweep_out` − `sweep_in`) | Operating (`operating`); Reserve (`sweep_reserve`) | shared |
+
+**Corrections from the build.** Task 4 checked every name and sign against the fixtures and found no additions or subtractions to correct in the table above.
+
+**Recorded outcomes and known gaps.**
+
+- **Maturity-day capitalisation.** End-of-maturity-day capitalisation on start-of-day loans stays outside the chart. For example, the deferred-interest line of `deferred-interest-carried` ends at 1.51, and a mortgage's interest total misses the last day's interest.
+- **Seeded term accounts that have matured.** The seeded certificate of deposit, treasury bond, escrow and invoice factoring all matured before the business date, so they show no projected points. Tests of projection use the personal loan or a mortgage.
+- **Recalculation.** Lines are recomputed in value-date order after back-valued postings. Projected positions come from a replay of the forecast's postings (Credit, Debit and Set, including internal ones). Internal transaction types are rejected in areas, because they have no posted history.
+- **Studio.** The overview editor edits chart lines (several positions each), but not yet areas, `future`, the limit or scales. This is a follow-up.
+- **Credit limit.** The limit is read once, at the business date, not at each point (known gap).
+- **Accessibility.** The chart is a focusable group with a summary name; one persistent live region announces the active point; the right axis gets its own zero rule under `separate` scales; the Today rule is drawn only for live accounts.
 
 The names come from each type's configuration as of 2026-12-15. The plan verifies each name and sign against the fixtures and the identities in section 5. A type whose identity fails gets its lists corrected, not its test loosened.
 
