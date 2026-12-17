@@ -202,6 +202,8 @@ test('a savings draft is relabelled, re-rated, given a new calendar, compared an
     await expect(box).toHaveValue('account.balance * 2');
     // On a narrow screen the rule card opens a sheet, and the menu opens above it: a real click fails if something covers the entry.
     await page.setViewportSize({ width: 800, height: 900 });
+    // The open rule moves into a sheet at this width; Escape is pressed only once the sheet is there to close.
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.locator('[data-tour="rule:interest"]').click();
