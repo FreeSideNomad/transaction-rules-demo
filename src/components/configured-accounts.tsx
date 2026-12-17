@@ -365,7 +365,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>}
       </div>
-      {period && <p className="ledger-period">Showing {period.from} to {period.to} · <a href={configuredAccountPath(id)}>Show all</a></p>}
+      {period && <LedgerPeriod id={id} period={period} settled={chart !== undefined} />}
       <div className="ledger-filters">
         <fieldset>
           <legend>Origin</legend>
@@ -384,6 +384,16 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
         empty={snapshot.postings.length ? 'No postings match the filters.' : 'No postings.'} />
     </section> : <ScheduleTable rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} />)}
   </>;
+}
+
+/** The period a posted chart point limits the ledger to. A jump from the chart brings it into
+ * view, as a jump to the schedule does, once the chart above it has its height. */
+function LedgerPeriod({ id, period, settled }: { id: string; period: { from: string; to: string }; settled: boolean }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (settled) line.current?.scrollIntoView({ block: 'start' });
+  }, [period.from, period.to, settled]);
+  return <p className="ledger-period" ref={line}>Showing {period.from} to {period.to} · <a href={configuredAccountPath(id)}>Show all</a></p>;
 }
 
 const scheduleHeadings: Record<string, string> = { due_date: 'Due date', status: 'Status', amount: 'Current' };

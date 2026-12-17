@@ -13,11 +13,13 @@ test('a mortgage chart shows its past and projection, and clicks jump to the evi
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/schedule\?at=2027-01-01$/);
   await expect(page.locator('tr[data-date^="2027-01"]').first()).toBeInViewport();
+  // A window little taller than the chart leaves the ledger below it: the jump must bring it into view.
+  await page.setViewportSize({ width: 1280, height: 400 });
   await page.goto('./#/accounts/detail/fixed-mortgage');
   await chart.getByRole('img').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\?from=2026-01-16&to=2026-12-31$/);
-  await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).toBeVisible();
+  await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).toBeInViewport();
 });
 
 test('a card chart ends today and has a limit', async ({ page }) => {
