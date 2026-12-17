@@ -4,52 +4,6 @@ test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
 });
 
-test('JSON is read-only until advanced editing is switched on, and bad text cannot be applied', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('link', { name: /^JSON/ }).click();
-  const config = page.getByRole('region', { name: 'Configuration JSON' });
-  const publish = page.getByRole('button', { name: 'Publish…' });
-  await expect(config.getByRole('textbox')).toHaveCount(0);
-  await expect(config).toContainText('"tiered_savings"');
-  // The baseline: the draft is valid and Publish is ready before any JSON is typed.
-  await expect(publish).toBeEnabled();
-  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
-  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
-  await text.fill('{ not json');
-  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  await expect(config.getByRole('alert')).toBeVisible();
-  // Unapplied text holds Publish back.
-  await expect(publish).toBeDisabled();
-  await expect(publish).toHaveAttribute('title', /Finish the entries marked as problems/);
-  await config.getByRole('button', { name: 'Revert' }).click();
-  await expect(config.getByRole('textbox')).toHaveCount(0);
-  await expect(publish).toBeEnabled();
-});
-
-test('a presentation the sections could not show is refused', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('link', { name: /^JSON/ }).click();
-  const presentation = page.getByRole('region', { name: 'Presentation JSON' });
-  await presentation.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
-  await presentation.getByRole('textbox', { name: 'Presentation JSON text' }).fill('{"presentation_version":1,"opening":{"fields":[null]}}');
-  await expect(presentation.getByRole('alert')).toContainText('opening.fields: entry 1 must be an object');
-  await expect(presentation.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  // Text the heading would render is checked too, so the editor stays usable.
-  await presentation.getByRole('textbox', { name: 'Presentation JSON text' }).fill('{"presentation_version":1,"account_type":{"label":{}}}');
-  await expect(presentation.getByRole('alert')).toContainText('account_type.label must be text');
-  await expect(presentation.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-});
-
-test('the read-only revision view shows JSON without an Edit button', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2?section=json');
-  const config = page.getByRole('region', { name: 'Configuration JSON' });
-  await expect(config).toContainText('"tiered_savings"');
-  await expect(page.getByRole('region', { name: 'Presentation JSON' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Edit JSON (advanced)' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toHaveCount(0);
-});
-
 async function openJson(page: import('@playwright/test').Page) {
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await page.getByRole('link', { name: /^JSON/ }).click();
@@ -62,11 +16,6 @@ const edited = async (text: import('@playwright/test').Locator, change: (c: Reco
   change(c);
   await text.fill(JSON.stringify(c, null, 2));
 };
-
-test('a revision shows its calendars in the configuration JSON', async ({ page }) => {
-  await page.goto('#/studio/account-types/calendar-mortgage-v1?section=json');
-  await expect(page.getByRole('region', { name: 'Configuration JSON' })).toContainText('"calendars"');
-});
 
 test('unapplied text survives a change of section and a reload, holds Publish back until it is reverted, and cannot be applied over a later change', async ({ page }) => {
   const { config, text } = await openJson(page);

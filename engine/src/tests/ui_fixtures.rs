@@ -102,6 +102,70 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         ),
     );
 
+    // The seeded mortgages: the Studio's revision view and its drafts start from them.
+    let mortgage = keep(
+        "account-type-fixed-mortgage-v1.json",
+        get(app, "/api/v1/account-type-revisions/fixed-mortgage-v1"),
+    );
+    keep(
+        "account-type-calendar-mortgage-v1.json",
+        get(app, "/api/v1/account-type-revisions/calendar-mortgage-v1"),
+    );
+    keep(
+        "describe-fixed-mortgage-v1.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": mortgage["configuration"], "presentation": mortgage["presentation"] })),
+            200,
+        ),
+    );
+
+    // What the engine refuses in an edited configuration of a seeded type, as the Studio's validation sends it:
+    // a position named like another, and (in the savings type) a trigger cycle with a type both frozen and internal.
+    let mut repeated = mortgage["configuration"].clone();
+    repeated["positions"][1] = repeated["positions"][0].clone();
+    let refused = keep(
+        "validation-repeated-position-refused.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": repeated, "presentation": mortgage["presentation"] })),
+            422,
+        ),
+    );
+    // The Studio asks again without the presentation to learn the names; the configuration's refusal is the same.
+    let bare = json!({ "configuration": repeated });
+    let bare = send(app, "POST", "/api/v1/account-type-validations", &[], Some(bare), 422);
+    assert_eq!(bare, refused);
+    let mut looped = savings["configuration"].clone();
+    let one = looped["transaction_types"][0]["name"].clone();
+    let two = looped["transaction_types"][1]["name"].clone();
+    looped["transaction_types"][0]["frozen"] = json!(true);
+    looped["transaction_types"][0]["internal"] = json!(true);
+    looped["triggered_transactions"] = json!([
+        { "name": "loopA", "trigger": one, "generated": two, "amount_expression": "1" },
+        { "name": "loopB", "trigger": two, "generated": one, "amount_expression": "1" },
+    ]);
+    let refused = keep(
+        "validation-trigger-cycle-refused.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": looped, "presentation": savings["presentation"] })),
+            422,
+        ),
+    );
+    let bare = json!({ "configuration": looped });
+    let bare = send(app, "POST", "/api/v1/account-type-validations", &[], Some(bare), 422);
+    assert_eq!(bare, refused);
+
     // Opening a live account of that type, with the form the open account page sends for these entries.
     let form = json!({
         "mode": "live", "opened_on": "2026-12-01", "currency": "USD",

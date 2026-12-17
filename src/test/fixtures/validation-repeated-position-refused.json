@@ -1,0 +1,21 @@
+{
+  "code": "configuration_invalid",
+  "detail": "The configuration has 3 problem(s).",
+  "diagnostics": [
+    {
+      "code": "duplicate_name",
+      "message": "Another position is named principal.",
+      "path": "/configuration/positions/1"
+    },
+    {
+      "code": "unknown_position",
+      "message": "There is no position named accrued.",
+      "path": "/configuration/transaction_types/0/rules/0/1"
+    },
+    {
+      "code": "unknown_position",
+      "message": "There is no position named accrued.",
+      "path": "/configuration/transaction_types/1/rules/1/1"
+    }
+  ]
+}

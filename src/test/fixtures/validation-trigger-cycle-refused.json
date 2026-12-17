@@ -1,0 +1,16 @@
+{
+  "code": "configuration_invalid",
+  "detail": "The configuration has 2 problem(s).",
+  "diagnostics": [
+    {
+      "code": "invalid_kind",
+      "message": "A transaction type cannot be both frozen and internal.",
+      "path": "/configuration/transaction_types/0/internal"
+    },
+    {
+      "code": "trigger_cycle",
+      "message": "Triggered transactions form a cycle: deposit → daily_interest → deposit.",
+      "path": "/configuration/triggered_transactions/0"
+    }
+  ]
+}

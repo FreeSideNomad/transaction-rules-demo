@@ -1,0 +1,646 @@
+{
+  "base_revision": null,
+  "calendars": [],
+  "configuration": {
+    "dates": [
+      "end_date"
+    ],
+    "instalment": {
+      "schedule": "redemption",
+      "solve_for_date": "end_date",
+      "solve_for_zero_position": "principal",
+      "timing": "StartOfDay",
+      "transaction_type": "redemption"
+    },
+    "name": "mortgage",
+    "positions": [
+      "principal",
+      "accrued",
+      "interest_capitalized"
+    ],
+    "properties": [
+      "advance",
+      "payment"
+    ],
+    "rates": [
+      {
+        "name": "interest",
+        "tiers": {
+          "2000-01-01": [
+            {
+              "from": "0",
+              "rate": "0.0525",
+              "to": "1000000"
+            },
+            {
+              "from": "1000000",
+              "rate": "0.05",
+              "to": "1000000000000"
+            }
+          ]
+        }
+      }
+    ],
+    "schedule_types": [
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": null,
+        "end_type": "NoEnd",
+        "frequency": "Daily",
+        "interval_expression": "1",
+        "name": "accrual",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date"
+      },
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": "account.end_date",
+        "end_type": "EndDate",
+        "frequency": "Monthly",
+        "interval_expression": "1",
+        "name": "interest",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date + months(1)"
+      },
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": "account.end_date",
+        "end_type": "EndDate",
+        "frequency": "Monthly",
+        "interval_expression": "1",
+        "name": "redemption",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date + months(1)"
+      },
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": "account.start_date",
+        "end_type": "EndDate",
+        "frequency": "Daily",
+        "interval_expression": "1",
+        "name": "advance",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date"
+      }
+    ],
+    "scheduled_transactions": [
+      {
+        "amount_expression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+        "name": "interestAccrued",
+        "schedule": "accrual",
+        "timing": "EndOfDay",
+        "transaction_type": "interestAccrued"
+      },
+      {
+        "amount_expression": "account.accrued",
+        "name": "interestCapitalized",
+        "schedule": "interest",
+        "timing": "EndOfDay",
+        "transaction_type": "interestCapitalized"
+      },
+      {
+        "amount_expression": "account.advance",
+        "name": "advance",
+        "schedule": "advance",
+        "timing": "StartOfDay",
+        "transaction_type": "advance"
+      }
+    ],
+    "transaction_types": [
+      {
+        "maximum_precision": true,
+        "name": "interestAccrued",
+        "rules": [
+          [
+            "Credit",
+            "accrued"
+          ]
+        ]
+      },
+      {
+        "maximum_precision": false,
+        "name": "interestCapitalized",
+        "rules": [
+          [
+            "Credit",
+            "interest_capitalized"
+          ],
+          [
+            "Debit",
+            "accrued"
+          ],
+          [
+            "Credit",
+            "principal"
+          ]
+        ]
+      },
+      {
+        "maximum_precision": false,
+        "name": "redemption",
+        "rules": [
+          [
+            "Debit",
+            "principal"
+          ]
+        ]
+      },
+      {
+        "maximum_precision": false,
+        "name": "advance",
+        "rules": [
+          [
+            "Credit",
+            "principal"
+          ]
+        ]
+      }
+    ],
+    "triggered_transactions": []
+  },
+  "descriptor": {
+    "calendars": [],
+    "capabilities": {
+      "backValuationDays": 0,
+      "instalments": true
+    },
+    "dates": [
+      "end_date"
+    ],
+    "modes": [
+      "live",
+      "forecast"
+    ],
+    "name": "mortgage",
+    "positions": [
+      "principal",
+      "accrued",
+      "interest_capitalized"
+    ],
+    "properties": [
+      "advance",
+      "payment"
+    ],
+    "transactionTypes": []
+  },
+  "display": {
+    "account_type": {
+      "description": "Repayment mortgage with a level monthly instalment.",
+      "label": "Fixed-rate mortgage",
+      "name": "mortgage"
+    },
+    "actions": [
+      {
+        "id": "advance",
+        "inputs": {},
+        "kind": "advance",
+        "label": "Run day ends",
+        "modes": [
+          "live"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "forecast",
+        "inputs": {},
+        "kind": "forecast",
+        "label": "Run forecast",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "solve",
+        "inputs": {},
+        "kind": "solve",
+        "label": "Re-solve instalments",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "override",
+        "inputs": {},
+        "kind": "override",
+        "label": "Account override",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "terms"
+      }
+    ],
+    "dates": [
+      {
+        "label": "Maturity date",
+        "name": "end_date"
+      }
+    ],
+    "ledger": {
+      "columns": [
+        "value_date",
+        "action_date",
+        "transaction_type",
+        "origin",
+        "amount"
+      ],
+      "default_filters": {
+        "origins": [
+          "external",
+          "engine",
+          "adjustment"
+        ],
+        "show_accruals": true
+      }
+    },
+    "opening": {
+      "calendars": {
+        "available": [],
+        "default": []
+      },
+      "currency_default": "USD",
+      "dates": {
+        "end_date": {
+          "from": {
+            "source": "opened_on"
+          },
+          "source": "date_offset",
+          "years": {
+            "field": "term_years",
+            "source": "field"
+          }
+        }
+      },
+      "fields": [
+        {
+          "help": "Advanced to the borrower on the opening date.",
+          "id": "loan_amount",
+          "label": "Loan amount",
+          "min": "1",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "required": true,
+          "type": "decimal",
+          "unit": "currency"
+        },
+        {
+          "default": "30",
+          "id": "term_years",
+          "label": "Term",
+          "max": "40",
+          "min": "1",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "type": "integer",
+          "unit": "years"
+        }
+      ],
+      "layout": [
+        {
+          "fields": [
+            "loan_amount",
+            "term_years"
+          ],
+          "title": "Loan"
+        }
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "properties": {
+        "advance": {
+          "field": "loan_amount",
+          "source": "field"
+        },
+        "payment": {
+          "source": "fixed",
+          "value": "0"
+        }
+      },
+      "steps": [
+        {
+          "adjust_final": true,
+          "from": {
+            "source": "opened_on"
+          },
+          "kind": "solve"
+        }
+      ]
+    },
+    "overview": {
+      "chart": {
+        "areas": [
+          {
+            "add": [
+              "redemption"
+            ],
+            "id": "principal",
+            "label": "Principal repaid",
+            "subtract": [
+              "interestCapitalized"
+            ]
+          },
+          {
+            "add": [
+              "interestCapitalized"
+            ],
+            "id": "interest",
+            "label": "Interest paid"
+          }
+        ],
+        "future": {
+          "until": "end_date"
+        },
+        "lines": [
+          {
+            "id": "balance",
+            "label": "Balance",
+            "positions": [
+              "principal"
+            ]
+          }
+        ],
+        "scales": "shared"
+      },
+      "featured_positions": [
+        "principal",
+        "interest_capitalized"
+      ],
+      "summary_instalment": {
+        "label": "Monthly payment"
+      },
+      "summary_position": "principal"
+    },
+    "positions": [
+      {
+        "label": "Outstanding principal",
+        "name": "principal",
+        "unit": "currency"
+      },
+      {
+        "label": "Accrued interest",
+        "name": "accrued",
+        "unit": "currency"
+      },
+      {
+        "label": "Interest charged",
+        "name": "interest_capitalized",
+        "unit": "currency"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Loan amount",
+        "name": "advance",
+        "unit": "currency"
+      },
+      {
+        "label": "Regular payment",
+        "name": "payment",
+        "unit": "currency"
+      }
+    ],
+    "schedule": {
+      "columns": [
+        "due_date",
+        "status",
+        "amount"
+      ],
+      "fixable": true
+    },
+    "transaction_types": [
+      {
+        "accrual": true,
+        "external": false,
+        "label": "Interest accrued",
+        "name": "interestAccrued"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Interest charged",
+        "name": "interestCapitalized"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Repayment",
+        "name": "redemption"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Loan advance",
+        "name": "advance"
+      }
+    ]
+  },
+  "lineage": "mortgage",
+  "note": null,
+  "number": 1,
+  "presentation": {
+    "account_type": {
+      "description": "Repayment mortgage with a level monthly instalment.",
+      "label": "Fixed-rate mortgage"
+    },
+    "actions": [
+      {
+        "id": "advance",
+        "kind": "advance",
+        "label": "Run day ends"
+      },
+      {
+        "id": "forecast",
+        "kind": "forecast",
+        "label": "Run forecast"
+      },
+      {
+        "id": "solve",
+        "kind": "solve",
+        "label": "Re-solve instalments"
+      },
+      {
+        "id": "override",
+        "kind": "override",
+        "label": "Account override",
+        "placement": "terms"
+      }
+    ],
+    "dates": {
+      "end_date": {
+        "label": "Maturity date"
+      }
+    },
+    "opening": {
+      "currency": {
+        "default": "USD"
+      },
+      "dates": {
+        "end_date": {
+          "from": {
+            "source": "opened_on"
+          },
+          "source": "date_offset",
+          "years": {
+            "field": "term_years",
+            "source": "field"
+          }
+        }
+      },
+      "fields": [
+        {
+          "help": "Advanced to the borrower on the opening date.",
+          "id": "loan_amount",
+          "label": "Loan amount",
+          "min": "1",
+          "required": true,
+          "type": "decimal",
+          "unit": "currency"
+        },
+        {
+          "default": "30",
+          "id": "term_years",
+          "label": "Term",
+          "max": "40",
+          "min": "1",
+          "type": "integer",
+          "unit": "years"
+        }
+      ],
+      "layout": [
+        {
+          "fields": [
+            "loan_amount",
+            "term_years"
+          ],
+          "title": "Loan"
+        }
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "properties": {
+        "advance": {
+          "field": "loan_amount",
+          "source": "field"
+        },
+        "payment": {
+          "source": "fixed",
+          "value": "0"
+        }
+      },
+      "steps": [
+        {
+          "adjust_final": true,
+          "from": {
+            "source": "opened_on"
+          },
+          "kind": "solve"
+        }
+      ]
+    },
+    "overview": {
+      "chart": {
+        "areas": [
+          {
+            "add": [
+              "redemption"
+            ],
+            "id": "principal",
+            "label": "Principal repaid",
+            "subtract": [
+              "interestCapitalized"
+            ]
+          },
+          {
+            "add": [
+              "interestCapitalized"
+            ],
+            "id": "interest",
+            "label": "Interest paid"
+          }
+        ],
+        "future": {
+          "until": "end_date"
+        },
+        "lines": [
+          {
+            "id": "balance",
+            "label": "Balance",
+            "positions": [
+              "principal"
+            ]
+          }
+        ],
+        "scales": "shared"
+      },
+      "featured_positions": [
+        "principal",
+        "interest_capitalized"
+      ],
+      "summary_instalment": {
+        "label": "Monthly payment"
+      },
+      "summary_position": "principal"
+    },
+    "positions": {
+      "accrued": {
+        "label": "Accrued interest",
+        "unit": "currency"
+      },
+      "interest_capitalized": {
+        "label": "Interest charged",
+        "unit": "currency"
+      },
+      "principal": {
+        "label": "Outstanding principal",
+        "unit": "currency"
+      }
+    },
+    "presentation_version": 1,
+    "properties": {
+      "advance": {
+        "label": "Loan amount",
+        "unit": "currency"
+      },
+      "payment": {
+        "label": "Regular payment",
+        "unit": "currency"
+      }
+    },
+    "schedule": {
+      "columns": [
+        "due_date",
+        "status",
+        "amount"
+      ],
+      "fixable": true
+    },
+    "transaction_types": {
+      "advance": {
+        "label": "Loan advance"
+      },
+      "interestAccrued": {
+        "accrual": true,
+        "label": "Interest accrued"
+      },
+      "interestCapitalized": {
+        "label": "Interest charged"
+      },
+      "redemption": {
+        "label": "Repayment"
+      }
+    }
+  },
+  "product_revision": "fixed-mortgage-v1"
+}
