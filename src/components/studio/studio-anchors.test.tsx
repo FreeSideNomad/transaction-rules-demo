@@ -2,22 +2,11 @@ import { expect, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeApi, fixture, pending } from '../../test/fake-api';
-import { renderStudio } from '../../test/render';
+import { at, renderStudio } from '../../test/render';
 import tieredSavings from '../../test/fixtures/account-type-tiered-savings-v2.json';
 import describeTieredSavings from '../../test/fixtures/describe-tiered-savings-v2.json';
 import vocabularyTieredSavings from '../../test/fixtures/vocabulary-tiered-savings-v2.json';
-import calendars from '../../test/fixtures/calendars.json';
-import type { CalendarRevision } from '../../account-api';
-
-/** GET /calendar-revisions, whole or for one lineage (`?lineage=`), from the seeded calendars. */
-const calendarRevisions = ({ query }: { query: URLSearchParams }): CalendarRevision[] => {
-  const all = fixture<CalendarRevision[]>(calendars);
-  const lineage = query.get('lineage');
-  return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
-};
-
-// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
-const at = (key: string) => screen.findByTestId(key);
+import { calendarRevisions } from '../../test/studio-api';
 
 test('a blank draft carries the anchors the tours build with', async () => {
   const user = userEvent.setup({ delay: null });

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderStudio } from '../../test/render';
@@ -6,7 +6,6 @@ import { studioApi } from '../../test/studio-api';
 
 type Stored = { updated_at: string; last_validation?: unknown };
 const stored = () => Object.values(JSON.parse(localStorage.getItem('studio.drafts.v1') ?? '{}')) as Stored[];
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 test('drafts are listed above the published types', async () => {
   renderStudio('#/studio/account-types/tiered-savings-v2/edit', studioApi());
@@ -41,8 +40,8 @@ test('recording a validation is not an edit', async () => {
   await waitFor(() => expect(stored()).toHaveLength(1));
   await waitFor(() => expect(screen.getByRole('region', { name: 'Draft actions' })).toHaveTextContent('Saved'));
   const before = stored()[0].updated_at;
-  // The clock must move on, or an edit would stamp the same time.
-  await sleep(20);
+  // The clock must move on, or an edit would stamp the same time (setup.ts puts the real one back).
+  setSystemTime(new Date(Date.now() + 60_000));
   await user.click(bar.getByRole('button', { name: 'Validate' }));
   await waitFor(() => expect(stored()[0].last_validation).toBeTruthy());
   expect(await screen.findByTestId('studio:draft-state')).toHaveTextContent('Valid');

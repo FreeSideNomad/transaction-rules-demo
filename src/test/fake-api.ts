@@ -37,6 +37,17 @@ export const reply = (status: number, body?: unknown) => new Reply(status, body)
 /** A problem response as the engine sends one (`code`, `detail`, optional `diagnostics`), e.g. read from a fixture. */
 export const problem = (status: number, body: { code: string; detail: string; diagnostics?: Diagnostic[] }): Reply => reply(status, body);
 
+const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
+  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => [k, sorted(v)])) : value;
+/** Whether two JSON values are equal whatever the order of their keys: a request against the one a fixture was made from. */
+export const same = (a: unknown, b: unknown) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+/** A revision list route, whole or for one lineage (`?lineage=`). */
+export const byLineage = <T extends { lineage: string }>(all: T[]) => ({ query }: { query: URLSearchParams }): T[] => {
+  const lineage = query.get('lineage');
+  return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
+};
+
 /** Never answers: the screen stays waiting (an engine check "running", say). */
 export const pending = <T>(): Promise<T> => new Promise(() => undefined);
 

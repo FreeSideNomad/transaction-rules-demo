@@ -1,9 +1,8 @@
-# E2E dispositions
+# Test pyramid dispositions
 
 ## e2e/every-account-type.spec.ts (deleted)
 - every bundled Account Type is covered → moved to engine/src/tests/every_account_type.rs::there_are_at_least_21_bundled_account_types
 - every bundled Account Type is created in Product Studio and opens an account → moved to engine/src/tests/every_account_type.rs::every_bundled_account_type_is_published_as_a_new_lineage_and_opens_an_account (publish and open through the REST router, drafts being client-side only) and src/lib/bundled-fixtures.test.ts (Studio JSON paste/validate, draft store upgrade, assembly with bound calendars and the publish request, for every bundle); the Schedules bind/create-calendar UI stays covered by e2e/studio.spec.ts "a savings draft is relabelled, re-rated, given a new calendar, compared and published; the new revision compares, opens accounts and is edited again in a new draft, while the seeded forecast stays on revision 1" (its draft creates the studio_us calendar) and e2e/studio-bind.spec.ts
-# Test pyramid dispositions
 
 ## e2e/unsaved-guard.spec.ts (11 -> 2)
 
@@ -18,7 +17,6 @@
 - a page going into the back-forward cache leaves nothing to warn about, so restoring can reload it → kept
 - two Backs at once end on an earlier page without a question, and the draft is kept → merged into "leaving a draft by every route asks nothing and keeps its edits"
 - a link then Back straight away ends on the draft, with the edit, and asks nothing → merged into "leaving a draft by every route asks nothing and keeps its edits"
-# Test pyramid: e2e dispositions
 
 Class C (rendering only) tests are left unchanged for the component-test harness (coordinator, 2026-12-17).
 
@@ -101,7 +99,6 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - a live mortgage opens with its solved schedule under the Schedule section → kept, with its live-mode opening-preview checks restored (no Regular payment row, first instalment non-zero, 2027-04-15 row) plus the Schedule-section wiring (header line and buttons, schedule cell, posted row); the schedule values are also pinned by engine/src/tests/live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month (new) (later merged into a journey by Task 6b/6c; see its entry below)
 - (new e2e) catalog openings prefill their negotiated defaults in e2e/presentation.spec.ts → holds the browser-only checks from catalog-opening.spec.ts: Balloon payment 150000, drawn rate 3.65, utilisation fee 0.365, "Page 1 of 4"
 - (the other presentation tests are untouched)
-# Test pyramid: dispositions
 
 ## Task 4: tour dedupe
 
@@ -239,7 +236,6 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - the open account page and the action dialog carry their anchors → moved to src/components/account-anchors.test.tsx::the open account page carries its anchors (mode select, review, confirm, both Open account buttons, the move to the new account) and src/components/account-anchors.test.tsx::the action dialog carries its anchors (on the account that opening makes, from engine fixtures; also checks the engine's refusal text)
 - an edit draft of a seeded type carries the row, panel and menu anchors → moved to src/components/studio/studio-anchors.test.tsx::an edit draft of a seeded type carries the row, panel and menu anchors
 - Note (both files): the ports check headings and anchors with `toBeInTheDocument`/`toBeVisible` in a DOM with no stylesheet, where the e2e tests used Playwright's `toBeVisible`. An element hidden by CSS alone would pass the component test (see docs/testing.md, "No stylesheet applies").
-## Task 6b: presentation, presentation-editor, action-dialog, currency-display, credit-card, live-instalments (38 → 18)
 ## Task 6b: presentation, presentation-editor, action-dialog, currency-display, credit-card, live-instalments (38 → 19)
 
 Class C (rendering only, or logic read back through UI wiring such as an alert, a field value, an attribute or a disabled button) is left unchanged for the component-test harness. Kept D checks were folded into the journey that already passes through their screen (user rule, 2026-12-17); the separate D tests carry their reason as a comment above them.

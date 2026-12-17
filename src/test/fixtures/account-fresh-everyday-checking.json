@@ -5,7 +5,7 @@
       {
         "name": "US",
         "number": 1,
-        "revision": "00000000000000000000000000000001"
+        "revision": "00000000000000000000000000000004"
       }
     ],
     "configuration": {
@@ -2557,7 +2557,7 @@
     "product_revision": "everyday-checking-v1"
   },
   "record": {
-    "id": "00000000000000000000000000000015",
+    "id": "0000000000000000000000000000000c",
     "label": "everyday-checking",
     "revision": 1,
     "snapshot": {

@@ -1,12 +1,13 @@
 import { expect, setSystemTime, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderStudio } from '../../test/render';
+import { at, renderStudio } from '../../test/render';
 import { seeded, studioWith } from '../../test/studio-more';
 import feesOffTheLine from '../../test/fixtures/describe-credit-card-v1-fees-off-the-line.json';
 import type { PublishedAccountType } from '../../account-api';
 import { comparing } from '../../test/comparison-api';
-import { fixture } from '../../test/fake-api';
+import { byLineage, fixture } from '../../test/fake-api';
+import { setSampleDelay } from './hooks/use-sample-account';
 import { fill } from '../../test/fill';
 import { revisions, studioApi } from '../../test/studio-api';
 import sampleAccount from '../../test/fixtures/comparison-sample-tiered-savings-v2.json';
@@ -15,45 +16,41 @@ import fixedMortgageSecond from '../../test/fixtures/account-type-fixed-mortgage
 type Json = Record<string, any>;
 
 /** Opens the credit card's edit draft from the revision page and goes to its Account screen section. */
-async function openScreen(u: ReturnType<typeof userEvent.setup>, api: ReturnType<typeof studioWith>) {
+async function openScreen(user: ReturnType<typeof userEvent.setup>, api: ReturnType<typeof studioWith>) {
   renderStudio('#/studio/account-types/credit-card-v1', api);
-  await u.click(await screen.findByTestId('studio:edit-draft'));
+  await user.click(await screen.findByTestId('studio:edit-draft'));
   await waitFor(() => expect(window.location.hash).toMatch(/drafts\//));
-  await u.click(await screen.findByTestId('studio:nav:screen'));
+  await user.click(await screen.findByTestId('studio:nav:screen'));
   // The engine describes the draft at once instead of 800 ms after it opens.
-  await u.click(await screen.findByRole('button', { name: 'Validate' }));
+  await user.click(await screen.findByRole('button', { name: 'Validate' }));
 }
 
 test('a chart line keeps every position it sums, and they are edited as a list', async () => {
-  const u = userEvent.setup({ delay: null });
+  const user = userEvent.setup({ delay: null });
   // The chart-line editor is behind the charts feature toggle, off by default.
   localStorage.setItem('feature.charts', '1');
   const card = seeded['credit-card-v1'];
   const edited = structuredClone(card.revision.presentation) as Json;
   edited.overview.chart.lines[0].positions = edited.overview.chart.lines[0].positions.filter((position: string) => position !== 'fees');
-  await openScreen(u, studioWith({ edits: [{ of: 'credit-card-v1', presentation: edited, answer: feesOffTheLine }] }));
+  await openScreen(user, studioWith({ edits: [{ of: 'credit-card-v1', presentation: edited, answer: feesOffTheLine }] }));
   const line = async () => within(await screen.findByRole('group', { name: 'Positions in line 1' }));
   // The positions are named by their labels once the engine has described the draft.
   const fees = await (await line()).findByRole('checkbox', { name: 'Fees' });
   expect((await line()).getAllByRole('checkbox', { checked: true })).toHaveLength(5);
-  await u.click(fees);
+  await user.click(fees);
   expect((await line()).getAllByRole('checkbox', { checked: true })).toHaveLength(4);
-  await u.click(screen.getByRole('button', { name: 'Validate' }));
+  await user.click(screen.getByRole('button', { name: 'Validate' }));
   await waitFor(() => expect(screen.getByTestId('studio:draft-state')).toHaveTextContent('Valid'));
   expect(screen.getByTestId('studio:nav:screen')).not.toHaveTextContent('problem');
 });
 
 test('with charts off, the overview editor has no chart lines', async () => {
-  const u = userEvent.setup({ delay: null });
-  await openScreen(u, studioWith());
+  const user = userEvent.setup({ delay: null });
+  await openScreen(user, studioWith());
   expect(await screen.findByRole('group', { name: 'Featured positions' })).toBeVisible();
   expect(screen.queryByRole('group', { name: 'Positions in line 1' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add line' })).not.toBeInTheDocument();
 });
-
-
-// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
-const at = (key: string) => screen.findByTestId(key);
 
 test('a revision renders read-only sections, history and actions', async () => {
   const user = userEvent.setup({ delay: null });
@@ -74,6 +71,7 @@ test('Edit as draft reuses the lineage edit draft, and the account screen previe
   const user = userEvent.setup({ delay: null });
   // The preview opens a sample account dated today: the clock is the day the engine fixture was made for.
   setSystemTime(new Date('2026-12-17T12:00:00'));
+  setSampleDelay(0);
   try {
     renderStudio('#/studio/account-types/tiered-savings-v2?section=screen', studioApi({
       'POST /account-type-comparisons': comparing({
@@ -94,11 +92,7 @@ test('Edit as draft reuses the lineage edit draft, and the account screen previe
 
 // The mortgage lineage after a second revision was published from the first (ui_fixtures.rs makes it from that request).
 const withSecondMortgage = () => studioApi({
-  'GET /account-type-revisions': ({ query }) => {
-    const all = [...Object.values(revisions), fixedMortgageSecond].map(revision => fixture<PublishedAccountType>(revision));
-    const lineage = query.get('lineage');
-    return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
-  },
+  'GET /account-type-revisions': byLineage([...Object.values(revisions), fixedMortgageSecond].map(revision => fixture<PublishedAccountType>(revision))),
   'GET /account-type-revisions/{revision}': ({ params }) => {
     const found = [...Object.values(revisions), fixedMortgageSecond].find(revision => revision.product_revision === params.revision);
     if (!found) throw new Error(`no fixture for revision ${params.revision}`);

@@ -1,6 +1,6 @@
 import type { AccountApi, CalendarRevision, PublishedAccountType } from '../account-api';
 import type { paths } from '../api/schema';
-import { fakeApi, fixture, Reply, type Routes } from './fake-api';
+import { byLineage, fakeApi, fixture, problem, Reply, same, type Routes } from './fake-api';
 import tieredSavings from './fixtures/account-type-tiered-savings-v2.json';
 import fixedMortgage from './fixtures/account-type-fixed-mortgage-v1.json';
 import calendarMortgage from './fixtures/account-type-calendar-mortgage-v1.json';
@@ -18,17 +18,16 @@ export const revisions = {
 } as const;
 
 /** GET /calendar-revisions, whole or for one lineage (`?lineage=`), from the seeded calendars. */
-const calendarRevisions = ({ query }: { query: URLSearchParams }): CalendarRevision[] => {
-  const all = fixture<CalendarRevision[]>(calendars);
-  const lineage = query.get('lineage');
-  return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
-};
+export const calendarRevisions = byLineage(fixture<CalendarRevision[]>(calendars));
 
-const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
-  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => [k, sorted(v)])) : value;
+/** GET /calendar-revisions/{revision}: one seeded calendar revision, or the engine's 404. */
+export const calendarRevision = ({ params }: { params: Record<string, string> }) =>
+  fixture<CalendarRevision[]>(calendars).find(revision => revision.revision === params.revision)
+  ?? problem(404, { code: 'not_found', detail: 'There is no such calendar revision.' }) as never;
+
 /** Throws (the preload fails the test with it) unless the request carries exactly what the engine fixture was made from. */
 function deepStrictEqual(sent: unknown, expected: unknown) {
-  if (JSON.stringify(sorted(sent)) !== JSON.stringify(sorted(expected))) {
+  if (!same(sent, expected)) {
     throw new Error(`the request is not the one the engine fixture was made from:\n${JSON.stringify(sent)}\n${JSON.stringify(expected)}`);
   }
 }
@@ -75,11 +74,7 @@ export function validatingEdit(edited: object, answer: () => Reply | ReturnType<
  */
 export function studioApi(routes: Routes = {}): AccountApi {
   return fakeApi({
-    'GET /account-type-revisions': ({ query }) => {
-      const all = Object.values(revisions).map(revision => fixture<PublishedAccountType>(revision));
-      const lineage = query.get('lineage');
-      return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
-    },
+    'GET /account-type-revisions': byLineage(Object.values(revisions).map(revision => fixture<PublishedAccountType>(revision))),
     'GET /account-type-revisions/{revision}': ({ params }) => {
       const found = (revisions as Record<string, unknown>)[params.revision];
       if (!found) throw new Error(`no fixture for revision ${params.revision}`);
@@ -90,6 +85,7 @@ export function studioApi(routes: Routes = {}): AccountApi {
     'POST /account-type-validations': ({ body }) => storedDescribe(body as Validation),
     'POST /expression-vocabularies': () => fixture(vocabularyTieredSavings),
     'GET /calendar-revisions': calendarRevisions,
+    'GET /calendar-revisions/{revision}': calendarRevision,
     'GET /accounts': () => [],
     'GET /tours': () => [],
     ...routes,

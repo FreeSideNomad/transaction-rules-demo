@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderStudio } from '../../test/render';
+import { at, renderStudio } from '../../test/render';
+import { studioApi } from '../../test/studio-api';
 import { studioWith } from '../../test/studio-more';
 import { fill } from '../../test/fill';
-import { studioApiWithCalendars } from '../../test/calendar-api';
 
 test('a schedule row opens its side panel and previews dates', async () => {
   const user = userEvent.setup({ delay: null });
@@ -19,14 +19,9 @@ test('a schedule row opens its side panel and previews dates', async () => {
   expect(screen.getByTestId('schedule:daily:preview')).toHaveTextContent(/\d{4}-\d{2}-\d{2}/);
 });
 
-
-
-// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
-const at = (key: string) => screen.findByTestId(key);
-
 test('a published revision shows its bound calendars and previews with them', async () => {
   const user = userEvent.setup({ delay: null });
-  renderStudio('#/studio/account-types/calendar-mortgage-v1?section=schedules', studioApiWithCalendars());
+  renderStudio('#/studio/account-types/calendar-mortgage-v1?section=schedules', studioApi());
   const card = await screen.findByTestId('calendar:bank_fixture');
   expect(card).toBeVisible();
   expect(card).toHaveTextContent('Bound: revision');
@@ -50,7 +45,7 @@ test('a published revision shows its bound calendars and previews with them', as
 
 test('a draft leaves calendars to Schedules: its JSON shows them but they are chosen there', async () => {
   const user = userEvent.setup({ delay: null });
-  renderStudio('#/studio/account-types/calendar-mortgage-v1/edit', studioApiWithCalendars());
+  renderStudio('#/studio/account-types/calendar-mortgage-v1/edit', studioApi());
   await waitFor(() => expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+/));
   await user.click(await screen.findByRole('link', { name: /Schedules/ }));
   expect(await at('calendar:bank_fixture')).toBeVisible();

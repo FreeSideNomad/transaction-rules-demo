@@ -4,16 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { fixture, problem } from '../../test/fake-api';
 import { comparing } from '../../test/comparison-api';
 import { fill } from '../../test/fill';
-import { renderStudio } from '../../test/render';
+import { at, renderStudio } from '../../test/render';
 import { revisions, storedDescribe, studioApi } from '../../test/studio-api';
 import fixedMortgage from '../../test/fixtures/account-type-fixed-mortgage-v1.json';
 import tieredSavings from '../../test/fixtures/account-type-tiered-savings-v2.json';
 import unchangedDraft from '../../test/fixtures/comparison-fixed-mortgage-unchanged-draft.json';
 import raisedDraft from '../../test/fixtures/comparison-tiered-savings-rate-raised-draft.json';
 import { studioDrivers } from './tour-drivers';
-
-// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
-const at = (key: string) => screen.findByTestId(key);
 
 test('a side that cannot load shows its error and the other side still renders', async () => {
   const user = userEvent.setup({ delay: null });
@@ -39,7 +36,7 @@ test('each side shows its payment amounts even when they are equal, and a new ru
     'POST /account-type-comparisons': comparing({
       left: 'fixed-mortgage-v1',
       right: { draft: { configuration: fixedMortgage.configuration, presentation: fixedMortgage.presentation } },
-      form: { mode: 'live', opened_on: '2027-01-01', currency: 'USD', values: { loan_amount: '200000', term_years: '30' } },
+      form: { mode: 'live', opened_on: '2027-01-01', currency: 'USD', values: { loan_amount: '200000', term_years: '2' } },
       through: '2027-02-01',
     }, unchangedDraft),
   }));
@@ -48,6 +45,8 @@ test('each side shows its payment amounts even when they are equal, and a new ru
   const form = within(await at('compare:form'));
   fill(form.getByLabelText('Opening date'), '2027-01-01');
   fill(form.getByLabelText('Loan amount'), '200000');
+  // A two-year term keeps the fixture small.
+  fill(form.getByLabelText(/^Term/), '2');
   fill(await at('compare:through'), '2027-02-01');
   await user.click(await at('compare:run'));
   // An unchanged draft: the payments are the same on both sides, so there is no difference to list, but the amounts are shown.

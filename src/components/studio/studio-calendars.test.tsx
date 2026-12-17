@@ -1,12 +1,12 @@
 import { expect, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { studioApiWithCalendars } from '../../test/calendar-api';
 import { renderStudio } from '../../test/render';
+import { studioApi } from '../../test/studio-api';
 
 test('the calendar catalog lists lineages and the types bound to them', async () => {
   const user = userEvent.setup({ delay: null });
-  renderStudio('#/studio/calendars', studioApiWithCalendars());
+  renderStudio('#/studio/calendars', studioApi());
   const table = await screen.findByRole('table', { name: 'Calendars' });
   expect(within(table).getAllByRole('row').length).not.toBe(1);
   expect(within(table).getAllByRole('columnheader').map(header => header.textContent)).toEqual(['Calendar', 'Latest revision', 'Holidays', 'Used by']);
@@ -19,7 +19,7 @@ test('the calendar catalog lists lineages and the types bound to them', async ()
 
 test('the Used by cell links to the revision of each bound type', async () => {
   const user = userEvent.setup({ delay: null });
-  renderStudio('#/studio/calendars', studioApiWithCalendars());
+  renderStudio('#/studio/calendars', studioApi());
   const row = within(await screen.findByRole('row', { name: /Bank fixture/ }));
   await user.click(row.getByRole('link', { name: 'Calendar mortgage' }));
   expect(window.location.hash).toMatch(/^#\/studio\/account-types\/calendar-mortgage-v1/);
@@ -27,7 +27,7 @@ test('the Used by cell links to the revision of each bound type', async () => {
 
 test('a calendar revision shows a read-only month grid, holidays by year and the weekend in words', async () => {
   const user = userEvent.setup({ delay: null });
-  renderStudio('#/studio/calendars', studioApiWithCalendars());
+  renderStudio('#/studio/calendars', studioApi());
   await user.click(await screen.findByRole('link', { name: 'GB' }));
   await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^GB · revision \d+$/));
   expect(screen.getByText('Weekend: Saturday and Sunday')).toBeVisible();

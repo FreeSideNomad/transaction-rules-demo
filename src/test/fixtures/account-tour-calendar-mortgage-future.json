@@ -5,17 +5,17 @@
       {
         "name": "bank_fixture",
         "number": 1,
-        "revision": "00000000000000000000000000000002"
+        "revision": "00000000000000000000000000000001"
       },
       {
         "name": "branch_fixture",
         "number": 1,
-        "revision": "00000000000000000000000000000003"
+        "revision": "00000000000000000000000000000002"
       },
       {
         "name": "settlement_fixture",
         "number": 1,
-        "revision": "00000000000000000000000000000004"
+        "revision": "00000000000000000000000000000003"
       }
     ],
     "configuration": {
@@ -5792,7 +5792,7 @@
     "product_revision": "calendar-mortgage-v1"
   },
   "record": {
-    "id": "0000000000000000000000000000000e",
+    "id": "0000000000000000000000000000000c",
     "label": "Tour · Change a mortgage's future · 1",
     "revision": 1,
     "snapshot": {

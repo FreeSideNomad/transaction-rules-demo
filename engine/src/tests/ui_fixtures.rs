@@ -430,12 +430,10 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
     );
 
     // The intro's tours, and starting the forecasting one: its document, the account it opens and that account.
-    keep("tours.json", get(app, "/api/v1/tours"));
     keep("tour-calendar-mortgage-future.json", get(app, "/api/v1/tours/calendar-mortgage-future"));
-    let tour_account = keep(
-        "opened-tour-calendar-mortgage-future.json",
-        send(app, "POST", "/api/v1/tours/calendar-mortgage-future/accounts", &[], None, 201),
-    );
+    let tour_account = send(app, "POST", "/api/v1/tours/calendar-mortgage-future/accounts", &[], None, 201);
+    // The tour's start answers with the opened account; the intro reads only its id (the account is the next fixture).
+    keep("opened-tour-calendar-mortgage-future.json", json!({ "id": tour_account["id"] }));
     keep(
         "account-tour-calendar-mortgage-future.json",
         get(app, &format!("/api/v1/accounts/{}", tour_account["id"].as_str().unwrap())),
@@ -539,7 +537,7 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         "left": "fixed-mortgage-v1",
         "right": { "draft": { "configuration": mortgage["configuration"], "presentation": mortgage["presentation"] } },
         "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
-            "values": { "loan_amount": "200000", "term_years": "30" } },
+            "values": { "loan_amount": "200000", "term_years": "2" } },
         "through": "2027-02-01",
     });
     keep(
@@ -588,8 +586,11 @@ const ID_FIELDS: &[&str] = &[
     "productRevision",
 ];
 
-/// Random ids in those fields become `000…1`, `000…2`, … in order of first appearance across all fixtures, so the
-/// files are stable and an id still matches wherever it recurs. Other values, object keys included, stay as they are.
+/// Random ids in those fields become `000…1`, `000…2`, … in order of first appearance within one fixture, so a file
+/// is stable whatever other fixtures there are (adding one renumbers no other) and an id still matches wherever it
+/// recurs in it. The one exception is the calendar revisions (`calendars.json`): Account Types bind them by id, and
+/// a test resolves those ids against that file, so they are numbered first, as that file lists them, in every fixture.
+/// Other values, object keys included, stay as they are.
 fn normalise(value: &mut Value, ids: &mut HashMap<String, String>) {
     let random = |text: &str| {
         text.len() == 32
@@ -617,11 +618,14 @@ fn normalise(value: &mut Value, ids: &mut HashMap<String, String>) {
 /// Each fixture's file name and its normalised text, from a router over `store`.
 fn rendered(store: SqliteStore) -> Vec<(&'static str, String)> {
     let app = router(Arc::new(Service::new(Arc::new(store))));
-    let mut ids = HashMap::new();
-    fixtures(&app)
-        .into_iter()
+    let all = fixtures(&app);
+    let mut calendars = HashMap::new();
+    if let Some((_, value)) = all.iter().find(|(file, _)| *file == "calendars.json") {
+        normalise(&mut value.clone(), &mut calendars);
+    }
+    all.into_iter()
         .map(|(file, mut value)| {
-            normalise(&mut value, &mut ids);
+            normalise(&mut value, &mut calendars.clone());
             (file, serde_json::to_string_pretty(&value).unwrap() + "\n")
         })
         .collect()

@@ -1,8 +1,5 @@
 import type { Comparison } from '../account-api';
-import { fixture } from './fake-api';
-
-const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted)
-  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => [k, sorted(v)])) : value;
+import { fixture, same } from './fake-api';
 
 /**
  * The route for `POST /account-type-comparisons` that answers one comparison from its engine fixture. `expected` is
@@ -11,8 +8,8 @@ const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sor
  */
 export function comparing(expected: object, answer: unknown) {
   return ({ body }: { body: unknown }): Comparison => {
-    if (JSON.stringify(sorted(body)) !== JSON.stringify(sorted(expected))) {
-      throw new Error(`the request is not the one the engine fixture was made from:\n${JSON.stringify(sorted(body))}\n${JSON.stringify(sorted(expected))}`);
+    if (!same(body, expected)) {
+      throw new Error(`the request is not the one the engine fixture was made from:\n${JSON.stringify(body)}\n${JSON.stringify(expected)}`);
     }
     return fixture<Comparison>(answer);
   };

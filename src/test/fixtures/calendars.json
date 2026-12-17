@@ -1017,7 +1017,7 @@
     },
     "lineage": "bank_fixture",
     "number": 1,
-    "revision": "00000000000000000000000000000002"
+    "revision": "00000000000000000000000000000001"
   },
   {
     "base_revision": null,
@@ -3165,7 +3165,7 @@
     },
     "lineage": "branch_fixture",
     "number": 1,
-    "revision": "00000000000000000000000000000003"
+    "revision": "00000000000000000000000000000002"
   },
   {
     "base_revision": null,
@@ -5097,7 +5097,7 @@
     },
     "lineage": "settlement_fixture",
     "number": 1,
-    "revision": "00000000000000000000000000000004"
+    "revision": "00000000000000000000000000000003"
   },
   {
     "base_revision": null,
@@ -7069,10 +7069,10 @@
     },
     "lineage": "US",
     "number": 1,
-    "revision": "00000000000000000000000000000001"
+    "revision": "00000000000000000000000000000004"
   },
   {
-    "base_revision": "00000000000000000000000000000001",
+    "base_revision": "00000000000000000000000000000004",
     "calendar": {
       "holidays": [
         {

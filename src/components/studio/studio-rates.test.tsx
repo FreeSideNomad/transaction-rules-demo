@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fill } from '../../test/fill';
-import { renderStudio } from '../../test/render';
+import { at, renderStudio } from '../../test/render';
 import { studioWith } from '../../test/studio-more';
 import { pending } from '../../test/fake-api';
 import { storedDescribe, studioApi } from '../../test/studio-api';
@@ -32,11 +32,6 @@ test('a half-typed tier is marked in its cell, counted once, listed in the draft
   await user.type(to, '{Enter}');
   expect(card.getByRole('alert')).toHaveTextContent('tier 2');
 });
-
-
-
-// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
-const at = (key: string) => screen.findByTestId(key);
 
 test('an edit draft compares the preview with the revision it was made from', async () => {
   const user = userEvent.setup({ delay: null });

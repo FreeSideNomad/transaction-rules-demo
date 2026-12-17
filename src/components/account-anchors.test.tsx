@@ -3,13 +3,12 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfiguredAccountDetail, OpenConfiguredAccount } from './configured-accounts';
 import { fakeApi, fixture, problem } from '../test/fake-api';
+import { at } from '../test/render';
 import tieredSavings from '../test/fixtures/account-type-tiered-savings-v2.json';
 import preview from '../test/fixtures/preview-opening-tiered-savings-v2.json';
 import opened from '../test/fixtures/opened-tiered-savings-v2.json';
 import account from '../test/fixtures/account-tiered-savings-v2.json';
 import refused from '../test/fixtures/withdrawal-refused.json';
-
-const at = (key: string) => screen.findByTestId(key);
 
 test('the open account page carries its anchors', async () => {
   const user = userEvent.setup({ delay: null });

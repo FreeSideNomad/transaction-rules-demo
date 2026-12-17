@@ -71,12 +71,18 @@ function connect(): Worker {
 
 // Release the workspace lock and OPFS handles as soon as the page goes away, even into the
 // back/forward cache. A page restored from that cache has no worker, so it starts again.
-addEventListener('pagehide', () => { worker?.terminate(); });
+addEventListener('pagehide', () => { if (worker !== noWorker) worker?.terminate(); });
 addEventListener('pageshow', (event: PageTransitionEvent) => { if (event.persisted) location.reload(); });
+
+/** Stands where the worker would: a component test that reaches for it (it posts a request) fails instead of waiting. */
+const noWorker = {
+  postMessage() { throw new Error('no worker in component tests'); },
+  terminate() { throw new Error('no worker in component tests'); },
+} as unknown as Worker;
 
 /** Component tests have no worker: they say what status the workspace has, and none is started. */
 export function setWorkspaceStatusForTest(next: WorkspaceStatus) {
-  worker ??= {} as Worker;
+  worker ??= noWorker;
   status = next;
   for (const listener of listeners) listener(next);
 }
