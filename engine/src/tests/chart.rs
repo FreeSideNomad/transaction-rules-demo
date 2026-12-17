@@ -202,25 +202,82 @@ fn year_granularity_keeps_a_mid_year_business_date() {
     assert!(dates.contains(&d("2027-06-10")));
 }
 
-#[test]
-fn a_reported_position_wins_over_a_position_of_the_same_name() {
-    let chart = mortgage_chart();
-    let posted = vec![json!({
-        "type": "advance", "valueDate": "2026-01-15", "amount": "1000",
-        "positions": { "principal": "111" },
-        "reportedPositions": { "principal": "1000" }
-    })];
+fn two_line_chart() -> Chart {
+    serde_json::from_value(json!({
+        "lines": [
+            { "id": "balance", "label": "Balance", "positions": ["principal"] },
+            { "id": "accrued", "label": "Accrued", "positions": ["accrued"] }
+        ],
+        "scales": "shared"
+    }))
+    .unwrap()
+}
+
+fn posted_values(posted: &[Value], business: &str) -> Vec<(String, String, String)> {
+    let chart = two_line_chart();
     let body = build(Inputs {
         chart: &chart,
-        posted: &posted,
+        posted,
         projected: &[],
         opened: d("2026-01-15"),
-        business: Some(d("2026-01-31")),
-        last: d("2026-01-31"),
+        business: Some(d(business)),
+        last: d(business),
         limit: None,
     });
-    let last = body["points"].as_array().unwrap().last().unwrap();
-    assert_eq!(last["values"]["balance"], "1000");
+    body["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["date"].as_str().unwrap().to_owned(),
+                p["values"]["balance"].as_str().unwrap().to_owned(),
+                p["values"]["accrued"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
+fn s(date: &str, balance: &str, accrued: &str) -> (String, String, String) {
+    (date.into(), balance.into(), accrued.into())
+}
+
+#[test]
+fn a_running_total_wins_over_a_reported_position_of_the_same_name() {
+    let posted = vec![json!({
+        "type": "advance", "valueDate": "2026-01-15", "amount": "1000",
+        "positions": { "principal": "1000" },
+        "reportedPositions": { "principal": "111", "accrued": "7" }
+    })];
+    assert_eq!(
+        posted_values(&posted, "2026-01-31"),
+        [s("2026-01-15", "1000", "7"), s("2026-01-31", "1000", "7")]
+    );
+}
+
+#[test]
+fn a_back_valued_row_counts_from_its_value_date() {
+    // Posting order: 1000 on 01-15, 100 on 02-10, then 200 back-valued to 01-20. The rows'
+    // running totals are in posting order: 1000, 1100, 1300.
+    let posted = vec![
+        json!({ "type": "advance", "valueDate": "2026-01-15", "amount": "1000",
+                "positions": { "principal": "1000" }, "reportedPositions": { "accrued": "1" } }),
+        json!({ "type": "advance", "valueDate": "2026-02-10", "amount": "100",
+                "positions": { "principal": "1100" }, "reportedPositions": { "accrued": "2" } }),
+        json!({ "type": "advance", "valueDate": "2026-01-20", "amount": "200",
+                "positions": { "principal": "1300" }, "reportedPositions": { "accrued": "3" } }),
+        // An adjustment reports positions after the whole replay: not on its value date.
+        json!({ "type": "accrual", "valueDate": "2026-01-20", "amount": "5", "adjustment": true,
+                "positions": { "principal": "1300" }, "reportedPositions": { "accrued": "99" } }),
+    ];
+    assert_eq!(
+        posted_values(&posted, "2026-02-20"),
+        [
+            s("2026-01-15", "1000", "1"),
+            s("2026-01-31", "1200", "3"),
+            s("2026-02-20", "1300", "2"),
+        ]
+    );
 }
 
 #[test]
@@ -848,5 +905,124 @@ fn the_factoring_chart_matches_the_seed_before_settlement() {
     assert_eq!(
         value_at(id, "2026-12-31", "earned"),
         position(id, "commission_earned") + position(id, "discount_accrued")
+    );
+}
+
+/// A live card whose type allows back-valued postings, with its bundled chart.
+fn backdated_card() -> &'static str {
+    static ID: OnceLock<String> = OnceLock::new();
+    ID.get_or_init(|| {
+        let mut configuration: Value =
+            serde_json::from_str(include_str!("../../fixtures/credit-card.json")).unwrap();
+        configuration["name"] = json!("Backdated card");
+        configuration["max_back_value_days"] = json!(90);
+        let presentation: Value =
+            serde_json::from_str(include_str!("../../fixtures/credit-card.presentation.json"))
+                .unwrap();
+        let published = block_on(service().publish_type(super::service::publication(
+            configuration,
+            Some(presentation),
+        )))
+        .unwrap();
+        let revision = published["product_revision"].as_str().unwrap();
+        let form = OpeningRequest::Form(OpeningForm {
+            mode: Some(Mode::Live),
+            opened_on: "2026-01-01".into(),
+            currency: None,
+            calendars: None,
+            values: [("credit_limit", "5000"), ("min_due_floor", "25")]
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        });
+        let preview = block_on(service().preview_opening(revision, form)).unwrap();
+        let opened = block_on(service().open_account(
+            "Backdated card",
+            preview["id"].as_str().unwrap(),
+            None,
+        ))
+        .unwrap();
+        let id = opened["id"].as_str().unwrap().to_owned();
+        let post = |amount: &str, date: &str| {
+            json!({ "kind": "post", "transaction_type": "purchase", "amount": amount, "value_date": date })
+        };
+        for action in [
+            post("600", "2026-01-01"),
+            json!({ "kind": "advance", "to": "2026-02-10" }),
+            post("100", "2026-02-10"),
+            json!({ "kind": "advance", "to": "2026-03-10" }),
+            // Back-valued: posted on 2026-03-10, valued in January, so the card's interest
+            // since then is replayed and adjusted.
+            post("200", "2026-01-20"),
+            post("50", "2026-03-10"),
+        ] {
+            let revision = block_on(service().get_account(&id)).unwrap()["record"]["revision"]
+                .as_i64()
+                .unwrap();
+            let preview = block_on(service().preview_action(&id, revision, action.clone()))
+                .unwrap_or_else(|e| panic!("{action}: {e:?}"));
+            block_on(service().apply_action(&id, revision, preview["id"].as_str().unwrap()))
+                .unwrap();
+        }
+        id
+    })
+}
+
+/// After a back-valued posting, the balance on each date is what the postings valued on or
+/// before it add up to, by the type's own rules, whatever order they were posted in.
+#[test]
+fn a_back_valued_posting_moves_the_balance_from_its_value_date() {
+    let id = backdated_card();
+    let configuration: crate::accounts::ProductConfiguration =
+        serde_json::from_str(include_str!("../../fixtures/credit-card.json")).unwrap();
+    let product = configuration.product;
+    let rows = block_on(service().postings(id, 0, u64::MAX)).unwrap()["items"]
+        .as_array()
+        .unwrap()
+        .clone();
+    assert!(
+        rows.iter().any(|row| row["adjustment"] == true),
+        "the back-valued purchase adjusts interest"
+    );
+    let names = line_positions(id, "balance");
+    let balance_on = |date: Date| -> Decimal {
+        let mut totals = crate::journal::running_totals(&product, |_| Decimal::ZERO);
+        for row in &rows {
+            let valued: Date = row["valueDate"].as_str().unwrap().parse().unwrap();
+            if valued > date {
+                continue;
+            }
+            let tx_type = product
+                .transaction_types
+                .iter()
+                .find(|t| t.name == row["type"].as_str().unwrap())
+                .unwrap();
+            crate::journal::run(&mut totals, tx_type, dec(&row["amount"])).unwrap();
+        }
+        names
+            .iter()
+            .map(|name| *totals.get(name.as_str()).expect("a derivable position"))
+            .sum()
+    };
+    let body = block_on(service().account_chart(id)).unwrap();
+    let points = body["points"].as_array().unwrap();
+    assert_eq!(body["businessDate"], "2026-03-10");
+    for point in points {
+        let date: Date = point["date"].as_str().unwrap().parse().unwrap();
+        assert_eq!(
+            dec(&point["values"]["balance"]).normalize(),
+            balance_on(date).normalize(),
+            "{date}"
+        );
+    }
+    let at =
+        |date: &str| dec(&points.iter().find(|p| p["date"] == date).unwrap()["values"]["balance"]);
+    assert!(at("2026-01-31") >= money("800"));
+    assert!(at("2026-02-28") >= money("900"));
+    let view = block_on(service().get_account(id)).unwrap();
+    let positions = view["record"]["snapshot"]["positions"].as_array().unwrap();
+    assert_eq!(
+        dec(&points.last().unwrap()["values"]["balance"]).normalize(),
+        sum_of(positions, &names).normalize()
     );
 }

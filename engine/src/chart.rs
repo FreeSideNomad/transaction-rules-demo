@@ -81,6 +81,73 @@ fn is_year_end(date: Date) -> bool {
     date.month() == 12 && date.day() == 31
 }
 
+/// The positions a row sets: its running totals, then what the engine reports for the
+/// positions no running total covers. An adjustment's reported positions are those after
+/// the whole replay, not on its value date, so they are left out.
+fn reported(row: &Value, totals: Option<&Map<String, Value>>) -> BTreeMap<String, Decimal> {
+    let mut out: BTreeMap<String, Decimal> = totals
+        .into_iter()
+        .flatten()
+        .map(|(name, value)| (name.clone(), decimal(value)))
+        .collect();
+    if row["adjustment"] != true {
+        if let Some(map) = row["reportedPositions"].as_object() {
+            for (name, value) in map {
+                if totals.is_none_or(|totals| !totals.contains_key(name)) {
+                    out.insert(name.clone(), decimal(value));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Posted rows in value-date order, each with the positions on its value date.
+///
+/// A posted row's running totals are in posting order, so a back-valued posting's
+/// totals include later-valued postings made before it. The running totals are rebuilt
+/// in value-date order (posting order within a date) from each row's movement: the
+/// change in its totals from the row posted before it. Without back-valued postings the
+/// two orders agree and so do the totals.
+fn valued_positions(
+    posted: &[Value],
+    business: Option<Date>,
+) -> Vec<(Date, &Value, BTreeMap<String, Decimal>)> {
+    let mut previous: BTreeMap<&str, Decimal> = BTreeMap::new();
+    let mut rows = Vec::new();
+    for row in posted {
+        let mut moved: Vec<(&str, Decimal)> = Vec::new();
+        for (name, value) in row["positions"].as_object().into_iter().flatten() {
+            let value = decimal(value);
+            let before = previous.insert(name.as_str(), value).unwrap_or_default();
+            moved.push((name.as_str(), value.checked_sub(before).unwrap_or_default()));
+        }
+        let Some(date) = row["valueDate"]
+            .as_str()
+            .and_then(|d| d.parse::<Date>().ok())
+        else {
+            continue;
+        };
+        if business.is_some_and(|b| date <= b) {
+            rows.push((date, row, moved));
+        }
+    }
+    // Stable: posting order within a value date.
+    rows.sort_by_key(|(date, _, _)| *date);
+    let mut totals: BTreeMap<&str, Decimal> = BTreeMap::new();
+    rows.into_iter()
+        .map(|(date, row, moved)| {
+            let mut running = Map::new();
+            for (name, change) in moved {
+                let total = totals.entry(name).or_default();
+                *total = total.checked_add(change).unwrap_or(*total);
+                running.insert(name.to_owned(), text(*total).into());
+            }
+            (date, row, reported(row, Some(&running)))
+        })
+        .collect()
+}
+
 pub(crate) fn build<'a>(inputs: Inputs<'a>) -> Value {
     let Inputs {
         chart,
@@ -100,19 +167,21 @@ pub(crate) fn build<'a>(inputs: Inputs<'a>) -> Value {
             .filter_map(|row| Some((row["valueDate"].as_str()?.parse().ok()?, row)))
             .collect()
     };
-    let mut rows: Vec<(Date, &Value)> = dated(posted)
-        .into_iter()
-        .filter(|(date, _)| business.is_some_and(|b| *date <= b))
-        .collect();
+    let mut rows = valued_positions(posted, business);
     let after_business = business.map(|b| b.tomorrow().unwrap_or(b));
+    let mut ahead: Vec<(Date, &Value)> = dated(projected)
+        .into_iter()
+        .filter(|(date, _)| business.is_none_or(|b| *date >= b))
+        .map(|(date, row)| (after_business.map_or(date, |next| date.max(next)), row))
+        .collect();
+    ahead.sort_by_key(|(date, _)| *date);
+    // A projection runs in date order from today's positions, so its rows' running
+    // totals are already the positions on their dates.
     rows.extend(
-        dated(projected)
+        ahead
             .into_iter()
-            .filter(|(date, _)| business.is_none_or(|b| *date >= b))
-            .map(|(date, row)| (after_business.map_or(date, |next| date.max(next)), row)),
+            .map(|(date, row)| (date, row, reported(row, row["positions"].as_object()))),
     );
-    rows.sort_by_key(|(date, _)| *date);
-
     let mut sums: Vec<Decimal> = vec![Decimal::ZERO; chart.areas.len()];
     let mut known: BTreeMap<String, Decimal> = BTreeMap::new();
     let mut next = 0;
@@ -130,13 +199,7 @@ pub(crate) fn build<'a>(inputs: Inputs<'a>) -> Value {
                     *sum = sum.checked_sub(amount).unwrap_or(*sum);
                 }
             }
-            for source in [&row["positions"], &row["reportedPositions"]] {
-                if let Some(map) = source.as_object() {
-                    for (name, value) in map {
-                        known.insert(name.clone(), decimal(value));
-                    }
-                }
-            }
+            known.extend(rows[next].2.iter().map(|(k, v)| (k.clone(), *v)));
             next += 1;
         }
         let mut values = Map::new();
