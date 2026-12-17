@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { confirmOpening, actionDialog, expect, panel, publishDraft, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -15,6 +16,8 @@ const reserve = {
   triggered_transactions: [],
   instalment: null,
 };
+
+const bundled = (name: string) => JSON.parse(readFileSync('engine/fixtures/' + name, 'utf8')) as Record<string, unknown>;
 
 const headerButtons = (page: Page) => page.locator('header.page-title').getByRole('button');
 const history = (page: Page) => panel(page, 'Posting history');
@@ -244,6 +247,7 @@ test('savings posts a deposit that survives a reload, sends a margin percentage 
     // A preview belongs to the inputs that made it.
     await dialog.getByLabel('Amount', { exact: true }).fill('1234.57');
     await expect(preview).toHaveCount(0);
+    await expect(dialog.getByRole('table')).toHaveCount(0);
     await dialog.getByLabel('Amount', { exact: true }).fill('1234.56');
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(preview).toBeVisible();
@@ -302,6 +306,28 @@ test('savings posts a deposit that survives a reload, sends a margin percentage 
   await expect(overridePreview).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(override).toHaveCount(0);
+});
+
+// Separate: needs a type published with fixing off, a starting state no journey reaches.
+// The release of the account's fixes is engine/src/tests/router.rs and src/lib/instalments.test.ts (initialFixes).
+test('a type without instalment fixing offers no fixing when it re-solves', async ({ page }) => {
+  const published = await page.evaluate(body => window.__postApi!('account-type-revisions', body), {
+    configuration: { ...bundled('mortgage.json'), name: 'mortgage_without_fixing' },
+    presentation: { ...bundled('mortgage.presentation.json'), schedule: { fixable: false } },
+  });
+  expect(published.status).toBe(201);
+  await page.goto('#/accounts/new/' + (published.body as { product_revision: string }).product_revision);
+  await page.getByLabel('Account mode').selectOption('forecast');
+  await page.getByLabel('Account name').fill('Unfixable mortgage');
+  await page.getByLabel('Opening date').fill('2027-03-15');
+  await page.getByLabel('Loan amount').fill('300000');
+  await page.getByRole('button', { name: 'Review opening' }).click();
+  await confirmOpening(page);
+  await expect(page.getByRole('heading', { name: 'Unfixable mortgage', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
+  const dialog = actionDialog(page, 'Re-solve instalments');
+  await expect(dialog.getByRole('button', { name: 'Preview', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Fix an instalment' })).toHaveCount(0);
 });
 
 // Separate: it needs an Account Type published without a presentation document, a state no other journey reaches.

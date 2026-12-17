@@ -240,6 +240,7 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - an edit draft of a seeded type carries the row, panel and menu anchors → moved to src/components/studio/studio-anchors.test.tsx::an edit draft of a seeded type carries the row, panel and menu anchors
 - Note (both files): the ports check headings and anchors with `toBeInTheDocument`/`toBeVisible` in a DOM with no stylesheet, where the e2e tests used Playwright's `toBeVisible`. An element hidden by CSS alone would pass the component test (see docs/testing.md, "No stylesheet applies").
 ## Task 6b: presentation, presentation-editor, action-dialog, currency-display, credit-card, live-instalments (38 → 18)
+## Task 6b: presentation, presentation-editor, action-dialog, currency-display, credit-card, live-instalments (38 → 19)
 
 Class C (rendering only, or logic read back through UI wiring such as an alert, a field value, an attribute or a disabled button) is left unchanged for the component-test harness. Kept D checks were folded into the journey that already passes through their screen (user rule, 2026-12-17); the separate D tests carry their reason as a comment above them.
 
@@ -251,7 +252,7 @@ Journeys after this task:
 
 Earlier citations of "a live mortgage opens with its solved schedule under the Schedule section" and "catalog openings prefill their negotiated defaults" (Task 3, smoke, live-instalments, catalog-opening above) now point at MJ, which keeps every one of their checks.
 
-### e2e/presentation.spec.ts (11 → 5)
+### e2e/presentation.spec.ts (11 → 6)
 - a mortgage opens from its loan amount and term with its labels and schedule → merged into MJ (first: the list search must find this account alone)
 - a live mortgage opens with its solved schedule under the Schedule section → merged into MJ
 - catalog openings prefill their negotiated defaults → merged into MJ
@@ -260,7 +261,7 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a deposit posts through its own action and survives a reload → merged into SJ
 - a percentage is sent as a fraction and a changed as-of date drops the preview → merged into SJ
 - selects keep what is chosen at the keyboard while a preview is open → merged: the savings override half into SJ, the Fixed Mortgage re-solve half into MJ (opened by URL instead of from the list; Escape then closes the dialog); the selectOption comment is kept at both
-- a type without instalment fixing re-solves without the fixes an account already has → moved to engine/src/tests/router.rs::a_type_without_instalment_fixing_still_takes_a_fix_and_a_solve_without_one_releases_it (publishing with `schedule.fixable: false` gives a display with fixing off; a fix through the API with If-Match; a solve with no fixes releases it; 201/200 statuses) and src/lib/instalments.test.ts::instalments > the fixes a Re-solve dialog starts with > * (`initialFixes`, extracted unchanged from account-action-dialog.tsx: such a type's dialog starts with no fixes). Not covered any more: the dialog hiding its "Fix an instalment" button for such a type (one JSX condition on `display.schedule.fixable`), for the component test
+- a type without instalment fixing re-solves without the fixes an account already has → moved to engine/src/tests/router.rs::a_type_without_instalment_fixing_still_takes_a_fix_and_a_solve_without_one_releases_it (publishing with `schedule.fixable: false` gives a display with fixing off; a fix through the API with If-Match; a solve with no fixes releases it; 201/200 statuses) and src/lib/instalments.test.ts::instalments > the fixes a Re-solve dialog starts with > * (`initialFixes`, extracted unchanged from account-action-dialog.tsx: such a type's dialog starts with no fixes); the dialog hiding its "Fix an instalment" button for such a type → left for component test, and until then checked by the trimmed e2e "a type without instalment fixing offers no fixing when it re-solves" (separate: needs a type published with fixing off, a starting state no journey reaches)
 - an unknown position is rejected with its path → deleted, covered by engine/src/tests/router.rs::a_document_with_problems_is_refused_with_diagnostics (POST /account-type-revisions with an unknown position: 422 `presentation_invalid`, diagnostics[0].path `/positions/nope`) and engine/src/presentation/tests.rs (`pair("/positions/balanse", "unknown_position")`); the worker's error mapping stays in e2e through CJ's refused payment and studio-publish
 - an Account Type without a document opens and works with engine names → kept, separate: it needs an Account Type published without a presentation document, which no journey reaches
 
@@ -272,7 +273,7 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a field id must be unique and not empty → left for component test (alert texts and Escape in the field panel)
 - savings labels and actions are edited without JSON → kept, separate: it starts from a Tiered savings draft, which no journey in this file passes through
 - the mortgage configuration reads without JSON → left for component test
-- the pickers follow the draft while the configuration has problems → moved to src/lib/studio-describe-draft.test.ts::describeDraft > * (`describeDraft`, moved unchanged from hooks/use-draft.ts to src/lib/studio-describe.ts: a refused configuration still gives the sections the draft's names, extra_prop included); the sections render `names` the same way for a valid draft, as "the mortgage revision reads without JSON" shows in the Where values come from table
+- the pickers follow the draft while the configuration has problems → moved to src/lib/studio-describe-draft.test.ts::describeDraft > * (`describeDraft`, moved unchanged from hooks/use-draft.ts to src/lib/studio-describe.ts: a refused configuration still gives the sections the draft's names, extra_prop included) and the browser path folded into EJ (after the invalid presentation JSON is reverted: a configuration with a bad rule and an extra_prop property lists extra_prop in the Where values come from table, then the original configuration is put back)
 - the balloon recipe edits its fixed instalment and an override step without JSON → left for component test (control wiring; the defaults are src/lib/override-template.test.ts)
 
 ### e2e/action-dialog.spec.ts (6 → 2)
@@ -280,7 +281,7 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - the summary reads the prefilled inputs before anything is typed → left for component test (strings: src/lib/action-summary.test.ts)
 - a rejected post shows its error inside the dialog → merged into CJ
 - run day ends goes through a dialog that says what it will run → merged into CJ (Run without a preview)
-- a deposit previews inside the dialog and an edit drops the preview → deleted, covered by SJ (same Deposit dialog: Preview shows the Deposit row, an amount edit drops the preview, then Post closes it) and CJ (a primary button without a preview: Run day ends)
+- a deposit previews inside the dialog and an edit drops the preview → deleted, covered by SJ (same Deposit dialog: Preview shows the Deposit row, an amount edit drops the preview heading and its table, then Post closes it) and CJ (a primary button without a preview: Run day ends)
 - every account action opens a dialog → left for component test (the costliest test of the group, 16 to 30 s in Chromium)
 
 ### e2e/currency-display.spec.ts (5 → 0, file deleted)
