@@ -122,6 +122,15 @@ impl SqliteStore {
         Ok(())
     }
 
+    /// Marks the workspace as written since its snapshot before a request that may write runs, so that a page closed
+    /// while the write is in flight cannot leave a changed workspace unmarked.
+    pub fn mark_changed(&self) -> RepoResult<()> {
+        let db = self.db.lock().map_err(storage)?;
+        db.execute_batch(&format!("CREATE TABLE IF NOT EXISTS {CHANGED} (written INTEGER)")).map_err(storage)?;
+        self.clean_at.store(u64::MAX, Ordering::SeqCst);
+        Ok(())
+    }
+
     /// Whether the workspace was marked as written since its snapshot.
     pub fn changed_since_snapshot(&self) -> RepoResult<bool> {
         let db = self.db.lock().map_err(storage)?;
@@ -149,16 +158,12 @@ impl SqliteStore {
         let source = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(storage)?;
         let mut target = self.db.lock().map_err(storage)?;
-        // The snapshot replaces every page: journalling the old ones only to drop them doubles the writes.
-        let journal: String = target.query_row("PRAGMA journal_mode", [], |row| row.get(0)).map_err(storage)?;
+        // A test build restores between pages, not against a power cut: syncing every page only slows the copy. The
+        // rollback journal stays, so a page closed mid-restore leaves the workspace as it was, not half copied.
         let synchronous: i64 = target.query_row("PRAGMA synchronous", [], |row| row.get(0)).map_err(storage)?;
-        let _: String = target.query_row("PRAGMA journal_mode = OFF", [], |row| row.get(0)).map_err(storage)?;
         target.execute_batch("PRAGMA synchronous = OFF").map_err(storage)?;
         let restored = backup(&source, &mut target);
         target.execute_batch(&format!("PRAGMA synchronous = {synchronous}")).map_err(storage)?;
-        let _: String = target
-            .query_row(&format!("PRAGMA journal_mode = {journal}"), [], |row| row.get(0))
-            .map_err(storage)?;
         restored?;
         self.clean_at.store(target.total_changes(), Ordering::SeqCst);
         Ok(())
@@ -1455,6 +1460,10 @@ mod tests {
         store.note_changes().unwrap();
         assert!(store.restore_snapshot_if_changed(&snap).unwrap());
         assert!(block_on(store.account_type("reserve-v3")).unwrap().is_none());
+        // A request that may write marks the workspace before it runs.
+        store.mark_changed().unwrap();
+        assert!(store.changed_since_snapshot().unwrap());
+        assert!(store.restore_snapshot_if_changed(&snap).unwrap());
         drop(store);
         let _ = (std::fs::remove_file(&db), std::fs::remove_file(&snap));
     }

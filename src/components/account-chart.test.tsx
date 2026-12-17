@@ -65,8 +65,12 @@ test('a forecast chart shows values without jumping, and an open-ended forecast 
   // The open-ended forecast account has a chart of its opening point alone: the page draws none.
   let asked = false;
   const api = fakeApi({
-    'GET /accounts/{id}': () => fixture(savingsForecast),
-    'GET /accounts/{id}/chart': () => { asked = true; return fixture(savingsForecastChart); },
+    'GET /accounts/{id}': ({ params }) => { expect(params.id).toBe('tiered-savings-forecast'); return fixture(savingsForecast); },
+    'GET /accounts/{id}/chart': ({ params }) => {
+      expect(params.id).toBe('tiered-savings-forecast');
+      asked = true;
+      return fixture(savingsForecastChart);
+    },
   });
   const { container } = render(<ConfiguredAccountDetail id="tiered-savings-forecast" api={api} />);
   expect(await screen.findByRole('heading', { level: 1 })).toBeVisible();

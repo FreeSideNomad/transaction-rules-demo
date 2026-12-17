@@ -5,4 +5,5 @@ declare module 'virtual:transaction-rules-glue' {
   export function snapshot(): void;
   export function restore(): boolean;
   export function note_changes(): void;
+  export function mark_changed(): void;
 }
