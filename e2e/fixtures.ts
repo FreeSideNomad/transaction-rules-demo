@@ -24,6 +24,10 @@ declare global {
 }
 
 export const savingsLink = (page: Page) => page.getByRole('link', { name: 'Open Tiered Savings', exact: true });
+/** Waits until the account overview's chart has loaded (or been ruled out), so page text is stable. */
+export async function chartSettled(page: Page) {
+  await expect(page.locator('.chart-skeleton')).toHaveCount(0);
+}
 export const panel = (page: Page, heading: string) =>
   page.locator('section.panel').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
 
