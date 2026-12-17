@@ -123,3 +123,15 @@ test('an older revision links to the latest, and Compare and Open account work',
   await user.click(await at('studio:duplicate-confirm'));
   await waitFor(() => expect(window.location.hash).toMatch(/drafts\//));
 });
+
+test('a revision reads as headed lists with their counts', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/fixed-mortgage-v1', studioApi());
+  expect(await screen.findByRole('region', { name: 'Positions' })).toHaveTextContent('defined');
+  expect(within(screen.getByRole('table', { name: 'Positions' })).getAllByRole('row').length).not.toBe(1);
+  await user.click(await at('studio:nav:rules'));
+  expect(within(await screen.findByRole('table', { name: 'Transaction types' })).getAllByRole('row').length).not.toBe(1);
+  expect(await at('rules')).toBeVisible();
+  await user.click(await at('studio:nav:schedules'));
+  expect(within(await screen.findByRole('table', { name: 'Schedule types' })).getAllByRole('row').length).not.toBe(1);
+});

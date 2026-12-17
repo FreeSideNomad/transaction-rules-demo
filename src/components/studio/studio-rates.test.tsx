@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event';
 import { fill } from '../../test/fill';
 import { renderStudio } from '../../test/render';
 import { studioWith } from '../../test/studio-more';
+import { screen, waitFor, within } from '@testing-library/react';
+import { pending } from '../../test/fake-api';
+import { storedDescribe, studioApi } from '../../test/studio-api';
+import tieredSavings from '../../test/fixtures/account-type-tiered-savings-v2.json';
 
 test('a half-typed tier is marked in its cell, counted once, listed in the draft bar and holds Publish back, and an open-ended top tier is reported in place', async () => {
   const user = userEvent.setup({ delay: null });
@@ -28,4 +32,30 @@ test('a half-typed tier is marked in its cell, counted once, listed in the draft
   fill(to, '');
   await user.type(to, '{Enter}');
   expect(card.getByRole('alert')).toHaveTextContent('tier 2');
+});
+
+
+
+// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
+const at = (key: string) => screen.findByTestId(key);
+
+test('an edit draft compares the preview with the revision it was made from', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/tiered-savings-v2/rates', studioApi({
+    // The edited rate's check never answers here: the test is about the preview, which the screen works out itself.
+    'POST /account-type-validations': ({ body }) => {
+      if (JSON.stringify(body.configuration) !== JSON.stringify(tieredSavings.configuration)) return pending();
+      return storedDescribe(body as never);
+    },
+  }));
+  await waitFor(() => expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+\/rates$/));
+  await at('rate:interest');
+  const rate = await at('rate:interest:tier:1:rate');
+  await user.click(rate);
+  fill(rate, '2');
+  await user.keyboard('{Enter}');
+  const preview = await at('rate:interest:preview');
+  fill(within(preview).getByLabelText('On date'), '2026-06-01');
+  expect(await within(preview).findByText(/Tier 1 applies: 2% a year/)).toBeVisible();
+  expect(preview).toHaveTextContent('Revision 1 on that date: 1.825%');
 });

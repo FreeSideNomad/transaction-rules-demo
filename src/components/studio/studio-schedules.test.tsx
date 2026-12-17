@@ -47,3 +47,22 @@ test('a published revision shows its bound calendars and previews with them', as
   expect(await within(redemption).findByText(/2025-04-21/)).toBeVisible();
   expect(redemption).not.toHaveTextContent('↷ 2025-04-22');
 });
+
+test('a draft leaves calendars to Schedules: its JSON shows them but they are chosen there', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/calendar-mortgage-v1/edit', studioApiWithCalendars());
+  await waitFor(() => expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+/));
+  await user.click(await screen.findByRole('link', { name: /Schedules/ }));
+  expect(await at('calendar:bank_fixture')).toBeVisible();
+  await user.click(within(await screen.findByRole('navigation', { name: 'Draft sections' })).getByRole('link', { name: /^JSON/ }));
+  const config = within(await screen.findByRole('region', { name: 'Configuration JSON' }));
+  expect(screen.getByRole('region', { name: 'Configuration JSON' })).toHaveTextContent('Calendars are chosen in Schedules');
+  await user.click(config.getByRole('button', { name: 'Edit JSON (advanced)' }));
+  const text = config.getByRole('textbox', { name: 'Configuration JSON text' }) as HTMLTextAreaElement;
+  const configuration = JSON.parse(text.value);
+  expect(configuration.calendars.length).toBeGreaterThan(0);
+  configuration.calendars = [];
+  fill(text, JSON.stringify(configuration, null, 2));
+  expect(config.getByRole('alert')).toHaveTextContent('Choose calendars in Schedules, not here.');
+  expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
+});

@@ -275,29 +275,3 @@ test('a holiday and a new default made in a draft publish as calendar revisions 
   await expect(page.getByRole('link', { name: 'Bank fixture · revision 1' })).toBeVisible();
 });
 
-test('a draft leaves calendars to Schedules: its JSON shows them but they are chosen there', async ({ page }) => {
-  await openDraft(page, 'calendar-mortgage-v1', /Schedules/);
-  await expect(page.locator('[data-tour="calendar:bank_fixture"]')).toBeVisible();
-  await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /^JSON/ }).click();
-  const config = page.getByRole('region', { name: 'Configuration JSON' });
-  await expect(config).toContainText('Calendars are chosen in Schedules');
-  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
-  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
-  const configuration = JSON.parse(await text.inputValue());
-  expect(configuration.calendars.length).toBeGreaterThan(0);
-  configuration.calendars = [];
-  await text.fill(JSON.stringify(configuration, null, 2));
-  await expect(config.getByRole('alert')).toContainText('Choose calendars in Schedules, not here.');
-  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
-});
-
-test('a revision reads as headed lists with their counts', async ({ page }) => {
-  await page.goto('#/studio/account-types/fixed-mortgage-v1');
-  await expect(page.getByRole('region', { name: 'Positions', exact: true })).toContainText('defined');
-  await expect(page.getByRole('table', { name: 'Positions' }).getByRole('row')).not.toHaveCount(1);
-  await page.locator('[data-tour="studio:nav:rules"]').click();
-  await expect(page.getByRole('table', { name: 'Transaction types' }).getByRole('row')).not.toHaveCount(1);
-  await expect(page.locator('[data-tour="rules"]')).toBeVisible();
-  await page.locator('[data-tour="studio:nav:schedules"]').click();
-  await expect(page.getByRole('table', { name: 'Schedule types' }).getByRole('row')).not.toHaveCount(1);
-});
