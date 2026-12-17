@@ -52,6 +52,13 @@ pub struct SqliteStore {
     db: Mutex<Connection>,
 }
 
+/// Copies every page of `source` over `target` in one step.
+fn backup(source: &Connection, target: &mut Connection) -> RepoResult<()> {
+    rusqlite::backup::Backup::new(source, target)
+        .and_then(|backup| backup.run_to_completion(i32::MAX, std::time::Duration::ZERO, None))
+        .map_err(storage)
+}
+
 fn storage(error: impl std::fmt::Display) -> RepoError {
     RepoError::Storage(error.to_string())
 }
@@ -81,12 +88,27 @@ impl SqliteStore {
     pub fn copy(&self) -> RepoResult<Self> {
         let source = self.db.lock().map_err(storage)?;
         let mut copy = Connection::open_in_memory().map_err(storage)?;
-        rusqlite::backup::Backup::new(&source, &mut copy)
-            .and_then(|backup| backup.run_to_completion(i32::MAX, std::time::Duration::ZERO, None))
-            .map_err(storage)?;
+        backup(&source, &mut copy)?;
         Ok(Self {
             db: Mutex::new(copy),
         })
+    }
+
+    /// Copies the whole database into the database at `path` (created if missing), with
+    /// SQLite's backup API. End-to-end tests snapshot the seeded workspace once per browser.
+    pub fn save_snapshot(&self, path: &str) -> RepoResult<()> {
+        let source = self.db.lock().map_err(storage)?;
+        let mut target = Connection::open(path).map_err(storage)?;
+        backup(&source, &mut target)
+    }
+
+    /// Replaces the whole database with the one at `path`, as `save_snapshot` wrote it. Fails,
+    /// changing nothing, when there is no snapshot.
+    pub fn restore_snapshot(&self, path: &str) -> RepoResult<()> {
+        let source = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(storage)?;
+        let mut target = self.db.lock().map_err(storage)?;
+        backup(&source, &mut target)
     }
 
     fn init(db: Connection) -> RepoResult<Self> {
@@ -1295,6 +1317,37 @@ mod tests {
             )
             .unwrap();
         assert_eq!(versions, "1,2,3,4");
+    }
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn a_restored_snapshot_drops_every_later_write() {
+        use crate::repo::{AccountTypes, Workspace, contract::sample_type};
+        use futures::executor::block_on;
+
+        let file = std::env::temp_dir().join(format!("snapshot-{}.sqlite3", std::process::id()));
+        let path = file.to_str().unwrap();
+        let _ = std::fs::remove_file(&file);
+        let store = super::SqliteStore::in_memory().unwrap();
+        block_on(store.insert_account_type(sample_type(Some("reserve-v1")))).unwrap();
+        block_on(store.mark_seeded()).unwrap();
+        store.save_snapshot(path).unwrap();
+
+        block_on(store.insert_account_type(sample_type(Some("reserve-v2")))).unwrap();
+        assert!(block_on(store.account_type("reserve-v2")).unwrap().is_some());
+        store.restore_snapshot(path).unwrap();
+
+        assert!(block_on(store.account_type("reserve-v1")).unwrap().is_some());
+        assert!(block_on(store.account_type("reserve-v2")).unwrap().is_none());
+        assert!(block_on(store.is_seeded()).unwrap());
+        // A second restore from the same snapshot works too.
+        block_on(store.insert_account_type(sample_type(Some("reserve-v3")))).unwrap();
+        store.restore_snapshot(path).unwrap();
+        assert!(block_on(store.account_type("reserve-v3")).unwrap().is_none());
+        std::fs::remove_file(&file).unwrap();
+        // Without a snapshot nothing changes.
+        assert!(store.restore_snapshot(path).is_err());
+        assert!(block_on(store.account_type("reserve-v1")).unwrap().is_some());
     }
 
     #[test]

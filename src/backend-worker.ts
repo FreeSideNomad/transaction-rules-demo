@@ -1,11 +1,14 @@
 /// <reference lib="webworker" />
-import init, { handle, start } from 'virtual:transaction-rules-glue';
+import init, { handle, restore, snapshot, start } from 'virtual:transaction-rules-glue';
 import type { RequestLogEntry } from './worker-fetch';
 
 declare const __ENGINE_DIRECTORY__: string;
 type Inbound =
-  | { type: 'boot'; base: string }
+  // `restore`: end-to-end test builds put the snapshot back before the workspace opens to requests.
+  | { type: 'boot'; base: string; restore?: boolean }
   | { type: 'log'; id: number }
+  // End-to-end test builds only: save the workspace as the snapshot, or put the snapshot back.
+  | { type: 'snapshot'; id: number } | { type: 'restore'; id: number }
   | { type: 'request'; id: number; method: string; path: string; headers: [string, string][]; body: string | null };
 type Reply = { status: number; headers: [string, string][]; body: string };
 
@@ -44,7 +47,7 @@ function lock(signal?: AbortSignal) {
 
 const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-async function boot(base: string) {
+async function boot(base: string, fromSnapshot = false) {
   try {
     // After a reload the previous page's worker can hold the lock for a moment.
     await lock(AbortSignal.timeout(3000));
@@ -64,6 +67,7 @@ async function boot(base: string) {
       try { await Promise.race([start(), halted]); break; }
       catch (failure) { if (state === 'failed' || attempt === 8) throw failure; await pause(250); }
     }
+    if (fromSnapshot && import.meta.env.MODE === 'e2e') restore();
     state = 'ready'; status();
   } catch (failure) {
     fail(String(failure));
@@ -85,8 +89,19 @@ async function serve(request: Extract<Inbound, { type: 'request' }>): Promise<Re
 const clip = (text: string | null) => text && text.length > 4000 ? text.slice(0, 4000) + '…' : text;
 
 scope.onmessage = ({ data }: MessageEvent<Inbound>) => {
-  if (data.type === 'boot') { void boot(data.base); return; }
+  if (data.type === 'boot') { void boot(data.base, data.restore); return; }
   if (data.type === 'log') { scope.postMessage({ type: 'log', id: data.id, entries: recent }); return; }
+  if (data.type === 'snapshot' || data.type === 'restore') {
+    const { id, type } = data;
+    queue = queue.then(() => {
+      let error: string | undefined;
+      if (import.meta.env.MODE !== 'e2e') error = 'Snapshots are for end-to-end test builds.';
+      else if (state !== 'ready') error = 'The workspace is not ready.';
+      else try { (type === 'snapshot' ? snapshot : restore)(); } catch (failure) { error = String(failure); }
+      scope.postMessage({ type: 'snapshot', id, error });
+    });
+    return;
+  }
   const request = data;
   queue = queue.then(async () => {
     const began = performance.now();

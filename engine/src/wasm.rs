@@ -15,9 +15,12 @@ use tower::ServiceExt;
 use wasm_bindgen::prelude::*;
 
 const DATABASE: &str = "transaction-rules-workspace.sqlite3";
+/// The seeded workspace as end-to-end tests saved it, beside the workspace in OPFS.
+const SNAPSHOT: &str = "transaction-rules-snapshot.sqlite3";
 
 thread_local! {
     static ROUTER: RefCell<Option<Router>> = const { RefCell::new(None) };
+    static STORE: RefCell<Option<Arc<SqliteStore>>> = const { RefCell::new(None) };
 }
 
 #[wasm_bindgen]
@@ -56,7 +59,9 @@ pub async fn start() -> Result<(), JsValue> {
         .map_err(|error| failure(format!("Could not open browser storage (OPFS): {error}")))?;
     let store = SqliteStore::open(DATABASE)
         .map_err(|error| failure(format!("Could not open the workspace database: {error:?}")))?;
-    let service = Arc::new(Service::new(Arc::new(store)));
+    let store = Arc::new(store);
+    STORE.with(|cell| *cell.borrow_mut() = Some(store.clone()));
+    let service = Arc::new(Service::new(store));
     service.ensure_seeded().await.map_err(|error| {
         failure(format!(
             "Could not seed the workspace: {} ({})",
@@ -65,6 +70,30 @@ pub async fn start() -> Result<(), JsValue> {
     })?;
     ROUTER.with(|cell| *cell.borrow_mut() = Some(router(service)));
     Ok(())
+}
+
+fn started_store() -> Result<Arc<SqliteStore>, JsValue> {
+    STORE
+        .with(|cell| cell.borrow().clone())
+        .ok_or_else(|| failure("The workspace is not started."))
+}
+
+/// Saves the whole workspace as the snapshot. The worker offers this only to end-to-end
+/// test builds, which snapshot the seeded workspace once per browser and restore it before
+/// each test instead of seeding again.
+#[wasm_bindgen]
+pub fn snapshot() -> Result<(), JsValue> {
+    started_store()?
+        .save_snapshot(SNAPSHOT)
+        .map_err(|error| failure(format!("Could not save the snapshot: {error:?}")))
+}
+
+/// Replaces the whole workspace with the snapshot. Test builds only, as `snapshot`.
+#[wasm_bindgen]
+pub fn restore() -> Result<(), JsValue> {
+    started_store()?
+        .restore_snapshot(SNAPSHOT)
+        .map_err(|error| failure(format!("Could not restore the snapshot: {error:?}")))
 }
 
 /// Routes one request, as JSON `{method, path, headers, body}`, and answers

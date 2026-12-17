@@ -17,11 +17,12 @@ export interface RequestLogEntry {
 type Outbound =
   | { type: 'status'; state: WorkspaceStatus['state']; detail: string }
   | { type: 'response'; id: number; status: number; headers: [string, string][]; body: string }
-  | { type: 'log'; id: number; entries: RequestLogEntry[] };
+  | { type: 'log'; id: number; entries: RequestLogEntry[] }
+  | { type: 'snapshot'; id: number; error?: string };
 
 const base = new URL(import.meta.env.BASE_URL, location.origin);
 const listeners = new Set<(status: WorkspaceStatus) => void>();
-const pending = new Map<number, (reply: Extract<Outbound, { type: 'response' | 'log' }>) => void>();
+const pending = new Map<number, (reply: Extract<Outbound, { type: 'response' | 'log' | 'snapshot' }>) => void>();
 let status: WorkspaceStatus = { state: 'starting' };
 let worker: Worker | undefined;
 let unreachable = false;
@@ -61,7 +62,9 @@ function connect(): Worker {
     stopped(event.message || 'The account service worker could not start.');
   };
   worker.onmessageerror = () => stopped('The account service sent an unreadable message.');
-  worker.postMessage({ type: 'boot', base: base.href });
+  // End-to-end tests mark a page's first document so its worker starts from the seeded snapshot.
+  const restore = import.meta.env.MODE === 'e2e' && (window as { __e2eRestoreOnBoot?: boolean }).__e2eRestoreOnBoot === true;
+  worker.postMessage({ type: 'boot', base: base.href, restore });
   return worker;
 }
 
@@ -127,4 +130,18 @@ export async function workerFetch(request: Request): Promise<Response> {
 export async function requestLog(): Promise<RequestLogEntry[]> {
   if (unreachable) return [];
   return (await send<Extract<Outbound, { type: 'log' }>>({ type: 'log' })).entries;
+}
+
+/**
+ * End-to-end test builds only: saves the workspace as the snapshot, or puts the snapshot back
+ * in place of the workspace. Resolves to the time it took in milliseconds.
+ */
+export async function workspaceSnapshot(op: 'snapshot' | 'restore'): Promise<number> {
+  connect();
+  const current = await settled();
+  if (current.state !== 'ready') throw new Error('The workspace is ' + current.state + '.');
+  const began = performance.now();
+  const reply = await send<Extract<Outbound, { type: 'snapshot' }>>({ type: op });
+  if (reply.error) throw new Error(reply.error);
+  return Math.round(performance.now() - began);
 }

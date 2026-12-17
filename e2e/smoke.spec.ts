@@ -202,22 +202,27 @@ test('mode and currency keep what is chosen at the keyboard', async ({ page }) =
   await expect(currency).toHaveValue('GBP');
 });
 
-test('a second tab is locked out until the first closes and it is reloaded', async ({ context, page }) => {
-  const second = await context.newPage();
-  await second.goto(page.url());
-  const locked = second.getByRole('alert').filter({ hasText: 'open in another tab' });
-  await expect(locked).toBeVisible({ timeout: 20_000 });
-  await expect(locked).toContainText('reload');
-  expect(await second.evaluate(() => window.__resetWorkspace!())).toBe(423);
+// Its own context: the second tab must not outlive the test in the worker's shared one.
+test.describe(() => {
+  test.use({ freshContext: true });
 
-  await page.close();
-  // The lock is free and the locked tab has not queued a request for it, so it stays locked.
-  await expect.poll(() => second.evaluate(async () => {
-    const { held = [], pending = [] } = await navigator.locks.query();
-    return held.length + pending.length;
-  })).toBe(0);
-  await expect(locked).toBeVisible();
+  test('a second tab is locked out until the first closes and it is reloaded', async ({ context, page }) => {
+    const second = await context.newPage();
+    await second.goto(page.url());
+    const locked = second.getByRole('alert').filter({ hasText: 'open in another tab' });
+    await expect(locked).toBeVisible({ timeout: 20_000 });
+    await expect(locked).toContainText('reload');
+    expect(await second.evaluate(() => window.__resetWorkspace!())).toBe(423);
 
-  await locked.getByRole('button', { name: 'Reload' }).click();
-  await expect(savingsLink(second)).toBeVisible();
+    await page.close();
+    // The lock is free and the locked tab has not queued a request for it, so it stays locked.
+    await expect.poll(() => second.evaluate(async () => {
+      const { held = [], pending = [] } = await navigator.locks.query();
+      return held.length + pending.length;
+    })).toBe(0);
+    await expect(locked).toBeVisible();
+
+    await locked.getByRole('button', { name: 'Reload' }).click();
+    await expect(savingsLink(second)).toBeVisible();
+  });
 });

@@ -24,7 +24,7 @@ serde_path_to_error = "0.1"
 rusqlite = { version = "0.44", features = ["bundled", "backup"] }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
-rusqlite = { version = "0.44", features = ["wasm-bindgen"] }
+rusqlite = { version = "0.44", features = ["wasm-bindgen", "backup"] }
 sqlite-wasm-rs = { version = "0.7", features = ["wasm-bindgen"] }
 sqlite-wasm-vfs = { version = "0.3", features = ["sahpool"] }
 wasm-bindgen-futures = "0.4"

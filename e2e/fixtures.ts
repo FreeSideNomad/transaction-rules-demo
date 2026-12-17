@@ -1,15 +1,81 @@
-import { expect, test as base, webkit, type Locator, type Page } from '@playwright/test';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test as base, webkit, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
+// Seeding the demo workspace on a first load takes several seconds, so each Playwright worker seeds it
+// once, in one browser context it keeps, and saves it as a snapshot (SQLite's backup API, in OPFS).
+// Every test then gets a new page in that context. Its first document clears localStorage and
+// sessionStorage and asks the worker to put the snapshot back before it serves a request
+// (milliseconds), so the test starts on the seeded workspace as a first visit does, with one load.
+// Later loads in the same page (a reload, a navigation) keep what the test wrote.
+//
+// A test that changes the context itself (offline, a second tab) or must see a truly empty browser
+// asks for its own context with `test.use({ freshContext: true })`, and pays for its own seed.
+//
 // WebKit's ephemeral (private) contexts refuse OPFS: `navigator.storage.getDirectory()` fails
 // with UnknownError. A persistent context supports it, as Safari does outside private mode.
 // Its OPFS data outlives the profile folder on macOS (Playwright's WebKit keeps it per origin under
-// ~/Library/WebKit/org.webkit.Playwright), so the reset below is what isolates WebKit tests.
-export const test = base.extend({
-  context: async ({ browserName, context, baseURL, headless, viewport }, use, testInfo) => {
+// ~/Library/WebKit/org.webkit.Playwright), so WebKit always resets the workspace before its snapshot.
+type TestFixtures = { freshContext: boolean };
+type WorkerFixtures = { seededContext: BrowserContext };
+
+/** Pages handed to a test with the snapshot just restored, still on about:blank. */
+const pristine = new WeakSet<Page>();
+/** For the isolation guard's red run only: hands out pages without restoring the snapshot. */
+const skipRestore = !!process.env.E2E_SKIP_RESTORE;
+
+/** Runs before the app on every document of a test's page; only the first one starts pristine. */
+function startPristine() {
+  if (!location.protocol.startsWith('http') || sessionStorage.getItem('e2e-started')) return;
+  localStorage.clear();
+  sessionStorage.clear();
+  sessionStorage.setItem('e2e-started', '1');
+  (window as { __e2eRestoreOnBoot?: boolean }).__e2eRestoreOnBoot = true;
+}
+
+async function settle(page: Page) {
+  await page.goto('');
+  await expect(savingsLink(page).first()).toBeVisible({ timeout: 120_000 });
+}
+
+export const test = base.extend<TestFixtures, WorkerFixtures>({
+  freshContext: [false, { option: true }],
+
+  seededContext: [async ({ browser, browserName }, use, workerInfo) => {
+    const { baseURL } = workerInfo.project.use;
+    const context = browserName === 'webkit'
+      ? await webkit.launchPersistentContext(mkdtempSync(join(tmpdir(), 'pw-webkit-')), { baseURL })
+      : await browser.newContext({ baseURL });
+    const page = await context.newPage();
+    await settle(page);
+    if (browserName === 'webkit') {
+      expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
+      await settle(page);
+    }
+    await page.evaluate(() => window.__snapshotWorkspace!());
+    await page.close();
+    await use(context);
+    await context.close();
+  }, { scope: 'worker', timeout: 180_000 }],
+
+  context: async ({ freshContext, browserName, context, baseURL, headless, viewport, seededContext }, use, testInfo) => {
+    if (!freshContext) return use(seededContext);
     if (browserName !== 'webkit') return use(context);
     const persistent = await webkit.launchPersistentContext(testInfo.outputPath('profile'), { baseURL, headless, viewport });
     await use(persistent);
     await persistent.close();
+  },
+
+  page: async ({ freshContext, context, viewport }, use) => {
+    const page = await context.newPage();
+    if (!freshContext) {
+      if (viewport) await page.setViewportSize(viewport);
+      if (!skipRestore) await page.addInitScript(startPristine);
+      pristine.add(page);
+    }
+    await use(page);
+    if (!freshContext) await page.close();
   },
 });
 
@@ -20,6 +86,8 @@ declare global {
     __resetWorkspace?: () => Promise<number>;
     __getApi?: (path: string) => Promise<{ status: number; body: { record: { revision: number } } }>;
     __postApi?: (path: string, body: unknown, headers?: Record<string, string>) => Promise<{ status: number; body: unknown }>;
+    __snapshotWorkspace?: () => Promise<number>;
+    __restoreWorkspace?: () => Promise<number>;
   }
 }
 
@@ -31,18 +99,20 @@ export async function enableCharts(page: Page) {
 export const panel = (page: Page, heading: string) =>
   page.locator('section.panel').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
 
-// Restore the seed data through the app's own transport, then start from a fresh page.
+// Starts the test on the seeded workspace's account list. A page the fixture has just restored only
+// loads it; later in a test, the snapshot is put back (or, in a fresh context, the seed is reset).
 export async function resetWorkspace(page: Page) {
-  // A page that has not navigated yet, in a non-persistent context (Chromium, Firefox), has empty
-  // OPFS: its first load seeds the workspace, so a second seed would only cost time.
-  // WebKit's persistent contexts share one store per origin, so they are always reset.
+  if (pristine.has(page) && page.url() === 'about:blank') return settle(page);
+  // A page that has not navigated yet, in a non-persistent fresh context (Chromium, Firefox), has
+  // empty OPFS: its first load seeds the workspace, so a second seed would only cost time.
   const engine = page.context().browser()?.browserType().name();
   const fresh = page.url() === 'about:blank' && engine !== undefined && engine !== 'webkit';
-  await page.goto('');
   // Before a reset the list may hold a previous test's accounts, whose names can contain this one.
-  await expect(savingsLink(page).first()).toBeVisible();
+  await settle(page);
   if (fresh) return;
-  expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
+  // A fresh context has no snapshot, so it seeds the workspace again instead.
+  const restored = await page.evaluate(() => window.__restoreWorkspace?.().then(() => true, () => false) ?? false);
+  if (!restored) expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
   await page.reload();
   await expect(savingsLink(page)).toBeVisible();
 }

@@ -1,5 +1,8 @@
 import { expect, openDraft, panel, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
+// Its own context: going offline must not reach the worker's shared one.
+test.use({ freshContext: true });
+
 test('the workspace keeps working offline after it loads', async ({ page, context }) => {
   await resetWorkspace(page);
   const failed: string[] = [];

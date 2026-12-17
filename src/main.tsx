@@ -22,7 +22,7 @@ import type { AccountSummaryResource, AccountTypeDisplay } from './account-api';
 import { modeLabels, positionLabel } from './lib/presentation';
 import { demoAccountIds } from './demo-catalog';
 import { RequestLogPanel } from './components/request-log';
-import { onWorkspaceStatus, workerFetch, type WorkspaceStatus } from './worker-fetch';
+import { onWorkspaceStatus, workerFetch, workspaceSnapshot, type WorkspaceStatus } from './worker-fetch';
 import './styles.css';
 
 const pages = {
@@ -269,6 +269,11 @@ if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
   }));
   Object.assign(window, {
     __resetWorkspace: async () => (await post('workspace/reset')).status,
+    // End-to-end builds: save the seeded workspace once, then put it back before each test (milliseconds).
+    ...(import.meta.env.MODE === 'e2e' && {
+      __snapshotWorkspace: () => workspaceSnapshot('snapshot'),
+      __restoreWorkspace: () => workspaceSnapshot('restore'),
+    }),
     // Reads a resource, for tests that check what the store holds.
     __getApi: async (path: string) => {
       const response = await workerFetch(new Request(new URL(import.meta.env.BASE_URL + 'api/v1/' + path, location.origin)));
