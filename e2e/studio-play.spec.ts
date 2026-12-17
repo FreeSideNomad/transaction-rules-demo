@@ -82,3 +82,39 @@ test('Back from an unfinished build step to a finished one stays there', async (
   await page.waitForTimeout(1500);
   await expect(card).toContainText('2 of');
 });
+
+test('on a narrow screen a section change plays on the section picker the screen shows', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await resetWorkspace(page);
+  await page.goto('#/studio/account-types');
+  await page.evaluate(() => localStorage.setItem('tour.debug', '1'));
+  await page.locator('[data-tour="studio:new"]').click();
+  await expect(page).toHaveURL(/#\/studio\/drafts\/([^/]+)/);
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('play_narrow');
+  await page.keyboard.press('Enter');
+  const draftId = /#\/studio\/drafts\/([^/?]+)/.exec(page.url())![1];
+  const picker = page.getByLabel('Section', { exact: true });
+  await expect(picker).toBeVisible();
+  // The pointer's every stop, and where the picker is: the play must point at it, not at the hidden section list.
+  const result = await page.evaluate(async ({ draftId }) => {
+    const stops: string[] = [];
+    new MutationObserver(records => {
+      for (const record of records) {
+        const nodes = record.type === 'childList' ? Array.from(record.addedNodes) : [record.target];
+        for (const node of nodes) if (node instanceof HTMLElement && node.classList.contains('tour-pointer')) stops.push(node.style.transform);
+      }
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    const pickerBox = document.querySelector('select.studio-nav-select')!.getBoundingClientRect();
+    const play = (window as unknown as { __tourPlay: { playPieces(step: unknown, options: unknown): Promise<void> } }).__tourPlay;
+    await play.playPieces({ id: 'narrow', screen: 'studio:overview', anchor: 'x', text: '',
+      build: [{ kind: 'transaction_type', name: 'deposit', label: 'Deposit', rules: [] }] }, { draftId, reducedMotion: false });
+    const points = stops.map(stop => (/translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(stop) ?? []).slice(1).map(Number));
+    return { points, picker: [pickerBox.left + pickerBox.width / 2, pickerBox.top + pickerBox.height / 2] };
+  }, { draftId });
+  await expect(page).toHaveURL(/\/rules$/);
+  await expect(picker).toHaveValue('rules');
+  // Never the hidden list's link, whose box is empty at the top left corner; once, the picker's centre.
+  expect(result.points.filter(([x, y]) => x === 0 && y === 0)).toEqual([]);
+  expect(result.points.some(([x, y]) => Math.abs(x - result.picker[0]) < 1 && Math.abs(y - result.picker[1]) < 1)).toBe(true);
+});

@@ -34,9 +34,9 @@ function onTheDraft(draftId: string, signal: AbortSignal | undefined) {
 
 const at = (key: string) => `[data-tour="${CSS.escape(key)}"]`;
 const present = (key: string) => document.querySelector(at(key)) !== null;
-/** Finds an anchored element; a failure names the anchor. */
-async function anchored(key: string, signal?: AbortSignal): Promise<HTMLElement> {
-  try { return await find(at(key), signal); }
+/** Finds an anchored element, of the kind `element` names when given; a failure names the anchor. */
+async function anchored(key: string, signal?: AbortSignal, element = ''): Promise<HTMLElement> {
+  try { return await find(element + at(key), signal); }
   catch (failure) {
     if (isAbort(failure)) throw failure;
     throw new Error(`The tour could not find ${key} on this screen. Reset the scenario to start again.`);
@@ -168,21 +168,21 @@ const SECTION_OF: Record<Piece['kind'], string> = {
   overview: 'screen', action: 'screen', schedule_view: 'screen',
 };
 
-/** Goes to the Studio section a piece belongs to (a step's own screen already is it), through the section list.
- *  On a narrow screen the section picker shares the current section's anchor: the list's link is the one meant. */
+/** Goes to the Studio section a piece belongs to (a step's own screen already is it). On a wide screen that is
+ *  the section list's link. On a narrow one the list is hidden and the section picker stands in for it, so the
+ *  pointer goes to the picker and chooses the section there. The list's links stay in the page either way, and
+ *  say which section shows. */
 async function inSection(piece: Piece, x: Ctx) {
   const section = SECTION_OF[piece.kind];
-  const selector = 'a' + at('studio:nav:' + section);
-  let link: HTMLElement;
-  try { link = await find(selector, x.signal); }
-  catch (failure) {
-    if (isAbort(failure)) throw failure;
-    throw new Error(`The tour could not find studio:nav:${section} on this screen. Reset the scenario to start again.`);
-  }
-  if (link.getAttribute('aria-current') !== 'page') {
-    await click(link, x.still, x.signal);
-    await until(() => document.querySelector(selector)?.getAttribute('aria-current') === 'page', x.signal, `the ${section} section`);
-  }
+  const key = 'studio:nav:' + section;
+  const link = await anchored(key, x.signal, 'a');
+  if (link.getAttribute('aria-current') === 'page') return;
+  const picker = document.querySelector<HTMLSelectElement>('select.studio-nav-select');
+  if (picker && picker.getClientRects().length > 0) {
+    await typeInto(picker, section, x.still, x.signal);
+    picker.blur();
+  } else await click(link, x.still, x.signal);
+  await until(() => document.querySelector('a' + at(key))?.getAttribute('aria-current') === 'page', x.signal, `the ${section} section`);
 }
 
 async function playPiece(piece: Piece, x: Ctx) {
