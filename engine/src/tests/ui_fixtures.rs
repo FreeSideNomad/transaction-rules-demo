@@ -3,13 +3,14 @@
 //! engine really answers. `UPDATE_UI_FIXTURES=1 cargo test ui_fixtures` rewrites them; otherwise this
 //! test fails when any file differs from what the engine answers now.
 
+use crate::repo::sqlite::SqliteStore;
 use crate::router::router;
 use crate::service::Service;
 use axum::Router;
 use axum::body::{Body, to_bytes};
 use futures::executor::block_on;
 use http::Request;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -63,6 +64,9 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         "terms-credit-card.json",
         get(app, "/api/v1/accounts/credit-card/terms?asOf=2026-12-31"),
     );
+
+    // Every seeded calendar revision, as the Studio's schedules section lists them.
+    keep("calendars.json", get(app, "/api/v1/calendar-revisions"));
 
     // A seeded type, and what the Studio's engine calls answer for its own configuration and presentation.
     let savings = keep(
@@ -141,8 +145,19 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
     out
 }
 
-/// Ids the store draws at random (32 lower-case hex digits) become `000…1`, `000…2`, … in order of first
-/// appearance across all fixtures, so the files are stable and an id still matches wherever it recurs.
+/// The fields that hold ids the store draws at random (`lower(hex(randomblob(16)))`): account, preview and
+/// calendar revision ids, and the references to them.
+const ID_FIELDS: &[&str] = &[
+    "id",
+    "previewId",
+    "revision",
+    "base_revision",
+    "product_revision",
+    "productRevision",
+];
+
+/// Random ids in those fields become `000…1`, `000…2`, … in order of first appearance across all fixtures, so the
+/// files are stable and an id still matches wherever it recurs. Other values, object keys included, stay as they are.
 fn normalise(value: &mut Value, ids: &mut HashMap<String, String>) {
     let random = |text: &str| {
         text.len() == 32
@@ -151,45 +166,59 @@ fn normalise(value: &mut Value, ids: &mut HashMap<String, String>) {
                 .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
     };
     match value {
-        Value::String(text) if random(text) => {
-            let next = format!("{:032x}", ids.len() + 1);
-            *text = ids.entry(text.clone()).or_insert(next).clone();
-        }
         Value::Array(items) => items.iter_mut().for_each(|item| normalise(item, ids)),
         Value::Object(fields) => {
-            // Object keys can be ids too (a map keyed by calendar revision, say).
-            *fields = std::mem::take(fields)
-                .into_iter()
-                .map(|(key, mut item)| {
-                    let mut key = Value::String(key);
-                    normalise(&mut key, ids);
-                    normalise(&mut item, ids);
-                    (key.as_str().unwrap().to_owned(), item)
-                })
-                .collect::<Map<_, _>>();
+            for (key, item) in fields.iter_mut() {
+                match item {
+                    Value::String(text) if ID_FIELDS.contains(&key.as_str()) && random(text) => {
+                        let next = format!("{:032x}", ids.len() + 1);
+                        *text = ids.entry(text.clone()).or_insert(next).clone();
+                    }
+                    _ => normalise(item, ids),
+                }
+            }
         }
         _ => {}
     }
 }
 
+/// Each fixture's file name and its normalised text, from a router over `store`.
+fn rendered(store: SqliteStore) -> Vec<(&'static str, String)> {
+    let app = router(Arc::new(Service::new(Arc::new(store))));
+    let mut ids = HashMap::new();
+    fixtures(&app)
+        .into_iter()
+        .map(|(file, mut value)| {
+            normalise(&mut value, &mut ids);
+            (file, serde_json::to_string_pretty(&value).unwrap() + "\n")
+        })
+        .collect()
+}
+
 #[test]
 fn ui_fixtures_are_current() {
-    let app = router(Arc::new(Service::new(Arc::new(
-        crate::tests::seeded_store(),
-    ))));
     let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../src/test/fixtures");
     let update = std::env::var_os("UPDATE_UI_FIXTURES").is_some();
-    let mut ids = HashMap::new();
+    let fresh = rendered(crate::tests::seeded_store());
     let mut stale = Vec::new();
-    for (file, mut value) in fixtures(&app) {
-        normalise(&mut value, &mut ids);
-        let text = serde_json::to_string_pretty(&value).unwrap() + "\n";
+    for (file, text) in &fresh {
         let path = directory.join(file);
         if update {
             std::fs::create_dir_all(&directory).unwrap();
             std::fs::write(&path, text).unwrap();
         } else if std::fs::read_to_string(&path).ok().as_deref() != Some(text.as_str()) {
-            stale.push(file);
+            stale.push(file.to_string());
+        }
+    }
+    // A fixture no longer generated would go on being served without anything keeping it true.
+    for entry in std::fs::read_dir(&directory).unwrap() {
+        let name = entry.unwrap().file_name().into_string().unwrap();
+        if name.ends_with(".json") && !fresh.iter().any(|(file, _)| *file == name) {
+            if update {
+                std::fs::remove_file(directory.join(&name)).unwrap();
+            } else {
+                stale.push(name + " (not generated)");
+            }
         }
     }
     assert!(
@@ -197,4 +226,15 @@ fn ui_fixtures_are_current() {
         "src/test/fixtures is stale ({}); rerun with UPDATE_UI_FIXTURES=1",
         stale.join(", ")
     );
+}
+
+/// The shared seeded template draws its random ids once per test binary, so a workspace seeded afresh draws
+/// different ones: the normalised fixtures must not change.
+#[test]
+fn ui_fixtures_do_not_depend_on_the_random_ids() {
+    let store = SqliteStore::in_memory().unwrap();
+    let fresh = Arc::new(store);
+    block_on(Service::new(fresh.clone()).ensure_seeded()).unwrap();
+    let fresh = Arc::try_unwrap(fresh).ok().unwrap();
+    assert_eq!(rendered(fresh), rendered(crate::tests::seeded_store()));
 }
