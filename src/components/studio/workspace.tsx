@@ -194,10 +194,7 @@ function DraftWorkspace({ api, id, section }: { api: AccountApi; id: string; sec
   const counts = useMemo(() => countBySection(merged), [merged]);
   /** True while a section holds values the engine has not seen because they are not sound yet; Publish must wait for it. */
   const hasClientProblems = ownList.length > 0;
-  useEffect(() => {
-    draftSession.setUnfinished(id, hasClientProblems);
-    return () => draftSession.setUnfinished(id, false);
-  }, [id, hasClientProblems]);
+  useEffect(() => (hasClientProblems ? draftSession.markUnfinished(id) : undefined), [id, hasClientProblems]);
 
   // Diagnostics reach the fields with presentation pointers relative to the document and configuration ones prefixed.
   const diagnostics = useMemo(() => {

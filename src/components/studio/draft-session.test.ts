@@ -34,11 +34,13 @@ test('a workspace counts as mounted until every mount has gone', () => {
   second();
   expect(session.isMounted('a')).toBe(false);
 });
-test('unfinished entries are marked per draft, and cleared', () => {
+test('unfinished entries are counted per workspace on a draft', () => {
   const session = createDraftSession();
-  session.setUnfinished('a', true);
+  const first = session.markUnfinished('a'), second = session.markUnfinished('a');
   expect(session.hasUnfinished('a')).toBe(true);
   expect(session.hasUnfinished('b')).toBe(false);
-  session.setUnfinished('a', false);
+  first();
+  expect(session.hasUnfinished('a')).toBe(true);
+  second();
   expect(session.hasUnfinished('a')).toBe(false);
 });

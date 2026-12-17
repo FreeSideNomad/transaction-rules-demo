@@ -161,5 +161,7 @@ describe('studio run guards', () => {
     expect(canGoBack(steps, 2, true)).toBe(false);
     expect(canGoBack(steps, 3, true)).toBe(true);
     expect(canGoBack(steps, 1, true)).toBe(false);
+    // Once the account is open, Back stops after the open step.
+    expect(canGoBack(steps, 3, true, true)).toBe(false);
   });
 });

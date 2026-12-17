@@ -631,6 +631,13 @@ fn studio_problems(tour: &Tour) -> Vec<String> {
                         say(format!("the form value {field} has no browser value value:{field}"));
                     }
                 }
+                let mut asked = vec!["label", "opened_on"];
+                if action["form"]["mode"].is_string() {
+                    asked.push("mode");
+                }
+                for name in asked.into_iter().filter(|name| !values.contains_key(*name)) {
+                    say(format!("the opening's {name} has no browser value"));
+                }
                 if opened {
                     say("the tour opens twice".to_owned());
                 }

@@ -211,6 +211,11 @@ test('the publish step holds through a slow publish, resumes after a commit the 
   await expect(page).toHaveURL(/#\/accounts\/detail\//);
   await expect(card).toContainText('The account now differs from the tour.');
   await expect(card).toContainText(of(13));
+  // Next does not open a second account, and a reload keeps the notice.
+  await expect(card.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await page.reload();
+  await expect(card).toContainText('The account now differs from the tour.');
+  await expect(card).toContainText(of(13));
   await card.getByRole('button', { name: 'Continue anyway' }).click();
   await expect(card).toContainText(of(14));
 });

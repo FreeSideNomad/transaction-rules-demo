@@ -104,8 +104,12 @@ fn every_opening_value_has_a_browser_value() {
     let steps = document["steps"].as_array_mut().unwrap();
     let open = steps.iter_mut().find(|step| step["id"] == "open").unwrap();
     open["values"].as_object_mut().unwrap().remove("value:initial_deposit");
+    open["values"].as_object_mut().unwrap().remove("opened_on");
     let tour: Tour = serde_json::from_value(document).unwrap();
-    assert_eq!(tours::problems(&tour), ["step open: the form value initial_deposit has no browser value value:initial_deposit"]);
+    assert_eq!(tours::problems(&tour), [
+        "step open: the form value initial_deposit has no browser value value:initial_deposit",
+        "step open: the opening's opened_on has no browser value",
+    ]);
 }
 
 #[test]

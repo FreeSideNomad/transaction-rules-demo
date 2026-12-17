@@ -47,17 +47,18 @@ export const useTour = () => useContext(Context);
 const WORKSPACE_REPLACED = 'workspace-replaced';
 export const announceWorkspaceReplaced = () => dispatchEvent(new Event(WORKSPACE_REPLACED));
 
-/** A count that goes up whenever the tour account may have gone: the workspace was replaced, or the visitor came back to the account. */
-function useAccountRecheck(accountId: string | undefined) {
+/** A count that goes up whenever something the tour follows may have gone: the workspace was replaced, or the visitor
+ *  came back to its page (`path`: the tour account, or a studio run's revision view). */
+function useRecheck(path: string | undefined) {
   const [count, setCount] = useState(0);
   useEffect(() => {
-    if (!accountId) return;
+    if (!path) return;
     const bump = () => setCount(value => value + 1);
-    const onHash = () => { if (location.hash.startsWith(configuredAccountPath(accountId))) bump(); };
+    const onHash = () => { if (location.hash.startsWith(path)) bump(); };
     addEventListener(WORKSPACE_REPLACED, bump);
     addEventListener('hashchange', onHash);
     return () => { removeEventListener(WORKSPACE_REPLACED, bump); removeEventListener('hashchange', onHash); };
-  }, [accountId]);
+  }, [path]);
   return count;
 }
 
@@ -97,7 +98,7 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
 
   // A new tour account starts with no notice. A re-check of the same one keeps its notice until it answers.
   const checked = useRef(accountId);
-  const recheck = useAccountRecheck(accountId);
+  const recheck = useRecheck(accountId ? configuredAccountPath(accountId) : undefined);
   useEffect(() => {
     if (checked.current !== accountId) {
       checked.current = accountId;
@@ -123,7 +124,7 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
   // and the open step could then only time out. Only a definite 404 counts, as for the account.
   const revisionId = progress?.revision !== undefined && !accountId ? progress.revision : undefined;
   const [revisionMissing, setRevisionMissing] = useState(false);
-  const revisionRecheck = useAccountRecheck(revisionId ? 'revision' : undefined);
+  const revisionRecheck = useRecheck(revisionId ? studioPaths.revision(revisionId) : undefined);
   useEffect(() => {
     setRevisionMissing(false);
     if (!revisionId) return;
@@ -197,24 +198,29 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
     const kind = (step.action as { kind?: string } | undefined)?.kind;
     if (kind !== 'publish' && kind !== 'open') return;
     let active = true;
-    const check = async () => {
+    const check = async (event?: Event) => {
       if (kind === 'publish') {
         const draft = progress.draftId ? draftStore.get(progress.draftId) : undefined;
         // A publish running in this tab finishes by itself: it removes the draft and shows the revision view.
-        if (draft && draftSession.isPublishing(draft.id)) return;
+        // With the draft still here, only the check on arrival (after a reload) looks for a commit it missed: a page
+        // change meanwhile is the visitor's own, such as publishing another draft of the same name.
+        if (draft && (event || draftSession.isPublishing(draft.id))) return;
         const revision = /^#\/studio\/account-types\/([^/?]+)/.exec(location.hash)?.[1];
         // Publishing removes the draft. Without the revision view in the hash (a reload in between), the run's lineage finds it.
         // So does a reload after the engine committed the publish but before the page removed the draft: the draft is
         // still here, yet its lineage, new to this run, already has a revision, and publishing again would only be refused.
         const type = !draft && revision && revision !== 'new' ? await api.getType(decodeURIComponent(revision)).catch(() => undefined)
           : progress.lineage ? (await api.listTypes(progress.lineage).catch(() => [])).at(-1) : undefined;
-        if (active && latest.current?.step === progress.step && type && type.lineage === progress.lineage) {
+        // A missed commit published this very draft: its label says which run it is.
+        const ours = !draft || type?.presentation?.account_type?.label === draft.presentation?.account_type?.label;
+        if (active && latest.current?.step === progress.step && type && type.lineage === progress.lineage && ours) {
           if (draft && draftStore.get(draft.id) && !draftSession.isPublishing(draft.id)) draftStore.remove(draft.id);
           save(forward(progress, current, { revision: type.product_revision }));
         }
       } else {
-        // An account already recorded on this step is one that differed from the tour: the step waits for Continue anyway.
-        if (progress.accountId) return;
+        // An account already recorded on this step is one that differed from the tour: the step waits for Continue anyway,
+        // and says so again after a reload.
+        if (progress.accountId) { setMismatch(true); return; }
         const id = /^#\/accounts\/detail\/([^/?]+)/.exec(location.hash)?.[1];
         if (!id) return;
         const account = await api.getAccount(decodeURIComponent(id)).catch(() => undefined);
@@ -261,8 +267,8 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         if (reason && message.includes(reason)) go(progress.step + 1);
       },
       next: () => go(progress.step + 1),
-      canBack: canGoBack(current.steps, progress.step, current.kind === 'studio' && progress.revision !== undefined),
-      back: () => { if (canGoBack(current.steps, progress.step, current.kind === 'studio' && progress.revision !== undefined)) go(progress.step - 1); },
+      canBack: canGoBack(current.steps, progress.step, current.kind === 'studio' && progress.revision !== undefined, current.kind === 'studio' && progress.accountId !== undefined),
+      back: () => { if (canGoBack(current.steps, progress.step, current.kind === 'studio' && progress.revision !== undefined, current.kind === 'studio' && progress.accountId !== undefined)) go(progress.step - 1); },
       home: () => { const path = stepPath(step, progress); if (path && isCurrent()) location.hash = path; },
       atHome: () => { const path = stepPath(step, progress); return !!path && location.hash.split('?')[0] === path; },
       exit,

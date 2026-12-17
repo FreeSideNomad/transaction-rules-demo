@@ -7,6 +7,7 @@ import { blankDraft, lineageOf, type Draft } from '../../lib/studio-drafts';
 import { checklist, nextRunNumber, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
 import { draftStore } from '../studio/drafts-context';
 import { draftSession } from '../studio/draft-session';
+import { toRateTables, typedRateDiagnostics } from '../../lib/rate-tables';
 
 type Start = NonNullable<Tour['start']>;
 
@@ -39,7 +40,10 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
   const [keyed, setKeyed] = useState<{ key: string; state: StudioStepState }>({ key, state: { draftMissing: false } });
   const state = keyed.key === key ? keyed.state : { draftMissing: false };
   const setState = (update: StudioStepState | ((previous: StudioStepState) => StudioStepState)) =>
-    setKeyed(previous => ({ key, state: typeof update === 'function' ? update(previous.key === key ? previous.state : { draftMissing: false }) : update }));
+    setKeyed(previous => {
+      const state = typeof update === 'function' ? update(previous.key === key ? previous.state : { draftMissing: false }) : update;
+      return previous.key === key && previous.state === state ? previous : { key, state };
+    });
   const build = step?.build as Piece[] | undefined;
   const checkpoint = step?.expect?.valid === true;
   useEffect(() => {
@@ -54,11 +58,13 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
       if (active) setState(previous => JSON.stringify(previous.items) === JSON.stringify(items) && !previous.draftMissing
         ? previous : { ...previous, items, draftMissing: false });
       if (!checkpoint) return;
-      // Entries the workspace holds but could not save (an unfinished rate) keep the draft from publishing: not valid yet.
-      const unfinished = draftSession.hasUnfinished(draftId);
+      // Entries Studio holds but has not applied keep the draft from publishing, so it is not valid yet: rate rows typed
+      // but not sound and JSON not applied (both kept in the draft), and anything a workspace on it reports.
+      const unfinished = draftSession.hasUnfinished(draftId) || !!draft.json_pending
+        || typedRateDiagnostics(toRateTables(draft.configuration.rates), draft.typed_rates ?? {}).length > 0;
       if (draft.updated_at === validatedAt) {
-        if (active) setState(previous => previous.valid === undefined ? previous
-          : { ...previous, valid: described && !unfinished });
+        const valid = described && !unfinished;
+        if (active) setState(previous => previous.valid === undefined || previous.valid === valid ? previous : { ...previous, valid });
         return;
       }
       validatedAt = draft.updated_at;
@@ -74,7 +80,7 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
       } catch { valid = false; }
       if (active && validatedAt === draft.updated_at) {
         described = valid;
-        setState(previous => ({ ...previous, valid: valid && !draftSession.hasUnfinished(draftId) }));
+        setState(previous => ({ ...previous, valid: valid && !unfinished }));
       }
     };
     const loop = () => { void tick().finally(() => { if (active) timer = window.setTimeout(loop, 300); }); };

@@ -163,12 +163,15 @@ export function TourOverlay() {
   // than its 30 s): the request can still commit and remove the draft.
   const locked = active.kind === 'studio' && (step.action as { kind?: string } | undefined)?.kind === 'publish' && (playing || publishRunning);
   lockedRef.current = locked;
+  // An open step that already opened an account (one that differs from the tour) does not open another: Continue anyway moves on.
+  const opened = active.kind === 'studio' && (step.action as { kind?: string } | undefined)?.kind === 'open' && !!active.accountId;
   const mine = where.current;
   const report = (failed: unknown) => {
     if (!isAbort(failed) && where.current === mine) setPlayFailure(failed instanceof Error ? failed.message : String(failed));
   };
   const onNext = async () => {
-    if (playing) return;
+    // Enter on the card runs this too: the same guard as the Next button.
+    if (playing || locked || opened || active.missing) return;
     const studioKind = (step.action as { kind?: string } | undefined)?.kind;
     if (active.kind === 'studio' && (step.build?.length || studioKind === 'publish' || studioKind === 'open')) {
       const checkpoint = step.expect?.valid === true;
@@ -270,7 +273,7 @@ export function TourOverlay() {
         <Button variant="outline" size="sm" onClick={active.continueAnyway}>Continue anyway</Button></div>}
       <div className="tour-buttons">
         <Button variant="outline" onClick={() => { stopPlay(); active.back(); }} disabled={!active.canBack || playing || locked}>Back</Button>
-        <Button onClick={() => void onNext()} disabled={playing || locked || active.missing}>{at + 1 === tour.steps.length ? 'Finish' : 'Next'}</Button>
+        <Button onClick={() => void onNext()} disabled={playing || locked || active.missing || opened}>{at + 1 === tour.steps.length ? 'Finish' : 'Next'}</Button>
         <Button variant="outline" onClick={() => void onReset()} disabled={playing || locked || resetting}>Reset scenario</Button>
         <Button variant="ghost" disabled={locked} onClick={() => { stopPlay(); active.exit(); }}>Exit</Button>
       </div>

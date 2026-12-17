@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
  */
 export function createDraftSession() {
   const publishing = new Set<string>();
-  const unfinished = new Set<string>();
+  const unfinished = new Map<string, number>();
   const mounted = new Map<string, number>();
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach(listener => listener());
@@ -24,7 +24,10 @@ export function createDraftSession() {
     isMounted: (id: string) => mounted.has(id),
     /** A workspace on the draft holds entries it could not save yet (a rate typed but not a number): the saved draft
      *  looks valid, yet Publish waits. A guided tour's checkpoint reads this beside the saved draft. */
-    setUnfinished(id: string, value: boolean) { if (value) unfinished.add(id); else unfinished.delete(id); },
+    markUnfinished(id: string): () => void {
+      unfinished.set(id, (unfinished.get(id) ?? 0) + 1);
+      return () => { const left = (unfinished.get(id) ?? 1) - 1; if (left > 0) unfinished.set(id, left); else unfinished.delete(id); };
+    },
     hasUnfinished: (id: string) => unfinished.has(id),
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
   };

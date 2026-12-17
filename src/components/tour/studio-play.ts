@@ -6,7 +6,7 @@ import { studioDrivers } from '../studio/tour-drivers';
 import { aborted, click, find, isAbort, moveTo, typeInto, until, whileHere } from './tour-driver';
 
 export type PlayOptions = { draftId: string; reducedMotion?: boolean; signal?: AbortSignal };
-type Ctx = { still: boolean; signal?: AbortSignal };
+type Ctx = { still: boolean; signal?: AbortSignal; draftId?: string };
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /** Stops a play whose signal was aborted, before a step that does not take the signal (a Studio driver). */
@@ -312,8 +312,13 @@ async function playPiece(piece: Piece, x: Ctx) {
       return putPicker('studio:opening-transaction:amount', piece.amount, x);
     case 'opening_step': {
       // "Add step" makes a step of the kind with its defaults; a piece names only steps whose defaults it wants (F1 checks this).
-      // A step of that kind already on screen (added by hand, not saved yet) is the piece: adding it again would run it twice.
-      if (document.querySelector(`[data-tour^="step:"][data-kind="${CSS.escape(String(piece.step.kind))}"]`)) return;
+      // A step of that kind on screen that the saved draft does not hold yet (added by hand a moment ago) is the piece:
+      // adding it again would run it twice. A saved one with other settings is not, so the piece's own step is added.
+      const kind = String(piece.step.kind);
+      const shown = document.querySelectorAll(`[data-tour^="step:"][data-kind="${CSS.escape(kind)}"]`).length;
+      const saved = ((x.draftId ? draftStore.get(x.draftId)?.presentation?.opening?.steps : undefined) as { kind?: unknown }[] | undefined ?? [])
+        .filter(step => step.kind === kind).length;
+      if (shown > saved) return;
       await press('studio:opening-steps:add', x);
       return press(`studio:opening-steps:add:${String(piece.step.kind)}`, x);
     }
@@ -332,7 +337,9 @@ async function playPiece(piece: Piece, x: Ctx) {
       // A row of this kind already on screen, labelled as the piece or not labelled yet (one the visitor began, or not
       // saved yet), is finished rather than added again.
       const begun = rowKeys('screen-action').map(k => k.split(':')[1]).find(row => row.startsWith('action_') && valueAt(`screen-action:${row}:kind`) === piece.action
-        && [piece.label, ''].includes(valueAt(`screen-action:${row}:label`)?.trim() ?? ''));
+        && [piece.label, ''].includes(valueAt(`screen-action:${row}:label`)?.trim() ?? '')
+        // A row already aimed at another transaction type is the visitor's own action, not this one begun.
+        && (piece.transaction_type === undefined || [piece.transaction_type, '', undefined].includes(valueAt(`screen-action:${row}:transaction-type`))));
       const id = begun ?? await addedRow('screen-actions:add', 'screen-action', x);
       // The first edit writes the engine's default actions out too; a tour's screen shows only the actions it adds.
       for (const row of rowKeys('screen-action').map(k => k.split(':')[1]).filter(r => !r.startsWith('action_'))) {
@@ -362,7 +369,7 @@ const heldNow = (pieces: Piece[], draftId: string) => {
 export async function playPieces(step: TourStep, options: PlayOptions): Promise<void> {
   // Every control the play touches is the draft on screen's: it plays only while that is the tour's draft.
   const guard = onTheDraft(options.draftId, options.signal);
-  const x: Ctx = { still: reduced(options), signal: guard.signal };
+  const x: Ctx = { still: reduced(options), signal: guard.signal, draftId: options.draftId };
   const pieces = (step.build ?? []) as Piece[];
   try {
     guard.check();

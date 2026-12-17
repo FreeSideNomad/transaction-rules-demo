@@ -54,9 +54,14 @@ export const onRevision = (hash: string, revision: string) =>
 export const publishIndex = (steps: readonly TourStep[]) =>
   steps.findIndex(step => (step.action as { kind?: string } | undefined)?.kind === 'publish');
 
-/** Whether Back is open from step `index`. Once a studio run has published, the draft is gone, so Back stops after the publish step. */
-export const canGoBack = (steps: readonly TourStep[], index: number, published: boolean) =>
-  index > 0 && !(published && index - 1 <= publishIndex(steps));
+/** The index of a studio tour's open step, or -1. */
+const openIndex = (steps: readonly TourStep[]) =>
+  steps.findIndex(step => (step.action as { kind?: string } | undefined)?.kind === 'open');
+
+/** Whether Back is open from step `index`. Once a studio run has published, the draft is gone, so Back stops after the
+ *  publish step; once it has opened its account, Back stops after the open step, which would open another. */
+export const canGoBack = (steps: readonly TourStep[], index: number, published: boolean, opened = false) =>
+  index > 0 && !(published && index - 1 <= publishIndex(steps)) && !(opened && index - 1 <= openIndex(steps));
 
 export function fillText(step: TourStep): string {
   const values = step.values ?? {};
