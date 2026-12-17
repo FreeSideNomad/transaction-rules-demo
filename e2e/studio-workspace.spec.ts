@@ -22,8 +22,18 @@ test('the legacy edit route opens a draft that survives reload', async ({ page }
   await expect(positions.getByLabel('Label of balance')).toHaveValue('Main balance'); // same edit draft reopened
 });
 
-test('validation counts problems per section', async ({ page }) => {
+test('a position that rules use cannot be deleted, and the menu says why', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  // The Properties table also has a row 1, so the menu is looked up inside Positions.
+  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'More for row 1' }).click();
+  await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeDisabled();
+  await expect(page.getByRole('menuitem', { name: /Delete/ })).toContainText('Used by');
+});
+
+test('validation counts problems per section, shows them at their field, and holds Publish back', async ({ page }) => {
+  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  const publish = page.locator('[data-tour="studio:publish"]');
+  await expect(publish).toBeEnabled();
   await page.getByRole('button', { name: 'Rename balance' }).click();
   await page.getByLabel('New name for balance').fill('balance2');
   await page.getByLabel('New name for balance').press('Enter');
@@ -41,20 +51,13 @@ test('validation counts problems per section', async ({ page }) => {
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(page.locator('[data-tour="studio:nav:rules"]')).toContainText('problem');
   await expect(state).not.toHaveText('Valid');
-});
-
-test('a position that rules use cannot be deleted, and the menu says why', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  // The Properties table also has a row 1, so the menu is looked up inside Positions.
-  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'More for row 1' }).click();
-  await expect(page.getByRole('menuitem', { name: /Delete/ })).toBeDisabled();
-  await expect(page.getByRole('menuitem', { name: /Delete/ })).toContainText('Used by');
-});
-
-test('a problem the engine reports is counted on its section and shown at its field', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
+  // Publish waits while the draft has problems, and says why.
+  await expect(publish).toBeDisabled();
+  await expect(publish).toHaveAttribute('title', /Fix the problems/);
+  // A problem in Overview is counted on its section and shown at its field.
+  await page.getByRole('link', { name: /Overview/ }).click();
   const positions = page.getByRole('table', { name: 'Positions' });
-  const minimum = positions.getByLabel('Replay minimum of balance');
+  const minimum = positions.getByLabel('Replay minimum of balance2');
   await minimum.fill('not a number');
   await minimum.press('Enter');
   const bar = page.getByRole('region', { name: 'Draft actions' });

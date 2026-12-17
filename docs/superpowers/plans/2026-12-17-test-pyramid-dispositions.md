@@ -191,3 +191,9 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - a revision shows its calendars in the configuration JSON → left for component test
 - a configuration without its name is refused → moved to src/components/studio/sections/json-check.test.ts::a configuration without its name is refused
 - text started before the draft changed cannot be applied over the change → moved to src/components/studio/sections/json-check.test.ts::text started before the draft changed cannot be applied over the change
+
+## e2e/studio-workspace.spec.ts (task 6a)
+- the legacy edit route opens a draft that survives reload → kept
+- validation counts problems per section → merged into "validation counts problems per section, shows them at their field, and holds Publish back"
+- a position that rules use cannot be deleted, and the menu says why → left for component test (its logic: src/lib/configuration-rename.test.ts::usesOf lists what mentions a position, through rules and expressions, once each)
+- a problem the engine reports is counted on its section and shown at its field → merged into "validation counts problems per section, shows them at their field, and holds Publish back"
