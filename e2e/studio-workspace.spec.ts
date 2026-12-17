@@ -54,6 +54,9 @@ test('validation counts problems per section, shows them at their field, and hol
   // Publish waits while the draft has problems, and says why.
   await expect(publish).toBeDisabled();
   await expect(publish).toHaveAttribute('title', /Fix the problems/);
+  // A disabled button takes no focus: the reason is in the page too, and names the button (added on main).
+  await expect(page.locator('.studio-publish-reason')).toHaveText(/Fix the problems/);
+  await expect(publish).toHaveAccessibleDescription(/Fix the problems/);
   // A problem in Overview is counted on its section and shown at its field.
   await page.getByRole('link', { name: /Overview/ }).click();
   const positions = page.getByRole('table', { name: 'Positions' });

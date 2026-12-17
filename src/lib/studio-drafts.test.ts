@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DRAFTS_KEY, blankDraft, createDraftStore, duplicateDraft, duplicateNameProblem, editDraft, heldBack } from './studio-drafts';
+import { DRAFTS_KEY, blankDraft, createDraftStore, duplicateDraft, duplicateNameProblem, editDraft, heldBack, namesInUse } from './studio-drafts';
 import type { PublishedAccountType } from '../account-api';
 
 const memory = (initial?: string) => {
@@ -90,6 +90,15 @@ describe('draft store', () => {
     expect(duplicateNameProblem('Bad Name', [])).toBe('Use lower-case letters, digits and underscores, starting with a letter.');
     expect(duplicateNameProblem('tiered_savings', ['tiered_savings'])).toBe('An Account Type called tiered_savings already exists.');
     expect(duplicateNameProblem('bonus_saver', ['tiered_savings'])).toBeUndefined();
+  });
+  test('a name only another new or copied draft uses is in use, the draft\'s own and an edit draft\'s are not', () => {
+    const named = (draftId: string, origin: 'new' | 'duplicate' | 'edit', name: string) => {
+      const blank = blankDraft(() => draftId);
+      return { ...blank, origin, updated_at: '', configuration: { ...blank.configuration, name } };
+    };
+    const drafts = [named('self', 'new', 'mine'), named('a', 'new', 'only_in_a_draft'), named('b', 'duplicate', 'a_copy'), named('c', 'edit', 'edited'), named('d', 'new', '')];
+    expect(namesInUse(['tiered_savings'], drafts, 'self')).toEqual(['tiered_savings', 'only_in_a_draft', 'a_copy']);
+    expect(duplicateNameProblem('only_in_a_draft', namesInUse([], drafts, 'self'))).toBe('An Account Type called only_in_a_draft already exists.');
   });
 });
 

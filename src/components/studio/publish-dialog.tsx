@@ -4,7 +4,7 @@ import { latestOf } from '../../lib/revisions';
 import { suggestedNote } from '../../lib/studio-assemble';
 import { switchRevision } from '../../lib/studio-calendar-edits';
 import { SECTIONS, groupBySection, type SectionId } from '../../lib/studio-diagnostics';
-import { duplicateNameProblem, lineageOf, type Draft } from '../../lib/studio-drafts';
+import { duplicateNameProblem, namesInUse, type Draft } from '../../lib/studio-drafts';
 import { publishDraft, reconcilePublish, type PublishOutcome } from '../../lib/studio-publish';
 import { requestFailure } from '../../lib/request-failure';
 import { Button } from '../ui/button';
@@ -230,7 +230,7 @@ export function KeepAsNewDialog({ api, draft, onKeep, onClose }: {
   useEffect(() => {
     let active = true;
     api.listTypes().then(list => {
-      if (active) setLineages([...list.map(item => item.lineage), ...draftStore.list().filter(d => d.id !== draft.id && d.origin !== 'edit').map(lineageOf).filter(Boolean)]);
+      if (active) setLineages(namesInUse(list.map(item => item.lineage), draftStore.list(), draft.id));
     }, () => { if (active) setFailure('The existing Account Types could not be listed.'); });
     return () => { active = false; };
   }, [api, draft.id]);

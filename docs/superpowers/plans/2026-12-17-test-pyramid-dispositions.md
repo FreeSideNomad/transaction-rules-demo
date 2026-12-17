@@ -197,3 +197,18 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - validation counts problems per section → merged into "validation counts problems per section, shows them at their field, and holds Publish back"
 - a position that rules use cannot be deleted, and the menu says why → left for component test (its logic: src/lib/configuration-rename.test.ts::usesOf lists what mentions a position, through rules and expressions, once each)
 - a problem the engine reports is counted on its section and shown at its field → merged into "validation counts problems per section, shows them at their field, and holds Publish back"
+
+## e2e/studio-publish.spec.ts (task 6a)
+- publishing an edit lands on the new revision and removes the draft → kept
+- the revision view keeps working with both published and section in the address → deleted, covered by src/components/studio/studio-routes.test.ts::a published notice rides in the query next to the section (the Published status itself stays asserted by "publishing an edit lands on the new revision and removes the draft")
+- a stale base keeps the draft and offers rebasing → kept
+- a draft whose base was removed can be kept as a new Account Type → kept
+- Publish waits while the draft has problems and says why → merged into "validation counts problems per section, shows them at their field, and holds Publish back" (e2e/studio-workspace.spec.ts; the rule: src/components/studio/publish-gate.test.ts::one check serves the bar and the dialog)
+- a calendar changed elsewhere stops publishing and can be reloaded from its latest revision → kept
+- Keep refuses a name that only another draft uses → moved to src/lib/studio-drafts.test.ts::a name only another new or copied draft uses is in use, the draft's own and an edit draft's are not (KeepAsNewDialog now asks namesInUse; the "already exists" refusal in the dialog stays asserted by "a draft whose base was removed can be kept as a new Account Type")
+- a new draft named like a published type cannot be published → left for component test (its logic: src/lib/studio-drafts.test.ts::a duplicate name must be a new, valid lineage)
+- a draft being published is locked, also when reopened, and the page moves on when it finishes → merged into "a draft being published is locked, against a tour driver too and also when reopened, and the page moves on when it finishes"
+- nothing changes a draft being published, whatever asks: a tour driver is refused → merged into "a draft being published is locked, against a tour driver too and also when reopened, and the page moves on when it finishes"
+- a calendar cannot be bound into a draft that is being published → kept
+- a failed publish shows the draft the outcome left, without the calendar edit that was published → kept
+- a change that cannot be saved because the draft is gone is reported → kept

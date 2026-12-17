@@ -24,13 +24,6 @@ test('publishing an edit lands on the new revision and removes the draft', async
   await expect(page.getByRole('region', { name: 'Drafts in this browser' })).toHaveCount(0);
 });
 
-test('the revision view keeps working with both published and section in the address', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2?section=rates&published=1');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings');
-  await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
-  await expect(page.locator('[data-tour="studio:nav:rates"]')).toHaveAttribute('aria-current', 'page');
-});
-
 test('a stale base keeps the draft and offers rebasing', async ({ page }) => {
   await page.goto('#/studio/account-types/fixed-mortgage-v1/edit');
   await expect(page.getByText('Draft of revision 1')).toBeVisible();
@@ -68,24 +61,6 @@ test('a draft whose base was removed can be kept as a new Account Type', async (
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('Publish waits while the draft has problems and says why', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  const publish = page.locator('[data-tour="studio:publish"]');
-  await expect(publish).toBeEnabled();
-  await page.getByRole('link', { name: /Transactions & rules/ }).click();
-  await page.locator('[data-tour="rule:interest"]').click();
-  const amount = page.locator('[data-tour="rule:interest:amount"]');
-  await amount.getByRole('button', { name: 'Show as text' }).click();
-  await amount.getByRole('textbox').fill('account.nothing * 2');
-  await amount.getByRole('textbox').press('Enter');
-  await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(publish).toBeDisabled();
-  await expect(publish).toHaveAttribute('title', /Fix the problems/);
-  // A disabled button takes no focus: the reason is in the page too, and names the button.
-  await expect(page.locator('.studio-publish-reason')).toHaveText(/Fix the problems/);
-  await expect(publish).toHaveAccessibleDescription(/Fix the problems/);
-});
-
 test('a calendar changed elsewhere stops publishing and can be reloaded from its latest revision', async ({ page }) => {
   await page.goto('#/studio/account-types/calendar-mortgage-v1/edit');
   await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
@@ -116,29 +91,6 @@ test('a calendar changed elsewhere stops publishing and can be reloaded from its
   await expect(page.getByRole('status').filter({ hasText: 'Published' })).toBeVisible();
 });
 
-test('Keep refuses a name that only another draft uses', async ({ page }) => {
-  await page.goto('#/studio/account-types/new');
-  await expect(page).toHaveURL(/drafts\//);
-  await page.evaluate(() => {
-    const drafts = JSON.parse(localStorage.getItem('studio.drafts.v1')!);
-    for (const draft of Object.values<any>(drafts)) draft.configuration.name = 'only_in_a_draft';
-    localStorage.setItem('studio.drafts.v1', JSON.stringify(drafts));
-  });
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await expect(page.getByText('Draft of revision 1')).toBeVisible();
-  await page.evaluate(() => {
-    const drafts = JSON.parse(localStorage.getItem('studio.drafts.v1')!);
-    for (const draft of Object.values<any>(drafts)) if (draft.origin === 'edit') draft.base_revision = 'gone-revision';
-    localStorage.setItem('studio.drafts.v1', JSON.stringify(drafts));
-  });
-  await page.reload();
-  await page.getByRole('button', { name: 'Keep as a new Account Type' }).click();
-  const dialog = page.getByRole('dialog', { name: /Name the new Account Type/ });
-  await dialog.getByLabel('Name').fill('only_in_a_draft');
-  await dialog.getByRole('button', { name: 'Keep' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('already exists');
-});
-
 test('a new draft named like a published type cannot be published', async ({ page }) => {
   await page.goto('#/studio/account-types/new');
   await expect(page).toHaveURL(/drafts\//);
@@ -160,15 +112,26 @@ const holdPublish = (page: import('@playwright/test').Page) => page.evaluate(() 
 const releasePublish = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__releasePublish());
 const storedDraft = (page: import('@playwright/test').Page) => page.evaluate(() => localStorage.getItem('studio.drafts.v1'));
 
-test('a draft being published is locked, also when reopened, and the page moves on when it finishes', async ({ page }) => {
+test('a draft being published is locked, against a tour driver too and also when reopened, and the page moves on when it finishes', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
   const draftHash = new URL(page.url()).hash;
   const label = page.getByRole('table', { name: 'Positions' }).getByLabel('Label of balance');
   await label.fill('Locked balance'); await label.press('Enter');
+  // The tour's rate driver needs the Rates section on screen, or it would be refused for want of a handler.
+  await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /Rates/ }).click();
+  await expect(page.locator('[data-tour="studio:draft-state"]')).toBeVisible();
   await holdPublish(page);
   await page.locator('[data-tour="studio:publish"]').click();
   await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Publishing…' })).toBeVisible();
+  const before = await storedDraft(page);
+  // Nothing changes it, whatever asks: a driver goes through the same setters as the controls; it is refused and the stored draft stays as it was.
+  await page.evaluate(() => window.__studioDriverWait!(500));
+  const driven = await page.evaluate(() => window.__studioDrivers!.setRateTier('interest', '2026-01-01', 1, 'rate', '9.99').then(() => 'done', () => 'refused'));
+  expect(driven).toBe('refused');
+  await page.waitForTimeout(800);
+  expect(await storedDraft(page)).toBe(before);
   // Leave while the publish runs, then reopen the same draft.
   await page.evaluate(() => { location.hash = '#/studio/account-types'; });
   await expect(page.getByRole('heading', { name: 'Account types' }).first()).toBeVisible();
@@ -182,25 +145,6 @@ test('a draft being published is locked, also when reopened, and the page moves 
   await expect(page).toHaveURL(/published=1/);
   await page.goto('#/studio/account-types');
   await expect(page.getByRole('region', { name: 'Drafts in this browser' })).toHaveCount(0);
-});
-
-test('nothing changes a draft being published, whatever asks: a tour driver is refused', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/edit');
-  await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /Rates/ }).click();
-  await expect(page.locator('[data-tour="studio:draft-state"]')).toBeVisible();
-  await holdPublish(page);
-  await page.locator('[data-tour="studio:publish"]').click();
-  await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();
-  await expect(page.getByRole('status').filter({ hasText: 'Publishing…' })).toBeVisible();
-  const before = await storedDraft(page);
-  // A driver goes through the same setters as the controls; it is refused and the stored draft stays as it was.
-  await page.evaluate(() => window.__studioDriverWait!(500));
-  const driven = await page.evaluate(() => window.__studioDrivers!.setRateTier('interest', '2026-01-01', 1, 'rate', '9.99').then(() => 'done', () => 'refused'));
-  expect(driven).toBe('refused');
-  await page.waitForTimeout(800);
-  expect(await storedDraft(page)).toBe(before);
-  await releasePublish(page);
-  await expect(page).toHaveURL(/published=1/);
 });
 
 test('a calendar cannot be bound into a draft that is being published', async ({ page }) => {
