@@ -1,0 +1,11 @@
+{
+  "code": "presentation_invalid",
+  "detail": "The presentation document has 1 problem(s).",
+  "diagnostics": [
+    {
+      "code": "invalid_shape",
+      "message": "missing field `id`",
+      "path": "/opening/steps/2"
+    }
+  ]
+}

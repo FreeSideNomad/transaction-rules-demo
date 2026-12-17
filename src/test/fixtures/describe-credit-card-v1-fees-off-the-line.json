@@ -1,0 +1,525 @@
+{
+  "descriptor": {
+    "calendars": [
+      "US"
+    ],
+    "capabilities": {
+      "backValuationDays": 0,
+      "instalments": false
+    },
+    "dates": [],
+    "modes": [
+      "live",
+      "forecast"
+    ],
+    "name": "tsys_credit_card",
+    "positions": [
+      "purchases",
+      "cash_advances",
+      "balance_transfers",
+      "billed_interest",
+      "fees",
+      "payment_clearing",
+      "accrued_purchase_interest",
+      "accrued_cash_interest",
+      "accrued_bt_interest",
+      "statement_balance",
+      "cycle_payments"
+    ],
+    "properties": [
+      "credit_limit",
+      "min_due_floor"
+    ],
+    "transactionTypes": [
+      "purchase",
+      "cash_advance",
+      "balance_transfer",
+      "payment"
+    ]
+  },
+  "display": {
+    "account_type": {
+      "description": "Card with separate purchase, cash advance and balance transfer plans. Payments are allocated in one fixed order: billed interest, fees, cash advances, purchases, balance transfers.",
+      "label": "Revolving credit card",
+      "name": "tsys_credit_card"
+    },
+    "actions": [
+      {
+        "id": "purchase",
+        "inputs": {},
+        "kind": "post",
+        "label": "Purchase",
+        "modes": [
+          "live"
+        ],
+        "placement": "header",
+        "transaction_type": "purchase"
+      },
+      {
+        "id": "cash_advance",
+        "inputs": {},
+        "kind": "post",
+        "label": "Cash advance",
+        "modes": [
+          "live"
+        ],
+        "placement": "header",
+        "transaction_type": "cash_advance"
+      },
+      {
+        "id": "balance_transfer",
+        "inputs": {},
+        "kind": "post",
+        "label": "Balance transfer",
+        "modes": [
+          "live"
+        ],
+        "placement": "header",
+        "transaction_type": "balance_transfer"
+      },
+      {
+        "id": "payment",
+        "inputs": {},
+        "kind": "post",
+        "label": "Payment",
+        "modes": [
+          "live"
+        ],
+        "placement": "header",
+        "transaction_type": "payment"
+      },
+      {
+        "id": "day_end",
+        "inputs": {
+          "to": {
+            "label": "Run through"
+          }
+        },
+        "kind": "advance",
+        "label": "Run day ends",
+        "modes": [
+          "live"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "credit_limit",
+        "inputs": {
+          "value": {
+            "label": "New credit limit",
+            "type": "decimal",
+            "unit": "currency"
+          }
+        },
+        "kind": "property",
+        "label": "Change credit limit",
+        "modes": [
+          "live"
+        ],
+        "placement": "terms",
+        "property": "credit_limit"
+      },
+      {
+        "id": "override",
+        "inputs": {},
+        "kind": "override",
+        "label": "Account override",
+        "modes": [
+          "live"
+        ],
+        "placement": "terms"
+      }
+    ],
+    "dates": [],
+    "ledger": {
+      "columns": [
+        "value_date",
+        "transaction_type",
+        "origin",
+        "amount",
+        "running:fees",
+        "running:cash_advances",
+        "running:purchases"
+      ],
+      "default_filters": {
+        "origins": [
+          "external",
+          "engine",
+          "adjustment"
+        ],
+        "show_accruals": false
+      }
+    },
+    "opening": {
+      "calendars": {
+        "available": [
+          {
+            "label": "US",
+            "name": "US"
+          }
+        ],
+        "default": []
+      },
+      "currency_default": "USD",
+      "dates": {},
+      "fields": [
+        {
+          "default": "5000",
+          "id": "credit_limit",
+          "label": "Credit limit",
+          "min": "1",
+          "modes": [
+            "live"
+          ],
+          "required": true,
+          "type": "decimal",
+          "unit": "currency"
+        },
+        {
+          "default": "25",
+          "help": "The minimum due is this amount or 3% of the statement balance, whichever is higher.",
+          "id": "min_due_floor",
+          "label": "Minimum payment floor",
+          "modes": [
+            "live"
+          ],
+          "type": "decimal",
+          "unit": "currency"
+        },
+        {
+          "id": "opening:transaction_type",
+          "label": "Opening transaction",
+          "modes": [
+            "live"
+          ],
+          "options": [
+            {
+              "label": "Purchase",
+              "value": "purchase"
+            },
+            {
+              "label": "Cash advance",
+              "value": "cash_advance"
+            },
+            {
+              "label": "Balance transfer",
+              "value": "balance_transfer"
+            },
+            {
+              "label": "Payment",
+              "value": "payment"
+            }
+          ],
+          "type": "choice"
+        },
+        {
+          "id": "opening:amount",
+          "label": "Opening amount",
+          "modes": [
+            "live"
+          ],
+          "type": "decimal",
+          "unit": "currency"
+        }
+      ],
+      "layout": [
+        {
+          "fields": [
+            "credit_limit",
+            "min_due_floor",
+            "opening:transaction_type",
+            "opening:amount"
+          ]
+        }
+      ],
+      "modes": [
+        "live"
+      ],
+      "opening_transaction": {
+        "amount": {
+          "field": "opening:amount",
+          "source": "field"
+        },
+        "transaction_type": {
+          "field": "opening:transaction_type",
+          "source": "field"
+        }
+      },
+      "properties": {
+        "credit_limit": {
+          "field": "credit_limit",
+          "source": "field"
+        },
+        "min_due_floor": {
+          "field": "min_due_floor",
+          "source": "field"
+        }
+      },
+      "steps": []
+    },
+    "overview": {
+      "chart": {
+        "areas": [
+          {
+            "add": [
+              "purchase",
+              "cash_advance",
+              "balance_transfer"
+            ],
+            "id": "spend",
+            "label": "Purchases, cash and transfers"
+          },
+          {
+            "add": [
+              "cap_purch_int",
+              "cap_cash_int",
+              "cap_bt_int"
+            ],
+            "id": "interest",
+            "label": "Interest"
+          },
+          {
+            "add": [
+              "cash_adv_fee",
+              "late_fee"
+            ],
+            "id": "fees",
+            "label": "Fees"
+          },
+          {
+            "add": [
+              "payment"
+            ],
+            "below": true,
+            "id": "payments",
+            "label": "Payments"
+          }
+        ],
+        "limit": "credit_limit",
+        "lines": [
+          {
+            "id": "balance",
+            "label": "Balance",
+            "positions": [
+              "purchases",
+              "cash_advances",
+              "balance_transfers",
+              "billed_interest"
+            ]
+          }
+        ],
+        "scales": "shared"
+      },
+      "featured_positions": [
+        "purchases",
+        "cash_advances",
+        "balance_transfers",
+        "fees",
+        "billed_interest",
+        "accrued_purchase_interest",
+        "accrued_cash_interest",
+        "accrued_bt_interest"
+      ],
+      "summary_position": "statement_balance"
+    },
+    "positions": [
+      {
+        "label": "Purchases",
+        "name": "purchases",
+        "unit": "currency"
+      },
+      {
+        "label": "Cash advances",
+        "name": "cash_advances",
+        "unit": "currency"
+      },
+      {
+        "label": "Balance transfers",
+        "name": "balance_transfers",
+        "unit": "currency"
+      },
+      {
+        "label": "Billed interest",
+        "name": "billed_interest",
+        "unit": "currency"
+      },
+      {
+        "label": "Fees",
+        "name": "fees",
+        "unit": "currency"
+      },
+      {
+        "label": "Payment to allocate",
+        "name": "payment_clearing",
+        "unit": "currency"
+      },
+      {
+        "label": "Purchase interest accrued",
+        "name": "accrued_purchase_interest",
+        "unit": "currency"
+      },
+      {
+        "label": "Cash interest accrued",
+        "name": "accrued_cash_interest",
+        "unit": "currency"
+      },
+      {
+        "label": "Balance transfer interest accrued",
+        "name": "accrued_bt_interest",
+        "unit": "currency"
+      },
+      {
+        "label": "Statement balance",
+        "name": "statement_balance",
+        "unit": "currency"
+      },
+      {
+        "label": "Paid this cycle",
+        "name": "cycle_payments",
+        "unit": "currency"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Credit limit",
+        "name": "credit_limit",
+        "unit": "currency"
+      },
+      {
+        "label": "Minimum payment floor",
+        "name": "min_due_floor",
+        "unit": "currency"
+      }
+    ],
+    "schedule": {
+      "columns": [
+        "due_date",
+        "status",
+        "amount"
+      ],
+      "fixable": false
+    },
+    "transaction_types": [
+      {
+        "accrual": false,
+        "external": true,
+        "label": "Purchase",
+        "name": "purchase"
+      },
+      {
+        "accrual": false,
+        "external": true,
+        "label": "Cash advance",
+        "name": "cash_advance"
+      },
+      {
+        "accrual": false,
+        "external": true,
+        "label": "Balance transfer",
+        "name": "balance_transfer"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Cash advance fee",
+        "name": "cash_adv_fee"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Late fee",
+        "name": "late_fee"
+      },
+      {
+        "accrual": false,
+        "external": true,
+        "label": "Payment",
+        "name": "payment"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Payment to billed interest",
+        "name": "pay_billed_interest"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Payment to fees",
+        "name": "pay_fees"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Payment to cash advances",
+        "name": "pay_cash"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Payment to purchases",
+        "name": "pay_purchases"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Payment to balance transfers",
+        "name": "pay_bt"
+      },
+      {
+        "accrual": true,
+        "external": false,
+        "label": "Purchase interest accrual",
+        "name": "accrue_purch"
+      },
+      {
+        "accrual": true,
+        "external": false,
+        "label": "Cash interest accrual",
+        "name": "accrue_cash"
+      },
+      {
+        "accrual": true,
+        "external": false,
+        "label": "Balance transfer interest accrual",
+        "name": "accrue_bt"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Purchase interest billed",
+        "name": "cap_purch_int"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Purchase interest waived",
+        "name": "waive_purch_int"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Cash interest billed",
+        "name": "cap_cash_int"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Balance transfer interest billed",
+        "name": "cap_bt_int"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Statement",
+        "name": "snapshot_stmt"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "New cycle",
+        "name": "reset_cycle_pmt"
+      }
+    ]
+  }
+}

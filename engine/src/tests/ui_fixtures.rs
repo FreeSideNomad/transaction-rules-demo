@@ -271,6 +271,164 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
     // An open-ended forecast has no chart to draw: the engine answers one point, as the page shows none.
     keep("chart-tiered-savings-forecast.json", get(app, "/api/v1/accounts/tiered-savings-forecast/chart"));
 
+    // The seeded credit card and balloon mortgage types, opened as drafts in the Studio, and what the engine
+    // answers for each as stored; and the vocabulary of the fixed mortgage's rules.
+    let card_type = keep(
+        "account-type-credit-card-v1.json",
+        get(app, "/api/v1/account-type-revisions/credit-card-v1"),
+    );
+    keep(
+        "describe-credit-card-v1.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": card_type["configuration"], "presentation": card_type["presentation"] })),
+            200,
+        ),
+    );
+    // The credit card with its fees dropped from the first chart line, as the Studio sends it once a person unticks them.
+    let mut no_fees = card_type["presentation"].clone();
+    let line = no_fees["overview"]["chart"]["lines"][0]["positions"].as_array_mut().unwrap();
+    line.retain(|position| position != "fees");
+    keep(
+        "describe-credit-card-v1-fees-off-the-line.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": card_type["configuration"], "presentation": no_fees })),
+            200,
+        ),
+    );
+    let balloon = keep(
+        "account-type-balloon-mortgage-v1.json",
+        get(app, "/api/v1/account-type-revisions/balloon-mortgage-v1"),
+    );
+    keep(
+        "describe-balloon-mortgage-v1.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": balloon["configuration"], "presentation": balloon["presentation"] })),
+            200,
+        ),
+    );
+    // The balloon mortgage after its opening steps are edited as the Studio's controls do: a fixed instalment at the
+    // first position, then an override adding a rate table, then one suppressing the accrual schedule, here without an id.
+    let mut stepped = balloon["presentation"].clone();
+    stepped["opening"]["steps"] = json!([
+        {
+            "adjust_final": true,
+            "fixed": [{ "amount": { "source": "fixed", "value": "1234" }, "at": "first" }],
+            "from": { "source": "opened_on" },
+            "kind": "solve"
+        },
+        {
+            "kind": "override", "id": "override-1", "from": { "source": "opened_on" },
+            "change": { "type": "add_rate", "tiers": [
+                { "from": "0", "to": "100000000", "rate": "0.05" },
+                { "from": "100000000", "rate": "0" }
+            ] }
+        },
+        {
+            "kind": "override", "from": { "source": "opened_on" },
+            "change": { "type": "suppress", "kind": "Schedule", "name": "accrual" }
+        }
+    ]);
+    keep(
+        "validation-balloon-mortgage-v1-override-without-id-refused.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": balloon["configuration"], "presentation": stepped })),
+            422,
+        ),
+    );
+    keep(
+        "vocabulary-fixed-mortgage-v1.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/expression-vocabularies",
+            &[],
+            Some(json!({ "configuration": mortgage["configuration"] })),
+            200,
+        ),
+    );
+
+    // The account screen section: the savings draft with its deposit action relabelled "Pay in", then with its two
+    // featured positions swapped, and a sample account the engine opens from the second (a dry run: the comparison
+    // of the draft with itself on the opening form the Studio builds, here on 2026-12-17).
+    let mut relabelled = savings["presentation"].clone();
+    for action in relabelled["actions"].as_array_mut().unwrap() {
+        if action["id"] == "deposit" {
+            action["label"] = json!("Pay in");
+        }
+    }
+    keep(
+        "describe-tiered-savings-v2-pay-in.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": savings["configuration"], "presentation": relabelled })),
+            200,
+        ),
+    );
+    let mut reordered = relabelled.clone();
+    reordered["overview"]["featured_positions"] = json!(["accrued", "balance"]);
+    keep(
+        "describe-tiered-savings-v2-pay-in-accrued-first.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": savings["configuration"], "presentation": reordered })),
+            200,
+        ),
+    );
+    let side = json!({ "draft": { "configuration": savings["configuration"], "presentation": reordered } });
+    let form = json!({
+        "mode": "live", "opened_on": "2026-12-17", "currency": "USD",
+        "values": { "initial_deposit": "0.01", "margin_percent": "0" },
+    });
+    keep(
+        "sample-tiered-savings-v2-pay-in-accrued-first.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-comparisons",
+            &[],
+            Some(json!({ "left": side, "right": side, "form": form })),
+            200,
+        ),
+    );
+    let side = json!({ "draft": { "configuration": mortgage["configuration"], "presentation": mortgage["presentation"] } });
+    let form = json!({
+        "mode": "live", "opened_on": "2026-12-17", "currency": "USD",
+        "values": { "loan_amount": "1", "term_years": "30" },
+    });
+    keep(
+        "sample-fixed-mortgage-v1.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-comparisons",
+            &[],
+            Some(json!({ "left": side, "right": side, "form": form })),
+            200,
+        ),
+    );
+
     // The intro's tours, and starting the forecasting one: its document, the account it opens and that account.
     keep("tours.json", get(app, "/api/v1/tours"));
     keep("tour-calendar-mortgage-future.json", get(app, "/api/v1/tours/calendar-mortgage-future"));
