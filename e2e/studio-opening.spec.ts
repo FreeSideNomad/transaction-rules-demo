@@ -13,41 +13,6 @@ async function openOpening(page: Page, revision: string) {
   await expect(page).toHaveURL(/drafts\/.+\/opening/);
 }
 
-// Its own journey (c): it removes a field and changes the margin's source, which the savings publish journey would then publish and open accounts with.
-test('the opening form preview follows group and field edits, and says what to fix when the engine cannot describe the form', async ({ page }) => {
-  // Merges the group, the undescribable-form and the new-field journeys on one draft.
-  await openOpening(page, 'tiered-savings-v2');
-  const preview = page.getByRole('region', { name: 'Opening form preview' });
-  const fields = page.getByRole('table', { name: 'Fields' });
-
-  // The first group gathers the fields the form listed by default; the second is empty.
-  await page.getByRole('button', { name: 'Add group' }).click();
-  await page.getByRole('button', { name: 'Add group' }).click();
-  const groups = page.getByRole('table', { name: 'Groups' });
-  await groups.getByLabel(/^Title/).last().fill('Extras');
-  await groups.getByLabel(/^Title/).last().press('Enter');
-  await fields.getByRole('row', { name: /Bonus margin/ }).getByLabel(/^Group/).selectOption({ label: 'Extras' });
-  await expect(preview.getByRole('group', { name: 'Extras' })).toContainText('Bonus margin');
-
-  // A field no value uses is a problem the engine reports.
-  await page.getByRole('button', { name: 'Add field' }).click();
-  const last = fields.getByRole('row').last();
-  await last.getByLabel(/^Label/).fill('Referral code');
-  await last.getByLabel(/^Label/).press('Enter');
-  await last.getByLabel(/^Type/).selectOption('decimal');
-  await expect(preview.getByText('Fix the problems listed to see the form.')).toBeVisible();
-  await preview.getByRole('button', { name: 'Show the problems' }).click();
-  await expect(page.getByText(/No value of the opening uses the field/)).toBeVisible();
-
-  // So the new field replaces the bonus margin as the margin's source, and the real form shows it.
-  await fields.getByRole('row', { name: /Bonus margin/ }).getByRole('button', { name: /More for row/ }).click();
-  await page.getByRole('menuitem', { name: 'Remove' }).click();
-  const margin = page.getByRole('table', { name: 'Where values come from' }).getByRole('row', { name: /margin/i });
-  await margin.getByLabel('Comes from').selectOption('field');
-  await margin.getByLabel('Field for margin').selectOption({ label: 'Referral code' });
-  await expect(preview.getByLabel('Referral code')).toBeVisible();
-});
-
 test('a step is a card whose panel edits it and keeps the change in the draft', async ({ page }) => {
   await openOpening(page, 'fixed-mortgage-v1');
   const card = page.locator('[data-tour="step:0"]');

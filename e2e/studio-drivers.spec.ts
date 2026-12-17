@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
 });
 
-// Its own journey (b): it works on copies of Tiered savings, a state no other journey reaches.
+// Its own journey (c): the drivers make and publish a new lineage (Driven Saver); in the savings journey that copy and its drafts would be unrelated state, and the savings journey's edit draft would be in the drivers' way.
 test('duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls', async ({ page }) => {
   // The Duplicate dialog, by hand, before the drivers make a copy of their own.
   await page.goto('#/studio/account-types');

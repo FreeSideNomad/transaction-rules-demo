@@ -55,4 +55,15 @@ test('a newer calendar revision is bound in the type\'s one edit draft on reques
   await expect(card).toContainText('Bound: revision 1');
   await expect(card).not.toContainText('edited in this draft');
   expect(asked).toHaveLength(4);
+
+  // ?bind= on a type with no draft makes its edit draft and binds the revision.
+  await page.goto('#/studio/calendars');
+  await page.evaluate(() => localStorage.removeItem('studio.drafts.v1'));
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem('studio.drafts.v1'))).toBeNull();
+  await page.goto(`#/studio/account-types/calendar-mortgage-v1/edit?bind=${created.id}`);
+  await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
+  await page.getByRole('link', { name: /Schedules/ }).click();
+  await expect(card).toContainText('Bound: revision 2');
+  expect(asked).toHaveLength(4);
 });
