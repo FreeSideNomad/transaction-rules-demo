@@ -1,10 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { AccountChart as Chart } from '../account-api';
-import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex } from '../lib/chart';
+import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex, niceTicks } from '../lib/chart';
 import { formatMoney } from '../lib/account-money';
 
-const W = 720, H = 260, LEFT = 48, RIGHT = 672, TOP = 16, BOTTOM = 216;
+// The plot is drawn in CSS pixels at its frame's width, so text keeps its size on a narrow screen.
+const WIDE = 720, NARROW = 480, LEFT = 48, TOP = 16;
 const AREA_COLOURS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'];
 const LINE_COLOURS = ['var(--chart-line)', 'var(--chart-line-2)', 'var(--chart-line-3)'];
 const HATCH_ANGLES = [45, -45, 90, 0];
@@ -69,6 +70,20 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
   const svgRef = useRef<SVGSVGElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const count = chart.points.length;
+  const [W, setWidth] = useState(WIDE);
+  const separate = chart.scales === 'separate';
+  const H = W < NARROW ? 220 : 260, BOTTOM = H - 44, RIGHT = W - (separate ? 48 : 20);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const measure = () => { if (frame.clientWidth) setWidth(Math.max(280, Math.round(frame.clientWidth))); };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [count > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the tooltip inside the frame: beside the point when it fits, flipped or pinned otherwise.
   useLayoutEffect(() => {
@@ -82,14 +97,15 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
     let left = px + 10 + width <= box.width ? px + 10 : px - 10 - width;
     left = Math.max(0, Math.min(left, box.width - width));
     tip.style.left = `${left}px`;
-  }, [active, chart]);
+  }, [active, chart, W, RIGHT]);
   if (!count) return null;
 
   const today = businessIndex(chart);
   const hasProjection = chart.points.some(point => point.projected);
   const xs = chart.points.map((_, i) => LEFT + (count > 1 ? (RIGHT - LEFT) * i / (count - 1) : (RIGHT - LEFT) / 2));
-  const separate = chart.scales === 'separate';
-  const left = extent(chart, 'left'), right = separate ? extent(chart, 'right') : left;
+  const leftTicks = niceTicks(extent(chart, 'left')), rightTicks = separate ? niceTicks(extent(chart, 'right')) : leftTicks;
+  const range = (ticks: number[]): [number, number] => [ticks[0], ticks[ticks.length - 1]];
+  const left = range(leftTicks), right = range(rightTicks);
   const y = (value: number, side: 'left' | 'right') => {
     const [low, high] = side === 'left' ? left : right;
     return BOTTOM - (BOTTOM - TOP) * (value - low) / (high - low || 1);
@@ -121,8 +137,7 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
     return points.join(' ');
   };
 
-  const ticks = (range: [number, number]) => Array.from({ length: 5 }, (_, i) => range[0] + (range[1] - range[0]) * i / 4);
-  const step = Math.max(1, Math.ceil(count / 7));
+  const step = Math.max(1, Math.ceil(count / Math.max(3, Math.floor((RIGHT - LEFT) / 90))));
   const labelled = chart.points.map((_, i) => i).filter(i => i % step === 0 || i === count - 1)
     .filter(i => i === count - 1 || count - 1 - i >= step / 2 || step === 1);
 
@@ -177,13 +192,13 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
           onPointerDown={move} onPointerMove={move} onPointerLeave={leave} onBlur={() => setActive(null)}
           onKeyDown={key} onClick={click}>
           <Defs prefix={prefix} count={Math.max(1, areas.length)} />
-          {ticks(left).map(value => (
+          {leftTicks.map(value => (
             <g key={`l${value}`}>
               <line x1={LEFT} x2={RIGHT} y1={y(value, 'left')} y2={y(value, 'left')} className="chart-grid" />
               <text x={LEFT - 6} y={y(value, 'left') + 4} textAnchor="end" className="chart-tick">{compactTick(value)}</text>
             </g>
           ))}
-          {separate && ticks(right).map(value => (
+          {separate && rightTicks.map(value => (
             <text key={`r${value}`} x={RIGHT + 6} y={y(value, 'right') + 4} className="chart-tick chart-tick-right">{compactTick(value)}</text>
           ))}
           <line x1={LEFT} x2={RIGHT} y1={y(0, 'left')} y2={y(0, 'left')} className="chart-zero" />
@@ -213,7 +228,10 @@ export function AccountChart({ id, chart, currency, hasSchedule }: {
           {hasProjection && (
             <g className="chart-today">
               <line x1={xs[today]} x2={xs[today]} y1={TOP} y2={BOTTOM} strokeDasharray="4 3" />
-              <text x={xs[today]} y={TOP - 4} textAnchor="middle">Today</text>
+              {/* Beside the line, away from the axis labels at either edge. */}
+              {xs[today] > RIGHT - 44
+                ? <text x={xs[today] - 4} y={TOP - 4} textAnchor="end">Today</text>
+                : <text x={xs[today] + 4} y={TOP - 4} textAnchor="start">Today</text>}
             </g>
           )}
           {labelled.map(i => (

@@ -25,13 +25,18 @@ export function PositionSummary({ positions, currency, display, featured = false
   </section>)}</div>;
 }
 
-export function PagedRows<T>({ rows, columns, children }: {
+export function PagedRows<T>({ rows, columns, children, startAt }: {
   rows: T[];
   columns: ReactNode;
   children: (row: T, index: number) => ReactNode;
+  /** Opens on the page of the first row this accepts. */
+  startAt?: (row: T) => boolean;
 }) {
-  const [page, setPage] = useState(0);
   const perPage = 20;
+  const [page, setPage] = useState(() => {
+    const index = startAt ? rows.findIndex(startAt) : -1;
+    return index < 0 ? 0 : Math.floor(index / perPage);
+  });
   const count = Math.ceil(rows.length / perPage);
   const shown = Math.max(0, Math.min(page, count - 1));
   const start = shown * perPage;

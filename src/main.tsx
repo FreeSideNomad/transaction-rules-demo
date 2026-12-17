@@ -33,21 +33,33 @@ const pages = {
   workspace: { path: 'workspace', label: 'Workspace' },
 } as const;
 type Page = keyof typeof pages;
-type Route = { page: Page; id?: string; section?: 'terms' | 'compare' | 'schedule'; other?: string; studio?: StudioRoute; bind?: string };
+type Route = {
+  page: Page; id?: string; section?: 'terms' | 'compare' | 'schedule'; other?: string; studio?: StudioRoute; bind?: string;
+  /** The History ledger limited to a chart point's period. */
+  period?: { from: string; to: string };
+  /** The schedule opened at a projected chart point's period. */
+  at?: string;
+};
 
 function currentRoute(): Route {
   const hash = window.location.hash;
   const path = hash.split('?')[0].replace(/^#\/?/, '').replace(/\/$/, '');
-  const other = new URLSearchParams(hash.split('?')[1] ?? '').get('with') ?? undefined;
+  const query = new URLSearchParams(hash.split('?')[1] ?? '');
+  const other = query.get('with') ?? undefined;
+  const from = query.get('from'), to = query.get('to'), at = query.get('at');
+  const jumps = (section: Route['section']) => ({
+    period: from && to && !section ? { from, to } : undefined,
+    at: section === 'schedule' ? at ?? undefined : undefined,
+  });
   const configured = /^accounts\/(detail|new)\/([a-z0-9-]+)(\/terms|\/compare|\/schedule)?$/i.exec(path);
   if (configured) {
     const section = configured[3] ? configured[3].slice(1) as 'terms' | 'compare' | 'schedule' : undefined;
-    return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section, other: section === 'compare' ? other : undefined };
+    return { page: configured[1] === 'detail' ? 'configured-account' : 'configured-opening', id: configured[2], section, other: section === 'compare' ? other : undefined, ...jumps(section) };
   }
   const demo = demoAccountIds.find(id => path === 'accounts/' + id || path === 'accounts/' + id + '/terms' || path === 'accounts/' + id + '/compare' || path === 'accounts/' + id + '/schedule');
   if (demo) {
     const section = path.endsWith('/terms') ? 'terms' : path.endsWith('/compare') ? 'compare' : path.endsWith('/schedule') ? 'schedule' : undefined;
-    return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined };
+    return { page: 'configured-account', id: demo, section, other: section === 'compare' ? other : undefined, ...jumps(section) };
   }
   const studio = parseStudioRoute(path, new URLSearchParams(hash.split('?')[1] ?? ''));
   if (studio) return { page: 'studio', studio, bind: studio.page === 'legacy-edit' ? bindParam(hash) : undefined };
@@ -163,7 +175,7 @@ function WorkspaceGate({ status, children }: { status: WorkspaceStatus; children
 }
 
 function App() {
-  const { page, id, section, other, studio: studioRoute, bind } = useNavigation();
+  const { page, id, section, other, studio: studioRoute, bind, period, at } = useNavigation();
   const workspace = useWorkspaceStatus();
   useEffect(() => {
     const sync = (event: HashChangeEvent) => {
@@ -231,7 +243,7 @@ function App() {
         <WorkspaceGate status={workspace}>
           {accountPages.some(account => account === page) && <a href="#/accounts" className="back-link"><ArrowLeft size={15} /> All accounts</a>}
           {page === 'accounts' && <Accounts />}
-          {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} other={other} api={browserAccountApi} key={id} />}
+          {page === 'configured-account' && id && <ConfiguredAccountDetail id={id} section={section} other={other} period={period} at={at} api={browserAccountApi} key={id} />}
           {page === 'configured-opening' && id && <OpenConfiguredAccount revision={id} api={browserAccountApi} key={id} />}
           {studioRoute && <StudioPage route={studioRoute} api={browserAccountApi} bind={bind} />}
           {page === 'workspace' && <WorkspacePage api={browserAccountApi} />}

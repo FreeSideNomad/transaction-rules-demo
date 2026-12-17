@@ -10,9 +10,9 @@ import {
   type Display, type Origin,
 } from '../lib/presentation';
 import { displayModelName } from '../lib/model-name';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AccountHttpError, type AccountApi, type AccountDetailResource,
+  AccountHttpError, type AccountApi, type AccountChart as AccountChartResource, type AccountDetailResource,
   type AccountTerms, type AccountView, type OpeningForm as OpeningFormValues,
   type PreviewResource, type PublishedAccountType,
 } from '../account-api';
@@ -27,6 +27,7 @@ import { Button } from './ui/button';
 import { ActionDialog } from './action-dialog';
 import { useTour } from './tour/tour-provider';
 import { AccountComparisonSection } from './account-comparison';
+import { AccountChart } from './account-chart';
 
 import { configuredAccountPath } from './account-paths';
 export { configuredAccountPath };
@@ -185,8 +186,16 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
   </>;
 }
 
-export function ConfiguredAccountDetail({ id, api, section: requested, other }: { id: string; api: AccountApi; section?: 'terms' | 'compare' | 'schedule'; other?: string }) {
+export function ConfiguredAccountDetail({ id, api, section: requested, other, period, at }: {
+  id: string; api: AccountApi; section?: 'terms' | 'compare' | 'schedule'; other?: string;
+  /** Limits the History ledger to the value dates of a chart point's period. */
+  period?: { from: string; to: string };
+  /** Opens the schedule on the page of the first instalment on or after this date. */
+  at?: string;
+}) {
   const [loaded, setLoaded] = useState<AccountDetailResource>();
+  const [chart, setChart] = useState<AccountChartResource | 'none' | 'failed'>();
+  const [chartAttempt, setChartAttempt] = useState(0);
   const [editorId, setEditorId] = useState<string>();
   const [error, setError] = useState('');
   const tour = useTour().active;
@@ -218,6 +227,18 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
     return () => { active = false; };
   }, [api, id]);
 
+  // The chart is read again whenever the account changes; an Account Type without one has no chart.
+  useEffect(() => {
+    if (record?.revision === undefined) return;
+    let active = true;
+    setChart(undefined);
+    void api.getChart(id).then(value => { if (active) setChart(value); })
+      .catch(failure => {
+        if (active) setChart(failure instanceof AccountHttpError && failure.status === 404 && failure.code === 'no_chart' ? 'none' : 'failed');
+      });
+    return () => { active = false; };
+  }, [api, id, record?.revision, chartAttempt]);
+
   function select(action: Display['actions'][number]) {
     setAppliedOverride(undefined);
     setEditorId(action.id);
@@ -230,9 +251,10 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
   const { product, product: { display }, record: { snapshot, label } } = loaded;
   // An account with no schedule has no Schedule section; its URL falls back to the default one.
   const section = requested === 'schedule' && !(snapshot.mode === 'live' && hasSchedule(snapshot)) ? undefined : requested;
-  const { rows: visiblePostings, traces, availableTraces, origins, showAccruals } = snapshot.mode === 'live'
+  const { rows: ledgerRows, traces, availableTraces, origins, showAccruals } = snapshot.mode === 'live'
     ? ledgerView(snapshot.postings, snapshot.positions, display, { trace, origins: originChoice, showAccruals: accrualChoice })
     : { rows: [], traces: [], availableTraces: [], origins: originChoice ?? display.ledger.default_filters.origins, showAccruals: accrualChoice ?? display.ledger.default_filters.show_accruals };
+  const visiblePostings = period ? ledgerRows.filter(row => period.from <= row.valueDate && row.valueDate <= period.to) : ledgerRows;
   const selectedTraces = traces.map(position => position.name);
   const businessDate = snapshot.mode === 'live' ? snapshot.businessDate : undefined;
   const appliedRows = appliedOverride?.previous.mode === 'live' && snapshot.mode === 'live'
@@ -258,9 +280,13 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
     <AccountAlert error={error} />
     <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
       instalment={summaryInstalment(display, snapshot)} />
+    {!section && (chart === undefined ? <div className="panel chart-skeleton" aria-hidden="true" />
+      : chart === 'failed' ? <p className="panel panel-body chart-error">The chart could not be loaded. <button type="button" onClick={() => setChartAttempt(n => n + 1)}>Retry</button></p>
+        : chart !== 'none' && <div className="panel account-chart-panel"><div className="panel-body">
+          <AccountChart id={id} chart={chart} currency={snapshot.currency} hasSchedule={hasSchedule(snapshot)} /></div></div>)}
     {section === 'compare' && snapshot.mode === 'live' && <div data-tour="comparison"><AccountComparisonSection id={id} revision={product.product_revision}
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} /></div>}
-    {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} />}
+    {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable key={at} rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} at={at} />}
     {section === 'terms' && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
         {/* The action dialogs take their dates from this one. */}
@@ -333,6 +359,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>}
       </div>
+      {period && <p className="ledger-period">Showing {period.from} to {period.to} · <a href={configuredAccountPath(id)}>Show all</a></p>}
       <div className="ledger-filters">
         <fieldset>
           <legend>Origin</legend>
@@ -356,14 +383,22 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other }: 
 const scheduleHeadings: Record<string, string> = { due_date: 'Due date', status: 'Status', amount: 'Current' };
 
 /** The instalment schedule of an account with an instalment rule; posted rows are history. */
-function ScheduleTable({ rows, display, currency }: { rows: Instalment[]; display: Display; currency: string }) {
+function ScheduleTable({ rows, display, currency, at }: { rows: Instalment[]; display: Display; currency: string; at?: string }) {
+  const panel = useRef<HTMLElement>(null);
+  // A jump from a projected chart point centres the first instalment of its period.
+  useEffect(() => {
+    if (!at) return;
+    const first = rows.find(slot => slot.date >= at);
+    if (first) panel.current?.querySelector(`tr[data-date="${first.date}"]`)?.scrollIntoView({ block: 'center' });
+    // Only on arrival: a re-render with new rows must not pull the page back.
+  }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows.length) return null;
-  return <section className="panel" data-tour="schedule">
+  return <section className="panel" data-tour="schedule" ref={panel}>
     <div className="panel-head"><h2>Instalment schedule</h2></div>
-    <PagedRows rows={rows} columns={<tr>
+    <PagedRows rows={rows} startAt={at ? slot => slot.date >= at : undefined} columns={<tr>
       {display.schedule.columns.map(column => <th key={column} className={column === 'amount' ? 'numeric' : undefined}>{scheduleHeadings[column]}</th>)}
     </tr>}>
-      {slot => <tr key={slot.date} className={instalmentRowClass(slot)}>
+      {slot => <tr key={slot.date} data-date={slot.date} className={instalmentRowClass(slot)}>
         {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{slot.date}</td>
           : column === 'status' ? <td key={column}>{instalmentStatus(slot)}</td>
             : <td key={column} className="numeric">{formatMoney(slot.amount, currency)}</td>)}

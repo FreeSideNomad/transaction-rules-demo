@@ -302,8 +302,11 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .chart-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .chart-table th, .chart-table td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .chart-table th:first-child, .chart-table td:first-child, .chart-table th:last-child, .chart-table td:last-child { text-align: left; }
+/* Holds the chart's place while it loads: the plot, the legend and the table toggle in their panel. */
+.chart-skeleton { height: 360px; background: var(--surface); }
+.chart-error { color: var(--muted); }
+.ledger-period { margin: 0; padding: 10px 16px 0; color: var(--muted); font-size: 12px; }
 @media (max-width: 640px) {
-  .account-chart { max-height: 200px; }
   .chart-legend { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .chart-tooltip { transition: none; } }

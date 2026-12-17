@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex, periodStart } from './chart';
+import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex, niceTicks, periodStart } from './chart';
 import type { AccountChart } from '../account-api';
 
 const chart: AccountChart = {
@@ -70,4 +70,11 @@ test('the summary stops after the business date without projected points', () =>
 test('the summary skips the limit series', () => {
   const limited = { ...chart, series: [...chart.series, { id: 'cap', label: 'Limit', kind: 'limit' as const }] };
   expect(chartSummary(limited, 'USD')).not.toContain('Limit');
+});
+
+test('axis ticks are round numbers that cover the range', () => {
+  expect(niceTicks([0, 994_236.91])).toEqual([0, 250_000, 500_000, 750_000, 1_000_000]);
+  expect(niceTicks([-2400, 5000])).toEqual([-4000, -2000, 0, 2000, 4000, 6000]);
+  expect(niceTicks([0, 0])).toEqual([0, 0.25]);
+  expect(niceTicks([0, 100])).toEqual([0, 25, 50, 75, 100]);
 });

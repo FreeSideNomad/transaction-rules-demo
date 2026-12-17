@@ -29,6 +29,18 @@ export function extent(chart: AccountChart, side: 'left' | 'right'): [number, nu
   return [low, high];
 }
 
+/** Round axis ticks (1, 2, 2.5 or 5 times a power of ten) that cover a range in about four steps. */
+export function niceTicks([low, high]: [number, number]): number[] {
+  const span = high - low || Math.abs(high) || 1;
+  const raw = span / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * magnitude).find(value => value >= raw)!;
+  const start = Math.floor(low / step + 1e-9) * step, end = Math.ceil(high / step - 1e-9) * step;
+  const ticks = [];
+  for (let value = start; value <= end + step / 2; value += step) ticks.push(Math.round(value / step) * step);
+  return ticks.length > 1 ? ticks : [start, start + step];
+}
+
 export function nearestIndex(xs: number[], x: number): number {
   let best = 0;
   xs.forEach((value, index) => { if (Math.abs(value - x) < Math.abs(xs[best] - x)) best = index; });
