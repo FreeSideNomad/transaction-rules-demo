@@ -683,6 +683,32 @@ fn chart_names_must_exist_in_the_account_type() {
 }
 
 #[test]
+fn a_series_cannot_be_called_limit_when_the_chart_has_a_limit() {
+    let chart = |limit: Option<&str>| {
+        let mut chart = json!({
+            "areas": [ { "id": "limit", "label": "A", "add": ["redemption"] } ],
+            "lines": [ { "id": "limit", "label": "B", "positions": ["principal"] } ],
+            "scales": "shared"
+        });
+        if let Some(limit) = limit {
+            chart["limit"] = json!(limit);
+        }
+        chart_codes(chart)
+    };
+    assert_eq!(
+        chart(Some("advance")),
+        [
+            pair("/overview/chart/areas/0/id", "duplicate_series"),
+            pair("/overview/chart/lines/0/id", "duplicate_series"),
+        ]
+    );
+    assert_eq!(
+        chart(None),
+        [pair("/overview/chart/lines/0/id", "duplicate_series")]
+    );
+}
+
+#[test]
 fn a_chart_needs_a_series() {
     let found = chart_codes(json!({ "scales": "shared" }));
     assert_eq!(found, [pair("/overview/chart", "empty_chart")]);

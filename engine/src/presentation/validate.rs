@@ -744,7 +744,11 @@ impl<'a> Checker<'a> {
                     "/overview/chart/future/until".into(),
                 );
             }
+            // The limit is drawn as a series called `limit`.
             let mut ids = std::collections::HashSet::new();
+            if chart.limit.is_some() {
+                ids.insert("limit");
+            }
             for (i, area) in chart.areas.iter().enumerate() {
                 let path = format!("/overview/chart/areas/{i}");
                 if !ids.insert(area.id.as_str()) {
