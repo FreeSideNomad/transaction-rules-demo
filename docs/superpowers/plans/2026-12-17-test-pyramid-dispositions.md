@@ -415,11 +415,11 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a calendar revision opened for a new Account Type revision is bound in the edit draft → merged into "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits"
 - ?bind= on a type with no draft makes its edit draft and binds the revision → merged into e2e/studio-bind.spec.ts "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits" (its last step clears the drafts, then checks the empty store, the /drafts/<id> URL and Bound: revision 2)
 
-## e2e/studio-calendars.spec.ts (4 -> 3)
+## e2e/studio-calendars.spec.ts (4 -> 0)
 
-- the calendar catalog lists lineages and the types bound to them → kept, left for component test
-- the Used by cell links to the revision of each bound type → kept, left for component test
-- a calendar revision shows a read-only month grid, holidays by year and the weekend in words → kept, left for component test
+- the calendar catalog lists lineages and the types bound to them → component test src/components/studio/studio-calendars.test.tsx::the calendar catalog lists lineages and the types bound to them (the shell's Calendars nav item marked active moved into e2e/studio.spec.ts, the savings journey's calendars step)
+- the Used by cell links to the revision of each bound type → component test src/components/studio/studio-calendars.test.tsx::the Used by cell links to the revision of each bound type
+- a calendar revision shows a read-only month grid, holidays by year and the weekend in words → component test src/components/studio/studio-calendars.test.tsx::a calendar revision shows a read-only month grid, holidays by year and the weekend in words, including its last step, a missing calendar reported in words (the shell's active Calendars nav item on a calendar revision moved into e2e/studio.spec.ts, the calendar journey's Bank fixture step)
 - Edit in a draft reuses the type's one edit draft and binds a newer calendar revision on request → merged into e2e/studio-bind.spec.ts "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits"
 
 ## Separate journeys kept in Task 6c's group, and why (the fold-into-a-journey rule)
@@ -430,7 +430,7 @@ The Rates, Opening and Rules journeys now run as steps of the savings journey, o
 - e2e/studio.spec.ts "a holiday and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays": (c) it publishes Calendar mortgage, which the savings journey does not touch, and the bind journey's API-made calendar revision would renumber what it checks
 - e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers …": (c) the drivers make and publish a new lineage; in the savings journey that copy and its drafts would be unrelated state, and the savings journey's edit draft would be in the drivers' way
 - e2e/studio-bind.spec.ts "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits": (c) its API-made bank_fixture revision 2 would renumber what the calendar publish journey checks
-- studio-calendars "a calendar revision that does not exist is reported in words, not as an error object" (added on main) → folded as the last step of "a calendar revision shows a read-only…"
+- studio-calendars "a calendar revision that does not exist is reported in words, not as an error object" (added on main) → folded as the last step of "a calendar revision shows a read-only…", now in the component test src/components/studio/studio-calendars.test.tsx
 - studio "a draft leaves calendars to Schedules: its JSON shows them but they are chosen there" → left for component test (the check: src/components/studio/sections/json-check.test.ts::pasted calendars that differ from the chosen ones are refused; the note text, the pane alert and Apply disabled stay e2e until ported)
 - studio-play "on a narrow screen a section change plays on the section picker the screen shows" (added on main with the docked tour panel) → kept as a separate test: it needs a narrow screen from the draft's start
 

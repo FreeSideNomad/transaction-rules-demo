@@ -73,6 +73,8 @@ test('a savings draft is relabelled, re-rated, given a new calendar, compared an
     await confirmOpening(page);
     await expect(page.getByRole('link', { name: 'Tiered savings plus · revision 2' })).toBeVisible();
     await page.goto('#/studio/calendars');
+    // The shell's Calendars item is marked as the active section on the catalog (the page's own rows are component-tested).
+    await expect(page.getByRole('link', { name: 'Calendars', exact: true })).toHaveAttribute('data-section-active', 'true');
     await expect(page.getByRole('row').filter({ hasText: 'studio_us' })).toContainText('revision 1');
     await page.goto('#/accounts');
     await savingsForecastLink(page).click();
@@ -254,6 +256,8 @@ test('a holiday and a new default made in a draft publish as calendar revisions 
   await page.goto('#/studio/calendars');
   await page.getByRole('link', { name: 'Bank fixture' }).click();
   await expect(heading(page)).toHaveText('Bank fixture · revision 2');
+  // ... and on a calendar revision.
+  await expect(page.getByRole('link', { name: 'Calendars', exact: true })).toHaveAttribute('data-section-active', 'true');
   await chooseYear(page, 2026);
   await expect(page.getByRole('table', { name: 'Holidays in 2026' })).toContainText('Studio holiday');
   await expect(page.getByRole('listitem').filter({ hasText: 'Calendar mortgage' })).toContainText('binds revision 2');
