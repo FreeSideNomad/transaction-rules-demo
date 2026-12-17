@@ -140,6 +140,8 @@ export function upgradedPresentation(document: Presentation): Presentation {
   const overview = document.overview as Record<string, unknown> | undefined;
   const chart = overview?.chart as Record<string, unknown> | undefined;
   if (!overview || !chart || !Array.isArray(chart.series)) return document;
+  // A chart that also has current fields is not an old one: it is left for validation to report.
+  if (['areas', 'lines', 'future', 'limit', 'scales'].some(key => key in chart)) return document;
   const lines: { id: string; label: string; positions: string[] }[] = [];
   for (const item of chart.series as unknown[]) {
     const { position, label } = (item ?? {}) as { position?: unknown; label?: unknown };

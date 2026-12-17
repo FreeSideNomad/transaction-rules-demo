@@ -197,6 +197,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
   const [loaded, setLoaded] = useState<AccountDetailResource>();
   const [chart, setChart] = useState<AccountChartResource | 'none' | 'failed'>();
   const [chartAttempt, setChartAttempt] = useState(0);
+  const [jumps, setJumps] = useState(0);
   const [editorId, setEditorId] = useState<string>();
   const [error, setError] = useState('');
   const tour = useTour().active;
@@ -289,7 +290,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
       : chart === 'failed' ? <p className="panel panel-body chart-error">The chart could not be loaded. <button type="button" onClick={() => { setChart(undefined); setChartAttempt(n => n + 1); }}>Retry</button></p>
         : chart !== 'none' && <div className="panel account-chart-panel"><div className="panel-body">
           <AccountChart id={id} chart={chart} currency={snapshot.currency}
-            live={snapshot.mode === 'live'} hasSchedule={snapshot.mode === 'live' && hasSchedule(snapshot)} /></div></div>)}
+            live={snapshot.mode === 'live'} hasSchedule={snapshot.mode === 'live' && hasSchedule(snapshot)} onNavigate={() => setJumps(n => n + 1)} /></div></div>)}
     {section === 'compare' && snapshot.mode === 'live' && <div data-tour="comparison"><AccountComparisonSection id={id} revision={product.product_revision}
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} /></div>}
     {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable key={at} rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} at={at} />}
@@ -365,7 +366,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>}
       </div>
-      {period && <LedgerPeriod id={id} period={period} settled={chart !== undefined} />}
+      {period && <LedgerPeriod id={id} period={period} settled={chart !== undefined} jumps={jumps} />}
       <div className="ledger-filters">
         <fieldset>
           <legend>Origin</legend>
@@ -388,11 +389,11 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
 
 /** The period a posted chart point limits the ledger to. A jump from the chart brings it into
  * view, as a jump to the schedule does, once the chart above it has its height. */
-function LedgerPeriod({ id, period, settled }: { id: string; period: { from: string; to: string }; settled: boolean }) {
+function LedgerPeriod({ id, period, settled, jumps }: { id: string; period: { from: string; to: string }; settled: boolean; jumps: number }) {
   const line = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (settled) line.current?.scrollIntoView({ block: 'start' });
-  }, [period.from, period.to, settled]);
+  }, [period.from, period.to, settled, jumps]);
   return <p className="ledger-period" ref={line}>Showing {period.from} to {period.to} · <a href={configuredAccountPath(id)}>Show all</a></p>;
 }
 

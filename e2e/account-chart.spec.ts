@@ -20,6 +20,12 @@ test('a mortgage chart shows its past and projection, and clicks jump to the evi
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\?from=2026-01-16&to=2026-12-31$/);
   await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).toBeInViewport();
+  // The same point again leaves the address as it is, and still brings the ledger back into view.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).not.toBeInViewport();
+  await chart.getByRole('group').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).toBeInViewport();
 });
 
 test('a card chart ends today and has a limit', async ({ page }) => {

@@ -60,7 +60,9 @@ function dateLabel(date: string, granularity: string) {
   return `${month} ${date.slice(2, 4)}`;
 }
 
-export function AccountChart({ id, chart, currency, live, hasSchedule }: {
+export function AccountChart({ id, chart, currency, live, hasSchedule, onNavigate }: {
+  /** Called on each jump, including one to the page's own address, where the hash does not change. */
+  onNavigate?: () => void;
   id: string; chart: Chart; currency: string;
   /** Only a live account's points lead to its ledger or schedule. */
   live: boolean; hasSchedule: boolean;
@@ -162,7 +164,7 @@ export function AccountChart({ id, chart, currency, live, hasSchedule }: {
   const go = (index: number | null) => {
     if (index === null) return;
     const target = clickTarget(id, chart, index, { live, hasSchedule });
-    if (target) window.location.hash = target;
+    if (target) { window.location.hash = target; onNavigate?.(); }
   };
   const key = (event: KeyboardEvent<SVGSVGElement>) => {
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {

@@ -190,4 +190,21 @@ describe('drafts saved before charts had lines and areas', () => {
     const chart = { areas: [{ id: 'paid', label: 'Paid', add: ['payment'] }], scales: 'separate' };
     expect(createDraftStore(stored(chart)).get('old')?.presentation?.overview?.chart).toEqual(chart as never);
   });
+  test('a chart mixing series with current fields is left alone for validation to report', () => {
+    const chart = { series: [{ position: 'balance' }], lines: [{ id: 'x', label: 'X', positions: ['balance'] }], limit: 'credit_limit' };
+    expect(createDraftStore(stored(chart)).get('old')?.presentation?.overview?.chart).toEqual(chart as never);
+  });
+  test('a pending JSON edit based on the old presentation is based on the upgraded one, its text untouched', () => {
+    const presentation = { presentation_version: 1, overview: { featured_positions: ['balance'], chart: { series: [{ position: 'balance' }] } } };
+    const pretty = (v: unknown) => JSON.stringify(v, null, 2);
+    const draft = { ...editDraft(revision, () => 'old'), updated_at: '2026-12-01T00:00:00Z', presentation,
+      json_pending: { presentation: { text: 'typed {', base: pretty(presentation) }, configuration: { text: 'c', base: 'other' } } };
+    const got = createDraftStore(memory(JSON.stringify({ old: draft }))).get('old')!;
+    expect(got.json_pending?.presentation).toEqual({ text: 'typed {', base: pretty(got.presentation) });
+    expect(got.json_pending?.presentation?.base).not.toBe(pretty(presentation));
+    expect(got.json_pending?.configuration).toEqual({ text: 'c', base: 'other' });
+    // a base that was already stale stays as it was
+    const stale = { ...draft, json_pending: { presentation: { text: 't', base: 'old base' } } };
+    expect(createDraftStore(memory(JSON.stringify({ old: stale }))).get('old')?.json_pending?.presentation?.base).toBe('old base');
+  });
 });
