@@ -187,7 +187,7 @@ function App() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
   const scrollKey = page + '|' + id + '|' + (studioRoute ? studioScrollKey(studioRoute) : '');
-  useEffect(() => { window.scrollTo(0, 0); }, [scrollKey]);
+  useEffect(() => { window.scrollTo(0, 0); document.body.scrollTo(0, 0); }, [scrollKey]);
   const studio = page === 'studio';
   const calendars = studioRoute !== undefined && studioCalendarPages.some(item => item === studioRoute.page);
   const navItems = [

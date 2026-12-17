@@ -11,10 +11,10 @@ import { usePublishing } from '../studio/draft-session';
 type Box = { top: number; left: number; width: number; height: number; bottom: number };
 
 const anchorElement = (anchor: string) => document.querySelector(`[data-tour="${CSS.escape(anchor)}"]`);
-// Radix marks an open dialog with data-state, not aria-modal. The tour card is a dialog too, so it is left out.
-const openDialog = () => document.querySelector('[role="dialog"][data-state="open"]:not(.tour-card)');
-// Any other dialog still in the page, open or closing.
-const otherDialog = () => document.querySelector('[role="dialog"]:not(.tour-card)');
+// Radix marks an open dialog with data-state, not aria-modal.
+const openDialog = () => document.querySelector('[role="dialog"][data-state="open"]');
+// Any dialog still in the page, open or closing.
+const otherDialog = () => document.querySelector('[role="dialog"]');
 const editable = (target: EventTarget | null) => target instanceof HTMLElement
   && (target.matches('input, textarea, select') || target.isContentEditable);
 
@@ -45,14 +45,23 @@ function useAnchorBox(anchor: string | undefined, running: boolean) {
   return { box, dialogOpen };
 }
 
-/** The card's rendered height, so placing it below its anchor keeps all of it on screen. */
+/** Brings a step's target into the page's visible area: all of it, or its start when it is taller than that area. */
+function reveal(anchor: string) {
+  const element = anchorElement(anchor);
+  if (!element) return;
+  const tall = element.getBoundingClientRect().height > document.body.clientHeight;
+  element.scrollIntoView({ block: tall ? 'start' : 'nearest' });
+}
+
+/** The panel's rendered height, which the page leaves free below it on a narrow screen. */
 function useHeight(element: RefObject<HTMLElement | null>, shown: unknown) {
   const [height, setHeight] = useState(0);
   useLayoutEffect(() => {
     const target = element.current;
     if (!target) return;
-    // The card shrinks to a point while it is aside; that is not the height it will come back with.
-    const measure = () => { if (!target.hasAttribute('data-aside')) setHeight(target.offsetHeight); };
+    // While it is aside, under a dialog, its height is not the one it will come back with.
+    // A fractional height rounds up, so the page's area ends at or above the panel's top, never under it.
+    const measure = () => { if (!target.hasAttribute('data-aside')) setHeight(Math.ceil(target.getBoundingClientRect().height)); };
     const observer = new ResizeObserver(measure);
     observer.observe(target);
     measure();
@@ -65,11 +74,11 @@ export function TourOverlay() {
   const { active, failure, exit: leave } = useTour();
   const anchor = active?.anchor;
   const { box, dialogOpen } = useAnchorBox(anchor, active !== undefined);
-  const card = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
   const cardHeight = useHeight(card, active ? 'step' : failure);
-  // While the card is docked at the bottom of a narrow screen it covers the page's end: reserve its height below the content.
-  // While a modal hides the card, keep the last height reserved: dropping it would clamp the scroll upward,
-  // and the control that gets focus back on close could end up behind the card.
+  // Below a wide window the panel is a sheet across the bottom: the page ends at its top (see styles.css).
+  // While a dialog is open, keep the last height: dropping it would clamp the scroll upward,
+  // and the control that gets focus back on close could end up behind the panel.
   const shown = active !== undefined || failure !== undefined;
   const dock = useRef(0);
   if (!shown) dock.current = 0;
@@ -80,6 +89,16 @@ export function TourOverlay() {
     document.documentElement.style.setProperty('--tour-dock', reserved + 'px');
     return () => { document.documentElement.style.removeProperty('--tour-dock'); };
   }, [reserved]);
+  // While the panel shows, the body scrolls the page in the space beside or above it (see styles.css).
+  // The reading position moves with it, there and back.
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const root = document.documentElement, body = document.body;
+    const top = scrollY;
+    root.setAttribute('data-tour-panel', '');
+    body.scrollTop = top;
+    return () => { const back = body.scrollTop; root.removeAttribute('data-tour-panel'); scrollTo(0, back); };
+  }, [shown]);
   const latestAnchor = useRef(anchor);
   latestAnchor.current = anchor;
   // The index of the step being played. A step that the dialog already advanced past is no longer playing,
@@ -104,9 +123,9 @@ export function TourOverlay() {
   // A publish cannot be stopped half way: the draft is read-only until it finishes. Escape and Exit wait for it.
   const lockedRef = useRef(false);
 
-  // Each step moves focus to the card. A step that an action dialog advanced waits for the dialog to go:
+  // Each step moves focus to the panel. A step that an action dialog advanced waits for the dialog to go:
   // Radix hands focus back to the dialog's trigger in a timeout queued as the dialog unmounts,
-  // so the card's own timeout, queued after that, runs last. Handing focus back may have scrolled the page,
+  // so the panel's own timeout, queued after that, runs last. Handing focus back may have scrolled the page,
   // so the step's anchor is brought back into view.
   // A visitor typing into the page keeps focus: a build step that their own entry finished moves on without taking it
   // from the field they are in (or tabbing to next).
@@ -119,8 +138,8 @@ export function TourOverlay() {
       timer = window.setTimeout(() => {
         const focused = document.activeElement;
         if (!dialogSeen && editable(focused) && !card.current?.contains(focused)) return;
-        card.current?.focus();
-        if (latestAnchor.current) anchorElement(latestAnchor.current)?.scrollIntoView({ block: 'nearest' });
+        card.current?.focus({ preventScroll: true });
+        if (latestAnchor.current) reveal(latestAnchor.current);
       }, 0);
     };
     wait();
@@ -132,7 +151,7 @@ export function TourOverlay() {
   useEffect(() => {
     if (!exit) return;
     const onKey = (event: KeyboardEvent) => {
-      // An open dialog takes Escape first and marks it handled. A field outside the card keeps its own Escape.
+      // An open dialog takes Escape first and marks it handled. A field outside the panel keeps its own Escape.
       if (event.key !== 'Escape') return;
       if (lockedRef.current) return;
       // Escape that closed the dialog of a playing step stops the play quietly.
@@ -147,14 +166,15 @@ export function TourOverlay() {
 
   const spotlit = box !== undefined;
   useEffect(() => {
-    if (anchor && spotlit) anchorElement(anchor)?.scrollIntoView({ block: 'nearest' });
+    if (anchor && spotlit) reveal(anchor);
   }, [anchor, spotlit]);
 
   // A tour that could not load for a passing reason keeps its progress, and says why.
-  if (!active) return failure ? <div ref={card} tabIndex={-1} role="dialog" aria-modal="false" aria-label="Guided tour" className="tour-card">
+  if (!active) return failure ? <aside ref={card} tabIndex={-1} aria-label="Guided tour" className="tour-card"
+    data-aside={dialogOpen ? '' : undefined}>
     <p role="alert">{failure}</p>
     <div className="tour-buttons"><Button variant="ghost" onClick={leave}>Exit</Button></div>
-  </div> : null;
+  </aside> : null;
   const { tour, step } = active;
   const at = active.index;
   const playing = playingAt === at;
@@ -242,19 +262,15 @@ export function TourOverlay() {
     catch (failed) { setResetFailure(failed instanceof Error ? failed.message : 'The scenario could not reset: ' + String(failed)); }
     finally { setResetting(false); }
   };
-  const pad = 6, margin = 12;
-  // An open dialog has the screen: the card steps out of sight and out of the way of the pointer,
-  // but stays mounted, so its live region and focus handling carry on.
-  const place = box && innerWidth >= 640 && !dialogOpen ? {
-    top: Math.max(margin, Math.min(box.bottom + margin, innerHeight - (cardHeight || 240) - margin)),
-    left: Math.max(margin, Math.min(box.left, innerWidth - 372)),
-  } : undefined;
+  const pad = 6;
+  // An open dialog has the screen: the panel stays where it is, under the dialog's backdrop,
+  // and stays mounted, so its live region and focus handling carry on.
   return <>
     {box && <div className="tour-spotlight" aria-hidden="true" style={{
       top: box.top - pad, left: box.left - pad, width: box.width + pad * 2, height: box.height + pad * 2,
     }} />}
-    <div ref={card} tabIndex={-1} role="dialog" aria-modal="false" aria-label="Guided tour" className="tour-card"
-      data-aside={dialogOpen ? '' : undefined} style={place}
+    <aside ref={card} tabIndex={-1} aria-label="Guided tour" className="tour-card" data-anchor={anchor}
+      data-aside={dialogOpen ? '' : undefined}
       onKeyDown={event => { if (event.key === 'Enter' && event.target === card.current) void onNext(); }}>
       <p className="tour-progress">{tour.title} · {at + 1} of {tour.steps.length}</p>
       {step.title && <h2 className="tour-title">{step.title}</h2>}
@@ -277,6 +293,6 @@ export function TourOverlay() {
         <Button variant="outline" onClick={() => void onReset()} disabled={playing || locked || resetting}>Reset scenario</Button>
         <Button variant="ghost" disabled={locked} onClick={() => { stopPlay(); active.exit(); }}>Exit</Button>
       </div>
-    </div>
+    </aside>
   </>;
 }

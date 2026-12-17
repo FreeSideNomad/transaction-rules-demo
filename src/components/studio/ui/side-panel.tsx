@@ -17,7 +17,8 @@ function trackPressed() {
   }, true);
 }
 
-function useNarrow() {
+/** Whether the Studio is laid out for a narrow screen: one column, a section picker, sheets. */
+export function useNarrow() {
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   useEffect(() => {
     const query = window.matchMedia(NARROW);

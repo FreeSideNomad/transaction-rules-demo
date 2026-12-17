@@ -168,13 +168,20 @@ const SECTION_OF: Record<Piece['kind'], string> = {
   overview: 'screen', action: 'screen', schedule_view: 'screen',
 };
 
-/** Goes to the Studio section a piece belongs to (a step's own screen already is it), through the section list. */
+/** Goes to the Studio section a piece belongs to (a step's own screen already is it), through the section list.
+ *  On a narrow screen the section picker shares the current section's anchor: the list's link is the one meant. */
 async function inSection(piece: Piece, x: Ctx) {
   const section = SECTION_OF[piece.kind];
-  const link = await anchored('studio:nav:' + section, x.signal);
+  const selector = 'a' + at('studio:nav:' + section);
+  let link: HTMLElement;
+  try { link = await find(selector, x.signal); }
+  catch (failure) {
+    if (isAbort(failure)) throw failure;
+    throw new Error(`The tour could not find studio:nav:${section} on this screen. Reset the scenario to start again.`);
+  }
   if (link.getAttribute('aria-current') !== 'page') {
     await click(link, x.still, x.signal);
-    await until(() => document.querySelector(at('studio:nav:' + section))?.getAttribute('aria-current') === 'page', x.signal, `the ${section} section`);
+    await until(() => document.querySelector(selector)?.getAttribute('aria-current') === 'page', x.signal, `the ${section} section`);
   }
 }
 
