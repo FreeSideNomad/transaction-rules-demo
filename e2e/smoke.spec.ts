@@ -26,6 +26,13 @@ test('lists the seeded demo accounts, each mortgage leading with its next paymen
   const first = page.locator('.metrics').first().locator('section').first();
   await expect(first).toContainText('Monthly payment');
   await expect(first).toContainText('USD 2,761.79');
+  // And so does the forecast one's.
+  await page.locator('a.back-link').click();
+  await page.getByRole('link', { name: 'Open Fixed Mortgage · forecast', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fixed Mortgage · forecast', level: 1 })).toBeVisible();
+  const forecastFirst = page.locator('.metrics').first().locator('section').first();
+  await expect(forecastFirst).toContainText('Monthly payment');
+  await expect(forecastFirst).toContainText('USD 2,761.79');
 });
 
 test('a backdated deposit and a day end on savings survive a reload', { tag: '@cross' }, async ({ page }) => {

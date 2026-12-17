@@ -25,6 +25,8 @@ type WorkerFixtures = { seededContext: () => Promise<BrowserContext> };
 const pristine = new WeakSet<Page>();
 /** The blank page each worker keeps open in its shared context (see seededContext). */
 const keepers = new WeakSet<Page>();
+/** The workers' seeded contexts: only their pages may restore the snapshot (see resetWorkspace). */
+const seeded = new WeakSet<BrowserContext>();
 /** For the isolation guard's red run only: hands out pages without restoring the snapshot. */
 const skipRestore = !!process.env.E2E_SKIP_RESTORE;
 
@@ -67,6 +69,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       // A blank page stays open for the worker's run: a persistent context (WebKit) closes with its last page.
       // It never loads the app, so it holds no workspace lock.
       keepers.add(await context.newPage());
+      seeded.add(context);
       await page.close();
       return context;
     };
@@ -79,13 +82,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     }
   }, { scope: 'worker', timeout: 180_000 }],
 
-  context: async ({ freshContext, browserName, context, baseURL, headless, viewport, seededContext }, use, testInfo) => {
+  // Its own timeout: the first shared-context test of a worker seeds here, which must not eat the test's budget.
+  context: [async ({ freshContext, browserName, context, baseURL, headless, viewport, seededContext }, use, testInfo) => {
     if (!freshContext) return use(await seededContext());
     if (browserName !== 'webkit') return use(context);
     const persistent = await webkit.launchPersistentContext(testInfo.outputPath('profile'), { baseURL, headless, viewport });
     await use(persistent);
     await persistent.close();
-  },
+  }, { timeout: 180_000 }],
 
   page: async ({ freshContext, context, viewport }, use) => {
     const page = await context.newPage();
@@ -142,8 +146,10 @@ export async function resetWorkspace(page: Page) {
   // Before a reset the list may hold a previous test's accounts, whose names can contain this one.
   await settle(page);
   if (fresh) return;
-  // A fresh context has no snapshot, so it seeds the workspace again instead.
-  const restored = await page.evaluate(() => window.__restoreWorkspace?.().then(() => true, () => false) ?? false);
+  // Only a worker's seeded context restores its snapshot. A fresh context seeds the workspace again instead: it
+  // has no snapshot of this run's, and WebKit's OPFS can still hold one from an earlier run (it outlives profiles).
+  const restored = seeded.has(page.context())
+    && await page.evaluate(() => window.__restoreWorkspace?.().then(() => true, () => false) ?? false);
   if (!restored) expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
   await page.reload();
   await expect(savingsLink(page)).toBeVisible();

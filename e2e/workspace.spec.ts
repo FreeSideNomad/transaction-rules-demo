@@ -112,6 +112,15 @@ test('every state-changing workspace and opening action opens a dialog, and canc
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(importButton).toBeFocused();
 
+  // A file that is not JSON is refused in the page, before any request.
+  await page.getByLabel('Workspace file').setInputFiles({ name: 'y.json', mimeType: 'application/json', buffer: Buffer.from('not json') });
+  await importButton.click();
+  const local = actionDialog(page, 'Import workspace');
+  await local.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(local.getByRole('alert')).toContainText('not a workspace export');
+  await local.getByRole('button', { name: 'Cancel' }).click();
+  await expect(local).toHaveCount(0);
+
   // An export from an earlier release: the engine's refusal reaches the dialog through the worker.
   await page.getByLabel('Workspace file').setInputFiles('engine/src/tests/fixtures/workspace-0.3.1.json');
   await importButton.click();
