@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { fillText, isPreviewOnly, onDraft, showsPath } from '../../lib/tour';
 import { Button } from '../ui/button';
 import { useTour } from './tour-provider';
@@ -17,6 +17,24 @@ const openDialog = () => document.querySelector('[role="dialog"][data-state="ope
 const otherDialog = () => document.querySelector('[role="dialog"]');
 const editable = (target: EventTarget | null) => target instanceof HTMLElement
   && (target.matches('input, textarea, select') || target.isContentEditable);
+
+/** Page keys pressed on the panel scroll the page. The panel is fixed and the window no longer scrolls while it shows,
+ *  so the browser's own scrolling would stop at the panel: once the panel's own text cannot scroll further that way,
+ *  the key scrolls the body. Space does so only on the panel itself, where it presses nothing. */
+function scrollPageFrom(card: HTMLElement, event: ReactKeyboardEvent<HTMLElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || editable(event.target)) return;
+  const space = event.key === ' ' && event.target === card;
+  const down = event.key === 'PageDown' || event.key === 'End' || (space && !event.shiftKey);
+  const up = event.key === 'PageUp' || event.key === 'Home' || (space && event.shiftKey);
+  if (!down && !up) return;
+  const own = down ? card.scrollTop + card.clientHeight < card.scrollHeight - 1 : card.scrollTop > 0;
+  if (own) return;
+  event.preventDefault();
+  const body = document.body, page = Math.max(body.clientHeight * 0.875, 40);
+  if (event.key === 'Home') body.scrollTop = 0;
+  else if (event.key === 'End') body.scrollTop = body.scrollHeight;
+  else body.scrollBy({ top: down ? page : -page });
+}
 
 /** Follows the anchor's box, and whether a dialog is open, every frame, but re-renders only when either changes. */
 function useAnchorBox(anchor: string | undefined, running: boolean) {
@@ -59,9 +77,9 @@ function useHeight(element: RefObject<HTMLElement | null>, shown: unknown) {
   useLayoutEffect(() => {
     const target = element.current;
     if (!target) return;
-    // While it is aside, under a dialog, its height is not the one it will come back with.
+    // Measured under a dialog too: the panel keeps its size there, and the window may change size meanwhile.
     // A fractional height rounds up, so the page's area ends at or above the panel's top, never under it.
-    const measure = () => { if (!target.hasAttribute('data-aside')) setHeight(Math.ceil(target.getBoundingClientRect().height)); };
+    const measure = () => setHeight(Math.ceil(target.getBoundingClientRect().height));
     const observer = new ResizeObserver(measure);
     observer.observe(target);
     measure();
@@ -77,13 +95,9 @@ export function TourOverlay() {
   const card = useRef<HTMLElement>(null);
   const cardHeight = useHeight(card, active ? 'step' : failure);
   // Below a wide window the panel is a sheet across the bottom: the page ends at its top (see styles.css).
-  // While a dialog is open, keep the last height: dropping it would clamp the scroll upward,
-  // and the control that gets focus back on close could end up behind the panel.
+  // Under an open dialog the panel only drops beneath the backdrop and keeps its size, so its height holds there too.
   const shown = active !== undefined || failure !== undefined;
-  const dock = useRef(0);
-  if (!shown) dock.current = 0;
-  else if (cardHeight && !dialogOpen) dock.current = cardHeight;
-  const reserved = dock.current;
+  const reserved = shown ? cardHeight : 0;
   useLayoutEffect(() => {
     if (!reserved) return;
     document.documentElement.style.setProperty('--tour-dock', reserved + 'px');
@@ -271,7 +285,10 @@ export function TourOverlay() {
     }} />}
     <aside ref={card} tabIndex={-1} aria-label="Guided tour" className="tour-card" data-anchor={anchor}
       data-aside={dialogOpen ? '' : undefined}
-      onKeyDown={event => { if (event.key === 'Enter' && event.target === card.current) void onNext(); }}>
+      onKeyDown={event => {
+        if (event.key === 'Enter' && event.target === card.current) void onNext();
+        else scrollPageFrom(event.currentTarget, event);
+      }}>
       <p className="tour-progress">{tour.title} · {at + 1} of {tour.steps.length}</p>
       {step.title && <h2 className="tour-title">{step.title}</h2>}
       <p aria-live="polite">{fillText(step)}</p>

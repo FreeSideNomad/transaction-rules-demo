@@ -1,7 +1,14 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, resetWorkspace, test } from './fixtures';
 
 const PHONE = { width: 375, height: 812 };
+
+// The panel's buttons are checked as a click would be, then pressed from the keyboard (see tour.spec.ts).
+async function press(card: Locator, name: 'Next' | 'Exit') {
+  const button = card.getByRole('button', { name });
+  await button.click({ trial: true });
+  await button.press('Enter');
+}
 
 async function start(page: Page, title: string) {
   await resetWorkspace(page);
@@ -11,6 +18,12 @@ async function start(page: Page, title: string) {
   await expect(card).toContainText('1 of');
   return card;
 }
+
+/** Where the page's visible area ends, against the panel's top. */
+const bodyEnd = (page: Page) => page.evaluate(() => {
+  const body = document.body, panel = document.querySelector('.tour-card')!.getBoundingClientRect();
+  return { bodyBottom: body.getBoundingClientRect().top + body.clientHeight, panelTop: panel.top };
+});
 
 test('at 375 px a Studio side sheet opened during a build tour fits between the top of the screen and the panel', async ({ page }) => {
   await page.setViewportSize(PHONE);
@@ -76,6 +89,75 @@ test('at 375 px a Studio menu that opens over the panel is drawn above it', asyn
   });
   // The menu really is over the panel, and the menu item is what a pointer there reaches.
   expect(hit).toEqual({ overPanel: true, item: true });
+});
+
+test('starting a tour on a scrolled page and leaving it keep the reading position', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  // No tour starts from an account page: tours start from the list. Starting one from a scrolled list is the real
+  // route into the panel's effect, which moves the window's scroll into the body the moment the panel opens.
+  // The tour then routes to its account a moment later, which scrolls on its own, so the body is read as the
+  // panel opens: in the observer of the attribute that turns the body into the scroller.
+  const button = page.getByRole('button', { name: 'Start Back-value a deposit' });
+  await button.evaluate(element => element.scrollIntoView({ block: 'start' }));
+  await page.evaluate(() => {
+    const record = window as unknown as { __read: { before: number; body?: number } };
+    record.__read = { before: scrollY };
+    addEventListener('scroll', () => { if (!document.documentElement.hasAttribute('data-tour-panel')) record.__read.before = scrollY; });
+    new MutationObserver((_, observer) => {
+      if (!document.documentElement.hasAttribute('data-tour-panel')) return;
+      record.__read.body = document.body.scrollTop;
+      observer.disconnect();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tour-panel'] });
+  });
+  await button.click();
+  const card = page.getByRole('complementary', { name: 'Guided tour' });
+  await expect(card).toContainText('1 of 6');
+  const read = await page.evaluate(() => (window as unknown as { __read: { before: number; body?: number } }).__read);
+  expect(read.before).toBeGreaterThan(100);
+  expect(Math.abs(read.body! - read.before)).toBeLessThanOrEqual(2);
+  // Leaving: the body's scroll goes back to the window.
+  await expect.poll(() => page.evaluate(() => {
+    document.body.scrollTop = 300;
+    return document.body.scrollTop;
+  })).toBe(300);
+  await press(card, 'Exit');
+  await expect(card).toHaveCount(0);
+  expect(Math.abs(await page.evaluate(() => scrollY) - 300)).toBeLessThanOrEqual(2);
+});
+
+test('a window that narrows under an open dialog leaves the page ending at the panel once the dialog closes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await start(page, 'Back-value a deposit');
+  for (let i = 0; i < 2; i++) await press(card, 'Next');
+  await expect(card).toContainText('3 of 6');
+  await page.locator('[data-tour="action:deposit"]').click();
+  const dialog = page.locator('[data-tour="dialog"]');
+  await expect(dialog).toBeVisible();
+  await page.setViewportSize(PHONE);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async () => {
+    const { bodyBottom, panelTop } = await bodyEnd(page);
+    return Math.abs(bodyBottom - panelTop) <= 1 ? 'ends at the panel' : `${bodyBottom} vs ${panelTop}`;
+  }).toBe('ends at the panel');
+});
+
+test('Page Down on the focused panel scrolls the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await start(page, 'Back-value a deposit');
+  await page.evaluate(() => { document.body.scrollTop = 0; });
+  await card.focus();
+  await expect(card).toBeFocused();
+  const before = await page.evaluate(() => document.body.scrollTop);
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBeGreaterThan(before + 100);
+  await page.keyboard.press('End');
+  await expect.poll(() => page.evaluate(() => document.body.scrollTop + document.body.clientHeight >= document.body.scrollHeight - 1)).toBe(true);
+  await page.keyboard.press('Home');
+  await expect.poll(() => page.evaluate(() => document.body.scrollTop)).toBe(0);
 });
 
 test('printing during a tour leaves out the panel and prints the whole page', async ({ page }) => {
