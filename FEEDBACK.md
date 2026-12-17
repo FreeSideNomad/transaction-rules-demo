@@ -23,3 +23,12 @@ General observations from the user. Each entry becomes a task to do later; none 
 - [ ] Move the remaining details into the same modal, with one shared component.
 - [ ] Decide how the modal works at phone width, and with the Studio tours, whose steps point at these details.
 - [ ] Update the component tests and the Studio journeys that open details.
+
+## 2026-12-17: Checkboxes are too large
+
+**Observation.** The user doesn't like large checkboxes.
+
+**Task (not started):**
+- [ ] Find where checkboxes are drawn large, and which style sets their size.
+- [ ] Use one smaller, standard checkbox size across the app.
+- [ ] Keep the clickable area comfortable on a phone by making the label clickable too, not by enlarging the box.
