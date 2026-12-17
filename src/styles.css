@@ -272,3 +272,46 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
   border-radius: 50%; background: rgb(37 99 235 / 0.85); box-shadow: 0 0 0 6px rgb(37 99 235 / 0.25);
   pointer-events: none; transition: transform 420ms cubic-bezier(.3,.7,.2,1); }
 @media (prefers-reduced-motion: reduce) { .tour-pointer { transition: none; } }
+
+/* Account chart */
+:root {
+  --chart-1: #155883; --chart-2: #b45f06; --chart-3: #2f7d4f; --chart-4: #7a4a9e;
+  --chart-line: #172d44; --chart-line-2: #a3262a; --chart-line-3: #6b5b00;
+  --chart-mark: rgb(255 255 255 / 0.6); --chart-grid: var(--line);
+  --muted-foreground: var(--muted);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chart-1: #6cb4e4; --chart-2: #f0a04b; --chart-3: #6fcf97; --chart-4: #c49ae6;
+    --chart-line: #e6eef6; --chart-line-2: #ff8a8d; --chart-line-3: #e8d36a;
+    --chart-mark: rgb(0 0 0 / 0.45);
+  }
+}
+.account-chart-card { display: grid; gap: 8px; }
+.account-chart-frame { position: relative; }
+.account-chart { display: block; width: 100%; height: auto; overflow: visible; color: var(--ink); cursor: pointer; border-radius: 6px; }
+.account-chart .chart-grid { stroke: var(--chart-grid); stroke-width: 1; }
+.account-chart .chart-zero { stroke: var(--muted); stroke-width: 1; }
+.account-chart .chart-tick { fill: var(--muted); font-size: 11px; }
+.account-chart .chart-tick-right { fill: var(--chart-line); }
+.account-chart .chart-today line { stroke: var(--muted); stroke-width: 1; }
+.account-chart .chart-today text { fill: var(--muted); font-size: 11px; }
+.account-chart .chart-crosshair { stroke: var(--ink); stroke-width: 1; pointer-events: none; }
+.account-chart * { transition: opacity 120ms ease; }
+.chart-tooltip { position: absolute; top: 8px; z-index: 2; display: grid; gap: 2px; min-width: 170px; padding: 8px 10px;
+  pointer-events: none; font-size: 12px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px #00000026; }
+.chart-tooltip > div { display: flex; justify-content: space-between; gap: 12px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chart-table-toggle { justify-self: start; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); color: var(--ink); font-size: 12px; cursor: pointer; }
+.chart-table-toggle[aria-pressed="true"] { background: var(--active); }
+.chart-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.chart-table th, .chart-table td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.chart-table th:first-child, .chart-table td:first-child, .chart-table th:last-child, .chart-table td:last-child { text-align: left; }
+@media (max-width: 640px) {
+  .account-chart { max-height: 200px; }
+  .chart-legend { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .account-chart *, .chart-tooltip { transition: none; } }

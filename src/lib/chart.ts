@@ -1,0 +1,69 @@
+import type { AccountChart } from '../account-api';
+import { configuredAccountPath } from '../components/account-paths';
+import { formatMoney } from './account-money';
+
+const number = (value: string | undefined) => Number(value ?? 0);
+
+export function compactTick(value: number): string {
+  const size = Math.abs(value);
+  const trim = (n: number) => String(Math.round(n * 100) / 100);
+  if (size >= 1_000_000) return trim(value / 1_000_000) + 'm';
+  if (size >= 1_000) return trim(value / 1_000) + 'k';
+  return trim(value);
+}
+
+/** The value range a side of the chart must show: stacked areas above and below zero, lines and the limit. */
+export function extent(chart: AccountChart, side: 'left' | 'right'): [number, number] {
+  const onSide = (kind: string) => chart.scales === 'shared' || (side === 'left') === (kind === 'area');
+  let low = 0, high = 0;
+  for (const point of chart.points) {
+    let up = 0, down = 0;
+    for (const series of chart.series) {
+      if (!onSide(series.kind)) continue;
+      const value = number(point.values[series.id]);
+      if (series.kind === 'area') { if (series.below) down -= value; else up += value; }
+      else { low = Math.min(low, value); high = Math.max(high, value); }
+    }
+    low = Math.min(low, down); high = Math.max(high, up);
+  }
+  return [low, high];
+}
+
+export function nearestIndex(xs: number[], x: number): number {
+  let best = 0;
+  xs.forEach((value, index) => { if (Math.abs(value - x) < Math.abs(xs[best] - x)) best = index; });
+  return best;
+}
+
+/** The last posted point; the opening point (0) when every later point is projected, as for a forecast. */
+export function businessIndex(chart: AccountChart): number {
+  for (let index = chart.points.length - 1; index >= 0; index--) if (!chart.points[index].projected) return index;
+  return 0;
+}
+
+const nextDay = (date: string) => {
+  const day = new Date(date + 'T00:00:00Z');
+  day.setUTCDate(day.getUTCDate() + 1);
+  return day.toISOString().slice(0, 10);
+};
+
+export function periodStart(chart: AccountChart, index: number): string {
+  return index === 0 ? chart.points[0].date : nextDay(chart.points[index - 1].date);
+}
+
+export function clickTarget(accountId: string, chart: AccountChart, index: number, hasSchedule: boolean): string | undefined {
+  const point = chart.points[index];
+  if (!point) return undefined;
+  const from = periodStart(chart, index);
+  if (!point.projected) return `${configuredAccountPath(accountId)}?from=${from}&to=${point.date}`;
+  return hasSchedule ? `${configuredAccountPath(accountId)}/schedule?at=${from}` : undefined;
+}
+
+export function chartSummary(chart: AccountChart, currency: string): string {
+  if (!chart.points.length) return 'No chart points.';
+  const today = chart.points[businessIndex(chart)];
+  const named = chart.series.filter(series => series.kind !== 'limit')
+    .map(series => `${series.label} ${formatMoney(today.values[series.id] ?? '0', currency)}`).join(', ');
+  const last = chart.points[chart.points.length - 1];
+  return `${named} to ${today.date}.` + (last.projected ? ` Projected to ${last.date}.` : '');
+}

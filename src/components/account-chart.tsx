@@ -1,0 +1,224 @@
+import { useId, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
+import type { AccountChart as Chart } from '../account-api';
+import { businessIndex, chartSummary, clickTarget, compactTick, extent, nearestIndex } from '../lib/chart';
+import { formatMoney } from '../lib/account-money';
+
+const W = 720, H = 260, LEFT = 48, RIGHT = 672, TOP = 16, BOTTOM = 216;
+const AREA_COLOURS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'];
+const LINE_COLOURS = ['var(--chart-line)', 'var(--chart-line-2)', 'var(--chart-line-3)'];
+const r1 = (n: number) => Math.round(n * 10) / 10;
+const num = (value: string | undefined) => Number(value ?? 0);
+
+/** Marks laid over a posted fill so series differ by pattern as well as colour. */
+function Marks({ n, size = 8 }: { n: number; size?: number }) {
+  const mark = { stroke: 'var(--chart-mark)', strokeWidth: 1.2 };
+  switch (n % 4) {
+    case 1: return <circle cx={size / 2} cy={size / 2} r={1.3} fill="var(--chart-mark)" />;
+    case 2: return <path d={`M${size / 2} 0V${size}`} {...mark} />;
+    case 3: return <path d={`M0 0L${size} ${size}M${size} 0L0 ${size}`} {...mark} />;
+    default: return null;
+  }
+}
+
+function Defs({ prefix, count }: { prefix: string; count: number }) {
+  return (
+    <defs>
+      {Array.from({ length: count }, (_, i) => {
+        const colour = AREA_COLOURS[i % AREA_COLOURS.length];
+        return [
+          <pattern key={`f${i}`} id={`${prefix}-fill-${i}`} width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect width="8" height="8" fill={colour} /><Marks n={i} />
+          </pattern>,
+          <pattern key={`h${i}`} id={`${prefix}-hatch-${i}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill={colour} opacity="0.12" />
+            <path d="M0 0V6" stroke={colour} strokeWidth="2" />
+          </pattern>,
+        ];
+      })}
+    </defs>
+  );
+}
+
+function dateLabel(date: string, granularity: string) {
+  if (granularity === 'year') return date.slice(0, 4);
+  const month = new Date(date + 'T00:00:00Z').toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+  return `${month} ${date.slice(2, 4)}`;
+}
+
+export function AccountChart({ id, chart, currency, hasSchedule }: {
+  id: string; chart: Chart; currency: string; hasSchedule: boolean;
+}) {
+  const prefix = useId().replace(/:/g, '');
+  const [active, setActive] = useState<number | null>(null);
+  const [table, setTable] = useState(false);
+  const count = chart.points.length;
+  if (!count) return null;
+
+  const today = businessIndex(chart);
+  const hasProjection = chart.points.some(point => point.projected);
+  const xs = chart.points.map((_, i) => LEFT + (count > 1 ? (RIGHT - LEFT) * i / (count - 1) : (RIGHT - LEFT) / 2));
+  const separate = chart.scales === 'separate';
+  const left = extent(chart, 'left'), right = separate ? extent(chart, 'right') : left;
+  const y = (value: number, side: 'left' | 'right') => {
+    const [low, high] = side === 'left' ? left : right;
+    return BOTTOM - (BOTTOM - TOP) * (value - low) / (high - low || 1);
+  };
+  const sideOf = (kind: string): 'left' | 'right' => separate && kind !== 'area' ? 'right' : 'left';
+
+  // Stack areas on the running total of earlier areas on the same side.
+  const areas = chart.series.map((series, index) => ({ series, index })).filter(({ series }) => series.kind === 'area');
+  const stacks = areas.map(({ series, index }, areaIndex) => {
+    const bases = chart.points.map(point => areas.slice(0, areaIndex)
+      .filter(({ series: other }) => !!other.below === !!series.below)
+      .reduce((sum, { series: other }) => sum + num(point.values[other.id]), 0));
+    const sign = series.below ? -1 : 1;
+    const lower = bases.map(base => sign * base);
+    const upper = chart.points.map((point, i) => sign * (bases[i] + num(point.values[series.id])));
+    return { series, index, areaIndex, lower, upper };
+  });
+  const polygon = (stack: typeof stacks[number], from: number, to: number) => {
+    const top = [], bottom = [];
+    for (let i = from; i <= to; i++) {
+      top.push(`${r1(xs[i])},${r1(y(stack.upper[i], 'left'))}`);
+      bottom.unshift(`${r1(xs[i])},${r1(y(stack.lower[i], 'left'))}`);
+    }
+    return [...top, ...bottom].join(' ');
+  };
+  const line = (seriesId: string, side: 'left' | 'right', from: number, to: number) => {
+    const points = [];
+    for (let i = from; i <= to; i++) points.push(`${r1(xs[i])},${r1(y(num(chart.points[i].values[seriesId]), side))}`);
+    return points.join(' ');
+  };
+
+  const ticks = (range: [number, number]) => Array.from({ length: 5 }, (_, i) => range[0] + (range[1] - range[0]) * i / 4);
+  const step = Math.max(1, Math.ceil(count / 7));
+  const labelled = chart.points.map((_, i) => i).filter(i => i % step === 0 || i === count - 1)
+    .filter(i => i === count - 1 || count - 1 - i >= step / 2 || step === 1);
+
+  const move = (event: PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (!box.width) return;
+    setActive(nearestIndex(xs, (event.clientX - box.left) * W / box.width));
+  };
+  const go = (index: number | null) => {
+    if (index === null) return;
+    const target = clickTarget(id, chart, index, hasSchedule);
+    if (target) window.location.hash = target;
+  };
+  const key = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      const delta = event.key === 'ArrowLeft' ? -1 : 1;
+      setActive(Math.min(count - 1, Math.max(0, (active ?? today) + delta)));
+    } else if (event.key === 'Enter') go(active ?? today);
+    else if (event.key === 'Escape') setActive(null);
+  };
+
+  const point = active === null ? null : chart.points[active];
+  const lineSeries = chart.series.map((series, index) => ({ series, index })).filter(({ series }) => series.kind === 'line');
+  const limit = chart.series.find(series => series.kind === 'limit');
+  const leftOfTooltip = active !== null && xs[active] > (LEFT + RIGHT) / 2;
+
+  return (
+    <div className="account-chart-card" data-testid="account-chart">
+      <div className="account-chart-frame">
+        <svg className="account-chart" viewBox={`0 0 ${W} ${H}`} role="img" tabIndex={0}
+          aria-label={chartSummary(chart, currency)}
+          onPointerMove={move} onPointerLeave={() => setActive(null)} onBlur={() => setActive(null)}
+          onKeyDown={key} onClick={() => go(active)}>
+          <Defs prefix={prefix} count={Math.max(1, areas.length)} />
+          {ticks(left).map(value => (
+            <g key={`l${value}`}>
+              <line x1={LEFT} x2={RIGHT} y1={y(value, 'left')} y2={y(value, 'left')} className="chart-grid" />
+              <text x={LEFT - 6} y={y(value, 'left') + 4} textAnchor="end" className="chart-tick">{compactTick(value)}</text>
+            </g>
+          ))}
+          {separate && ticks(right).map(value => (
+            <text key={`r${value}`} x={RIGHT + 6} y={y(value, 'right') + 4} className="chart-tick chart-tick-right">{compactTick(value)}</text>
+          ))}
+          <line x1={LEFT} x2={RIGHT} y1={y(0, 'left')} y2={y(0, 'left')} className="chart-zero" />
+          {stacks.map(stack => (
+            <g key={stack.series.id} data-series={stack.series.id}>
+              {today > 0 && <polygon points={polygon(stack, 0, today)} fill={`url(#${prefix}-fill-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" />}
+              {today < count - 1 && <polygon points={polygon(stack, today, count - 1)} fill={`url(#${prefix}-hatch-${stack.areaIndex})`} stroke={AREA_COLOURS[stack.areaIndex % 4]} strokeWidth="1" strokeDasharray="4 3" />}
+            </g>
+          ))}
+          {lineSeries.map(({ series }, n) => {
+            const side = sideOf('line'), colour = LINE_COLOURS[n % LINE_COLOURS.length];
+            return (
+              <g key={series.id} data-series={series.id} fill="none" stroke={colour} strokeWidth="2">
+                {today > 0 && <polyline points={line(series.id, side, 0, today)} />}
+                {today < count - 1 && <polyline points={line(series.id, side, today, count - 1)} strokeDasharray="5 3" />}
+              </g>
+            );
+          })}
+          {limit && (
+            <polyline data-series={limit.id} points={line(limit.id, sideOf('limit'), 0, count - 1)}
+              fill="none" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="2 3" />
+          )}
+          {hasProjection && (
+            <g className="chart-today">
+              <line x1={xs[today]} x2={xs[today]} y1={TOP} y2={BOTTOM} strokeDasharray="4 3" />
+              <text x={xs[today]} y={TOP - 4} textAnchor="middle">Today</text>
+            </g>
+          )}
+          {labelled.map(i => (
+            <text key={i} x={xs[i]} y={BOTTOM + 18} textAnchor={i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle'} className="chart-tick">
+              {dateLabel(chart.points[i].date, chart.granularity)}
+            </text>
+          ))}
+          {active !== null && (
+            <line data-point-index={active} x1={xs[active]} x2={xs[active]} y1={TOP} y2={BOTTOM} className="chart-crosshair" />
+          )}
+        </svg>
+        {point && active !== null && (
+          <div className="chart-tooltip" role="status"
+            style={{ left: `${(xs[active] / W) * 100}%`, transform: leftOfTooltip ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}>
+            <strong>{point.date}</strong>
+            <span>{point.projected ? 'Projected' : 'Posted'}</span>
+            {chart.series.map(series => (
+              <div key={series.id}><span>{series.label}</span><span className="money">{formatMoney(point.values[series.id] ?? '0', currency)}</span></div>
+            ))}
+          </div>
+        )}
+      </div>
+      <ul className="chart-legend">
+        {chart.series.map(series => {
+          const area = stacks.find(stack => stack.series.id === series.id);
+          const lineIndex = lineSeries.findIndex(({ series: other }) => other.id === series.id);
+          return (
+            <li key={series.id}>
+              <svg width="22" height="12" aria-hidden="true">
+                {area ? <>
+                  <rect width="22" height="12" fill={`url(#${prefix}-fill-${area.areaIndex})`} stroke={AREA_COLOURS[area.areaIndex % 4]} />
+                </> : series.kind === 'limit'
+                  ? <line x1="0" x2="22" y1="6" y2="6" stroke="var(--muted-foreground)" strokeWidth="1.5" strokeDasharray="2 3" />
+                  : <line x1="0" x2="22" y1="6" y2="6" stroke={LINE_COLOURS[Math.max(0, lineIndex) % LINE_COLOURS.length]} strokeWidth="2" />}
+              </svg>
+              {series.label}
+            </li>
+          );
+        })}
+        {hasProjection && <li><svg width="22" height="12" aria-hidden="true"><rect width="22" height="12" fill={`url(#${prefix}-hatch-0)`} stroke="var(--muted-foreground)" strokeDasharray="4 3" /></svg>Projected</li>}
+      </ul>
+      <button type="button" className="chart-table-toggle" aria-pressed={table} onClick={() => setTable(value => !value)}>Show as table</button>
+      {table && (
+        <div className="table-scroll">
+          <table className="chart-table">
+            <thead><tr><th>Date</th>{chart.series.map(series => <th key={series.id}>{series.label}</th>)}<th>Status</th></tr></thead>
+            <tbody>
+              {chart.points.map(row => (
+                <tr key={row.date}>
+                  <td>{row.date}</td>
+                  {chart.series.map(series => <td key={series.id} className="money">{formatMoney(row.values[series.id] ?? '0', currency)}</td>)}
+                  <td>{row.projected ? 'Projected' : 'Posted'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
