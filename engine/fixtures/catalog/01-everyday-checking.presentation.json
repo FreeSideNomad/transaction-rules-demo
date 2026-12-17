@@ -16,7 +16,18 @@
     ],
     "opening_transaction": { "transaction_type": "deposit", "amount": { "source": "field", "field": "initial_deposit" } }
   },
-  "overview": { "featured_positions": ["balance", "accrued"], "summary_position": "balance" },
+  "overview": { "featured_positions": ["balance", "accrued"], "summary_position": "balance",
+    "chart": {
+      "areas": [
+        {"id": "interest", "label": "Interest earned", "add": ["capitalise"]},
+        {"id": "fees", "label": "Monthly fees", "add": ["monthly_fee"], "below": true}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Balance", "positions": ["balance"]}
+      ],
+      "scales": "separate"
+    }
+  },
   "actions": [
     { "id": "deposit", "kind": "post", "label": "Deposit", "transaction_type": "deposit" },
     { "id": "withdraw", "kind": "post", "label": "Withdraw", "transaction_type": "withdrawal" },

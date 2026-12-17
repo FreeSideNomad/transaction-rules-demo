@@ -351,8 +351,8 @@ fn projected_running_positions_end_at_the_forecast_positions() {
     assert_eq!(amount(&last["values"]["balance"]), amount(&ending));
 }
 
-/// The bundled card has no chart until every type gets one, so this publishes a copy
-/// of the card whose document has an open-ended chart with a limit, and opens it live.
+/// A copy of the card whose document has a one-area open-ended chart with a limit,
+/// opened live with one known purchase, so its figures are exact.
 fn charted_card() -> &'static str {
     static ID: OnceLock<String> = OnceLock::new();
     ID.get_or_init(|| {
@@ -479,4 +479,239 @@ fn a_forecast_mortgage_runs_its_running_balance_from_zero_to_zero() {
         rust_decimal::Decimal::ZERO
     );
     assert_eq!(last["values"]["principal"], "500000");
+}
+
+use crate::seed::BUNDLES;
+use rust_decimal::Decimal;
+use std::str::FromStr;
+
+fn dec(value: &Value) -> Decimal {
+    Decimal::from_str(value.as_str().unwrap()).unwrap()
+}
+
+fn seed_ids() -> Vec<String> {
+    BUNDLES
+        .iter()
+        .flat_map(|bundle| bundle.seeds().unwrap())
+        .map(|seed| seed.id)
+        .collect()
+}
+
+/// The positions of the line `line` in the chart `account_chart` resolves for `id`.
+fn line_positions(id: &str, line: &str) -> Vec<String> {
+    let chart = block_on(service().chart_config(id)).unwrap().unwrap();
+    chart
+        .lines
+        .into_iter()
+        .find(|candidate| candidate.id == line)
+        .unwrap_or_else(|| panic!("{id}: no line {line}"))
+        .positions
+}
+
+/// The sum of `names` in a list of `{ name, amount }` positions; a missing one is zero.
+fn sum_of(positions: &[Value], names: &[String]) -> Decimal {
+    names
+        .iter()
+        .map(|name| {
+            positions
+                .iter()
+                .find(|p| p["name"] == name.as_str())
+                .map(|p| dec(&p["amount"]))
+                .unwrap_or_default()
+        })
+        .sum()
+}
+
+#[test]
+fn every_seeded_account_has_a_chart() {
+    for id in seed_ids() {
+        let body = block_on(service().account_chart(&id)).unwrap_or_else(|e| panic!("{id}: {e:?}"));
+        assert!(!body["points"].as_array().unwrap().is_empty(), "{id}");
+    }
+}
+
+// What each seeded loan lent, from its seed's opening form (`form.values`).
+/// tracker-mortgage `loan_amount`.
+const LENT_TRACKER: &str = "400000";
+/// interest-only-mortgage `loan_amount`.
+const LENT_IO: &str = "300000";
+/// balloon-mortgage `loan_amount`.
+const LENT_BALLOON: &str = "500000";
+/// personal-loan `loan_amount`.
+const LENT_PERSONAL: &str = "10000";
+/// student-loan `loan_amount`.
+const LENT_STUDENT: &str = "20000";
+/// equipment-lease `equipment_cost` (50000) minus `down_payment` (5000).
+const LENT_LEASE: &str = "45000";
+/// deferred-interest-financing(-carried) `purchase_amount`.
+const LENT_DEFERRED: &str = "1200";
+
+const LOANS: [(&str, &str); 11] = [
+    ("fixed-mortgage", "500000"),
+    ("calendar-mortgage", "500000"),
+    ("fixed-mortgage-forecast", "500000"),
+    ("tracker-mortgage", LENT_TRACKER),
+    ("interest-only-mortgage", LENT_IO),
+    ("balloon-mortgage", LENT_BALLOON),
+    ("personal-loan", LENT_PERSONAL),
+    ("student-loan", LENT_STUDENT),
+    ("equipment-lease", LENT_LEASE),
+    ("deferred-interest-financing", LENT_DEFERRED),
+    ("deferred-interest-financing-carried", LENT_DEFERRED),
+];
+
+/// At maturity a loan's principal repaid plus its balance is the amount lent.
+#[test]
+fn loans_repay_what_they_lent() {
+    for (id, lent) in LOANS {
+        let body = block_on(service().account_chart(id)).unwrap();
+        let last = body["points"].as_array().unwrap().last().unwrap()["values"].clone();
+        let repaid = dec(&last["principal"]);
+        let balance = dec(&last["balance"]);
+        let lent = Decimal::from_str(lent).unwrap();
+        assert!(
+            (repaid + balance - lent).abs() <= Decimal::new(1, 2),
+            "{id}: repaid {repaid} + balance {balance} != {lent}"
+        );
+    }
+}
+
+/// Every seeded loan is paid off at its chart's last point, including one whose last
+/// instalment a business-day rule moves past its maturity date.
+#[test]
+fn every_seeded_loan_ends_with_a_zero_balance() {
+    for (id, _) in LOANS {
+        let body = block_on(service().account_chart(id)).unwrap();
+        let last = body["points"].as_array().unwrap().last().unwrap().clone();
+        if id == "calendar-mortgage" {
+            // `end_date` 2056-01-15 is a Saturday; the last instalment rolls to Monday.
+            assert_eq!(last["date"], "2056-01-17");
+        }
+        let balance = dec(&last["values"]["balance"]);
+        assert!(
+            balance.abs() <= Decimal::new(1, 2),
+            "{id}: balance {balance}"
+        );
+    }
+}
+
+/// An open-ended account's last point equals its current positions.
+#[test]
+fn open_ended_charts_end_on_the_current_positions() {
+    for id in seed_ids() {
+        let body = block_on(service().account_chart(&id)).unwrap();
+        let points = body["points"].as_array().unwrap();
+        if points.iter().any(|p| p["projected"] == true) {
+            continue;
+        }
+        let view = block_on(service().get_account(&id)).unwrap();
+        let positions = view["record"]["snapshot"]["positions"].as_array().unwrap();
+        for series in body["series"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| s["kind"] == "line")
+        {
+            let line = series["id"].as_str().unwrap();
+            let expected = sum_of(positions, &line_positions(&id, line));
+            assert_eq!(
+                dec(&points.last().unwrap()["values"][line]).normalize(),
+                expected.normalize(),
+                "{id} {line}"
+            );
+        }
+    }
+}
+
+/// Every projected line ends where the engine's own forecast to the same horizon ends:
+/// a line over a position the chart cannot follow after the business date would go flat.
+#[test]
+fn projected_lines_end_at_the_forecast_positions() {
+    // No seeded type without an instalment projects (their terms have all ended), so a
+    // deposit maturing after its business date joins them.
+    let mut ids = seed_ids();
+    ids.push(maturing_cd().to_owned());
+    let mut checked = 0;
+    for id in ids {
+        let body = block_on(service().account_chart(&id)).unwrap();
+        let points = body["points"].as_array().unwrap();
+        if !points.iter().any(|p| p["projected"] == true) {
+            continue;
+        }
+        let horizon = block_on(service().chart_horizon(&id)).unwrap();
+        let account = block_on(service().get_account(&id)).unwrap();
+        let revision = account["record"]["revision"].as_i64().unwrap();
+        let forecast = block_on(service().preview_action(
+            &id,
+            revision,
+            json!({ "kind": "forecast", "to": horizon }),
+        ))
+        .unwrap_or_else(|e| panic!("{id}: {e:?}"));
+        let ending = forecast["snapshot"]["projection"]["positions"]
+            .as_array()
+            .unwrap();
+        let last = points.last().unwrap();
+        for series in body["series"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|s| s["kind"] == "line")
+        {
+            let line = series["id"].as_str().unwrap();
+            assert_eq!(
+                dec(&last["values"][line]).normalize(),
+                sum_of(ending, &line_positions(&id, line)).normalize(),
+                "{id} {line} at {}",
+                last["date"]
+            );
+        }
+        checked += 1;
+    }
+    // The eleven seeded loans and the maturing deposit.
+    assert_eq!(checked, 12);
+}
+
+/// A date the account has no value for reads as none, so a chart over it is open-ended
+/// rather than a server error.
+#[test]
+fn a_date_without_a_value_reads_as_none() {
+    assert_eq!(
+        block_on(service().unset_date_value("certificate-of-deposit")).unwrap(),
+        None
+    );
+}
+
+/// A certificate of deposit opened live on 2026-06-01, maturing on 2027-03-01, after its
+/// business date: its maturity payout posts at the end of the maturity day.
+fn maturing_cd() -> &'static str {
+    static ID: OnceLock<String> = OnceLock::new();
+    ID.get_or_init(|| {
+        let (_, seed) = crate::seed::find_seed("certificate-of-deposit").unwrap();
+        let form = OpeningRequest::Form(OpeningForm {
+            mode: Some(Mode::Live),
+            opened_on: "2026-06-01".into(),
+            currency: None,
+            calendars: None,
+            values: [("deposit", "10000"), ("maturity_date", "2027-03-01")]
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+        });
+        let preview = block_on(service().preview_opening(&seed.product_revision, form)).unwrap();
+        let opened =
+            block_on(service().open_account("Maturing CD", preview["id"].as_str().unwrap(), None))
+                .unwrap();
+        opened["id"].as_str().unwrap().to_owned()
+    })
+}
+
+#[test]
+fn a_term_deposit_chart_counts_its_maturity_day_payout() {
+    let id = maturing_cd();
+    let body = block_on(service().account_chart(id)).unwrap();
+    let last = body["points"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(last["date"], "2027-03-01");
+    assert_eq!(last["projected"], true);
+    // The maturity payout moves the principal out at the end of the maturity day.
+    assert_eq!(dec(&last["values"]["principal"]), Decimal::ZERO, "{last}");
 }

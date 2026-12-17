@@ -470,9 +470,11 @@ pub(crate) fn inspect_terms(
 }
 
 /// What an account's chart needs from the engine, computed on a copy that is never stored:
-/// the opening and business dates, the value of the `until` date (the last one in effect),
-/// the `limit` property's value on the business date, and the postings a forecast through
-/// `until` makes. Projected postings carry the running totals of the positions they can
+/// the opening and business dates, the chart's last date, the `limit` property's value on
+/// the business date, and the postings a forecast through the last date makes. The last
+/// date is the value of the `until` date (the last one in effect), or the last scheduled
+/// instalment if a business-day rule moves it later; without a value, the chart is
+/// open-ended. Projected postings carry the running totals of the positions they can
 /// derive, from the positions the forecast starts with; nothing else reports them, since
 /// the engine reports positions after a posting only for live postings.
 pub(crate) fn chart(
@@ -484,28 +486,38 @@ pub(crate) fn chart(
 ) -> EngineResult<Value> {
     let runtime = build_runtime(configuration.product, &configuration.calendars)?;
     let stored = restore(product_revision, serialized)?;
-    let (opened, business, mut copy) = match stored.account {
+    let (opened, business, last_instalment, mut copy) = match stored.account {
         StoredMode::Live { snapshot, .. } => {
             let mut account = runtime.load_state(*snapshot)?;
             stored.extensions.attach_live(&mut account);
+            let last_instalment = runtime.instalments(&account).last().map(|(date, _)| *date);
             let copy = runtime.projection(&account)?;
-            (account.start_date(), Some(account.open_day()), copy)
+            (
+                account.start_date(),
+                Some(account.open_day()),
+                last_instalment,
+                copy,
+            )
         }
         StoredMode::Forecast { snapshot, .. } => {
             let mut account = runtime.reopen(*snapshot)?;
             stored.extensions.attach_forecast(&mut account);
-            (account.start_date(), None, account)
+            let last_instalment = runtime.instalments(&account).last().map(|(date, _)| *date);
+            (account.start_date(), None, last_instalment, account)
         }
     };
     let product = runtime.product();
-    let through = until
-        .map(|name| date_value(product, &copy, name))
-        .transpose()?;
+    let through = match until {
+        Some(name) => date_value(product, &copy, name)?
+            .map(|until| last_instalment.map_or(until, |due| due.max(until))),
+        None => None,
+    };
     let at = business.unwrap_or(opened);
     let limit = limit
         .map(|name| property_value(product, &copy, name, at))
         .transpose()?;
     let mut postings = Vec::new();
+    let mut horizon = None;
     if let Some(to) = through.filter(|to| *to > at) {
         // A live projection resumes from today's positions; a forecast account starts
         // over from its start date with zero balances.
@@ -514,20 +526,29 @@ pub(crate) fn chart(
             None => Vec::new(),
         };
         // `forecast` stops before the end of `to`'s day. As the solver does, an end-of-day
-        // instalment includes that day's end: run one day further and keep what is dated
-        // on or before `to`.
+        // instalment includes that day's end, and so does a type without an instalment,
+        // whose maturity postings (a deposit's payout, say) come at the end of the day:
+        // run one day further and keep what is dated on or before `to`. A start-of-day
+        // instalment's last one repays the balance at the start of the day; the end of that
+        // day would capitalise interest the solver does not count.
         let end_of_day = product
             .instalment
             .as_ref()
-            .is_some_and(|instalment| instalment.timing == Timing::EndOfDay);
-        runtime.forecast(&mut copy, if end_of_day { next_day(to)? } else { to })?;
+            .is_none_or(|instalment| instalment.timing == Timing::EndOfDay);
+        let run_to = if end_of_day { next_day(to)? } else { to };
+        runtime.forecast(&mut copy, run_to)?;
+        horizon = Some(run_to);
         let mut totals = crate::journal::running_totals(product, |index| {
             start.get(index).copied().unwrap_or_default()
         });
-        let all = copy.transactions();
-        let transactions = &all[..all.partition_point(|posting| posting.value_date <= to)];
-        postings = posting_rows(&runtime, transactions)?;
-        for (row, posting) in postings.iter_mut().zip(transactions) {
+        let transactions: Vec<_> = copy
+            .transactions()
+            .iter()
+            .filter(|posting| posting.value_date <= to)
+            .cloned()
+            .collect();
+        postings = posting_rows(&runtime, &transactions)?;
+        for (row, posting) in postings.iter_mut().zip(&transactions) {
             let tx_type = product
                 .transaction_types
                 .get(usize::from(posting.transaction_type))
@@ -545,14 +566,19 @@ pub(crate) fn chart(
         "openedOn": opened,
         "businessDate": business,
         "through": through,
+        "horizon": horizon,
         "limit": limit.map(|value| value.to_string()),
         "postings": postings,
     }))
 }
 
 /// The value the date `name` ends up with: the last of its value-dated series, else the
-/// value in effect on the start date.
-fn date_value(product: &AccountType, account: &AccountCore, name: &str) -> EngineResult<Date> {
+/// value in effect on the start date; `None` when the account gives it no value.
+fn date_value(
+    product: &AccountType,
+    account: &AccountCore,
+    name: &str,
+) -> EngineResult<Option<Date>> {
     let index = product
         .dates
         .iter()
@@ -563,9 +589,25 @@ fn date_value(product: &AccountType, account: &AccountCore, name: &str) -> Engin
         .get(index)
         .and_then(Option::as_ref)
         .and_then(|series| series.values().next_back().copied());
-    dated
-        .or_else(|| account.dates().get(index).copied())
-        .ok_or_else(|| format!("The account has no date '{name}'.").into())
+    Ok(dated.or_else(|| account.dates().get(index).copied()))
+}
+
+/// `date_value` for a date the account was given no value for: the account's type with
+/// one more date than the account holds.
+#[cfg(test)]
+pub(crate) fn value_of_an_unset_date(
+    configuration: ProductConfiguration,
+    product_revision: &str,
+    serialized: &str,
+) -> EngineResult<Option<Date>> {
+    let runtime = build_runtime(configuration.product, &configuration.calendars)?;
+    let StoredMode::Live { snapshot, .. } = restore(product_revision, serialized)?.account else {
+        return Err("A live account is needed.".into());
+    };
+    let account = runtime.load_state(*snapshot)?;
+    let mut product = runtime.product().clone();
+    product.dates.push("unset".into());
+    date_value(&product, &account, "unset")
 }
 
 /// The value of the property `name` in effect on `at`.

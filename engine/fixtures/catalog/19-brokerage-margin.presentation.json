@@ -41,7 +41,17 @@
   },
   "overview": {
     "featured_positions": ["cash", "margin_loan", "accrued_margin_interest", "accrued_custody_fee", "settled_margin_interest", "settled_custody_fee"],
-    "summary_position": "settled_custody_fee"
+    "summary_position": "settled_custody_fee",
+    "chart": {
+      "areas": [
+        {"id": "settled", "label": "Margin interest and custody fees settled", "add": ["settle_margin", "settle_custody"]}
+      ],
+      "lines": [
+        {"id": "cash", "label": "Cash", "positions": ["cash"]},
+        {"id": "margin_loan", "label": "Margin loan", "positions": ["margin_loan"]}
+      ],
+      "scales": "separate"
+    }
   },
   "actions": [
     { "id": "deposit_cash", "kind": "post", "label": "Deposit cash", "transaction_type": "deposit_cash" },

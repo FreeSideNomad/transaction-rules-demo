@@ -41,7 +41,19 @@
     "dates": { "settlement_date": { "source": "field", "field": "settlement_date" } },
     "opening_transaction": { "transaction_type": "fund_invoice", "amount": { "source": "field", "field": "funded_advance" } }
   },
-  "overview": { "featured_positions": ["advance", "reserve", "reserve_released", "commission_earned", "discount_accrued"], "summary_position": "reserve_released" },
+  "overview": { "featured_positions": ["advance", "reserve", "reserve_released", "commission_earned", "discount_accrued"], "summary_position": "reserve_released",
+    "chart": {
+      "future": {"until": "settlement_date"},
+      "areas": [
+        {"id": "earned", "label": "Commission and discount earned", "add": ["commission", "discount_accrual"]}
+      ],
+      "lines": [
+        {"id": "advance", "label": "Advance", "positions": ["advance"]},
+        {"id": "reserve", "label": "Reserve", "positions": ["reserve"]}
+      ],
+      "scales": "separate"
+    }
+  },
   "actions": [
     { "id": "fund", "kind": "post", "label": "Fund an invoice", "transaction_type": "fund_invoice" },
     { "id": "settle", "kind": "post", "label": "Record buyer settlement", "transaction_type": "settle_invoice" },

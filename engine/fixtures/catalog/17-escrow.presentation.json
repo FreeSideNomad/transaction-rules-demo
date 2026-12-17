@@ -26,7 +26,19 @@
     "dates": { "release_date": { "source": "field", "field": "release_date" } },
     "opening_transaction": { "transaction_type": "deposit", "amount": { "source": "field", "field": "deposit" } }
   },
-  "overview": { "featured_positions": ["escrow_balance", "accrued", "disbursed", "custody_fees"], "summary_position": "disbursed" },
+  "overview": { "featured_positions": ["escrow_balance", "accrued", "disbursed", "custody_fees"], "summary_position": "disbursed",
+    "chart": {
+      "future": {"until": "release_date"},
+      "areas": [
+        {"id": "interest", "label": "Interest earned", "add": ["capitalise"]},
+        {"id": "fees", "label": "Custody fees", "add": ["custody_fee"], "below": true}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Escrow balance", "positions": ["escrow_balance"]}
+      ],
+      "scales": "separate"
+    }
+  },
   "actions": [
     { "id": "deposit", "kind": "post", "label": "Deposit", "transaction_type": "deposit" },
     { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },

@@ -107,6 +107,24 @@ pub(crate) fn upgraded_presentation(mut document: Value) -> Value {
     document
 }
 
+/// What the engine computes for an account's chart, on a copy it never stores.
+fn chart_engine(
+    kind: &AccountTypeRecord,
+    account: &AccountRecord,
+    chart: &crate::presentation::model::Chart,
+) -> ApiResult<Value> {
+    let until = chart.future.as_ref().map(|future| future.until.as_str());
+    let arguments = json!({ "state": account.state, "until": until, "limit": chart.limit });
+    // The account and its chart were both accepted when stored, so an engine failure
+    // here is a fault of the service, as it is when an account is read.
+    on_type("chart_account", kind, arguments).map_err(|_| ApiError::internal())
+}
+
+/// The chart an Account Type's resolved display declares, if any.
+fn chart_of(kind: &AccountTypeRecord) -> ApiResult<Option<crate::presentation::model::Chart>> {
+    Ok(display_of(kind, &descriptor_of(kind)?)?.overview.chart)
+}
+
 /// The stored document was validated when it was published, so one that does not
 /// parse is a fault of the service.
 fn display_of(kind: &AccountTypeRecord, descriptor: &Value) -> ApiResult<Display> {
@@ -1399,20 +1417,14 @@ impl Service {
     pub async fn account_chart(&self, id: &str) -> ApiResult<Value> {
         let account = self.account(id).await?;
         let kind = self.account_type(&account.product_revision).await?;
-        let display = display_of(&kind, &descriptor_of(&kind)?)?;
-        let Some(chart) = display.overview.chart else {
+        let Some(chart) = chart_of(&kind)? else {
             return Err(ApiError::new(
                 StatusCode::NOT_FOUND,
                 "no_chart",
                 "This account type has no chart.",
             ));
         };
-        let until = chart.future.as_ref().map(|future| future.until.as_str());
-        let arguments = json!({ "state": account.state, "until": until, "limit": chart.limit });
-        // The account and its chart were both accepted when stored, so an engine failure
-        // here is a fault of the service, as it is when an account is read.
-        let engine =
-            on_type("chart_account", &kind, arguments).map_err(|_| ApiError::internal())?;
+        let engine = chart_engine(&kind, &account, &chart)?;
         let date = |value: &Value| -> ApiResult<Option<Date>> {
             match value.as_str() {
                 None => Ok(None),
@@ -1438,6 +1450,42 @@ impl Service {
             last,
             limit: engine["limit"].as_str().map(str::to_owned),
         }))
+    }
+
+    /// The date a chart's forecast runs to: past the chart's last date for an end-of-day
+    /// instalment, whose last day ends only then. `None` when nothing is projected.
+    #[cfg(test)]
+    pub(crate) async fn chart_horizon(&self, id: &str) -> ApiResult<Option<String>> {
+        let account = self.account(id).await?;
+        let kind = self.account_type(&account.product_revision).await?;
+        let chart = chart_of(&kind)?.ok_or_else(ApiError::internal)?;
+        let engine = chart_engine(&kind, &account, &chart)?;
+        Ok(engine["horizon"].as_str().map(str::to_owned))
+    }
+
+    /// The value the chart's engine operation reads for a date the account has no value for.
+    #[cfg(test)]
+    pub(crate) async fn unset_date_value(&self, id: &str) -> ApiResult<Option<Date>> {
+        let account = self.account(id).await?;
+        let kind = self.account_type(&account.product_revision).await?;
+        let configuration =
+            serde_json::from_value(kind.configuration.clone()).map_err(|_| ApiError::internal())?;
+        crate::accounts::value_of_an_unset_date(
+            configuration,
+            kind.revision.as_str(),
+            &account.state,
+        )
+        .map_err(|_| ApiError::internal())
+    }
+
+    /// The chart an account's type declares, as `account_chart` resolves it.
+    #[cfg(test)]
+    pub(crate) async fn chart_config(
+        &self,
+        id: &str,
+    ) -> ApiResult<Option<crate::presentation::model::Chart>> {
+        let account = self.account(id).await?;
+        chart_of(&self.account_type(&account.product_revision).await?)
     }
 
     /// Every stored posting row of an account, in posting order.

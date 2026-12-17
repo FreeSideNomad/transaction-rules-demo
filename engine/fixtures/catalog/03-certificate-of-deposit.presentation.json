@@ -27,7 +27,19 @@
     "dates": { "maturity": { "source": "field", "field": "maturity_date" } },
     "opening_transaction": { "transaction_type": "fund", "amount": { "source": "field", "field": "deposit" } }
   },
-  "overview": { "featured_positions": ["principal", "accrued", "payouts", "penalties"], "summary_position": "payouts" },
+  "overview": { "featured_positions": ["principal", "accrued", "payouts", "penalties"], "summary_position": "payouts",
+    "chart": {
+      "future": {"until": "maturity"},
+      "areas": [
+        {"id": "interest", "label": "Interest earned", "add": ["accrual"]},
+        {"id": "penalties", "label": "Penalties", "add": ["penalty"], "below": true}
+      ],
+      "lines": [
+        {"id": "principal", "label": "Principal", "positions": ["principal"]}
+      ],
+      "scales": "separate"
+    }
+  },
   "actions": [
     { "id": "early_withdrawal", "kind": "post", "label": "Withdraw early", "transaction_type": "early_withdrawal" },
     { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },

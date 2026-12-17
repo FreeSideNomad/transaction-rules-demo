@@ -34,7 +34,18 @@
           "amount_expression": "account.sweep_reserve * accountRate.sweep_bonus.get_rate(value_date, account.sweep_reserve) / 365" } }
     ]
   },
-  "overview": { "featured_positions": ["operating", "sweep_reserve", "accrued"], "summary_position": "sweep_reserve" },
+  "overview": { "featured_positions": ["operating", "sweep_reserve", "accrued"], "summary_position": "sweep_reserve",
+    "chart": {
+      "areas": [
+        {"id": "swept", "label": "Swept to reserve", "add": ["sweep_out"], "subtract": ["sweep_in"]}
+      ],
+      "lines": [
+        {"id": "operating", "label": "Operating", "positions": ["operating"]},
+        {"id": "reserve", "label": "Reserve", "positions": ["sweep_reserve"]}
+      ],
+      "scales": "shared"
+    }
+  },
   "actions": [
     { "id": "cash_in", "kind": "post", "label": "Cash in", "transaction_type": "cash_in" },
     { "id": "cash_out", "kind": "post", "label": "Cash out", "transaction_type": "cash_out" },

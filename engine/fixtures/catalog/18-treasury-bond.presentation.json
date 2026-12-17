@@ -36,7 +36,18 @@
     "dates": { "maturity": { "source": "field", "field": "maturity_date" } },
     "calendars": { "default": ["US", "CA"] }
   },
-  "overview": { "featured_positions": ["face_value", "accrued_coupon", "coupons_paid", "redemption_paid"], "summary_position": "redemption_paid" },
+  "overview": { "featured_positions": ["face_value", "accrued_coupon", "coupons_paid", "redemption_paid"], "summary_position": "redemption_paid",
+    "chart": {
+      "future": {"until": "maturity"},
+      "areas": [
+        {"id": "coupons", "label": "Coupons paid", "add": ["coupon_payout"]}
+      ],
+      "lines": [
+        {"id": "face_value", "label": "Face value", "positions": ["face_value"]}
+      ],
+      "scales": "separate"
+    }
+  },
   "actions": [
     { "id": "day_end", "kind": "advance", "label": "Run day ends", "inputs": { "to": { "label": "Run through" } } },
     { "id": "rollover", "kind": "date", "date": "maturity", "label": "Roll over maturity" },

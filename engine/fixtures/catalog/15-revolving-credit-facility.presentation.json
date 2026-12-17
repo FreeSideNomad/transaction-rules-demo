@@ -50,7 +50,19 @@
     ],
     "calendars": { "default": ["US", "GB"] }
   },
-  "overview": { "featured_positions": ["drawn", "accrued_interest", "accrued_commitment", "billed_interest", "billed_commitment"], "summary_position": "billed_interest" },
+  "overview": { "featured_positions": ["drawn", "accrued_interest", "accrued_commitment", "billed_interest", "billed_commitment"], "summary_position": "billed_interest",
+    "chart": {
+      "areas": [
+        {"id": "interest", "label": "Interest", "add": ["bill_int"]},
+        {"id": "commitment", "label": "Commitment fees", "add": ["bill_comm"]}
+      ],
+      "lines": [
+        {"id": "drawn", "label": "Drawn", "positions": ["drawn"]}
+      ],
+      "limit": "facility_limit",
+      "scales": "separate"
+    }
+  },
   "actions": [
     { "id": "draw", "kind": "post", "label": "Draw down", "transaction_type": "draw" },
     { "id": "repay", "kind": "post", "label": "Repay", "transaction_type": "repay" },

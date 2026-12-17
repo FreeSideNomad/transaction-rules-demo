@@ -49,7 +49,20 @@
   "overview": {
     "featured_positions": ["purchases", "cash_advances", "balance_transfers", "fees", "billed_interest",
       "accrued_purchase_interest", "accrued_cash_interest", "accrued_bt_interest"],
-    "summary_position": "statement_balance"
+    "summary_position": "statement_balance",
+    "chart": {
+      "areas": [
+        {"id": "spend", "label": "Purchases, cash and transfers", "add": ["purchase", "cash_advance", "balance_transfer"]},
+        {"id": "interest", "label": "Interest", "add": ["cap_purch_int", "cap_cash_int", "cap_bt_int"]},
+        {"id": "fees", "label": "Fees", "add": ["cash_adv_fee", "late_fee"]},
+        {"id": "payments", "label": "Payments", "add": ["payment"], "below": true}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Balance", "positions": ["purchases", "cash_advances", "balance_transfers", "billed_interest", "fees"]}
+      ],
+      "limit": "credit_limit",
+      "scales": "shared"
+    }
   },
   "actions": [
     { "id": "purchase", "kind": "post", "label": "Purchase", "transaction_type": "purchase" },
