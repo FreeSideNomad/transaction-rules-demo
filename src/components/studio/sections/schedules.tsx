@@ -8,7 +8,7 @@ import { rename } from '../../../lib/configuration-rename';
 import { isoDay, toggleHoliday, weekendDays, type Holiday } from '../../../lib/calendar-days';
 import { effectiveCalendar } from '../../../lib/calendar-resolve';
 import { scheduleDates, type PreviewCalendar } from '../../../lib/schedule-preview';
-import { changeCount, editCalendar, editHolidays, holidaysOf, isDefaultCalendar, switchRevision } from '../../../lib/studio-calendar-edits';
+import { calendarBody, changeCount, editCalendar, editHolidays, holidaysOf, isDefaultCalendar, switchRevision } from '../../../lib/studio-calendar-edits';
 import type { Draft } from '../../../lib/studio-drafts';
 import { Button } from '../../ui/button';
 import { useDiagnostics } from '../diagnostics-context';
@@ -180,10 +180,7 @@ export function SchedulesSection(props: SectionProps) {
   // A draft's calendars come with its bindings, a published revision's with the revision.
   const bindings = draft?.bindings ?? props.bindings ?? [];
   const bound = bindings.map(b => b.name);
-  const bodyOf = (name: string) => {
-    const binding = bindings.find(b => b.name === name);
-    return binding ? draft?.calendar_edits[name]?.calendar ?? calendars[binding.revision]?.calendar : undefined;
-  };
+  const bodyOf = (name: string) => calendarBody(name, bindings, draft, calendars);
   const patch = (index: number, change: Partial<ScheduleType>) => edit(cc => ({ configuration: updateSchedule(cc, index, change) }));
   const renameSchedule = (from: string) => (to: string) => {
     const attempt = rename(c, presentation, 'schedule_type', from, to);

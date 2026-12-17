@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import mortgageJson from '../../engine/fixtures/mortgage.json';
-import { configurationProblem } from './configuration-doc';
+import { ADJUSTMENTS, ADJUSTMENT_LABELS, configurationProblem } from './configuration-doc';
 
 const ok = (): Record<string, unknown> => JSON.parse(JSON.stringify(mortgageJson));
 
@@ -38,4 +38,9 @@ describe('configurationProblem', () => {
     expect(configurationProblem({ rates: [{ name: 'a', tiers: [] }] })).toBe('rates[0].tiers is not an object.');
     expect(configurationProblem({ rates: [{ name: 'a' }] })).toBeUndefined();
   });
+});
+
+test('every business-day rule has a readable name, and no adjustment says so', () => {
+  expect(ADJUSTMENTS.map(a => ADJUSTMENT_LABELS[a])).toEqual([
+    'No adjustment', 'Next Business Day', 'Previous Business Day', 'Closest Business Day Or Next', 'Next Business Day This Month Or Previous']);
 });

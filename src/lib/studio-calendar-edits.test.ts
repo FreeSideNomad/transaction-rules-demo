@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { CalendarRevision } from '../account-api';
 import { toggleHoliday } from './calendar-days';
 import { asConfiguration } from './configuration-doc';
-import { bindRevision, changeCount, editCalendar, editHolidays, isDefaultCalendar, switchRevision } from './studio-calendar-edits';
+import { bindRevision, calendarBody, changeCount, editCalendar, editHolidays, isDefaultCalendar, switchRevision } from './studio-calendar-edits';
 import type { Draft } from './studio-drafts';
 
 const revision = (holidays: { description: string; value: string }[]): CalendarRevision =>
@@ -86,4 +86,14 @@ test('a holiday edit keeps the default flag, and undoing the holiday keeps an ed
   const both = editHolidays(on, 'bank', toggle('2027-03-15'), calendars);
   expect(isDefaultCalendar(both.calendar_edits.bank.calendar)).toBe(true);
   expect(isDefaultCalendar(editHolidays(both, 'bank', toggle('2027-03-15'), calendars).calendar_edits.bank.calendar)).toBe(true);
+});
+
+test('a calendar edited in the draft previews with the edit, an unedited one with its bound revision, an unbound one with nothing', () => {
+  const edited = editHolidays(draft(), 'bank', toggle('2027-03-15'), calendars);
+  const body = calendarBody('bank', edited.bindings, edited, calendars);
+  expect(body).toBe(edited.calendar_edits.bank.calendar);
+  expect((body!.holidays as { value: string }[]).map(h => h.value)).toEqual(['2027-01-01', '2027-03-15']);
+  expect(calendarBody('bank', draft().bindings, draft(), calendars)).toBe(calendars.r1.calendar);
+  expect(calendarBody('bank', draft().bindings, draft(), {})).toBeUndefined();
+  expect(calendarBody('other', edited.bindings, edited, calendars)).toBeUndefined();
 });

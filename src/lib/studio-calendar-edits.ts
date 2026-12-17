@@ -12,6 +12,13 @@ export function changeCount(edited: Holiday[], base: Holiday[]): number {
   return count + left.size;
 }
 
+/** The body a bound calendar has in this draft, for previews and the calendar card: the draft's edit of it if there is one,
+ *  else the bound revision once it has loaded; undefined for a calendar that is not bound. */
+export function calendarBody(name: string, bindings: Draft['bindings'], draft: Draft | undefined, calendars: Record<string, CalendarRevision>): Record<string, unknown> | undefined {
+  const binding = bindings.find(b => b.name === name);
+  return binding ? draft?.calendar_edits[name]?.calendar ?? calendars[binding.revision]?.calendar : undefined;
+}
+
 export const isDefaultCalendar = (body: Record<string, unknown>): boolean => body.is_default === true;
 
 /**
