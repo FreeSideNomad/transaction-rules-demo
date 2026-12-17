@@ -598,6 +598,7 @@ fn every_seeded_loan_ends_with_a_zero_balance() {
 /// An open-ended account's last point equals its current positions.
 #[test]
 fn open_ended_charts_end_on_the_current_positions() {
+    let mut checked = 0;
     for id in seed_ids() {
         let body = block_on(service().account_chart(&id)).unwrap();
         let points = body["points"].as_array().unwrap();
@@ -620,7 +621,33 @@ fn open_ended_charts_end_on_the_current_positions() {
                 "{id} {line}"
             );
         }
+        checked += 1;
     }
+    // The seeded accounts without a projection: the four term types (matured before their
+    // business dates) and the ten open-ended ones.
+    assert_eq!(checked, 14);
+}
+
+fn last_date(points: &[Value]) -> Date {
+    points.last().unwrap()["date"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap()
+}
+
+/// The date the engine's forecast must run to for a chart ending on `last`: past it for a
+/// type without a start-of-day instalment, whose last day ends only then.
+fn forecast_horizon(seed: &str, last: Date) -> String {
+    let (bundle, _) = crate::seed::find_seed(seed).unwrap();
+    let configuration: Value = serde_json::from_str(bundle.configuration).unwrap();
+    let start_of_day = configuration["instalment"]["timing"] == "StartOfDay";
+    if start_of_day {
+        last
+    } else {
+        last.tomorrow().unwrap()
+    }
+    .to_string()
 }
 
 /// Every projected line ends where the engine's own forecast to the same horizon ends:
@@ -629,16 +656,20 @@ fn open_ended_charts_end_on_the_current_positions() {
 fn projected_lines_end_at_the_forecast_positions() {
     // No seeded type without an instalment projects (their terms have all ended), so a
     // deposit maturing after its business date joins them.
-    let mut ids = seed_ids();
-    ids.push(maturing_cd().to_owned());
+    let mut ids: Vec<(String, String)> =
+        seed_ids().into_iter().map(|id| (id.clone(), id)).collect();
+    ids.push((
+        maturing_cd().to_owned(),
+        "certificate-of-deposit".to_owned(),
+    ));
     let mut checked = 0;
-    for id in ids {
+    for (id, seed) in ids {
         let body = block_on(service().account_chart(&id)).unwrap();
         let points = body["points"].as_array().unwrap();
         if !points.iter().any(|p| p["projected"] == true) {
             continue;
         }
-        let horizon = block_on(service().chart_horizon(&id)).unwrap();
+        let horizon = forecast_horizon(&seed, last_date(points));
         let account = block_on(service().get_account(&id)).unwrap();
         let revision = account["record"]["revision"].as_i64().unwrap();
         let forecast = block_on(service().preview_action(
@@ -714,4 +745,108 @@ fn a_term_deposit_chart_counts_its_maturity_day_payout() {
     assert_eq!(last["projected"], true);
     // The maturity payout moves the principal out at the end of the maturity day.
     assert_eq!(dec(&last["values"]["principal"]), Decimal::ZERO, "{last}");
+}
+
+// Term types: every seeded one matured before its business date, so its chart ends at the
+// business date with the whole term posted. Each is checked at two kinds of point: one
+// strictly before maturity, against figures from the seed's opening form, and the last one,
+// against engine-reported positions the chart's own posting types do not feed.
+
+/// The value of `series` at the chart point dated `date`.
+fn value_at(id: &str, date: &str, series: &str) -> Decimal {
+    let body = block_on(service().account_chart(id)).unwrap();
+    let point = body["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["date"] == date)
+        .unwrap_or_else(|| panic!("{id}: no point on {date}"));
+    dec(&point["values"][series])
+}
+
+/// An engine-reported position of the account, as it stands now.
+fn position(id: &str, name: &str) -> Decimal {
+    let view = block_on(service().get_account(id)).unwrap();
+    let positions = view["record"]["snapshot"]["positions"].as_array().unwrap();
+    sum_of(positions, &[name.to_owned()])
+}
+
+fn money(text: &str) -> Decimal {
+    Decimal::from_str(text).unwrap()
+}
+
+/// CD, opened with `deposit` 10000 (maturing 2026-12-01), with 1000 withdrawn early.
+#[test]
+fn the_cd_chart_matches_the_seed_and_its_payouts() {
+    let id = "certificate-of-deposit";
+    let penalties = position(id, "penalties");
+    // Before the early withdrawal and before maturity: the deposit from the seed form.
+    assert_eq!(value_at(id, "2026-03-31", "principal"), money("10000"));
+    // Before maturity: the deposit less the withdrawal (seed action) and the penalty it cost.
+    assert_eq!(
+        value_at(id, "2026-11-30", "principal"),
+        money("10000") - money("1000") - penalties
+    );
+    // Interest earned is what the maturity payout paid beyond the principal still held at
+    // maturity, plus any interest left accrued. `payouts` and `accrued` are positions the
+    // area's `accrual` rows do not feed (maturity postings move accrual into `payouts`).
+    let held_at_maturity = money("10000") - money("1000") - penalties;
+    let earned = position(id, "payouts") + position(id, "accrued") - held_at_maturity;
+    assert_eq!(value_at(id, "2026-12-31", "interest"), earned);
+    assert_eq!(value_at(id, "2026-12-31", "penalties"), penalties);
+}
+
+/// Bond, par 100000 at 5%, one coupon paid on 2026-07-15 and the face redeemed.
+#[test]
+fn the_bond_chart_matches_the_seed_and_its_coupons() {
+    let id = "treasury-bond";
+    assert_eq!(value_at(id, "2026-06-30", "face_value"), money("100000"));
+    assert_eq!(value_at(id, "2026-06-30", "coupons"), Decimal::ZERO);
+    // One half-year coupon from the seed form: par x coupon percent / 100 / 2.
+    let coupon = money("100000") * money("5") / money("100") / money("2");
+    assert_eq!(value_at(id, "2026-12-31", "coupons"), coupon);
+    // And the engine's own tally of coupons paid.
+    assert_eq!(
+        value_at(id, "2026-12-31", "coupons"),
+        position(id, "coupons_paid")
+    );
+    assert_eq!(value_at(id, "2026-12-31", "face_value"), Decimal::ZERO);
+}
+
+/// Escrow, opened with `deposit` 100000, released on 2026-05-29.
+#[test]
+fn the_escrow_chart_matches_the_seed_and_its_balance_identity() {
+    let id = "escrow";
+    // Opening is before the release: the balance is the deposit from the seed form.
+    assert_eq!(value_at(id, "2026-05-01", "balance"), money("100000"));
+    // The balance is the deposit, plus interest capitalised, less fees and the release, so
+    // interest capitalised is what is left over once the other positions are added back.
+    let capitalised =
+        position(id, "escrow_balance") + position(id, "custody_fees") + position(id, "disbursed")
+            - money("100000");
+    assert_eq!(value_at(id, "2026-12-31", "interest"), capitalised);
+    assert_eq!(
+        value_at(id, "2026-12-31", "fees"),
+        position(id, "custody_fees")
+    );
+}
+
+/// Factoring, opened with `funded_advance` 80000 at 80% advance and 1.5% commission.
+#[test]
+fn the_factoring_chart_matches_the_seed_before_settlement() {
+    let id = "invoice-factoring";
+    // On the opening day, before the settlement date (2026-02-12): the advance is the
+    // funded advance, and the reserve is the invoice (advance / 0.8) less the advance and
+    // the commission on the invoice.
+    let invoice = money("80000") / money("0.80");
+    assert_eq!(value_at(id, "2026-02-02", "advance"), money("80000"));
+    assert_eq!(
+        value_at(id, "2026-02-02", "reserve"),
+        invoice - money("80000") - invoice * money("1.5") / money("100")
+    );
+    // Commission and discount earned are the engine's own two tallies.
+    assert_eq!(
+        value_at(id, "2026-12-31", "earned"),
+        position(id, "commission_earned") + position(id, "discount_accrued")
+    );
 }

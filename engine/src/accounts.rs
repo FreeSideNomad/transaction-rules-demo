@@ -517,7 +517,6 @@ pub(crate) fn chart(
         .map(|name| property_value(product, &copy, name, at))
         .transpose()?;
     let mut postings = Vec::new();
-    let mut horizon = None;
     if let Some(to) = through.filter(|to| *to > at) {
         // A live projection resumes from today's positions; a forecast account starts
         // over from its start date with zero balances.
@@ -537,7 +536,6 @@ pub(crate) fn chart(
             .is_none_or(|instalment| instalment.timing == Timing::EndOfDay);
         let run_to = if end_of_day { next_day(to)? } else { to };
         runtime.forecast(&mut copy, run_to)?;
-        horizon = Some(run_to);
         let mut totals = crate::journal::running_totals(product, |index| {
             start.get(index).copied().unwrap_or_default()
         });
@@ -545,9 +543,8 @@ pub(crate) fn chart(
             .transactions()
             .iter()
             .filter(|posting| posting.value_date <= to)
-            .cloned()
             .collect();
-        postings = posting_rows(&runtime, &transactions)?;
+        postings = posting_rows(&runtime, transactions.iter().copied())?;
         for (row, posting) in postings.iter_mut().zip(&transactions) {
             let tx_type = product
                 .transaction_types
@@ -566,7 +563,6 @@ pub(crate) fn chart(
         "openedOn": opened,
         "businessDate": business,
         "through": through,
-        "horizon": horizon,
         "limit": limit.map(|value| value.to_string()),
         "postings": postings,
     }))
@@ -1302,12 +1298,12 @@ fn positions(runtime: &AccountTypeRuntime, account: &AccountCore) -> Vec<Value> 
         .collect()
 }
 
-fn posting_rows(
+fn posting_rows<'a>(
     runtime: &AccountTypeRuntime,
-    postings: &[Transaction],
+    postings: impl IntoIterator<Item = &'a Transaction>,
 ) -> EngineResult<Vec<Value>> {
     postings
-        .iter()
+        .into_iter()
         .map(|posting| {
             let product = runtime.product();
             let transaction_type = product

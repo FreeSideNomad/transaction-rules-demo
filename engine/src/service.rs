@@ -1452,17 +1452,6 @@ impl Service {
         }))
     }
 
-    /// The date a chart's forecast runs to: past the chart's last date for an end-of-day
-    /// instalment, whose last day ends only then. `None` when nothing is projected.
-    #[cfg(test)]
-    pub(crate) async fn chart_horizon(&self, id: &str) -> ApiResult<Option<String>> {
-        let account = self.account(id).await?;
-        let kind = self.account_type(&account.product_revision).await?;
-        let chart = chart_of(&kind)?.ok_or_else(ApiError::internal)?;
-        let engine = chart_engine(&kind, &account, &chart)?;
-        Ok(engine["horizon"].as_str().map(str::to_owned))
-    }
-
     /// The value the chart's engine operation reads for a date the account has no value for.
     #[cfg(test)]
     pub(crate) async fn unset_date_value(&self, id: &str) -> ApiResult<Option<Date>> {
