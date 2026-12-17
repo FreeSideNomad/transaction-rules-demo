@@ -2669,9 +2669,17 @@ fn a_stored_document_with_the_old_chart_series_is_read_as_lines() {
         chart["lines"],
         json!([{ "id": "cash_on_hand", "label": "Cash", "positions": ["cash_on_hand"] }])
     );
+    // The Studio is served the same upgraded document, so editing it starts valid.
+    assert_eq!(served["presentation"]["overview"]["chart"], *chart);
+    let listed = block_on(service.list_types(None)).unwrap();
+    assert_eq!(listed[0]["presentation"]["overview"]["chart"], *chart);
     let preview = block_on(service.preview_opening(&revision, raw(reserve_inputs()))).unwrap();
     block_on(service.open_account("Reserve", preview["id"].as_str().unwrap(), None)).unwrap();
     assert_eq!(block_on(service.list_types(None)).unwrap().len(), 1);
+    let mut edited = publication(reserve(), Some(served["presentation"].clone()));
+    edited.base_revision = Some(revision);
+    let republished = block_on(service.publish_type(edited));
+    assert!(republished.is_ok(), "{republished:?}");
 }
 
 #[test]
@@ -2708,4 +2716,15 @@ fn the_old_chart_series_upgrade_keeps_the_first_of_a_repeated_position() {
         current
     );
     assert_eq!(crate::service::upgraded_presentation(json!({})), json!({}));
+}
+
+#[test]
+fn an_empty_old_chart_series_upgrades_to_no_chart() {
+    for series in [json!([]), json!([{ "label": "No position" }])] {
+        let old = json!({ "overview": { "summary_position": "a", "chart": { "series": series } } });
+        assert_eq!(
+            crate::service::upgraded_presentation(old),
+            json!({ "overview": { "summary_position": "a" } })
+        );
+    }
 }

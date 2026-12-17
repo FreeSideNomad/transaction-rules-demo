@@ -79,8 +79,9 @@ fn descriptor_of(kind: &AccountTypeRecord) -> ApiResult<Value> {
 }
 
 /// A document stored before charts became lines and areas still carries
-/// `overview.chart.series`. Reading upgrades it to one line per series item;
-/// publishing a document in that shape is still refused.
+/// `overview.chart.series`. Reading upgrades it to one line per series item, and a
+/// series with no positions to no chart; publishing a document in that shape is
+/// still refused.
 pub(crate) fn upgraded_presentation(mut document: Value) -> Value {
     let Some(series) = document
         .pointer("/overview/chart/series")
@@ -103,7 +104,13 @@ pub(crate) fn upgraded_presentation(mut document: Value) -> Value {
             .unwrap_or(position);
         lines.push(json!({ "id": position, "label": label, "positions": [position] }));
     }
-    document["overview"]["chart"] = json!({ "lines": lines, "scales": "shared" });
+    if lines.is_empty() {
+        if let Some(overview) = document["overview"].as_object_mut() {
+            overview.remove("chart");
+        }
+    } else {
+        document["overview"]["chart"] = json!({ "lines": lines, "scales": "shared" });
+    }
     document
 }
 
@@ -229,11 +236,14 @@ fn published(
         .collect::<ApiResult<Vec<Value>>>()?;
     let descriptor = descriptor_of(record)?;
     let display = display_of(record, &descriptor)?;
+    // The Studio edits and compares this document, so it is served in the shape
+    // `display` was resolved from. A workspace export copies stored rows as they are.
+    let presentation = record.presentation.clone().map(upgraded_presentation);
     Ok(json!({
         "product_revision": record.revision,
         "configuration": record.configuration,
         "descriptor": descriptor,
-        "presentation": record.presentation,
+        "presentation": presentation,
         "display": display,
         "lineage": record.lineage,
         "number": record.number,
