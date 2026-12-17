@@ -23,6 +23,12 @@ fn studio_tour_with(edit: impl FnOnce(&mut Value)) -> Tour {
     serde_json::from_value(document).unwrap()
 }
 
+/// A truncated tour's problems, without the two that say it never publishes or opens.
+fn early_problems(tour: &Tour) -> Vec<String> {
+    tours::problems(tour).into_iter()
+        .filter(|p| p != "a studio tour publishes its product" && p != "a studio tour opens an account").collect()
+}
+
 #[test]
 fn every_studio_tour_is_valid() {
     let all = studio_tours();
@@ -50,7 +56,7 @@ fn a_piece_names_only_what_earlier_steps_add() {
             { "kind": "transaction_type", "name": "deposit", "label": "Deposit", "rules": [["Credit", "nope"]] }
         ]);
     });
-    assert_eq!(tours::problems(&tour), ["step positions: unknown position nope"]);
+    assert_eq!(early_problems(&tour), ["step positions: unknown position nope"]);
 }
 
 #[test]
@@ -58,19 +64,19 @@ fn a_name_is_added_once() {
     let tour = studio_tour_with(|d| {
         d["steps"][2]["build"][1]["name"] = json!("balance");
     });
-    assert_eq!(tours::problems(&tour), ["step positions: position balance is added twice"]);
+    assert_eq!(early_problems(&tour), ["step positions: position balance is added twice"]);
 }
 
 #[test]
 fn a_checkpoint_comes_after_a_piece() {
     let early = studio_tour_with(|d| d["steps"][0]["expect"] = json!({ "valid": true }));
-    assert_eq!(tours::problems(&early), ["step intro: a checkpoint before any piece"]);
+    assert_eq!(early_problems(&early), ["step intro: a checkpoint before any piece"]);
 }
 
 #[test]
 fn an_account_screen_needs_the_open_step() {
     let tour = studio_tour_with(|d| d["steps"][0]["screen"] = json!("history"));
-    assert_eq!(tours::problems(&tour), ["step intro: an account screen before the open step"]);
+    assert_eq!(early_problems(&tour), ["step intro: an account screen before the open step"]);
 }
 
 #[test]
@@ -90,6 +96,53 @@ fn a_step_value_matches_its_action() {
         "step open: value nope is not an input of the action",
         "step open: value value:initial_deposit is 1 but the action's is 15000",
     ]);
+}
+
+#[test]
+fn every_opening_value_has_a_browser_value() {
+    let mut document = serde_json::to_value(tours::find("build-simple-savings").unwrap()).unwrap();
+    let steps = document["steps"].as_array_mut().unwrap();
+    let open = steps.iter_mut().find(|step| step["id"] == "open").unwrap();
+    open["values"].as_object_mut().unwrap().remove("value:initial_deposit");
+    let tour: Tour = serde_json::from_value(document).unwrap();
+    assert_eq!(tours::problems(&tour), ["step open: the form value initial_deposit has no browser value value:initial_deposit"]);
+}
+
+#[test]
+fn a_build_tour_publishes_and_opens_once_and_checks_only_its_draft() {
+    let mut document = serde_json::to_value(tours::find("build-simple-savings").unwrap()).unwrap();
+    let steps = document["steps"].as_array_mut().unwrap();
+    let open = steps.iter().find(|step| step["id"] == "open").unwrap().clone();
+    let month_end = steps.iter_mut().find(|step| step["id"] == "month-end").unwrap();
+    month_end["expect"]["valid"] = json!(true);
+    steps.push(open);
+    let tour: Tour = serde_json::from_value(document.clone()).unwrap();
+    let mut problems = tours::problems(&tour);
+    problems.sort();
+    assert!(problems.contains(&"step month-end: a checkpoint after publishing: there is no draft left to check".to_owned()), "{problems:?}");
+    assert!(problems.contains(&"step open: the tour opens twice".to_owned()), "{problems:?}");
+
+    let steps = document["steps"].as_array_mut().unwrap();
+    steps.retain(|step| step["id"] != "publish" && step["id"] != "open" && step["id"] != "month-end" && step["id"] != "refused");
+    let tour: Tour = serde_json::from_value(document).unwrap();
+    assert_eq!(tours::problems(&tour), ["a studio tour publishes its product", "a studio tour opens an account"]);
+}
+
+#[test]
+fn rate_tiers_and_schedule_adjustments_are_checked() {
+    let mut document = serde_json::to_value(tours::find("build-simple-savings").unwrap()).unwrap();
+    let steps = document["steps"].as_array_mut().unwrap();
+    let rate = steps.iter_mut().find(|step| step["id"] == "rate").unwrap();
+    rate["build"][0]["tiers"][0]["rate"] = json!("2.5%");
+    let schedules = steps.iter_mut().find(|step| step["id"] == "schedules").unwrap();
+    let schedule = schedules["build"].as_array_mut().unwrap().iter_mut().find(|piece| piece["kind"] == "schedule").unwrap();
+    schedule["adjustment"] = json!("Sometimes");
+    let tour: Tour = serde_json::from_value(document).unwrap();
+    let mut problems = tours::problems(&tour);
+    problems.sort();
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert_eq!(problems[0], "step rate: rate interest tier 1: rate 2.5% is not a decimal");
+    assert!(problems[1].starts_with("step schedules: adjustment Sometimes is not one of AnyDay"), "{problems:?}");
 }
 
 #[test]

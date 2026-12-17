@@ -374,6 +374,10 @@ const TIMINGS: &[&str] = &["StartOfDay", "EndOfDay"];
 const FREQUENCIES: &[&str] = &["Daily", "Monthly", "MonthEnd"];
 const END_TYPES: &[&str] = &["NoEnd", "EndDate", "EndRepeats"];
 const OPERATIONS: &[&str] = &["Credit", "Debit", "Set"];
+/// business-calendar's `BusinessDayCalculation`, by the names its configuration takes.
+const ADJUSTMENTS: &[&str] = &[
+    "AnyDay", "PreviousBusinessDay", "NextBusinessDay", "ClosestBusinessDayOrNext", "NextBusinessDayThisMonthOrPrevious",
+];
 
 /// The field ids a presentation source reads, at any depth.
 fn source_fields(value: &Value) -> Vec<String> {
@@ -413,10 +417,19 @@ fn piece_problems(piece: &Piece, d: &mut Declared) -> Vec<String> {
             if tiers.is_empty() {
                 out.push(format!("rate {name} has no tiers"));
             }
+            // Folding divides each rate by 100, and the Studio's cells take only numbers.
+            for (index, tier) in tiers.iter().enumerate() {
+                for (field, value) in [("from", &tier.from), ("to", &tier.to), ("rate", &tier.rate)] {
+                    if Decimal::from_str(value).is_err() {
+                        out.push(format!("rate {name} tier {}: {field} {value} is not a decimal", index + 1));
+                    }
+                }
+            }
         }
         Piece::Calendar { name } => out.extend(d.add("calendar", name)),
-        Piece::Schedule { name, frequency, end_type, end, calendar, .. } => {
+        Piece::Schedule { name, frequency, end_type, end, calendar, adjustment, .. } => {
             one_of("frequency", frequency, FREQUENCIES, &mut out);
+            one_of("adjustment", adjustment, ADJUSTMENTS, &mut out);
             one_of("end type", end_type, END_TYPES, &mut out);
             if (end_type == "NoEnd") != end.is_none() {
                 out.push(format!("schedule {name}: end goes with an EndDate or EndRepeats end type"));
@@ -581,6 +594,9 @@ fn studio_problems(tour: &Tour) -> Vec<String> {
         if expect.valid && declared.pieces == 0 {
             say("a checkpoint before any piece".to_owned());
         }
+        if expect.valid && published {
+            say("a checkpoint after publishing: there is no draft left to check".to_owned());
+        }
         let kind = step.action.as_ref().and_then(|a| a["kind"].as_str()).unwrap_or("");
         match kind {
             "" => {
@@ -607,6 +623,16 @@ fn studio_problems(tour: &Tour) -> Vec<String> {
                 let action = step.action.as_ref().unwrap();
                 if !action["label"].is_string() || !action["form"]["opened_on"].is_string() {
                     say("open needs a label and a form with opened_on".to_owned());
+                }
+                // The native replay opens with the action's form; the browser fills only the step's values.
+                // A field the browser would leave blank opens a different account, or none.
+                for field in action["form"]["values"].as_object().map(|values| values.keys()).into_iter().flatten() {
+                    if !values.contains_key(&format!("value:{field}")) {
+                        say(format!("the form value {field} has no browser value value:{field}"));
+                    }
+                }
+                if opened {
+                    say("the tour opens twice".to_owned());
                 }
                 opened = true;
             }
@@ -644,6 +670,13 @@ fn studio_problems(tour: &Tour) -> Vec<String> {
         if !expect.instalments.is_empty() && !declared.instalment {
             say("instalment expectations need the instalment".to_owned());
         }
+    }
+    // A build tour publishes its product once and opens one account on it.
+    if !published {
+        problems.push("a studio tour publishes its product".to_owned());
+    }
+    if !opened {
+        problems.push("a studio tour opens an account".to_owned());
     }
     problems
 }
