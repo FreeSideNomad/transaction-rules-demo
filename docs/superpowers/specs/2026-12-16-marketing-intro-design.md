@@ -26,11 +26,11 @@ The copy below is final and matches the prototype canvas. Scene durations apply 
 
 | # | Scene | Auto-advance |
 |---|---|---|
-| 1 | Hook | 7 s |
-| 2 | Backdating | 9 s |
-| 3 | Forecasting | 9 s |
-| 4 | Account rules | 9 s |
-| 5 | Products as data | 9 s |
+| 1 | Hook | 21 s |
+| 2 | Backdating | 27 s |
+| 3 | Forecasting | 27 s |
+| 4 | Account rules | 27 s |
+| 5 | Products as data | 27 s |
 | 6 | Finale | none; it waits |
 
 ### 1. Hook

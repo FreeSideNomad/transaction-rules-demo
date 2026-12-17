@@ -56,7 +56,7 @@ describe('introShouldPlay and markSeen', () => {
 describe('scenes', () => {
   test('six scenes with the spec durations', () => {
     expect(SCENES.map(scene => scene.id)).toEqual(['hook', 'backdating', 'forecasting', 'rules', 'products', 'finale']);
-    expect(SCENES.map(scene => scene.seconds)).toEqual([7, 9, 9, 9, 9, null]);
+    expect(SCENES.map(scene => scene.seconds)).toEqual([21, 27, 27, 27, 27, null]);
   });
 });
 

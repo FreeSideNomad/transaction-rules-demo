@@ -9,11 +9,11 @@ export type SceneId = 'hook' | ConceptId | 'finale';
 
 /** The six scenes in order. `seconds` is how long a scene plays before it advances; the finale waits. */
 export const SCENES: readonly { id: SceneId; seconds: number | null }[] = [
-  { id: 'hook', seconds: 7 },
-  { id: 'backdating', seconds: 9 },
-  { id: 'forecasting', seconds: 9 },
-  { id: 'rules', seconds: 9 },
-  { id: 'products', seconds: 9 },
+  { id: 'hook', seconds: 21 },
+  { id: 'backdating', seconds: 27 },
+  { id: 'forecasting', seconds: 27 },
+  { id: 'rules', seconds: 27 },
+  { id: 'products', seconds: 27 },
   { id: 'finale', seconds: null },
 ];
 
