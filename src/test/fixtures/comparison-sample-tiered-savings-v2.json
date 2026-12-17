@@ -1,0 +1,111 @@
+{
+  "changes": [],
+  "left": {
+    "number": 1,
+    "product_revision": "tiered-savings-v2",
+    "snapshot": {
+      "businessDate": "2026-12-17",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2026-12-17",
+      "operations": [],
+      "positions": [
+        {
+          "amount": "0.01",
+          "fullPrecision": false,
+          "name": "balance"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": true,
+          "name": "accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-12-17",
+          "adjustment": false,
+          "amount": "0.01",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "balance": "0.01"
+          },
+          "reportedPositions": {
+            "balance": "0.01"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2026-12-17"
+        }
+      ],
+      "productRevision": "tiered-savings-v2"
+    }
+  },
+  "outcomes": [
+    {
+      "difference": "0.00",
+      "kind": "position",
+      "left": "0.01",
+      "name": "balance",
+      "right": "0.01"
+    },
+    {
+      "difference": "0",
+      "kind": "position",
+      "left": "0",
+      "name": "accrued",
+      "right": "0"
+    }
+  ],
+  "right": {
+    "number": 1,
+    "product_revision": "tiered-savings-v2",
+    "snapshot": {
+      "businessDate": "2026-12-17",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2026-12-17",
+      "operations": [],
+      "positions": [
+        {
+          "amount": "0.01",
+          "fullPrecision": false,
+          "name": "balance"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": true,
+          "name": "accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-12-17",
+          "adjustment": false,
+          "amount": "0.01",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "balance": "0.01"
+          },
+          "reportedPositions": {
+            "balance": "0.01"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2026-12-17"
+        }
+      ],
+      "productRevision": "tiered-savings-v2"
+    }
+  }
+}

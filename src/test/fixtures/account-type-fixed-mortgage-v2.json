@@ -1,0 +1,421 @@
+{
+  "base_revision": "fixed-mortgage-v1",
+  "calendars": [],
+  "configuration": {
+    "dates": [
+      "end_date"
+    ],
+    "instalment": {
+      "schedule": "redemption",
+      "solve_for_date": "end_date",
+      "solve_for_zero_position": "principal",
+      "timing": "StartOfDay",
+      "transaction_type": "redemption"
+    },
+    "name": "mortgage",
+    "positions": [
+      "principal",
+      "accrued",
+      "interest_capitalized"
+    ],
+    "properties": [
+      "advance",
+      "payment"
+    ],
+    "rates": [
+      {
+        "name": "interest",
+        "tiers": {
+          "2000-01-01": [
+            {
+              "from": "0",
+              "rate": "0.0525",
+              "to": "1000000"
+            },
+            {
+              "from": "1000000",
+              "rate": "0.05",
+              "to": "1000000000000"
+            }
+          ]
+        }
+      }
+    ],
+    "schedule_types": [
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": null,
+        "end_type": "NoEnd",
+        "frequency": "Daily",
+        "interval_expression": "1",
+        "name": "accrual",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date"
+      },
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": "account.end_date",
+        "end_type": "EndDate",
+        "frequency": "Monthly",
+        "interval_expression": "1",
+        "name": "interest",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date + months(1)"
+      },
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": "account.end_date",
+        "end_type": "EndDate",
+        "frequency": "Monthly",
+        "interval_expression": "1",
+        "name": "redemption",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date + months(1)"
+      },
+      {
+        "business_day_adjustment": "AnyDay",
+        "end_date_expression": "account.start_date",
+        "end_type": "EndDate",
+        "frequency": "Daily",
+        "interval_expression": "1",
+        "name": "advance",
+        "number_of_repeats_expression": null,
+        "start_date_expression": "account.start_date"
+      }
+    ],
+    "scheduled_transactions": [
+      {
+        "amount_expression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+        "name": "interestAccrued",
+        "schedule": "accrual",
+        "timing": "EndOfDay",
+        "transaction_type": "interestAccrued"
+      },
+      {
+        "amount_expression": "account.accrued",
+        "name": "interestCapitalized",
+        "schedule": "interest",
+        "timing": "EndOfDay",
+        "transaction_type": "interestCapitalized"
+      },
+      {
+        "amount_expression": "account.advance",
+        "name": "advance",
+        "schedule": "advance",
+        "timing": "StartOfDay",
+        "transaction_type": "advance"
+      }
+    ],
+    "transaction_types": [
+      {
+        "maximum_precision": true,
+        "name": "interestAccrued",
+        "rules": [
+          [
+            "Credit",
+            "accrued"
+          ]
+        ]
+      },
+      {
+        "maximum_precision": false,
+        "name": "interestCapitalized",
+        "rules": [
+          [
+            "Credit",
+            "interest_capitalized"
+          ],
+          [
+            "Debit",
+            "accrued"
+          ],
+          [
+            "Credit",
+            "principal"
+          ]
+        ]
+      },
+      {
+        "maximum_precision": false,
+        "name": "redemption",
+        "rules": [
+          [
+            "Debit",
+            "principal"
+          ]
+        ]
+      },
+      {
+        "maximum_precision": false,
+        "name": "advance",
+        "rules": [
+          [
+            "Credit",
+            "principal"
+          ]
+        ]
+      }
+    ],
+    "triggered_transactions": []
+  },
+  "descriptor": {
+    "calendars": [],
+    "capabilities": {
+      "backValuationDays": 0,
+      "instalments": true
+    },
+    "dates": [
+      "end_date"
+    ],
+    "modes": [
+      "live",
+      "forecast"
+    ],
+    "name": "mortgage",
+    "positions": [
+      "principal",
+      "accrued",
+      "interest_capitalized"
+    ],
+    "properties": [
+      "advance",
+      "payment"
+    ],
+    "transactionTypes": []
+  },
+  "display": {
+    "account_type": {
+      "label": "Mortgage",
+      "name": "mortgage"
+    },
+    "actions": [
+      {
+        "id": "advance",
+        "inputs": {},
+        "kind": "advance",
+        "label": "Run day ends",
+        "modes": [
+          "live"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "forecast",
+        "inputs": {},
+        "kind": "forecast",
+        "label": "Run forecast",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "solve",
+        "inputs": {},
+        "kind": "solve",
+        "label": "Solve instalments",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "header"
+      },
+      {
+        "id": "override",
+        "inputs": {},
+        "kind": "override",
+        "label": "Add account override",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "terms"
+      },
+      {
+        "id": "property",
+        "inputs": {},
+        "kind": "property",
+        "label": "Set dated property",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "terms"
+      },
+      {
+        "id": "date",
+        "inputs": {},
+        "kind": "date",
+        "label": "Set dated date",
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "placement": "terms"
+      }
+    ],
+    "dates": [
+      {
+        "label": "End date",
+        "name": "end_date"
+      }
+    ],
+    "ledger": {
+      "columns": [
+        "value_date",
+        "action_date",
+        "transaction_type",
+        "origin",
+        "amount"
+      ],
+      "default_filters": {
+        "origins": [
+          "external",
+          "engine",
+          "adjustment"
+        ],
+        "show_accruals": true
+      }
+    },
+    "opening": {
+      "calendars": {
+        "available": [],
+        "default": []
+      },
+      "currency_default": "USD",
+      "dates": {
+        "end_date": {
+          "field": "date:end_date",
+          "source": "field"
+        }
+      },
+      "fields": [
+        {
+          "id": "property:advance",
+          "label": "Advance",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "id": "property:payment",
+          "label": "Payment",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "required": true,
+          "type": "decimal"
+        },
+        {
+          "id": "date:end_date",
+          "label": "End date",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "type": "date"
+        }
+      ],
+      "layout": [
+        {
+          "fields": [
+            "property:advance",
+            "property:payment",
+            "date:end_date"
+          ]
+        }
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "properties": {
+        "advance": {
+          "field": "property:advance",
+          "source": "field"
+        },
+        "payment": {
+          "field": "property:payment",
+          "source": "field"
+        }
+      },
+      "steps": []
+    },
+    "overview": {
+      "featured_positions": [
+        "principal",
+        "accrued",
+        "interest_capitalized"
+      ],
+      "summary_position": "principal"
+    },
+    "positions": [
+      {
+        "label": "Principal",
+        "name": "principal"
+      },
+      {
+        "label": "Accrued",
+        "name": "accrued"
+      },
+      {
+        "label": "Interest capitalized",
+        "name": "interest_capitalized"
+      }
+    ],
+    "properties": [
+      {
+        "label": "Advance",
+        "name": "advance"
+      },
+      {
+        "label": "Payment",
+        "name": "payment"
+      }
+    ],
+    "schedule": {
+      "columns": [
+        "due_date",
+        "status",
+        "amount"
+      ],
+      "fixable": true
+    },
+    "transaction_types": [
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Interest Accrued",
+        "name": "interestAccrued"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Interest Capitalized",
+        "name": "interestCapitalized"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Redemption",
+        "name": "redemption"
+      },
+      {
+        "accrual": false,
+        "external": false,
+        "label": "Advance",
+        "name": "advance"
+      }
+    ]
+  },
+  "lineage": "mortgage",
+  "note": "Second",
+  "number": 2,
+  "presentation": null,
+  "product_revision": "0000000000000000000000000000000f"
+}

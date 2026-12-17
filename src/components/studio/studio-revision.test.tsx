@@ -1,9 +1,16 @@
-import { expect, test } from 'bun:test';
+import { expect, setSystemTime, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderStudio } from '../../test/render';
 import { seeded, studioWith } from '../../test/studio-more';
 import feesOffTheLine from '../../test/fixtures/describe-credit-card-v1-fees-off-the-line.json';
+import type { PublishedAccountType } from '../../account-api';
+import { comparing } from '../../test/comparison-api';
+import { fixture } from '../../test/fake-api';
+import { fill } from '../../test/fill';
+import { revisions, studioApi } from '../../test/studio-api';
+import sampleAccount from '../../test/fixtures/comparison-sample-tiered-savings-v2.json';
+import fixedMortgageSecond from '../../test/fixtures/account-type-fixed-mortgage-v2.json';
 
 type Json = Record<string, any>;
 
@@ -42,4 +49,72 @@ test('with charts off, the overview editor has no chart lines', async () => {
   expect(await screen.findByRole('group', { name: 'Featured positions' })).toBeVisible();
   expect(screen.queryByRole('group', { name: 'Positions in line 1' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Add line' })).not.toBeInTheDocument();
+});
+
+
+// Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
+const at = (key: string) => screen.findByTestId(key);
+
+test('a revision renders read-only sections, history and actions', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/tiered-savings-v2', studioApi());
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Tiered savings');
+  expect(screen.getByText('Revision 1')).toBeVisible();
+  expect(within(await screen.findByRole('table', { name: 'Positions' })).queryByRole('textbox')).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Draft actions' })).not.toBeInTheDocument();
+  await user.click(await at('studio:nav:rates'));
+  await waitFor(() => expect(window.location.hash).toMatch(/tiered-savings-v2\?section=rates$/));
+  expect(await at('rate:interest:preview')).toBeVisible();
+  expect(await screen.findByRole('complementary', { name: 'History' })).toHaveTextContent('revision 1');
+  await user.click(await at('studio:edit-draft'));
+
+test('Edit as draft reuses the lineage edit draft, and the account screen previews a revision', async () => {
+  const user = userEvent.setup({ delay: null });
+  // The preview opens a sample account dated today: the clock is the day the engine fixture was made for.
+  setSystemTime(new Date('2026-12-17T12:00:00'));
+  try {
+    renderStudio('#/studio/account-types/tiered-savings-v2?section=screen', studioApi({
+      'POST /account-type-comparisons': comparing({
+        left: 'tiered-savings-v2', right: 'tiered-savings-v2',
+        form: { mode: 'live', opened_on: '2026-12-17', currency: 'USD', values: { initial_deposit: '0.01', margin_percent: '0' } },
+      }, sampleAccount),
+    }));
+    const preview = await screen.findByRole('region', { name: 'Account screen preview' });
+    expect(await within(preview).findByTestId('position:balance')).toBeVisible();
+    await user.click(await at('studio:edit-draft'));
+    await waitFor(() => expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+$/));
+    const first = window.location.hash;
+    window.location.hash = '#/studio/account-types/tiered-savings-v2';
+    await user.click(await at('studio:edit-draft'));
+    await waitFor(() => expect(window.location.hash).toBe(first));
+  } finally { setSystemTime(); }
+
+// The mortgage lineage after a second revision was published from the first (ui_fixtures.rs makes it from that request).
+const withSecondMortgage = () => studioApi({
+  'GET /account-type-revisions': ({ query }) => {
+    const all = [...Object.values(revisions), fixedMortgageSecond].map(revision => fixture<PublishedAccountType>(revision));
+    const lineage = query.get('lineage');
+    return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
+  },
+  'GET /account-type-revisions/{revision}': ({ params }) => {
+    const found = [...Object.values(revisions), fixedMortgageSecond].find(revision => revision.product_revision === params.revision);
+    if (!found) throw new Error(`no fixture for revision ${params.revision}`);
+    return fixture(found);
+  },
+
+test('an older revision links to the latest, and Compare and Open account work', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/fixed-mortgage-v1', withSecondMortgage());
+  expect(await screen.findByText('Revision 2 is the latest', { exact: false })).toBeVisible();
+  const history = await screen.findByRole('complementary', { name: 'History' });
+  expect(history).toHaveTextContent('revision 2');
+  expect(history).toHaveTextContent('Second');
+  expect(history).toHaveTextContent('edited from revision 1');
+  await user.selectOptions(screen.getByLabelText('Compare with'), 'revision 2');
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/studio\/compare\?left=.*&right=/));
+  window.location.hash = '#/studio/account-types/fixed-mortgage-v1';
+  expect(await at('studio:open-account')).toHaveAttribute('href', '#/accounts/new/fixed-mortgage-v1');
+  await user.click(screen.getByRole('button', { name: 'Duplicate' }));
+  fill(await at('studio:duplicate-name'), 'mortgage_copy');
+  await user.click(await at('studio:duplicate-confirm'));
 });

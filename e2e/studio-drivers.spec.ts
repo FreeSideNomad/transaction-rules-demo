@@ -77,14 +77,3 @@ test('duplicate asks for a new lineage name, and the tour drivers perform a whol
   await expect(page).toHaveURL(new RegExp('accounts/new/' + revision));
 });
 
-test('compare runs from the draft workspace and the form shows what was run', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
-  await expect(page.locator('[data-tour="rate:interest"]')).toBeVisible();
-  await page.evaluate(() => window.__studioDrivers!.setRateTier('interest', '2026-01-01', 2, 'rate', '4.65'));
-  await page.evaluate(() => window.__studioDrivers!.compare({ mode: 'live', opened_on: '2027-01-01', currency: 'USD',
-    values: { initial_deposit: '25000', margin_percent: '0' } }, '2027-01-31'));
-  await expect(page).toHaveURL(/compare/);
-  await expect(page.locator('[data-tour="compare:form"]').getByLabel('Initial deposit')).toHaveValue('25000');
-  await expect(page.locator('[data-tour="compare:through"]')).toHaveValue('2027-01-31');
-  await expect(page.locator('[data-tour="compare:diff"]')).toContainText('4.65');
-});

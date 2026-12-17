@@ -509,6 +509,57 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         Some(json!({ "label": "Unfixable mortgage", "previewId": preview["id"] })), 201);
     keep("account-unfixable-mortgage.json",
         get(app, &format!("/api/v1/accounts/{}", forecast["id"].as_str().unwrap())));
+    // The mortgage's second revision, as a publish from its first sends it: the revision view of the first then
+    // links to the latest, and the lineage's history has two entries.
+    keep(
+        "account-type-fixed-mortgage-v2.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-revisions",
+            &[],
+            Some(json!({ "configuration": mortgage["configuration"], "base_revision": "fixed-mortgage-v1", "note": "Second" })),
+            201,
+        ),
+    );
+
+    // The Studio's comparisons, as it sends them. The sample account of a revision's screen preview opens the
+    // revision against itself on the first mode's sample form, dated today (the test sets the clock to 2026-12-17).
+    let sample = json!({
+        "left": "tiered-savings-v2", "right": "tiered-savings-v2",
+        "form": { "mode": "live", "opened_on": "2026-12-17", "currency": "USD",
+            "values": { "initial_deposit": "0.01", "margin_percent": "0" } },
+    });
+    keep(
+        "comparison-sample-tiered-savings-v2.json",
+        send(app, "POST", "/api/v1/account-type-comparisons", &[], Some(sample), 200),
+    );
+    // A draft made from the mortgage and not changed, against that revision, run through a month.
+    let unchanged = json!({
+        "left": "fixed-mortgage-v1",
+        "right": { "draft": { "configuration": mortgage["configuration"], "presentation": mortgage["presentation"] } },
+        "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
+            "values": { "loan_amount": "200000", "term_years": "30" } },
+        "through": "2027-02-01",
+    });
+    keep(
+        "comparison-fixed-mortgage-unchanged-draft.json",
+        send(app, "POST", "/api/v1/account-type-comparisons", &[], Some(unchanged), 200),
+    );
+    // A draft of the savings type whose second tier was given 4.65 %, against that revision.
+    let mut faster = savings["configuration"].clone();
+    faster["rates"][0]["tiers"]["2026-01-01"][1]["rate"] = json!("0.0465");
+    let raised = json!({
+        "left": "tiered-savings-v2",
+        "right": { "draft": { "configuration": faster, "presentation": savings["presentation"] } },
+        "form": { "mode": "live", "opened_on": "2027-01-01", "currency": "USD",
+            "values": { "initial_deposit": "25000", "margin_percent": "0" } },
+        "through": "2027-01-31",
+    });
+    keep(
+        "comparison-tiered-savings-rate-raised-draft.json",
+        send(app, "POST", "/api/v1/account-type-comparisons", &[], Some(raised), 200),
+    );
     out
 }
 

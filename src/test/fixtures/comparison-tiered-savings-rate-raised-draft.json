@@ -1,0 +1,1979 @@
+{
+  "changes": [
+    {
+      "left": "0.0365",
+      "path": "/configuration/rates/0/tiers/2026-01-01/1/rate",
+      "right": "0.0465"
+    }
+  ],
+  "left": {
+    "number": 1,
+    "product_revision": "tiered-savings-v2",
+    "snapshot": {
+      "businessDate": "2027-01-31",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2027-01-01",
+      "operations": [
+        {
+          "actionDate": "2027-01-01",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "1"
+          ],
+          "valueDate": "2027-01-01"
+        },
+        {
+          "actionDate": "2027-01-02",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "2"
+          ],
+          "valueDate": "2027-01-02"
+        },
+        {
+          "actionDate": "2027-01-03",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "3"
+          ],
+          "valueDate": "2027-01-03"
+        },
+        {
+          "actionDate": "2027-01-04",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "4"
+          ],
+          "valueDate": "2027-01-04"
+        },
+        {
+          "actionDate": "2027-01-05",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "5"
+          ],
+          "valueDate": "2027-01-05"
+        },
+        {
+          "actionDate": "2027-01-06",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "6"
+          ],
+          "valueDate": "2027-01-06"
+        },
+        {
+          "actionDate": "2027-01-07",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "7"
+          ],
+          "valueDate": "2027-01-07"
+        },
+        {
+          "actionDate": "2027-01-08",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "8"
+          ],
+          "valueDate": "2027-01-08"
+        },
+        {
+          "actionDate": "2027-01-09",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "9"
+          ],
+          "valueDate": "2027-01-09"
+        },
+        {
+          "actionDate": "2027-01-10",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "10"
+          ],
+          "valueDate": "2027-01-10"
+        },
+        {
+          "actionDate": "2027-01-11",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "11"
+          ],
+          "valueDate": "2027-01-11"
+        },
+        {
+          "actionDate": "2027-01-12",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "12"
+          ],
+          "valueDate": "2027-01-12"
+        },
+        {
+          "actionDate": "2027-01-13",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "13"
+          ],
+          "valueDate": "2027-01-13"
+        },
+        {
+          "actionDate": "2027-01-14",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "14"
+          ],
+          "valueDate": "2027-01-14"
+        },
+        {
+          "actionDate": "2027-01-15",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "15"
+          ],
+          "valueDate": "2027-01-15"
+        },
+        {
+          "actionDate": "2027-01-16",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "16"
+          ],
+          "valueDate": "2027-01-16"
+        },
+        {
+          "actionDate": "2027-01-17",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "17"
+          ],
+          "valueDate": "2027-01-17"
+        },
+        {
+          "actionDate": "2027-01-18",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "18"
+          ],
+          "valueDate": "2027-01-18"
+        },
+        {
+          "actionDate": "2027-01-19",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "19"
+          ],
+          "valueDate": "2027-01-19"
+        },
+        {
+          "actionDate": "2027-01-20",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "20"
+          ],
+          "valueDate": "2027-01-20"
+        },
+        {
+          "actionDate": "2027-01-21",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "21"
+          ],
+          "valueDate": "2027-01-21"
+        },
+        {
+          "actionDate": "2027-01-22",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "22"
+          ],
+          "valueDate": "2027-01-22"
+        },
+        {
+          "actionDate": "2027-01-23",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "23"
+          ],
+          "valueDate": "2027-01-23"
+        },
+        {
+          "actionDate": "2027-01-24",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "24"
+          ],
+          "valueDate": "2027-01-24"
+        },
+        {
+          "actionDate": "2027-01-25",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "25"
+          ],
+          "valueDate": "2027-01-25"
+        },
+        {
+          "actionDate": "2027-01-26",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "26"
+          ],
+          "valueDate": "2027-01-26"
+        },
+        {
+          "actionDate": "2027-01-27",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "27"
+          ],
+          "valueDate": "2027-01-27"
+        },
+        {
+          "actionDate": "2027-01-28",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "28"
+          ],
+          "valueDate": "2027-01-28"
+        },
+        {
+          "actionDate": "2027-01-29",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "29"
+          ],
+          "valueDate": "2027-01-29"
+        },
+        {
+          "actionDate": "2027-01-30",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "30"
+          ],
+          "valueDate": "2027-01-30"
+        }
+      ],
+      "positions": [
+        {
+          "amount": "25000",
+          "fullPrecision": false,
+          "name": "balance"
+        },
+        {
+          "amount": "60.00000",
+          "fullPrecision": true,
+          "name": "accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2027-01-01",
+          "adjustment": false,
+          "amount": "25000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "balance": "25000"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2027-01-01"
+        },
+        {
+          "actionDate": "2027-01-01",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "2.00000"
+          },
+          "sequence": "1",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-01"
+        },
+        {
+          "actionDate": "2027-01-02",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "4.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "4.00000"
+          },
+          "sequence": "2",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-02"
+        },
+        {
+          "actionDate": "2027-01-03",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "6.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "6.00000"
+          },
+          "sequence": "3",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-03"
+        },
+        {
+          "actionDate": "2027-01-04",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "8.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "8.00000"
+          },
+          "sequence": "4",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-04"
+        },
+        {
+          "actionDate": "2027-01-05",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "10.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "10.00000"
+          },
+          "sequence": "5",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-05"
+        },
+        {
+          "actionDate": "2027-01-06",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "12.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "12.00000"
+          },
+          "sequence": "6",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-06"
+        },
+        {
+          "actionDate": "2027-01-07",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "14.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "14.00000"
+          },
+          "sequence": "7",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-07"
+        },
+        {
+          "actionDate": "2027-01-08",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "16.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "16.00000"
+          },
+          "sequence": "8",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-08"
+        },
+        {
+          "actionDate": "2027-01-09",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "18.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "18.00000"
+          },
+          "sequence": "9",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-09"
+        },
+        {
+          "actionDate": "2027-01-10",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "20.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "20.00000"
+          },
+          "sequence": "10",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-10"
+        },
+        {
+          "actionDate": "2027-01-11",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "22.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "22.00000"
+          },
+          "sequence": "11",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-11"
+        },
+        {
+          "actionDate": "2027-01-12",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "24.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "24.00000"
+          },
+          "sequence": "12",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-12"
+        },
+        {
+          "actionDate": "2027-01-13",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "26.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "26.00000"
+          },
+          "sequence": "13",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-13"
+        },
+        {
+          "actionDate": "2027-01-14",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "28.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "28.00000"
+          },
+          "sequence": "14",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-14"
+        },
+        {
+          "actionDate": "2027-01-15",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "30.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "30.00000"
+          },
+          "sequence": "15",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-15"
+        },
+        {
+          "actionDate": "2027-01-16",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "32.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "32.00000"
+          },
+          "sequence": "16",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-16"
+        },
+        {
+          "actionDate": "2027-01-17",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "34.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "34.00000"
+          },
+          "sequence": "17",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-17"
+        },
+        {
+          "actionDate": "2027-01-18",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "36.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "36.00000"
+          },
+          "sequence": "18",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-18"
+        },
+        {
+          "actionDate": "2027-01-19",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "38.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "38.00000"
+          },
+          "sequence": "19",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-19"
+        },
+        {
+          "actionDate": "2027-01-20",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "40.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "40.00000"
+          },
+          "sequence": "20",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-20"
+        },
+        {
+          "actionDate": "2027-01-21",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "42.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "42.00000"
+          },
+          "sequence": "21",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-21"
+        },
+        {
+          "actionDate": "2027-01-22",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "44.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "44.00000"
+          },
+          "sequence": "22",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-22"
+        },
+        {
+          "actionDate": "2027-01-23",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "46.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "46.00000"
+          },
+          "sequence": "23",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-23"
+        },
+        {
+          "actionDate": "2027-01-24",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "48.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "48.00000"
+          },
+          "sequence": "24",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-24"
+        },
+        {
+          "actionDate": "2027-01-25",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "50.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "50.00000"
+          },
+          "sequence": "25",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-25"
+        },
+        {
+          "actionDate": "2027-01-26",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "52.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "52.00000"
+          },
+          "sequence": "26",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-26"
+        },
+        {
+          "actionDate": "2027-01-27",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "54.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "54.00000"
+          },
+          "sequence": "27",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-27"
+        },
+        {
+          "actionDate": "2027-01-28",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "56.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "56.00000"
+          },
+          "sequence": "28",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-28"
+        },
+        {
+          "actionDate": "2027-01-29",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "58.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "58.00000"
+          },
+          "sequence": "29",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-29"
+        },
+        {
+          "actionDate": "2027-01-30",
+          "adjustment": false,
+          "amount": "2.00000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "60.00000",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "60.00000"
+          },
+          "sequence": "30",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-30"
+        }
+      ],
+      "productRevision": "tiered-savings-v2"
+    }
+  },
+  "outcomes": [
+    {
+      "difference": "0",
+      "kind": "position",
+      "left": "25000",
+      "name": "balance",
+      "right": "25000"
+    },
+    {
+      "difference": "12.3287671230",
+      "kind": "position",
+      "left": "60.00000",
+      "name": "accrued",
+      "right": "72.3287671230"
+    }
+  ],
+  "right": {
+    "number": null,
+    "product_revision": null,
+    "snapshot": {
+      "businessDate": "2027-01-31",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2027-01-01",
+      "operations": [
+        {
+          "actionDate": "2027-01-01",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "1"
+          ],
+          "valueDate": "2027-01-01"
+        },
+        {
+          "actionDate": "2027-01-02",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "2"
+          ],
+          "valueDate": "2027-01-02"
+        },
+        {
+          "actionDate": "2027-01-03",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "3"
+          ],
+          "valueDate": "2027-01-03"
+        },
+        {
+          "actionDate": "2027-01-04",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "4"
+          ],
+          "valueDate": "2027-01-04"
+        },
+        {
+          "actionDate": "2027-01-05",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "5"
+          ],
+          "valueDate": "2027-01-05"
+        },
+        {
+          "actionDate": "2027-01-06",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "6"
+          ],
+          "valueDate": "2027-01-06"
+        },
+        {
+          "actionDate": "2027-01-07",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "7"
+          ],
+          "valueDate": "2027-01-07"
+        },
+        {
+          "actionDate": "2027-01-08",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "8"
+          ],
+          "valueDate": "2027-01-08"
+        },
+        {
+          "actionDate": "2027-01-09",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "9"
+          ],
+          "valueDate": "2027-01-09"
+        },
+        {
+          "actionDate": "2027-01-10",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "10"
+          ],
+          "valueDate": "2027-01-10"
+        },
+        {
+          "actionDate": "2027-01-11",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "11"
+          ],
+          "valueDate": "2027-01-11"
+        },
+        {
+          "actionDate": "2027-01-12",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "12"
+          ],
+          "valueDate": "2027-01-12"
+        },
+        {
+          "actionDate": "2027-01-13",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "13"
+          ],
+          "valueDate": "2027-01-13"
+        },
+        {
+          "actionDate": "2027-01-14",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "14"
+          ],
+          "valueDate": "2027-01-14"
+        },
+        {
+          "actionDate": "2027-01-15",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "15"
+          ],
+          "valueDate": "2027-01-15"
+        },
+        {
+          "actionDate": "2027-01-16",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "16"
+          ],
+          "valueDate": "2027-01-16"
+        },
+        {
+          "actionDate": "2027-01-17",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "17"
+          ],
+          "valueDate": "2027-01-17"
+        },
+        {
+          "actionDate": "2027-01-18",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "18"
+          ],
+          "valueDate": "2027-01-18"
+        },
+        {
+          "actionDate": "2027-01-19",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "19"
+          ],
+          "valueDate": "2027-01-19"
+        },
+        {
+          "actionDate": "2027-01-20",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "20"
+          ],
+          "valueDate": "2027-01-20"
+        },
+        {
+          "actionDate": "2027-01-21",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "21"
+          ],
+          "valueDate": "2027-01-21"
+        },
+        {
+          "actionDate": "2027-01-22",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "22"
+          ],
+          "valueDate": "2027-01-22"
+        },
+        {
+          "actionDate": "2027-01-23",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "23"
+          ],
+          "valueDate": "2027-01-23"
+        },
+        {
+          "actionDate": "2027-01-24",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "24"
+          ],
+          "valueDate": "2027-01-24"
+        },
+        {
+          "actionDate": "2027-01-25",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "25"
+          ],
+          "valueDate": "2027-01-25"
+        },
+        {
+          "actionDate": "2027-01-26",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "26"
+          ],
+          "valueDate": "2027-01-26"
+        },
+        {
+          "actionDate": "2027-01-27",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "27"
+          ],
+          "valueDate": "2027-01-27"
+        },
+        {
+          "actionDate": "2027-01-28",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "28"
+          ],
+          "valueDate": "2027-01-28"
+        },
+        {
+          "actionDate": "2027-01-29",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "29"
+          ],
+          "valueDate": "2027-01-29"
+        },
+        {
+          "actionDate": "2027-01-30",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "30"
+          ],
+          "valueDate": "2027-01-30"
+        }
+      ],
+      "positions": [
+        {
+          "amount": "25000",
+          "fullPrecision": false,
+          "name": "balance"
+        },
+        {
+          "amount": "72.3287671230",
+          "fullPrecision": true,
+          "name": "accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2027-01-01",
+          "adjustment": false,
+          "amount": "25000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "balance": "25000"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2027-01-01"
+        },
+        {
+          "actionDate": "2027-01-01",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2.4109589041",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "2.4109589041"
+          },
+          "sequence": "1",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-01"
+        },
+        {
+          "actionDate": "2027-01-02",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "4.8219178082",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "4.8219178082"
+          },
+          "sequence": "2",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-02"
+        },
+        {
+          "actionDate": "2027-01-03",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "7.2328767123",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "7.2328767123"
+          },
+          "sequence": "3",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-03"
+        },
+        {
+          "actionDate": "2027-01-04",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "9.6438356164",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "9.6438356164"
+          },
+          "sequence": "4",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-04"
+        },
+        {
+          "actionDate": "2027-01-05",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "12.0547945205",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "12.0547945205"
+          },
+          "sequence": "5",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-05"
+        },
+        {
+          "actionDate": "2027-01-06",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "14.4657534246",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "14.4657534246"
+          },
+          "sequence": "6",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-06"
+        },
+        {
+          "actionDate": "2027-01-07",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "16.8767123287",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "16.8767123287"
+          },
+          "sequence": "7",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-07"
+        },
+        {
+          "actionDate": "2027-01-08",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "19.2876712328",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "19.2876712328"
+          },
+          "sequence": "8",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-08"
+        },
+        {
+          "actionDate": "2027-01-09",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "21.6986301369",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "21.6986301369"
+          },
+          "sequence": "9",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-09"
+        },
+        {
+          "actionDate": "2027-01-10",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "24.1095890410",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "24.1095890410"
+          },
+          "sequence": "10",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-10"
+        },
+        {
+          "actionDate": "2027-01-11",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "26.5205479451",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "26.5205479451"
+          },
+          "sequence": "11",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-11"
+        },
+        {
+          "actionDate": "2027-01-12",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "28.9315068492",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "28.9315068492"
+          },
+          "sequence": "12",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-12"
+        },
+        {
+          "actionDate": "2027-01-13",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "31.3424657533",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "31.3424657533"
+          },
+          "sequence": "13",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-13"
+        },
+        {
+          "actionDate": "2027-01-14",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "33.7534246574",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "33.7534246574"
+          },
+          "sequence": "14",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-14"
+        },
+        {
+          "actionDate": "2027-01-15",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "36.1643835615",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "36.1643835615"
+          },
+          "sequence": "15",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-15"
+        },
+        {
+          "actionDate": "2027-01-16",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "38.5753424656",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "38.5753424656"
+          },
+          "sequence": "16",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-16"
+        },
+        {
+          "actionDate": "2027-01-17",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "40.9863013697",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "40.9863013697"
+          },
+          "sequence": "17",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-17"
+        },
+        {
+          "actionDate": "2027-01-18",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "43.3972602738",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "43.3972602738"
+          },
+          "sequence": "18",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-18"
+        },
+        {
+          "actionDate": "2027-01-19",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "45.8082191779",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "45.8082191779"
+          },
+          "sequence": "19",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-19"
+        },
+        {
+          "actionDate": "2027-01-20",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "48.2191780820",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "48.2191780820"
+          },
+          "sequence": "20",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-20"
+        },
+        {
+          "actionDate": "2027-01-21",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "50.6301369861",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "50.6301369861"
+          },
+          "sequence": "21",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-21"
+        },
+        {
+          "actionDate": "2027-01-22",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "53.0410958902",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "53.0410958902"
+          },
+          "sequence": "22",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-22"
+        },
+        {
+          "actionDate": "2027-01-23",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "55.4520547943",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "55.4520547943"
+          },
+          "sequence": "23",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-23"
+        },
+        {
+          "actionDate": "2027-01-24",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "57.8630136984",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "57.8630136984"
+          },
+          "sequence": "24",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-24"
+        },
+        {
+          "actionDate": "2027-01-25",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "60.2739726025",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "60.2739726025"
+          },
+          "sequence": "25",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-25"
+        },
+        {
+          "actionDate": "2027-01-26",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "62.6849315066",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "62.6849315066"
+          },
+          "sequence": "26",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-26"
+        },
+        {
+          "actionDate": "2027-01-27",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "65.0958904107",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "65.0958904107"
+          },
+          "sequence": "27",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-27"
+        },
+        {
+          "actionDate": "2027-01-28",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "67.5068493148",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "67.5068493148"
+          },
+          "sequence": "28",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-28"
+        },
+        {
+          "actionDate": "2027-01-29",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "69.9178082189",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "69.9178082189"
+          },
+          "sequence": "29",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-29"
+        },
+        {
+          "actionDate": "2027-01-30",
+          "adjustment": false,
+          "amount": "2.4109589041",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "72.3287671230",
+            "balance": "25000"
+          },
+          "reportedPositions": {
+            "accrued": "72.3287671230"
+          },
+          "sequence": "30",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2027-01-30"
+        }
+      ],
+      "productRevision": ""
+    }
+  }
+}
