@@ -4,6 +4,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { plugin } from 'bun';
 import { afterEach, expect, setDefaultTimeout } from 'bun:test';
 import { runTestResets } from '../lib/test-reset';
+import { takeHandlerFailures } from './fake-api';
 
 GlobalRegistrator.register({ url: 'http://localhost/' });
 
@@ -26,9 +27,12 @@ setDefaultTimeout(20_000);
 
 afterEach(() => {
   cleanup();
+  // A failed expect in a fakeApi route reached the component as a failed request: fail the test with it here.
+  const [failure] = takeHandlerFailures();
   // Module state (the draft store, caches, once-per-page flags) starts afresh too: see src/lib/test-reset.ts.
   runTestResets();
   localStorage.clear();
   sessionStorage.clear();
   history.replaceState(null, '', '/');
+  if (failure) throw failure;
 });

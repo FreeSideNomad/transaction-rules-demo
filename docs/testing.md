@@ -54,7 +54,9 @@ Components take the API as a prop. `fakeApi(routes)` (`src/test/fake-api.ts`) is
 `{ params, query, headers, body }` and returns the operation's success body, typed from the schema. It can also return
 `problem(status, body)` (a problem response, e.g. a refusal read from a fixture), `reply(status, body?)` (any other
 status, such as 204) or `pending()` (never answers). A request no route answers gets 501, which the client throws as
-`not stubbed: GET /…`. Fixtures pass through `fixture(json)`, the one cast tests make (JSON imports widen string
+`not stubbed: GET /…`. A throw inside a handler (a failed `expect`) fails the test after it
+ends, even if the component caught the failed request and showed it. Where two routes fit a request, the one with more
+literal segments answers; two equally specific ones are an error. Fixtures pass through `fixture(json)`, the one cast tests make (JSON imports widen string
 unions). Where a route answers with a fixture made from a request, check that the component sent that same request
 (see `src/components/account-anchors.test.tsx`), so the two cannot drift.
 

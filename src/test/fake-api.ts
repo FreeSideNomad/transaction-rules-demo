@@ -63,9 +63,32 @@ const json = (status: number, body: unknown) => new Response(body === undefined 
   status, headers: body === undefined ? {} : { 'content-type': 'application/json' },
 });
 
+/** Errors thrown inside route handlers (a failed `expect`, say) since the last call; see `takeHandlerFailures`. */
+const failures: unknown[] = [];
+
+/**
+ * Returns and forgets what route handlers threw. The preload fails the test with the first one: the client turns a
+ * throw into a rejected request, which a component may catch and show, so the test could pass without it.
+ */
+export function takeHandlerFailures(): unknown[] { return failures.splice(0); }
+
+/** The routes that fit a request, most literal segments first; two equally specific routes are an error. */
+function pick(routes: Routes, method: string, path: string) {
+  const fits = (Object.entries(routes) as [string, Handler<Route>][]).flatMap(([route, handler]) => {
+    const [verb, template] = route.split(' ');
+    const params = verb === method ? match(template, path) : undefined;
+    return params ? [{ route, handler, params, literal: template.split('/').filter(part => !part.startsWith('{')).length }] : [];
+  }).sort((a, b) => b.literal - a.literal);
+  if (fits.length > 1 && fits[0].literal === fits[1].literal) {
+    throw new Error(`fakeApi: ${method} ${path} fits both '${fits[0].route}' and '${fits[1].route}'`);
+  }
+  return fits[0];
+}
+
 /**
  * The app's REST client over a fake server that answers from `routes`. A request no route answers gets
  * 501 `not_stubbed`, which the client throws as an AccountHttpError saying "not stubbed: GET /…".
+ * Where routes overlap (`/accounts/{id}` and `/accounts/new`), the one with more literal segments answers.
  */
 export function fakeApi(routes: Routes = {}): AccountApi {
   const base = new URL('http://localhost/');
@@ -74,14 +97,15 @@ export function fakeApi(routes: Routes = {}): AccountApi {
     const url = new URL(request.url);
     const path = url.pathname.slice(prefix.length);
     const text = await request.text();
-    for (const [route, handler] of Object.entries(routes) as [string, Handler<Route>][]) {
-      const [method, template] = route.split(' ');
-      const params = method === request.method ? match(template, path) : undefined;
-      if (!params) continue;
+    try {
+      const found = pick(routes, request.method, path);
+      if (!found) return json(501, { code: 'not_stubbed', detail: `not stubbed: ${request.method} ${path}` });
       const body = text ? JSON.parse(text) : undefined;
-      const answer = await handler({ params, query: url.searchParams, headers: request.headers, body });
+      const answer = await found.handler({ params: found.params, query: url.searchParams, headers: request.headers, body });
       return answer instanceof Reply ? json(answer.status, answer.body) : json(200, answer);
+    } catch (failure) {
+      failures.push(failure);
+      throw failure;
     }
-    return json(501, { code: 'not_stubbed', detail: `not stubbed: ${request.method} ${path}` });
   });
 }
