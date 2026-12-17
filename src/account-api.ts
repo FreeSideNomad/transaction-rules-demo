@@ -36,6 +36,7 @@ export type PreviewResource = Schemas['PreviewResource'];
 export type PostingPage = Schemas['PostingPage'];
 export type Comparison = Schemas['Comparison'];
 export type AccountComparison = Schemas['AccountComparison'];
+export type AccountChart = Schemas['AccountChart'];
 
 export type TourSummary = Schemas['TourSummary'];
 export type Tour = Schemas['Tour'];
@@ -100,6 +101,8 @@ export interface AccountApi {
   getAccount(id: string): Promise<AccountDetailResource>;
   getTerms(id: string, date: string): Promise<AccountTerms>;
   compareAccounts(id: string, other: string): Promise<AccountComparison>;
+  /** Flows and balances from opening; a forecast on a copy supplies the future. */
+  getChart(id: string): Promise<AccountChart>;
   getPostings(id: string, offset: number, limit: number): Promise<PostingPage>;
   previewAction(id: string, revision: number, action: AccountAction): Promise<PreviewResource>;
   applyAction(id: string, revision: number, previewId: string): Promise<AccountResource>;

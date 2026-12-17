@@ -310,6 +310,27 @@ paths:
         '405': { $ref: '#/components/responses/MethodNotAllowed' }
         '422': { $ref: '#/components/responses/Unprocessable' }
 
+  /accounts/{id}/chart:
+    parameters:
+      - { $ref: '#/components/parameters/AccountId' }
+    get:
+      operationId: getAccountChart
+      summary: Chart an account's flows and balances from opening
+      description: >-
+        Points run from the opening date to the chart's future date, or for an open-ended chart
+        to the business date. Values up to the business date come from the account's postings;
+        later values come from a forecast run on a copy, which is never stored. An unknown
+        account answers 404 account_not_found; an account whose Account Type declares no chart
+        answers 404 no_chart.
+      responses:
+        '200':
+          description: The chart.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountChart' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
   /accounts/{id}/postings:
     parameters:
       - { $ref: '#/components/parameters/AccountId' }
@@ -1465,6 +1486,50 @@ components:
         type: { type: string }
         amount: { type: string }
         side: { type: string, enum: [left, right] }
+
+    AccountChart:
+      type: object
+      additionalProperties: false
+      required: [businessDate, granularity, scales, series, points]
+      properties:
+        businessDate:
+          type: [string, 'null']
+          format: date
+          description: The live account's business date; null for a forecast account.
+        granularity: { type: string, enum: [month, year] }
+        scales: { type: string, enum: [shared, separate] }
+        series:
+          type: array
+          items: { $ref: '#/components/schemas/AccountChartSeries' }
+        points:
+          type: array
+          items: { $ref: '#/components/schemas/AccountChartPoint' }
+
+    AccountChartSeries:
+      type: object
+      additionalProperties: false
+      required: [id, label, kind]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        kind: { type: string, enum: [area, line, limit] }
+        below:
+          type: boolean
+          description: An area drawn below the axis.
+
+    AccountChartPoint:
+      type: object
+      additionalProperties: false
+      required: [date, projected, values]
+      properties:
+        date: { type: string, format: date }
+        projected:
+          type: boolean
+          description: After the business date, or after opening for a forecast account.
+        values:
+          type: object
+          description: Exact decimal values by series id.
+          additionalProperties: { type: string }
 
     AccountComparison:
       type: object

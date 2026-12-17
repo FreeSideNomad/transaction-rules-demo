@@ -207,6 +207,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Chart an account's flows and balances from opening
+         * @description Points run from the opening date to the chart's future date, or for an open-ended chart to the business date. Values up to the business date come from the account's postings; later values come from a forecast run on a copy, which is never stored. An unknown account answers 404 account_not_found; an account whose Account Type declares no chart answers 404 no_chart.
+         */
+        get: operations["getAccountChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/postings": {
         parameters: {
             query?: never;
@@ -974,6 +996,37 @@ export interface components {
             amount: string;
             /** @enum {string} */
             side: "left" | "right";
+        };
+        AccountChart: {
+            /**
+             * Format: date
+             * @description The live account's business date; null for a forecast account.
+             */
+            businessDate: string | null;
+            /** @enum {string} */
+            granularity: "month" | "year";
+            /** @enum {string} */
+            scales: "shared" | "separate";
+            series: components["schemas"]["AccountChartSeries"][];
+            points: components["schemas"]["AccountChartPoint"][];
+        };
+        AccountChartSeries: {
+            id: string;
+            label: string;
+            /** @enum {string} */
+            kind: "area" | "line" | "limit";
+            /** @description An area drawn below the axis. */
+            below?: boolean;
+        };
+        AccountChartPoint: {
+            /** Format: date */
+            date: string;
+            /** @description After the business date, or after opening for a forecast account. */
+            projected: boolean;
+            /** @description Exact decimal values by series id. */
+            values: {
+                [key: string]: string;
+            };
         };
         AccountComparison: {
             left: components["schemas"]["AccountComparisonSide"];
@@ -2121,6 +2174,30 @@ export interface operations {
             404: components["responses"]["NotFound"];
             405: components["responses"]["MethodNotAllowed"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    getAccountChart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AccountId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chart. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChart"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            405: components["responses"]["MethodNotAllowed"];
         };
     };
     listPostings: {

@@ -34,6 +34,7 @@ const TERMS: Operation = ("GET", "/accounts/{id}/terms");
 const POSTINGS: Operation = ("GET", "/accounts/{id}/postings");
 const PREVIEW: Operation = ("POST", "/accounts/{id}/previews");
 const COMPARISON: Operation = ("GET", "/accounts/{id}/comparison");
+const CHART: Operation = ("GET", "/accounts/{id}/chart");
 const APPLY: Operation = ("POST", "/accounts/{id}/previews/{previewId}/apply");
 const CALENDARS: Operation = ("GET", "/calendar-revisions");
 const PUBLISH_CALENDAR: Operation = ("POST", "/calendar-revisions");
@@ -617,6 +618,9 @@ fn every_documented_response_conforms() {
         (COMPARISON, "/accounts/credit-card/comparison?with=credit-card", &[], "", 422),
         (COMPARISON, "/accounts/credit-card/comparison?with=tiered-savings", &[], "", 422),
         (COMPARISON, "/accounts/credit-card/comparison?with=credit-card-twin", &[], "", 405),
+        (CHART, "/accounts/fixed-mortgage/chart", &[], "", 200),
+        (CHART, "/accounts/fixed-mortgage-forecast/chart", &[], "", 200),
+        (CHART, "/accounts/fixed-mortgage/chart", &[], "", 405),
         (POSTINGS, "/accounts/tiered-savings/postings?offset=1&limit=2", &[], "", 200),
         (POSTINGS, "/accounts/tiered-savings/postings?limit=0", &[], "", 400),
         (POSTINGS, "/accounts/missing/postings", &[], "", 404),
@@ -642,6 +646,9 @@ fn every_documented_response_conforms() {
     for &(operation, uri, headers, body, status) in cases {
         api.call(operation, uri, headers, body, status);
     }
+
+    let missing = api.call(CHART, "/accounts/missing/chart", &[], "", 404).body;
+    assert_eq!(missing["code"], "account_not_found");
 
     // The answers that need an id the service chose.
     let preview = api.post(OPENING, "/account-opening-previews", opening);
@@ -1038,6 +1045,9 @@ fn a_published_type_conforms() {
     assert!(terms["overrideOptions"]["rates"][0]["tiers"].is_null());
     assert!(terms["calendars"]["registered"][0]["from"].is_null());
     api.get(POSTINGS, &format!("/accounts/{id}/postings"));
+    // Published without a document, the type declares no chart.
+    let chart = api.call(CHART, &format!("/accounts/{id}/chart"), &[], "", 404).body;
+    assert_eq!(chart["code"], "no_chart");
     api.act(
         id,
         json!({
@@ -1173,7 +1183,10 @@ fn documents_and_opening_forms_conform() {
     let calendars = &live["opening"]["inputs"]["calendars"];
     assert_eq!(*calendars, json!(["branch_fixture"]));
     let body = json!({ "label": "From a form", "previewId": live["id"] });
-    api.post(OPEN, "/accounts", body);
+    let opened = api.post(OPEN, "/accounts", body);
+    // The document's chart is open-ended: it stops at the business date.
+    let chart = api.get(CHART, &format!("/accounts/{}/chart", opened["id"].as_str().unwrap()));
+    assert_eq!(chart["points"].as_array().unwrap().last().unwrap()["date"], "2027-01-05");
     let forecast = open(json!({ "mode": "forecast", "opened_on": "2027-01-01", "calendars": [] }));
     assert!(forecast["opening"]["inputs"].get("calendars").is_none());
     // A mortgage forecast solves its instalment, and takes a calendar by choice.

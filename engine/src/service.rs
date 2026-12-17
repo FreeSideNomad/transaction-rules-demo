@@ -12,7 +12,7 @@ use crate::repo::{
     AccountRecord, AccountTypeRecord, CalendarRecord, CalendarRef, Commit, Missing, NewAccountType,
     NewCalendar, NewPreview, Page, PreviewKind, RepoError, Store, WorkspaceDump,
 };
-use crate::{currencies, engine_call, holidays, seed};
+use crate::{chart, currencies, engine_call, holidays, seed};
 use http::StatusCode;
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -20,6 +20,7 @@ use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::str::FromStr;
 use std::sync::Arc;
+use transaction_rules::Date;
 
 pub struct Service {
     store: Arc<dyn Store>,
@@ -1393,29 +1394,80 @@ impl Service {
         }))
     }
 
+    /// The account's chart: posted rows up to the business date, then the rows a forecast
+    /// on a copy makes through the chart's `future.until` date. Nothing is stored.
+    pub async fn account_chart(&self, id: &str) -> ApiResult<Value> {
+        let account = self.account(id).await?;
+        let kind = self.account_type(&account.product_revision).await?;
+        let display = display_of(&kind, &descriptor_of(&kind)?)?;
+        let Some(chart) = display.overview.chart else {
+            return Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "no_chart",
+                "This account type has no chart.",
+            ));
+        };
+        let until = chart.future.as_ref().map(|future| future.until.as_str());
+        let arguments = json!({ "state": account.state, "until": until, "limit": chart.limit });
+        // The account and its chart were both accepted when stored, so an engine failure
+        // here is a fault of the service, as it is when an account is read.
+        let engine =
+            on_type("chart_account", &kind, arguments).map_err(|_| ApiError::internal())?;
+        let date = |value: &Value| -> ApiResult<Option<Date>> {
+            match value.as_str() {
+                None => Ok(None),
+                Some(text) => text.parse().map(Some).map_err(|_| ApiError::internal()),
+            }
+        };
+        let opened = date(&engine["openedOn"])?.ok_or_else(ApiError::internal)?;
+        let business = date(&engine["businessDate"])?;
+        let through = date(&engine["through"])?;
+        let posted = match business {
+            Some(_) => self.all_postings(id).await?,
+            None => Vec::new(),
+        };
+        let now = business.unwrap_or(opened);
+        let last = through.map_or(now, |through| through.max(now));
+        let projected = engine["postings"].as_array().cloned().unwrap_or_default();
+        Ok(chart::build(chart::Inputs {
+            chart: &chart,
+            posted: &posted,
+            projected: &projected,
+            opened,
+            business,
+            last,
+            limit: engine["limit"].as_str().map(str::to_owned),
+        }))
+    }
+
+    /// Every stored posting row of an account, in posting order.
+    async fn all_postings(&self, id: &str) -> ApiResult<Vec<Value>> {
+        let mut rows = Vec::new();
+        loop {
+            let page = self
+                .store
+                .postings(
+                    id,
+                    Page {
+                        offset: rows.len() as u64,
+                        limit: 500,
+                    },
+                )
+                .await?;
+            let fetched = page.items.len();
+            rows.extend(page.items);
+            if fetched == 0 || rows.len() as u64 >= page.total {
+                return Ok(rows);
+            }
+        }
+    }
+
     /// The postings of each account that the other has no match for, by value date,
     /// type and amount, in value date then side order.
     async fn unmatched_postings(&self, left: &str, right: &str) -> ApiResult<Vec<Value>> {
         let mut keyed: Vec<(Vec<(String, String, Decimal)>, Vec<Value>)> = Vec::new();
         for id in [left, right] {
-            let mut rows = Vec::new();
-            loop {
-                let page = self
-                    .store
-                    .postings(
-                        id,
-                        Page {
-                            offset: rows.len() as u64,
-                            limit: 500,
-                        },
-                    )
-                    .await?;
-                let fetched = page.items.len();
-                rows.extend(page.items);
-                if fetched == 0 || rows.len() as u64 >= page.total {
-                    break;
-                }
-            }
+            let rows = self.all_postings(id).await?;
             let keys = rows
                 .iter()
                 .map(|row| {

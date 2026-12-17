@@ -33,6 +33,7 @@ pub const ROUTES: &[(&str, &str)] = &[
     ("GET", "/accounts/{id}/terms"),
     ("GET", "/accounts/{id}/postings"),
     ("GET", "/accounts/{id}/comparison"),
+    ("GET", "/accounts/{id}/chart"),
     ("POST", "/accounts/{id}/previews"),
     ("POST", "/accounts/{id}/previews/{previewId}/apply"),
     ("GET", "/calendar-revisions"),
@@ -71,6 +72,7 @@ pub fn router(service: Arc<Service>) -> Router {
         ("/accounts/{id}/terms", get(terms)),
         ("/accounts/{id}/postings", get(postings)),
         ("/accounts/{id}/comparison", get(compare_accounts)),
+        ("/accounts/{id}/chart", get(account_chart)),
         ("/accounts/{id}/previews", post(preview_action)),
         (
             "/accounts/{id}/previews/{previewId}/apply",
@@ -548,6 +550,10 @@ async fn terms(State(service): Shared, Path(id): Path<String>, Query(query): Par
             )
         })?;
     Ok(ok(service.terms(&id, date).await?))
+}
+
+async fn account_chart(State(service): Shared, Path(id): Path<String>) -> Reply {
+    Ok(ok(service.account_chart(&id).await?))
 }
 
 async fn compare_accounts(

@@ -75,6 +75,7 @@ export function createRestAccountApi(base: URL, transport: (request: Request) =>
     compareAccounts: (id, other) => result(client.GET('/accounts/{id}/comparison', {
       params: { path: { id }, query: { with: other } },
     })),
+    getChart: id => result(client.GET('/accounts/{id}/chart', { params: { path: { id } } })),
     getPostings: (id, offset, limit) => result(client.GET('/accounts/{id}/postings', {
       params: { path: { id }, query: { offset, limit } },
     })),

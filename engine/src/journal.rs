@@ -3,7 +3,9 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use transaction_rules::{AccountType, AccountTypeRuntime, Date, LiveAccount, Op, Transaction};
+use transaction_rules::{
+    AccountType, AccountTypeRuntime, Date, LiveAccount, Op, Transaction, TransactionType,
+};
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -107,23 +109,52 @@ impl Journal {
     }
 }
 
-impl Journal {
-    pub(crate) fn rows(&self, product: &AccountType) -> EngineResult<Vec<Value>> {
-        let mut totals: BTreeMap<_, _> = product
-            .positions
-            .iter()
-            .map(|name| (name.as_str(), Decimal::ZERO))
-            .collect();
-        // A posting-order total is reconstructible only when all movements of that
-        // position are visible and additive. For other positions return engine-reported
-        // values separately rather than deriving a running total from incomplete data.
-        for tx_type in &product.transaction_types {
-            for (op, name) in &tx_type.rules {
-                if tx_type.internal || !matches!(op, Op::Credit | Op::Debit) {
-                    totals.remove(name.as_str());
-                }
+/// Running totals, from `start`, of the positions whose every movement is a visible
+/// posting: a posting-order total is reconstructible only when all movements of that
+/// position are visible and additive. Other positions are left out rather than derived
+/// from incomplete data.
+pub(crate) fn running_totals<'a>(
+    product: &'a AccountType,
+    start: impl Fn(usize) -> Decimal,
+) -> BTreeMap<&'a str, Decimal> {
+    let mut totals: BTreeMap<_, _> = product
+        .positions
+        .iter()
+        .enumerate()
+        .map(|(index, name)| (name.as_str(), start(index)))
+        .collect();
+    for tx_type in &product.transaction_types {
+        for (op, name) in &tx_type.rules {
+            if tx_type.internal || !matches!(op, Op::Credit | Op::Debit) {
+                totals.remove(name.as_str());
             }
         }
+    }
+    totals
+}
+
+/// Moves the running totals by one posting of `tx_type`.
+pub(crate) fn run(
+    totals: &mut BTreeMap<&str, Decimal>,
+    tx_type: &TransactionType,
+    amount: Decimal,
+) -> EngineResult<()> {
+    for (op, name) in &tx_type.rules {
+        if let Some(total) = totals.get_mut(name.as_str()) {
+            *total = match op {
+                Op::Credit => total.checked_add(amount),
+                Op::Debit => total.checked_sub(amount),
+                _ => None,
+            }
+            .ok_or("Position total overflow.")?;
+        }
+    }
+    Ok(())
+}
+
+impl Journal {
+    pub(crate) fn rows(&self, product: &AccountType) -> EngineResult<Vec<Value>> {
+        let mut totals = running_totals(product, |_| Decimal::ZERO);
         let mut posting_totals = BTreeMap::new();
         let known_adjustments: BTreeSet<_> = self
             .operations
@@ -137,16 +168,7 @@ impl Journal {
                     .transaction_types
                     .get(usize::from(posting.transaction_type))
                     .ok_or("Unknown posting type.")?;
-                for (op, name) in &tx_type.rules {
-                    if let Some(total) = totals.get_mut(name.as_str()) {
-                        *total = match op {
-                            Op::Credit => total.checked_add(posting.amount),
-                            Op::Debit => total.checked_sub(posting.amount),
-                            _ => None,
-                        }
-                        .ok_or("Position total overflow.")?;
-                    }
-                }
+                run(&mut totals, tx_type, posting.amount)?;
                 let positions: BTreeMap<_, _> = totals
                     .iter()
                     .map(|(&name, value)| (name, value.to_string()))

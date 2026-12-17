@@ -1,6 +1,5 @@
 mod accounts;
 pub mod api_error;
-#[cfg_attr(not(test), allow(dead_code))]
 mod chart;
 mod configuration;
 mod currencies;
@@ -57,6 +56,13 @@ enum Request {
         state: String,
         actions: Vec<accounts::AccountAction>,
     },
+    ChartAccount {
+        configuration: accounts::ProductConfiguration,
+        product_revision: String,
+        state: String,
+        until: Option<String>,
+        limit: Option<String>,
+    },
 }
 
 /// Runs one engine operation. The error is the engine's message.
@@ -95,6 +101,19 @@ fn run(request: serde_json::Value) -> EngineResult<serde_json::Value> {
             state,
             actions,
         } => accounts::preview_all(configuration, &product_revision, &state, actions)?,
+        Request::ChartAccount {
+            configuration,
+            product_revision,
+            state,
+            until,
+            limit,
+        } => accounts::chart(
+            configuration,
+            &product_revision,
+            &state,
+            until.as_deref(),
+            limit.as_deref(),
+        )?,
     })
 }
 

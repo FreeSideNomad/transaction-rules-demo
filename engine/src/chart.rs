@@ -92,7 +92,9 @@ pub(crate) fn build<'a>(inputs: Inputs<'a>) -> Value {
         limit,
     } = inputs;
     let (dates, granularity) = points(opened, business, last);
-    // Posted rows up to the business date, then projected rows after it.
+    // Posted rows up to the business date, then projected rows from it. A live
+    // projection holds only postings not yet made, so its rows on the business date are
+    // that day's end, counted from the next point on.
     let dated = |rows: &'a [Value]| -> Vec<(Date, &'a Value)> {
         rows.iter()
             .filter_map(|row| Some((row["valueDate"].as_str()?.parse().ok()?, row)))
@@ -102,10 +104,12 @@ pub(crate) fn build<'a>(inputs: Inputs<'a>) -> Value {
         .into_iter()
         .filter(|(date, _)| business.is_some_and(|b| *date <= b))
         .collect();
+    let after_business = business.map(|b| b.tomorrow().unwrap_or(b));
     rows.extend(
         dated(projected)
             .into_iter()
-            .filter(|(date, _)| business.is_none_or(|b| *date > b)),
+            .filter(|(date, _)| business.is_none_or(|b| *date >= b))
+            .map(|(date, row)| (after_business.map_or(date, |next| date.max(next)), row)),
     );
     rows.sort_by_key(|(date, _)| *date);
 
