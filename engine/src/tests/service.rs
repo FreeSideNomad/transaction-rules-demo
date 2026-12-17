@@ -1030,7 +1030,11 @@ fn seeded_calendar_account_has_the_state_of_the_raw_input_opening() {
 fn calendar_form_openings_follow_the_chosen_calendars() {
     let service = seeded();
     let preview = |calendars: Option<&[&str]>| {
-        let mut request = form(Some(Mode::Forecast), "2025-01-15", &[("loan_amount", "500000")]);
+        let mut request = form(
+            Some(Mode::Forecast),
+            "2025-01-15",
+            &[("loan_amount", "500000")],
+        );
         if let OpeningRequest::Form(form) = &mut request {
             form.calendars = calendars.map(|names| names.iter().map(|n| n.to_string()).collect());
         }
@@ -1922,13 +1926,22 @@ fn the_seeded_cards_compare_with_their_payment_differences() {
     let positions = report["positions"].as_array().unwrap();
     let row = |name: &str| positions.iter().find(|row| row["name"] == name).unwrap();
     // Difference is the twin minus the card.
-    assert_eq!(decimal(&row("purchases")["difference"]), Decimal::from_str("393.55").unwrap());
-    assert_eq!(decimal(&row("balance_transfers")["difference"]), Decimal::from_str("43.37").unwrap());
+    assert_eq!(
+        decimal(&row("purchases")["difference"]),
+        Decimal::from_str("393.55").unwrap()
+    );
+    assert_eq!(
+        decimal(&row("balance_transfers")["difference"]),
+        Decimal::from_str("43.37").unwrap()
+    );
     assert_eq!(decimal(&row("fees")["difference"]), Decimal::ZERO);
     assert_eq!(report["overrides"], json!([]));
     // Each card missed a different due date.
     let late = |side: &str| {
-        report["postings"].as_array().unwrap().iter()
+        report["postings"]
+            .as_array()
+            .unwrap()
+            .iter()
             .filter(|p| p["type"] == "late_fee" && p["side"] == side)
             .map(|p| text(&p["valueDate"]))
             .collect::<Vec<_>>()
@@ -1948,7 +1961,11 @@ fn a_suppressed_late_fee_shows_as_an_override_and_a_posting() {
     });
     act_on(&service, "credit-card", suppress);
     for id in ["credit-card", "credit-card-twin"] {
-        act_on(&service, id, json!({ "kind": "advance", "to": "2027-01-18" }));
+        act_on(
+            &service,
+            id,
+            json!({ "kind": "advance", "to": "2027-01-18" }),
+        );
     }
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
     assert_eq!(report["left"]["businessDate"], "2027-01-18");
@@ -1986,7 +2003,11 @@ fn the_same_override_on_both_cards_matches_whatever_its_id() {
         "change": { "type": "suppress", "kind": "ScheduledTransaction", "name": "late_fee" }
     });
     // The twin takes an earlier action, so the two overrides get different ids.
-    act_on(&service, "credit-card-twin", json!({ "kind": "advance", "to": "2027-02-11" }));
+    act_on(
+        &service,
+        "credit-card-twin",
+        json!({ "kind": "advance", "to": "2027-02-11" }),
+    );
     act_on(&service, "credit-card", suppress.clone());
     act_on(&service, "credit-card-twin", suppress);
     let report = block_on(service.compare_accounts("credit-card", "credit-card-twin")).unwrap();
@@ -1999,7 +2020,10 @@ fn the_same_override_on_both_cards_matches_whatever_its_id() {
 #[test]
 fn different_overrides_with_the_same_id_stay_one_per_side() {
     let service = seeded();
-    for (id, to) in [("credit-card", "2027-03-01"), ("credit-card-twin", "2027-03-15")] {
+    for (id, to) in [
+        ("credit-card", "2027-03-01"),
+        ("credit-card-twin", "2027-03-15"),
+    ] {
         act_on(
             &service,
             id,
@@ -2064,7 +2088,12 @@ fn a_date_action_moves_a_live_accounts_dated_date() {
         .unwrap();
     // The restored state holds the new date itself, not only the journal's record of it.
     let state: Value = serde_json::from_str(&stored.state).unwrap();
-    assert_eq!(state["snapshot"]["dates"], json!(["2027-09-01"]), "{}", stored.state);
+    assert_eq!(
+        state["snapshot"]["dates"],
+        json!(["2027-09-01"]),
+        "{}",
+        stored.state
+    );
     assert_eq!(
         state["snapshot"]["dated_dates"],
         json!([{ "2027-01-03": "2027-09-01" }]),
@@ -2080,9 +2109,9 @@ fn a_date_action_moves_a_forecasts_end_date() {
         let rows = snapshot["instalments"].as_array().unwrap();
         text(&rows[rows.len() - 1]["date"]).to_owned()
     };
-    let before = block_on(service.get_account("fixed-mortgage-forecast")).unwrap()["record"]
-        ["snapshot"]
-        .clone();
+    let before =
+        block_on(service.get_account("fixed-mortgage-forecast")).unwrap()["record"]["snapshot"]
+            .clone();
     assert!(
         last_due(&before).starts_with("2056"),
         "{}",
@@ -2095,8 +2124,7 @@ fn a_date_action_moves_a_forecasts_end_date() {
     ))
     .unwrap();
     let applied =
-        block_on(service.apply_action("fixed-mortgage-forecast", 1, text(&preview["id"])))
-            .unwrap();
+        block_on(service.apply_action("fixed-mortgage-forecast", 1, text(&preview["id"]))).unwrap();
     assert!(
         last_due(&applied["snapshot"]).starts_with("2058"),
         "{}",
@@ -2397,7 +2425,10 @@ fn an_exported_workspace_imports_back_unchanged() {
     assert!(document["tables"].get("previews").is_none());
     block_on(service.reset()).unwrap();
     block_on(service.import_workspace(document)).unwrap();
-    assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
+    assert_eq!(
+        block_on(service.get_account("tiered-savings")).unwrap(),
+        before
+    );
     assert_eq!(before["record"]["revision"], 2);
 }
 
@@ -2416,13 +2447,22 @@ fn a_workspace_that_cannot_be_loaded_is_refused_and_changes_nothing() {
     unreadable["tables"]["account_types"][0]["configuration"] = json!("{}");
     let mut no_tables = good.clone();
     no_tables["tables"] = json!(null);
-    for document in [other_format, other_version, other_schema, unreadable, no_tables] {
+    for document in [
+        other_format,
+        other_version,
+        other_schema,
+        unreadable,
+        no_tables,
+    ] {
         failure(
             block_on(service.import_workspace(document)),
             422,
             "invalid_workspace",
         );
-        assert_eq!(block_on(service.get_account("tiered-savings")).unwrap(), before);
+        assert_eq!(
+            block_on(service.get_account("tiered-savings")).unwrap(),
+            before
+        );
     }
     assert_eq!(block_on(service.export_workspace()).unwrap(), good);
 }
@@ -2458,8 +2498,8 @@ fn importing_clears_the_stored_previews() {
     .unwrap();
     let document = block_on(service.export_workspace()).unwrap();
     block_on(service.import_workspace(document)).unwrap();
-    let error = block_on(service.apply_action("tiered-savings", 1, text(&preview["id"])))
-        .unwrap_err();
+    let error =
+        block_on(service.apply_action("tiered-savings", 1, text(&preview["id"]))).unwrap_err();
     assert_eq!(error.status.as_u16(), 404, "{}", error.detail);
 }
 
@@ -2520,7 +2560,10 @@ const OLD_WORKSPACE: &str = include_str!("fixtures/workspace-0.3.1.json");
 const OLD_EXPORT_DETAIL: &str = "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.";
 
 fn account_ids(accounts: &[Value]) -> Vec<String> {
-    accounts.iter().map(|a| text(&a["id"]).to_string()).collect()
+    accounts
+        .iter()
+        .map(|a| text(&a["id"]).to_string())
+        .collect()
 }
 
 #[test]
@@ -2543,8 +2586,14 @@ fn a_0_3_1_workspace_starts_clean() {
     block_on(service.list_types(None)).unwrap();
     let accounts = block_on(service.list_accounts()).unwrap();
     assert_eq!(account_ids(&accounts), account_ids(&fresh_accounts));
-    let labels: Vec<&str> = accounts.iter().map(|a| a["label"].as_str().unwrap_or("")).collect();
-    assert!(!labels.contains(&"My balloon") && !labels.contains(&"My savings"), "{labels:?}");
+    let labels: Vec<&str> = accounts
+        .iter()
+        .map(|a| a["label"].as_str().unwrap_or(""))
+        .collect();
+    assert!(
+        !labels.contains(&"My balloon") && !labels.contains(&"My savings"),
+        "{labels:?}"
+    );
     let balloon = block_on(service.get_account("balloon-mortgage")).unwrap();
     assert_eq!(balloon["record"]["revision"], 1);
     for id in account_ids(&accounts) {
@@ -2562,7 +2611,11 @@ fn importing_a_0_3_1_export_is_refused() {
     let before = block_on(service.export_workspace()).unwrap();
     let accounts = block_on(service.list_accounts()).unwrap();
     let fixture: Value = serde_json::from_str(OLD_WORKSPACE).unwrap();
-    let detail = failure(block_on(service.import_workspace(fixture)), 422, "invalid_workspace");
+    let detail = failure(
+        block_on(service.import_workspace(fixture)),
+        422,
+        "invalid_workspace",
+    );
     assert_eq!(detail, OLD_EXPORT_DETAIL);
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
     assert_eq!(block_on(service.export_workspace()).unwrap(), before);
@@ -2574,13 +2627,85 @@ fn importing_an_export_without_the_seeded_marker_is_refused() {
     let before = block_on(service.export_workspace()).unwrap();
     let accounts = block_on(service.list_accounts()).unwrap();
     let mut no_table = before.clone();
-    no_table["tables"].as_object_mut().unwrap().remove("workspace");
+    no_table["tables"]
+        .as_object_mut()
+        .unwrap()
+        .remove("workspace");
     let mut no_marker = before.clone();
     no_marker["tables"]["workspace"] = json!([{ "name": "other", "value": "1" }]);
     for document in [no_table, no_marker] {
-        let detail = failure(block_on(service.import_workspace(document)), 422, "invalid_workspace");
+        let detail = failure(
+            block_on(service.import_workspace(document)),
+            422,
+            "invalid_workspace",
+        );
         assert_eq!(detail, OLD_EXPORT_DETAIL);
     }
     assert_eq!(block_on(service.list_accounts()).unwrap(), accounts);
     assert_eq!(block_on(service.export_workspace()).unwrap(), before);
+}
+
+#[test]
+fn a_stored_document_with_the_old_chart_series_is_read_as_lines() {
+    let (store, service) = stored();
+    let published = block_on(service.publish_type(publication(reserve(), None))).unwrap();
+    let revision = text(&published["product_revision"]).to_owned();
+    let old = json!({
+        "presentation_version": 1,
+        "overview": { "chart": { "series": [{ "position": "cash_on_hand", "label": "Cash" }] } }
+    });
+    store
+        .connection()
+        .execute(
+            "UPDATE account_types SET presentation = ?1 WHERE revision = ?2",
+            rusqlite::params![old.to_string(), revision],
+        )
+        .unwrap();
+
+    let served = block_on(service.get_type(&revision)).unwrap();
+    let chart = &served["display"]["overview"]["chart"];
+    assert_eq!(chart["scales"], "shared");
+    assert_eq!(
+        chart["lines"],
+        json!([{ "id": "cash_on_hand", "label": "Cash", "positions": ["cash_on_hand"] }])
+    );
+    let preview = block_on(service.preview_opening(&revision, raw(reserve_inputs()))).unwrap();
+    block_on(service.open_account("Reserve", preview["id"].as_str().unwrap(), None)).unwrap();
+    assert_eq!(block_on(service.list_types(None)).unwrap().len(), 1);
+}
+
+#[test]
+fn publishing_the_old_chart_series_is_still_refused() {
+    let service = empty();
+    let document = json!({
+        "presentation_version": 1,
+        "overview": { "chart": { "series": [{ "position": "cash_on_hand" }] } }
+    });
+    diagnostics(
+        block_on(service.publish_type(publication(reserve(), Some(document)))),
+        "presentation_invalid",
+    );
+}
+
+#[test]
+fn the_old_chart_series_upgrade_keeps_the_first_of_a_repeated_position() {
+    let old = json!({
+        "overview": { "summary_position": "a", "chart": { "series": [
+            { "position": "a" }, { "position": "b", "label": "Bee" }, { "position": "a", "label": "Again" }
+        ] } }
+    });
+    let upgraded = crate::service::upgraded_presentation(old);
+    assert_eq!(
+        upgraded,
+        json!({ "overview": { "summary_position": "a", "chart": { "scales": "shared", "lines": [
+            { "id": "a", "label": "a", "positions": ["a"] },
+            { "id": "b", "label": "Bee", "positions": ["b"] }
+        ] } } })
+    );
+    let current = json!({ "overview": { "chart": { "lines": [], "scales": "shared" } } });
+    assert_eq!(
+        crate::service::upgraded_presentation(current.clone()),
+        current
+    );
+    assert_eq!(crate::service::upgraded_presentation(json!({})), json!({}));
 }

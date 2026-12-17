@@ -77,11 +77,42 @@ fn descriptor_of(kind: &AccountTypeRecord) -> ApiResult<Value> {
     describe(&kind.configuration).map_err(|_| ApiError::internal())
 }
 
+/// A document stored before charts became lines and areas still carries
+/// `overview.chart.series`. Reading upgrades it to one line per series item;
+/// publishing a document in that shape is still refused.
+pub(crate) fn upgraded_presentation(mut document: Value) -> Value {
+    let Some(series) = document
+        .pointer("/overview/chart/series")
+        .and_then(Value::as_array)
+        .cloned()
+    else {
+        return document;
+    };
+    let mut lines: Vec<Value> = Vec::new();
+    for item in &series {
+        let Some(position) = item.get("position").and_then(Value::as_str) else {
+            continue;
+        };
+        if lines.iter().any(|line| line["id"] == position) {
+            continue;
+        }
+        let label = item
+            .get("label")
+            .and_then(Value::as_str)
+            .unwrap_or(position);
+        lines.push(json!({ "id": position, "label": label, "positions": [position] }));
+    }
+    document["overview"]["chart"] = json!({ "lines": lines, "scales": "shared" });
+    document
+}
+
 /// The stored document was validated when it was published, so one that does not
 /// parse is a fault of the service.
 fn display_of(kind: &AccountTypeRecord, descriptor: &Value) -> ApiResult<Display> {
     let presentation = kind
         .presentation
+        .clone()
+        .map(upgraded_presentation)
         .as_ref()
         .map(Presentation::deserialize)
         .transpose()
@@ -826,7 +857,13 @@ impl Service {
 
     /// Replaces the workspace with a document from `export_workspace`, or changes nothing.
     pub async fn import_workspace(&self, document: Value) -> ApiResult<()> {
-        let invalid = |detail: &str| ApiError::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_workspace", detail);
+        let invalid = |detail: &str| {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_workspace",
+                detail,
+            )
+        };
         if document["format"] != WORKSPACE_FORMAT {
             return Err(invalid("This file is not a workspace export."));
         }
@@ -898,7 +935,10 @@ impl Service {
         let diagnostics = scope.check(&expression, place, "");
         let valid = diagnostics.is_empty();
         let mut answer = json!({ "valid": valid, "diagnostics": diagnostics });
-        if let Some(kind) = valid.then(|| scope.reported_type(&expression, place)).flatten() {
+        if let Some(kind) = valid
+            .then(|| scope.reported_type(&expression, place))
+            .flatten()
+        {
             answer["type"] = json!(kind);
         }
         Ok(answer)
@@ -1333,7 +1373,10 @@ impl Service {
             if let Some(i) = found {
                 matched[i] = true;
             }
-            overrides.push(override_row(rule, if found.is_some() { "both" } else { "left" }));
+            overrides.push(override_row(
+                rule,
+                if found.is_some() { "both" } else { "left" },
+            ));
         }
         for (i, rule) in rules[1].iter().enumerate() {
             if !matched[i] {
