@@ -733,12 +733,68 @@ impl<'a> Checker<'a> {
                 self.push("/overview/summary_instalment", "mode_unavailable", message);
             }
         }
-        let series = overview.chart.iter().flat_map(|chart| &chart.series);
-        for (i, series) in series.enumerate() {
-            self.position(
-                &series.position,
-                format!("/overview/chart/series/{i}/position"),
-            );
+        if let Some(chart) = &overview.chart {
+            let names = self.names;
+            if let Some(future) = &chart.future {
+                self.known(
+                    &names.dates,
+                    &future.until,
+                    "date",
+                    "unknown_date",
+                    "/overview/chart/future/until".into(),
+                );
+            }
+            let mut ids = std::collections::HashSet::new();
+            for (i, area) in chart.areas.iter().enumerate() {
+                let path = format!("/overview/chart/areas/{i}");
+                if !ids.insert(area.id.as_str()) {
+                    self.push(
+                        format!("{path}/id"),
+                        "duplicate_series",
+                        format!("Another series is already called {}.", area.id),
+                    );
+                }
+                for (key, list) in [("add", &area.add), ("subtract", &area.subtract)] {
+                    for (j, name) in list.iter().enumerate() {
+                        self.known(
+                            &names.transaction_types,
+                            name,
+                            "transaction type",
+                            "unknown_transaction_type",
+                            format!("{path}/{key}/{j}"),
+                        );
+                    }
+                }
+            }
+            for (i, line) in chart.lines.iter().enumerate() {
+                let path = format!("/overview/chart/lines/{i}");
+                if !ids.insert(line.id.as_str()) {
+                    self.push(
+                        format!("{path}/id"),
+                        "duplicate_series",
+                        format!("Another series is already called {}.", line.id),
+                    );
+                }
+                for (j, name) in line.positions.iter().enumerate() {
+                    self.position(name, format!("{path}/positions/{j}"));
+                }
+            }
+            if let Some(limit) = &chart.limit {
+                self.known(
+                    &names.properties,
+                    limit,
+                    "property",
+                    "unknown_property",
+                    "/overview/chart/limit".into(),
+                );
+            }
+            if chart.areas.is_empty() && chart.lines.is_empty() {
+                self.push(
+                    "/overview/chart",
+                    "empty_chart",
+                    "Give the chart at least one area or line.",
+                );
+            }
         }
     }
 

@@ -234,9 +234,23 @@ function renamePresentation(p: Presentation, kind: NameKind, from: string, to: s
     const o: Json = { ...out.overview };
     if (Array.isArray(o.featured_positions)) o.featured_positions = o.featured_positions.map(x => (typeof x === 'string' ? swap(x, from, to) : x));
     if (typeof o.summary_position === 'string') o.summary_position = swap(o.summary_position, from, to);
-    if (isObject(o.chart) && Array.isArray(o.chart.series)) {
-      o.chart = { ...o.chart, series: o.chart.series.map((s: unknown) => (isObject(s) && typeof s.position === 'string' ? { ...s, position: swap(s.position, from, to) } : s)) };
+    if (isObject(o.chart) && Array.isArray(o.chart.lines)) {
+      o.chart = { ...o.chart, lines: o.chart.lines.map((l: unknown) => (isObject(l) && Array.isArray(l.positions)
+        ? { ...l, positions: l.positions.map(x => (typeof x === 'string' ? swap(x, from, to) : x)) } : l)) };
     }
+    out.overview = o;
+  }
+  if (kind === 'property' && isObject(out.overview) && isObject(out.overview.chart) && typeof out.overview.chart.limit === 'string') {
+    out.overview = { ...out.overview, chart: { ...out.overview.chart, limit: swap(out.overview.chart.limit, from, to) } };
+  }
+  if (kind === 'date' && isObject(out.overview) && isObject(out.overview.chart) && isObject(out.overview.chart.future) && typeof out.overview.chart.future.until === 'string') {
+    out.overview = { ...out.overview, chart: { ...out.overview.chart, future: { until: swap(out.overview.chart.future.until, from, to) } } };
+  }
+  if (kind === 'transaction_type' && isObject(out.overview) && isObject(out.overview.chart) && Array.isArray(out.overview.chart.areas)) {
+    const o: Json = { ...out.overview };
+    const chart = out.overview.chart as Json & { areas: unknown[] };
+    const names = (v: unknown) => (Array.isArray(v) ? v.map(x => (typeof x === 'string' ? swap(x, from, to) : x)) : v);
+    o.chart = { ...chart, areas: chart.areas.map((a: unknown) => (isObject(a) ? { ...a, add: names(a.add), ...(a.subtract ? { subtract: names(a.subtract) } : {}) } : a)) };
     out.overview = o;
   }
   if (kind === 'position' && isObject(out.ledger) && Array.isArray(out.ledger.columns)) {

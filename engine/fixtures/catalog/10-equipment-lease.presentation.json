@@ -52,7 +52,18 @@
     "featured_positions": ["lease_receivable", "accrued", "fees_billed"],
     "summary_position": "lease_receivable",
     "summary_instalment": { "label": "Lease payment" },
-    "chart": { "series": [{ "position": "lease_receivable", "label": "Lease balance" }] }
+    "chart": {
+      "future": {"until": "maturity"},
+      "areas": [
+        {"id": "principal", "label": "Principal repaid", "add": ["rental"], "subtract": ["cap", "admin_fee"]},
+        {"id": "interest", "label": "Interest", "add": ["cap"]},
+        {"id": "fees", "label": "Fees", "add": ["admin_fee"]}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Receivable", "positions": ["lease_receivable"]}
+      ],
+      "scales": "shared"
+    }
   },
   "actions": [
     { "id": "advance", "kind": "advance", "label": "Run day ends" },

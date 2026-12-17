@@ -55,7 +55,18 @@
     "featured_positions": ["principal", "deferred_interest", "interest_charged", "interest_waived"],
     "summary_position": "principal",
     "summary_instalment": { "label": "Next payment" },
-    "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "deferred_interest", "label": "Deferred interest" }] }
+    "chart": {
+      "future": {"until": "maturity"},
+      "areas": [
+        {"id": "principal", "label": "Principal repaid", "add": ["repay"], "subtract": ["cap_deferred"]},
+        {"id": "deferred", "label": "Deferred interest charged", "add": ["cap_deferred"]}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Balance", "positions": ["principal"]},
+        {"id": "deferred_interest", "label": "Deferred interest", "positions": ["deferred_interest"]}
+      ],
+      "scales": "shared"
+    }
   },
   "actions": [
     { "id": "advance", "kind": "advance", "label": "Run day ends" },

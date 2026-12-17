@@ -2195,19 +2195,46 @@ components:
     Chart:
       type: object
       additionalProperties: false
-      required: [series]
+      required: [scales]
       properties:
-        series:
+        future:
+          type: object
+          additionalProperties: false
+          required: [until]
+          properties:
+            until: { type: string }
+        areas:
           type: array
-          items: { $ref: '#/components/schemas/ChartSeries' }
-
-    ChartSeries:
-      type: object
-      additionalProperties: false
-      required: [position]
-      properties:
-        position: { type: string }
-        label: { type: string }
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, add]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              add:
+                type: array
+                items: { type: string }
+              subtract:
+                type: array
+                items: { type: string }
+              below: { type: boolean }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, label, positions]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              positions:
+                type: array
+                items: { type: string }
+        limit: { type: string }
+        scales:
+          type: string
+          enum: [shared, separate]
 
     PresentationAction:
       type: object

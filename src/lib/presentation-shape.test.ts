@@ -9,7 +9,7 @@ test('a document the structured sections can read passes', () => {
     ...ok, account_type: { label: 'A' }, positions: { balance: { label: 'B' } },
     opening: { modes: ['live'], fields: [{ id: 'a', label: 'A', type: 'text', options: [{ value: 'x', label: 'X' }] }], layout: [{ title: 't', fields: ['a'] }],
       steps: [{ kind: 'solve', from: { source: 'fixed', value: '1' }, adjust_final: true, fixed: [{ at: 'first', amount: { source: 'fixed', value: '1' } }] }] },
-    overview: { featured_positions: ['balance'], chart: { series: [{ position: 'balance' }] } },
+    overview: { featured_positions: ['balance'], chart: { lines: [{ id: 'balance', label: 'B', positions: ['balance'] }], scales: 'shared' } },
     actions: [{ id: 'a', kind: 'x', inputs: { amount: { label: 'A' } } }], ledger: { columns: [], default_filters: { origins: [], show_accruals: true } },
     schedule: { columns: [] },
   })).toBeUndefined();
@@ -24,7 +24,7 @@ test('rows that are not objects are refused, naming where they are', () => {
   expect(presentationShapeProblem({ ...ok, actions: [null] })).toBe('actions: entry 1 must be an object.');
   expect(presentationShapeProblem({ ...ok, actions: [{ id: 'a', inputs: { amount: 3 } }] })).toBe('actions: entry 1: inputs.amount must be an object.');
   expect(presentationShapeProblem({ ...ok, overview: { featured_positions: 'balance' } })).toBe('overview.featured_positions must be a list.');
-  expect(presentationShapeProblem({ ...ok, overview: { chart: { series: [null] } } })).toBe('overview.chart.series: entry 1 must be an object.');
+  expect(presentationShapeProblem({ ...ok, overview: { chart: { lines: [null] } } })).toBe('overview.chart.lines: entry 1 must be an object.');
   expect(presentationShapeProblem({ ...ok, ledger: { default_filters: { origins: 'x' } } })).toBe('ledger.default_filters.origins must be a list.');
 });
 test('maps of labels must hold objects', () => {

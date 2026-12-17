@@ -1465,11 +1465,24 @@ export interface components {
             label: string;
         };
         Chart: {
-            series: components["schemas"]["ChartSeries"][];
-        };
-        ChartSeries: {
-            position: string;
-            label?: string;
+            future?: {
+                until: string;
+            };
+            areas?: {
+                id: string;
+                label: string;
+                add: string[];
+                subtract?: string[];
+                below?: boolean;
+            }[];
+            lines?: {
+                id: string;
+                label: string;
+                positions: string[];
+            }[];
+            limit?: string;
+            /** @enum {string} */
+            scales: "shared" | "separate";
         };
         PresentationAction: {
             id: string;

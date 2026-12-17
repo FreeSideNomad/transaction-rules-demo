@@ -55,7 +55,17 @@
     "featured_positions": ["principal", "io_paid", "interest_capitalized"],
     "summary_position": "principal",
     "summary_instalment": { "label": "Repayment after interest-only" },
-    "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "io_paid", "label": "Interest paid" }] }
+    "chart": {
+      "future": {"until": "end_date"},
+      "areas": [
+        {"id": "principal", "label": "Principal repaid", "add": ["redemption"], "subtract": ["cap"]},
+        {"id": "interest", "label": "Interest paid", "add": ["io_payout", "cap"]}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Balance", "positions": ["principal"]}
+      ],
+      "scales": "shared"
+    }
   },
   "actions": [
     { "id": "advance", "kind": "advance", "label": "Run day ends" },

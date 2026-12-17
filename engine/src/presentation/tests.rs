@@ -641,8 +641,7 @@ fn overview_positions_must_exist() {
     let found = codes(
         document(json!({ "overview": {
             "featured_positions": ["balance", "x"],
-            "summary_position": "y",
-            "chart": { "series": [{ "position": "z" }] }
+            "summary_position": "y"
         } })),
         &savings_names(),
     );
@@ -651,9 +650,49 @@ fn overview_positions_must_exist() {
         [
             pair("/overview/featured_positions/1", "unknown_position"),
             pair("/overview/summary_position", "unknown_position"),
-            pair("/overview/chart/series/0/position", "unknown_position"),
         ]
     );
+}
+
+fn chart_codes(chart: Value) -> Vec<(String, String)> {
+    codes(
+        document(json!({ "overview": { "chart": chart } })),
+        &mortgage_names(),
+    )
+}
+
+#[test]
+fn chart_names_must_exist_in_the_account_type() {
+    let found = chart_codes(json!({
+        "future": { "until": "nope_date" },
+        "areas": [ { "id": "a", "label": "A", "add": ["nope_type"], "subtract": ["redemption"] } ],
+        "lines": [ { "id": "a", "label": "B", "positions": ["nope_position"] } ],
+        "limit": "nope_property",
+        "scales": "shared"
+    }));
+    assert_eq!(
+        found,
+        [
+            pair("/overview/chart/future/until", "unknown_date"),
+            pair("/overview/chart/areas/0/add/0", "unknown_transaction_type"),
+            pair("/overview/chart/lines/0/id", "duplicate_series"),
+            pair("/overview/chart/lines/0/positions/0", "unknown_position"),
+            pair("/overview/chart/limit", "unknown_property"),
+        ]
+    );
+}
+
+#[test]
+fn a_chart_needs_a_series() {
+    let found = chart_codes(json!({ "scales": "shared" }));
+    assert_eq!(found, [pair("/overview/chart", "empty_chart")]);
+}
+
+#[test]
+fn the_old_series_shape_is_refused() {
+    let parsed: Result<Overview, _> =
+        serde_json::from_value(json!({ "chart": { "series": [{ "position": "principal" }] } }));
+    assert!(parsed.is_err());
 }
 
 #[test]
@@ -997,7 +1036,10 @@ fn field_modes_follow_nested_sources_and_steps() {
         let found = d.opening.fields.iter().find(|f| f.id == id);
         found.map(|f| f.modes.clone())
     };
-    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Live, Mode::Forecast]));
+    assert_eq!(
+        modes(&d, "solve_from"),
+        Some(vec![Mode::Live, Mode::Forecast])
+    );
     assert_eq!(modes(&d, "years"), Some(vec![Mode::Live, Mode::Forecast]));
 
     // The bundled mortgage is not live and forecast both here, so widen it.
@@ -1018,7 +1060,10 @@ fn field_modes_follow_nested_sources_and_steps() {
     } })))
     .unwrap();
     let d = resolve(Some(&p), &names);
-    assert_eq!(modes(&d, "solve_from"), Some(vec![Mode::Live, Mode::Forecast]));
+    assert_eq!(
+        modes(&d, "solve_from"),
+        Some(vec![Mode::Live, Mode::Forecast])
+    );
     assert_eq!(modes(&d, "run_to"), Some(vec![Mode::Live]));
     assert_eq!(modes(&d, "both"), Some(vec![Mode::Live, Mode::Forecast]));
 }
@@ -2257,7 +2302,10 @@ fn an_override_tier_rate_that_is_not_a_source_is_reported() {
     );
     assert_eq!(
         found,
-        [pair("/opening/steps/0/change/tiers/0/rate", "invalid_value")]
+        [pair(
+            "/opening/steps/0/change/tiers/0/rate",
+            "invalid_value"
+        )]
     );
 }
 

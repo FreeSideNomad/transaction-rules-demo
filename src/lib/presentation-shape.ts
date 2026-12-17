@@ -81,7 +81,12 @@ export function presentationShapeProblem(document: Record<string, unknown>): str
     }),
     overview: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, {
       featured_positions: texts, summary_position: text, summary_instalment: withText('label'),
-      chart: (c, p) => object(c, p) ?? keys(c as Record<string, unknown>, p, { series: (s, q) => rows(s, q, row => rowKeys(row, textKeys('position'))) }),
+      chart: (c, p) => object(c, p) ?? keys(c as Record<string, unknown>, p, {
+        future: withText('until'),
+        areas: (a, q) => rows(a, q, row => rowKeys(row, { ...textKeys('id', 'label'), add: texts, subtract: texts })),
+        lines: (l, q) => rows(l, q, row => rowKeys(row, { ...textKeys('id', 'label'), positions: texts })),
+        limit: text,
+      }),
     }),
     actions: (value, path) => rows(value, path, row => rowKeys(row, { ...textKeys('id', 'kind', 'label', 'placement', 'transaction_type', 'property', 'date'), inputs: map })),
     ledger: (value, path) => object(value, path) ?? keys(value as Record<string, unknown>, path, {

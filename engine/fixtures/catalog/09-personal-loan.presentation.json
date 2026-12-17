@@ -46,7 +46,18 @@
     "featured_positions": ["principal", "origination_fees"],
     "summary_position": "principal",
     "summary_instalment": { "label": "Monthly payment" },
-    "chart": { "series": [{ "position": "principal", "label": "Principal" }] }
+    "chart": {
+      "future": {"until": "maturity"},
+      "areas": [
+        {"id": "principal", "label": "Principal repaid", "add": ["repay"], "subtract": ["cap", "origination_fee"]},
+        {"id": "interest", "label": "Interest", "add": ["cap"]},
+        {"id": "fees", "label": "Fees", "add": ["origination_fee"]}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Balance", "positions": ["principal"]}
+      ],
+      "scales": "shared"
+    }
   },
   "actions": [
     { "id": "advance", "kind": "advance", "label": "Run day ends" },

@@ -1096,7 +1096,7 @@ fn every_member() -> Value {
         "overview": {
             "featured_positions": ["balance"],
             "summary_position": "balance",
-            "chart": { "series": [{ "position": "balance", "label": "Balance" }] }
+            "chart": { "lines": [{ "id": "balance", "label": "Balance", "positions": ["balance"] }], "scales": "shared" }
         },
         "actions": [
             { "id": "repay", "kind": "post", "label": "Repay", "placement": "header",

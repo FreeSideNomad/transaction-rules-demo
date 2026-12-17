@@ -47,7 +47,17 @@
     "featured_positions": ["principal", "accrued", "capitalised"],
     "summary_position": "principal",
     "summary_instalment": { "label": "Next payment" },
-    "chart": { "series": [{ "position": "principal", "label": "Principal" }, { "position": "capitalised", "label": "Interest capitalised" }] }
+    "chart": {
+      "future": {"until": "maturity"},
+      "areas": [
+        {"id": "principal", "label": "Principal repaid", "add": ["repay"], "subtract": ["cap"]},
+        {"id": "interest", "label": "Interest", "add": ["cap"]}
+      ],
+      "lines": [
+        {"id": "balance", "label": "Balance", "positions": ["principal"]}
+      ],
+      "scales": "shared"
+    }
   },
   "actions": [
     { "id": "advance", "kind": "advance", "label": "Run day ends" },
