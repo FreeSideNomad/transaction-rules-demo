@@ -36,7 +36,7 @@
       ] },
     { "id": "schedules", "screen": "studio:schedules", "anchor": "schedules", "title": "When things happen",
       "text": "Three schedules: once on the opening day, every day, and every month from one month after opening until maturity. Payments that fall on a weekend or US holiday move to the next business day.",
-      "why": "The monthly schedule ends on the maturity date, so the last payment falls on the day the loan is due.",
+      "why": "The monthly schedule runs until the maturity date. A payment that falls on a weekend or holiday moves to the next business day, so the last one can come a day or two after it.",
       "build": [
         { "kind": "calendar", "name": "US" },
         { "kind": "schedule", "name": "opening", "frequency": "Daily", "interval": "1", "start": "account.start_date", "end_type": "EndDate", "end": "account.start_date", "adjustment": "AnyDay" },

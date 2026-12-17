@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccountHttpError, type AccountApi, type AccountResource, type Tour, type TourStep } from '../../account-api';
 import { canGoBack, completesOnApply, expectsRefusal, meetsExpectation, stepPath, readProgress, writeProgress, type TourProgress } from '../../lib/tour';
-import { actionIds, constraintReason, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
+import { actionIds, canonical, constraintReason, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
 import { studioPaths } from '../studio/studio-routes';
 import { configuredAccountPath } from '../account-paths';
 import { draftStore } from '../studio/drafts-context';
@@ -63,6 +63,9 @@ function useRecheck(path: string | undefined) {
 }
 
 /** The progress one step on, with what that step learned; past the last step the tour is over. */
+/** A configuration without its calendars, which publishing replaces with the bound revisions' bodies. */
+const fingerprint = (configuration: Record<string, unknown>) => { const { calendars: _calendars, ...rest } = configuration; return canonical(rest); };
+
 const forward = (progress: TourProgress, tour: Tour, learned: Partial<TourProgress>): TourProgress | undefined =>
   progress.step + 1 >= tour.steps.length ? undefined : { ...progress, ...learned, step: progress.step + 1 };
 
@@ -211,8 +214,10 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
         // still here, yet its lineage, new to this run, already has a revision, and publishing again would only be refused.
         const type = !draft && revision && revision !== 'new' ? await api.getType(decodeURIComponent(revision)).catch(() => undefined)
           : progress.lineage ? (await api.listTypes(progress.lineage).catch(() => [])).at(-1) : undefined;
-        // A missed commit published this very draft: its label says which run it is.
-        const ours = !draft || type?.presentation?.account_type?.label === draft.presentation?.account_type?.label;
+        // A missed commit published this very draft, as it is still stored: the revision holds the draft's configuration
+        // (the engine adds only the bound calendars), and the draft has not changed while the lineage was looked up.
+        const ours = !draft || (draftStore.get(draft.id)?.updated_at === draft.updated_at && !!type
+          && fingerprint(type.configuration) === fingerprint(draft.configuration as unknown as Record<string, unknown>));
         if (active && latest.current?.step === progress.step && type && type.lineage === progress.lineage && ours) {
           if (draft && draftStore.get(draft.id) && !draftSession.isPublishing(draft.id)) draftStore.remove(draft.id);
           save(forward(progress, current, { revision: type.product_revision }));

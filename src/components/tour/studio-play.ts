@@ -316,9 +316,14 @@ async function playPiece(piece: Piece, x: Ctx) {
       // adding it again would run it twice. A saved one with other settings is not, so the piece's own step is added.
       const kind = String(piece.step.kind);
       const shown = document.querySelectorAll(`[data-tour^="step:"][data-kind="${CSS.escape(kind)}"]`).length;
-      const saved = ((x.draftId ? draftStore.get(x.draftId)?.presentation?.opening?.steps : undefined) as { kind?: unknown }[] | undefined ?? [])
+      const savedCount = () => ((x.draftId ? draftStore.get(x.draftId)?.presentation?.opening?.steps : undefined) as { kind?: unknown }[] | undefined ?? [])
         .filter(step => step.kind === kind).length;
-      if (shown > saved) return;
+      if (shown > savedCount() && x.draftId) {
+        // Let the autosave catch up, then decide by its settings: a step begun with other settings is left as it is.
+        await until(() => savedCount() >= shown, x.signal, 'the draft save').catch(failure => { if (isAbort(failure)) throw failure; });
+        const draft = draftStore.get(x.draftId);
+        if (draft && pieceHeld(piece, draft)) return;
+      }
       await press('studio:opening-steps:add', x);
       return press(`studio:opening-steps:add:${String(piece.step.kind)}`, x);
     }

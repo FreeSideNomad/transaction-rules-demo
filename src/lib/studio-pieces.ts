@@ -37,7 +37,8 @@ function sameDecimal(a: unknown, b: unknown): boolean {
   if (typeof a !== 'string' || typeof b !== 'string') return false;
   try { return compareDecimal(a.trim(), b.trim()) === 0; } catch { return false; }
 }
-function canonical(value: unknown): string {
+/** A value as text with object keys sorted, so equal documents compare equal whatever their key order. */
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   if (value && typeof value === 'object') {
     return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical((value as Loose)[key])).join(',') + '}';
