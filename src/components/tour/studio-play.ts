@@ -1,9 +1,9 @@
 import type { TourStep } from '../../account-api';
 import { featuredPlan, pieceHeld, type Piece } from '../../lib/studio-pieces';
-import { onDraft } from '../../lib/tour';
+import { onDraft, onRevision } from '../../lib/tour';
 import { draftStore } from '../studio/drafts-context';
 import { studioDrivers } from '../studio/tour-drivers';
-import { aborted, click, find, isAbort, moveTo, typeInto, until } from './tour-driver';
+import { aborted, click, find, isAbort, moveTo, typeInto, until, whileHere } from './tour-driver';
 
 export type PlayOptions = { draftId: string; reducedMotion?: boolean; signal?: AbortSignal };
 type Ctx = { still: boolean; signal?: AbortSignal };
@@ -312,6 +312,8 @@ async function playPiece(piece: Piece, x: Ctx) {
       return putPicker('studio:opening-transaction:amount', piece.amount, x);
     case 'opening_step': {
       // "Add step" makes a step of the kind with its defaults; a piece names only steps whose defaults it wants (F1 checks this).
+      // A step of that kind already on screen (added by hand, not saved yet) is the piece: adding it again would run it twice.
+      if (document.querySelector(`[data-tour^="step:"][data-kind="${CSS.escape(String(piece.step.kind))}"]`)) return;
       await press('studio:opening-steps:add', x);
       return press(`studio:opening-steps:add:${String(piece.step.kind)}`, x);
     }
@@ -327,7 +329,11 @@ async function playPiece(piece: Piece, x: Ctx) {
       return;
     }
     case 'action': {
-      const id = await addedRow('screen-actions:add', 'screen-action', x);
+      // A row of this kind already on screen, labelled as the piece or not labelled yet (one the visitor began, or not
+      // saved yet), is finished rather than added again.
+      const begun = rowKeys('screen-action').map(k => k.split(':')[1]).find(row => row.startsWith('action_') && valueAt(`screen-action:${row}:kind`) === piece.action
+        && [piece.label, ''].includes(valueAt(`screen-action:${row}:label`)?.trim() ?? ''));
+      const id = begun ?? await addedRow('screen-actions:add', 'screen-action', x);
       // The first edit writes the engine's default actions out too; a tour's screen shows only the actions it adds.
       for (const row of rowKeys('screen-action').map(k => k.split(':')[1]).filter(r => !r.startsWith('action_'))) {
         await press(`screen-action:${row}:remove`, x);
@@ -383,19 +389,28 @@ export async function playPublish(step: TourStep, options: { draftId: string }):
   await studioDrivers.publish(note);
 }
 
-/** Opens the account from the revision view: Open account, the form values, Review opening, Open account, then confirm. */
-export async function playOpen(step: TourStep, options: Omit<PlayOptions, 'draftId'>): Promise<void> {
-  const x: Ctx = { still: reduced(options), signal: options.signal };
+/** Opens the account from the revision view: Open account, the form values, Review opening, Open account, then confirm.
+ *  It stops as soon as the page leaves the run's revision and its opening form: the fields it fills are found anywhere
+ *  in the page, so another product's opening form must never receive them. */
+export async function playOpen(step: TourStep, options: Omit<PlayOptions, 'draftId'> & { revision: string }): Promise<void> {
+  const guard = whileHere(hash => onRevision(hash, options.revision), options.signal);
+  const x: Ctx = { still: reduced(options), signal: guard.signal };
   try {
+    live(x);
     await studioDrivers.openAccount();
+    live(x);
     for (const [name, value] of Object.entries(step.values ?? {})) {
       const field = await find(`[name="${CSS.escape(name)}"]`, x.signal) as HTMLInputElement | HTMLSelectElement;
       if (field.value !== value) await typeInto(field, String(value), x.still, x.signal);
     }
     await press('opening:review', x);
     await press('opening:confirm', x);
+    live(x);
     await press('dialog:apply', x);
+  } catch (failure) {
+    guard.rethrow(failure);
   } finally {
+    guard.stop();
     document.querySelector('.tour-pointer')?.remove();
   }
 }

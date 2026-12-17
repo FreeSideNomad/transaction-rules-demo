@@ -130,3 +130,98 @@ test('Next goes back to the tour draft before it plays, and never edits another 
   await card.getByRole('button', { name: 'Next' }).click();
   await expect(card).toContainText(of(3), { timeout: 60_000 });
 });
+
+/** Plays steps by Next until the card shows `step`. */
+async function playTo(card: import('@playwright/test').Locator, from: number, step: number) {
+  for (let at = from; at < step; at++) {
+    await card.getByRole('button', { name: 'Next' }).click();
+    await expect(card).toContainText(of(at + 1), { timeout: 60_000 });
+  }
+}
+
+test('a checkpoint waits while a rate typed in the Studio is not a number', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 7);
+  // The accrual checkpoint. A rate typed but not a number stays in the Rates section, unsaved: the saved draft still
+  // has the last good rate, but Studio will not publish.
+  await page.locator('[data-tour="studio:nav:rates"]').click();
+  const rate = page.locator('[data-tour="rate:interest:tier:1:rate"]').locator('input').or(page.locator('input[data-tour="rate:interest:tier:1:rate"]')).first();
+  await rate.fill('abc');
+  await rate.press('Enter');
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
+  await expect(card).toContainText(of(7));
+  // Mending the rate lets the checkpoint pass.
+  await page.locator('[data-tour="studio:nav:rates"]').click();
+  await rate.fill('2.5');
+  await rate.press('Enter');
+  await expect(card).toContainText(of(8), { timeout: 60_000 });
+});
+
+test('the publish step holds through a slow publish, resumes after a commit the page missed, and an opening that differs waits', async ({ page }) => {
+  test.setTimeout(400_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 12);
+  const drafts = await page.evaluate(() => localStorage.getItem('studio.drafts.v1')!);
+  const draftUrl = page.url();
+  // A publish slower than the tour's 30 s wait: the request still runs, so Exit and Escape stay shut until it ends.
+  await page.evaluate(() => {
+    const w = window as unknown as { __studioPublishHold?: Promise<void>; __releasePublish?: () => void };
+    w.__studioPublishHold = new Promise<void>(resolve => { w.__releasePublish = resolve; });
+  });
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(card).toContainText('did not finish within 30 s', { timeout: 45_000 });
+  await expect(card.getByRole('button', { name: 'Exit' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(card).toContainText(of(12));
+  await page.evaluate(() => {
+    const w = window as unknown as { __studioPublishHold?: Promise<void>; __releasePublish?: () => void };
+    delete w.__studioPublishHold;
+    w.__releasePublish!();
+  });
+  await expect(card).toContainText(of(13), { timeout: 60_000 });
+  await expect(card.getByRole('button', { name: 'Exit' })).toBeEnabled();
+  // A reload after the engine committed the publish, before the page removed the draft: the draft is back, the
+  // progress is on Publish, and the page shows the draft. The tour finds the revision and moves on.
+  await page.evaluate(([drafts, draftUrl]) => {
+    localStorage.setItem('studio.drafts.v1', drafts);
+    const progress = JSON.parse(localStorage.getItem('tour')!);
+    delete progress.revision;
+    localStorage.setItem('tour', JSON.stringify({ ...progress, step: 11 }));
+    location.href = draftUrl;
+  }, [drafts, draftUrl]);
+  await page.reload();
+  await expect(card).toContainText(of(13), { timeout: 30_000 });
+  await expect(page).toHaveURL(/#\/studio\/account-types\//);
+  const draftId = await page.evaluate(() => JSON.parse(localStorage.getItem('tour')!).draftId as string);
+  await expect.poll(() => page.evaluate(id => localStorage.getItem('studio.drafts.v1')?.includes(id) ?? false, draftId)).toBe(false);
+  // Opened by hand with another deposit: the notice shows on the open step, and Continue anyway goes to the next one.
+  await page.locator('[data-tour="studio:open-account"]').click();
+  await page.locator('[name="label"]').fill('My savings');
+  await page.locator('[name="opened_on"]').fill('2026-12-01');
+  const mode = page.locator('select[name="mode"]');
+  if (await mode.count()) await mode.selectOption('live');
+  await page.locator('[name="value:initial_deposit"]').fill('1000');
+  await page.locator('[data-tour="opening:review"]').click();
+  await page.locator('[data-tour="opening:confirm"]').click();
+  await page.locator('[data-tour="dialog:apply"]').click();
+  await expect(page).toHaveURL(/#\/accounts\/detail\//);
+  await expect(card).toContainText('The account now differs from the tour.');
+  await expect(card).toContainText(of(13));
+  await card.getByRole('button', { name: 'Continue anyway' }).click();
+  await expect(card).toContainText(of(14));
+});
+
+test('a published product that is gone offers a reset', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await startTour(page);
+  await playTo(card, 1, 13);
+  expect(await page.evaluate(() => window.__resetWorkspace!())).toBe(204);
+  await page.reload();
+  await expect(card).toContainText("This tour's published product is gone.");
+  await expect(card.getByRole('button', { name: 'Next' })).toBeDisabled();
+});

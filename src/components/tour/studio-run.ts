@@ -6,6 +6,7 @@ import { assembleDraft } from '../../lib/studio-assemble';
 import { blankDraft, lineageOf, type Draft } from '../../lib/studio-drafts';
 import { checklist, nextRunNumber, type ChecklistItem, type Piece } from '../../lib/studio-pieces';
 import { draftStore } from '../studio/drafts-context';
+import { draftSession } from '../studio/draft-session';
 
 type Start = NonNullable<Tour['start']>;
 
@@ -44,7 +45,7 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
   useEffect(() => {
     setState({ draftMissing: false });
     if (!draftId || published) return;
-    let active = true, timer = 0, validatedAt = '';
+    let active = true, timer = 0, validatedAt = '', described = false;
     const calendars: Record<string, CalendarRevision> = {};
     const tick = async () => {
       const draft = draftStore.get(draftId);
@@ -52,7 +53,14 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
       const items = checklist(build ?? [], draft);
       if (active) setState(previous => JSON.stringify(previous.items) === JSON.stringify(items) && !previous.draftMissing
         ? previous : { ...previous, items, draftMissing: false });
-      if (!checkpoint || draft.updated_at === validatedAt) return;
+      if (!checkpoint) return;
+      // Entries the workspace holds but could not save (an unfinished rate) keep the draft from publishing: not valid yet.
+      const unfinished = draftSession.hasUnfinished(draftId);
+      if (draft.updated_at === validatedAt) {
+        if (active) setState(previous => previous.valid === undefined ? previous
+          : { ...previous, valid: described && !unfinished });
+        return;
+      }
       validatedAt = draft.updated_at;
       if (active) setState(previous => ({ ...previous, valid: undefined }));
       let valid = false;
@@ -64,7 +72,10 @@ export function useStudioStep(api: AccountApi, step: TourStep | undefined, draft
           valid = true;
         }
       } catch { valid = false; }
-      if (active && validatedAt === draft.updated_at) setState(previous => ({ ...previous, valid }));
+      if (active && validatedAt === draft.updated_at) {
+        described = valid;
+        setState(previous => ({ ...previous, valid: valid && !draftSession.hasUnfinished(draftId) }));
+      }
     };
     const loop = () => { void tick().finally(() => { if (active) timer = window.setTimeout(loop, 300); }); };
     loop();

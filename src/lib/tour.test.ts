@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { AccountResource, TourStep } from '../account-api';
-import { canGoBack, completesOnApply, fillText, onDraft, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY } from './tour';
+import { canGoBack, completesOnApply, fillText, onDraft, isPreviewOnly, meetsExpectation, screenPath, readProgress, stepPath, writeProgress, TOUR_KEY, onRevision, showsPath } from './tour';
 
 const step: TourStep = {
   id: 'post', screen: 'history', anchor: 'action:deposit', text: 'Deposit {amount} on {value_date}.',
@@ -139,6 +139,20 @@ describe('studio run guards', () => {
     expect(onDraft('#/studio/drafts/abcd/rules', 'abc')).toBe(false);
     expect(onDraft('#/studio/drafts/other', 'abc')).toBe(false);
     expect(onDraft('#/studio/drafts/abc', undefined)).toBe(false);
+  });
+  test('showsPath takes the path, its sections and its query, never a longer id', () => {
+    expect(showsPath('#/accounts/detail/a1', '#/accounts/detail/a1')).toBe(true);
+    expect(showsPath('#/accounts/detail/a1/schedule', '#/accounts/detail/a1')).toBe(true);
+    expect(showsPath('#/accounts/detail/a1/compare?with=b', '#/accounts/detail/a1')).toBe(true);
+    expect(showsPath('#/accounts/detail/a12', '#/accounts/detail/a1')).toBe(false);
+    expect(showsPath('#/accounts/detail/b', '#/accounts/detail/a1')).toBe(false);
+  });
+  test('onRevision is the run revision view and its opening form only', () => {
+    expect(onRevision('#/studio/account-types/r1?published=1', 'r1')).toBe(true);
+    expect(onRevision('#/accounts/new/r1', 'r1')).toBe(true);
+    expect(onRevision('#/accounts/new/r2', 'r1')).toBe(false);
+    expect(onRevision('#/studio/account-types/r2', 'r1')).toBe(false);
+    expect(onRevision('#/accounts/detail/x', 'r1')).toBe(false);
   });
   test('Back stops at the step after publish once the run has published', () => {
     const steps = [{ action: undefined }, { action: { kind: 'publish' } }, { action: { kind: 'open' } }, { action: undefined }] as unknown as TourStep[];

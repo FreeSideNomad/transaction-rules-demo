@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { fillText, isPreviewOnly, onDraft } from '../../lib/tour';
+import { fillText, isPreviewOnly, onDraft, showsPath } from '../../lib/tour';
 import { Button } from '../ui/button';
 import { useTour } from './tour-provider';
-import { isAbort, playStep, until } from './tour-driver';
+import { isAbort, playStep, until, whileHere } from './tour-driver';
+import { configuredAccountPath } from '../account-paths';
 import { playOpen, playPieces, playPublish } from './studio-play';
 import { TourChecklist } from './tour-checklist';
+import { usePublishing } from '../studio/draft-session';
 
 type Box = { top: number; left: number; width: number; height: number; bottom: number };
 
@@ -91,6 +93,7 @@ export function TourOverlay() {
   const stopPlay = () => { play.current?.abort(); play.current = undefined; };
   useEffect(() => stopPlay, []);
   const index = active?.index;
+  const publishRunning = usePublishing(active?.kind === 'studio' ? active.draftId ?? '' : '');
   const tourAccount = active?.accountId ?? active?.draftId;
   // Which step of which run is showing, read by a play that is still running: a play that ends after its step
   // moved on (the visitor finished it by hand, or a dialog advanced it) reports nothing on the step that followed.
@@ -105,13 +108,17 @@ export function TourOverlay() {
   // Radix hands focus back to the dialog's trigger in a timeout queued as the dialog unmounts,
   // so the card's own timeout, queued after that, runs last. Handing focus back may have scrolled the page,
   // so the step's anchor is brought back into view.
+  // A visitor typing into the page keeps focus: a build step that their own entry finished moves on without taking it
+  // from the field they are in (or tabbing to next).
   useEffect(() => {
     setPlayFailure(undefined);
     if (index === undefined) return;
-    let frame = 0, timer = 0;
+    let frame = 0, timer = 0, dialogSeen = false;
     const wait = () => {
-      if (otherDialog()) { frame = requestAnimationFrame(wait); return; }
+      if (otherDialog()) { dialogSeen = true; frame = requestAnimationFrame(wait); return; }
       timer = window.setTimeout(() => {
+        const focused = document.activeElement;
+        if (!dialogSeen && editable(focused) && !card.current?.contains(focused)) return;
         card.current?.focus();
         if (latestAnchor.current) anchorElement(latestAnchor.current)?.scrollIntoView({ block: 'nearest' });
       }, 0);
@@ -152,7 +159,9 @@ export function TourOverlay() {
   const at = active.index;
   const playing = playingAt === at;
   // A publish cannot be stopped half way: the draft is read-only until it finishes.
-  const locked = playing && active.kind === 'studio' && (step.action as { kind?: string } | undefined)?.kind === 'publish';
+  // The lock holds for as long as the publish request runs, even when the driver stopped waiting for it (a publish slower
+  // than its 30 s): the request can still commit and remove the draft.
+  const locked = active.kind === 'studio' && (step.action as { kind?: string } | undefined)?.kind === 'publish' && (playing || publishRunning);
   lockedRef.current = locked;
   const mine = where.current;
   const report = (failed: unknown) => {
@@ -187,7 +196,7 @@ export function TourOverlay() {
           await playPieces(step, { draftId: active.draftId!, signal: controller.signal });
         }
         else if (studioKind === 'publish') await playPublish(step, { draftId: active.draftId! });
-        else await playOpen(step, { signal: controller.signal });
+        else await playOpen(step, { signal: controller.signal, revision: active.revision! });
       }
       catch (failed) { report(failed); }
       finally {
@@ -197,16 +206,27 @@ export function TourOverlay() {
       return;
     }
     if (!step.action) { active.next(); return; }
+    // An action plays on the tour's account only: its buttons and dialog are found anywhere in the page, and another
+    // account (one of another run, say) can carry the same action ids. Elsewhere, Next goes back to the account first.
+    const account = active.accountId ? configuredAccountPath(active.accountId) : undefined;
+    if (!account || !showsPath(location.hash, account)) {
+      active.home();
+      setPlayFailure("Next went back to this tour's account. Press Next again to play this step.");
+      return;
+    }
     setPlayingAt(at);
     setPlayFailure(undefined);
     const controller = play.current = new AbortController();
+    const guard = whileHere(hash => showsPath(hash, account), controller.signal);
     // The account screen's onApplied calls active.applied, which advances or flags a mismatch.
     try {
-      await playStep(step, { signal: controller.signal, advanced: () => where.current !== mine });
+      try { await playStep(step, { signal: guard.signal, advanced: () => where.current !== mine }); }
+      catch (failed) { guard.rethrow(failed); }
       if (isPreviewOnly(step)) active.next();
     }
     catch (failed) { report(failed); }
     finally {
+      guard.stop();
       if (play.current === controller) play.current = undefined;
       setPlayingAt(now => (now === at ? undefined : now));
     }
@@ -242,15 +262,16 @@ export function TourOverlay() {
       {failure && <p role="alert">{failure}</p>}
       {resetFailure && <p role="alert">{resetFailure}</p>}
       {playFailure && <p role="alert">{playFailure}</p>}
-      {active.missing && <p role="alert">{active.kind === 'studio' && active.draftId && !active.accountId
-        ? "This tour's draft is gone. Reset the scenario to start again."
+      {active.missing && <p role="alert">{active.kind === 'studio' && !active.accountId
+        ? active.revision ? "This tour's published product is gone. Reset the scenario to start again."
+          : "This tour's draft is gone. Reset the scenario to start again."
         : "This tour's account is gone. Reset the scenario to start again."}</p>}
       {active.mismatch && <div role="alert" className="tour-mismatch"><p>The account now differs from the tour.</p>
         <Button variant="outline" size="sm" onClick={active.continueAnyway}>Continue anyway</Button></div>}
       <div className="tour-buttons">
-        <Button variant="outline" onClick={() => { stopPlay(); active.back(); }} disabled={!active.canBack || playing}>Back</Button>
-        <Button onClick={() => void onNext()} disabled={playing || active.missing}>{at + 1 === tour.steps.length ? 'Finish' : 'Next'}</Button>
-        <Button variant="outline" onClick={() => void onReset()} disabled={playing || resetting}>Reset scenario</Button>
+        <Button variant="outline" onClick={() => { stopPlay(); active.back(); }} disabled={!active.canBack || playing || locked}>Back</Button>
+        <Button onClick={() => void onNext()} disabled={playing || locked || active.missing}>{at + 1 === tour.steps.length ? 'Finish' : 'Next'}</Button>
+        <Button variant="outline" onClick={() => void onReset()} disabled={playing || locked || resetting}>Reset scenario</Button>
         <Button variant="ghost" disabled={locked} onClick={() => { stopPlay(); active.exit(); }}>Exit</Button>
       </div>
     </div>

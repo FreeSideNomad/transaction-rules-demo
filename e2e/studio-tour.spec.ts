@@ -106,6 +106,17 @@ test('keyboard only: Enter plays Next and Escape exits', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(progress(card)).toHaveText(atStep(2));
   await expect(card).toBeFocused();
+  // A build step plays from the keyboard too: Enter on the card fills the description, and the step moves on.
+  await page.keyboard.press('Enter');
+  await expect(progress(card)).toHaveText(atStep(3), { timeout: 30_000 });
+  await saved(page, 'pays tiered interest');
+  await expect(card).toBeFocused();
+  // Tab reaches the card's own buttons, and Enter on Next plays the next build step.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(card.getByRole('button', { name: 'Next' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(progress(card)).toHaveText(atStep(4), { timeout: 30_000 });
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
 });

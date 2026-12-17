@@ -62,6 +62,27 @@ test('a reload resumes the tour and exit keeps the account', async ({ page }) =>
   await expect(page.getByRole('link', { name: 'Open Tour · Back-value a deposit · 1', exact: true })).toBeVisible();
 });
 
+test('Next plays an action only on the tour account, never on another one', async ({ page }) => {
+  await resetWorkspace(page);
+  await page.goto('#/accounts');
+  await page.getByRole('button', { name: 'Start Back-value a deposit' }).click();
+  const card = page.getByRole('dialog', { name: 'Guided tour' });
+  await press(card, 'Next');
+  await press(card, 'Next');
+  await expect(card).toContainText('3 of 6');
+  const tourAccount = page.url();
+  // Another account with the same Deposit button.
+  await page.goto('#/accounts/tiered-savings');
+  await expect(page.locator('[data-tour="action:deposit"]')).toBeVisible();
+  await press(card, 'Next');
+  await expect(card).toContainText("Next went back to this tour's account");
+  await expect(page).toHaveURL(tourAccount);
+  await expect(card).toContainText('3 of 6');
+  await expect(page.locator('[data-tour="dialog"]')).toHaveCount(0);
+  await press(card, 'Next');
+  await expect(card).toContainText('4 of 6', { timeout: 30_000 });
+});
+
 test('different values bring up the mismatch notice and reset opens a fresh account', async ({ page }) => {
   await resetWorkspace(page);
   await page.goto('#/accounts');

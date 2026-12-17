@@ -1,5 +1,5 @@
 import type { AccountResource, TourStep } from '../account-api';
-import { configuredAccountPath } from '../components/account-paths';
+import { configuredAccountPath, openingPath } from '../components/account-paths';
 import { studioPaths } from '../components/studio/studio-routes';
 import type { SectionId } from './studio-diagnostics';
 
@@ -38,12 +38,17 @@ export function stepPath(step: TourStep, progress: TourProgress): string | undef
   return progress.accountId ? screenPath(progress.accountId, step) : undefined;
 }
 
+/** Whether a hash shows `path` itself or something under it: a sub-path or a query, never a longer id that merely starts the same. */
+export const showsPath = (hash: string, path: string) => hash.startsWith(path) && ['', '/', '?'].includes(hash.charAt(path.length));
+
 /** Whether a hash shows the given draft (any section of it), not another draft whose id merely starts the same. */
 export function onDraft(hash: string, draftId: string | undefined): boolean {
-  if (!draftId) return false;
-  const path = studioPaths.draft(draftId);
-  return hash.startsWith(path) && ['', '/', '?'].includes(hash.charAt(path.length));
+  return !!draftId && showsPath(hash, studioPaths.draft(draftId));
 }
+
+/** Whether a hash shows a run's revision view or the opening form for that revision: the only screens its open step plays on. */
+export const onRevision = (hash: string, revision: string) =>
+  [studioPaths.revision(revision), openingPath(revision), openingPath(encodeURIComponent(revision))].some(path => showsPath(hash, path));
 
 /** The index of a studio tour's publish step, or -1. */
 export const publishIndex = (steps: readonly TourStep[]) =>

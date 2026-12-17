@@ -111,7 +111,7 @@ function StepsCard({ presentation, configuration, readOnly, edit }: SectionProps
     </DropdownMenu.Root>}>
     {steps.length === 0 ? <div className="studio-empty">No steps run after the account opens.</div>
       : <ol className="studio-rule-cards">{steps.map((step, index) => <li key={index} className="studio-step">
-        <button type="button" className="studio-rule-card" data-tour={'step:' + index} aria-label={`Step ${index + 1}: ${summary(step)}`}
+        <button type="button" className="studio-rule-card" data-tour={'step:' + index} data-kind={step.kind} aria-label={`Step ${index + 1}: ${summary(step)}`}
           onClick={() => setOpen(index)}><strong>{STEP_KINDS.find(([k]) => k === step.kind)?.[1]}</strong><span>{summary(step)}</span></button>
         {!readOnly && <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild><Button type="button" variant="ghost" size="icon-sm" aria-label={`More for step ${index + 1}`}><MoreHorizontal /></Button></DropdownMenu.Trigger>

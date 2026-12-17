@@ -19,6 +19,28 @@ const nameOf = (selector: string) => {
 export const aborted = () => new DOMException('The tour step was stopped.', 'AbortError');
 export const isAbort = (failure: unknown) => failure instanceof DOMException && failure.name === 'AbortError';
 
+export const LEFT_SCREEN = "This step plays on the tour's own screen, and the page moved elsewhere. Press Next to go back to it.";
+
+/**
+ * A signal that aborts with `signal`, or as soon as the hash stops satisfying `here`: a play acts on the screen it
+ * started on, never on another account or product the visitor went to meanwhile. `rethrow` turns such a stop into
+ * the visitor-facing failure.
+ */
+export function whileHere(here: (hash: string) => boolean, signal: AbortSignal | undefined) {
+  const controller = new AbortController();
+  let left = !here(location.hash);
+  const check = () => { if (!here(location.hash)) { left = true; controller.abort(); } };
+  const forward = () => controller.abort();
+  if (left || signal?.aborted) controller.abort();
+  addEventListener('hashchange', check);
+  signal?.addEventListener('abort', forward, { once: true });
+  return {
+    signal: controller.signal,
+    rethrow(failure: unknown): never { throw left && !signal?.aborted ? new Error(LEFT_SCREEN) : failure; },
+    stop() { removeEventListener('hashchange', check); signal?.removeEventListener('abort', forward); },
+  };
+}
+
 export function sleep(ms: number, signal?: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal?.aborted) { reject(aborted()); return; }
