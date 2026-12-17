@@ -13,8 +13,8 @@ export type ActiveTour = {
   next(): void; back(): void; exit(): void; reset(): Promise<void>;
   /** Whether Back is open: never past a studio run's publish once it has published, as the draft is gone. */
   canBack: boolean;
-  /** Routes back to this step's screen. */
-  home(): void;
+  /** Routes back to this step's screen, and whether the page shows it now (its query aside). */
+  home(): void; atHome(): boolean;
   /** Called by the account screen after an action is applied to the tour account. */
   applied(before: AccountResource, after: AccountResource): void;
   mismatch: boolean; missing: boolean; continueAnyway(): void;
@@ -235,6 +235,7 @@ export function TourProvider({ api, children }: { api: AccountApi; children: Rea
       canBack: canGoBack(current.steps, progress.step, current.kind === 'studio' && progress.revision !== undefined),
       back: () => { if (canGoBack(current.steps, progress.step, current.kind === 'studio' && progress.revision !== undefined)) go(progress.step - 1); },
       home: () => { const path = stepPath(step, progress); if (path && isCurrent()) location.hash = path; },
+      atHome: () => { const path = stepPath(step, progress); return !!path && location.hash.split('?')[0] === path; },
       exit,
       // Open the fresh account first, so a failure leaves the old one in place.
       reset: async () => {

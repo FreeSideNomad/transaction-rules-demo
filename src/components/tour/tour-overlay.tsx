@@ -166,9 +166,11 @@ export function TourOverlay() {
       const held = !!active.checklist?.length && active.checklist.every(item => item.held);
       if (step.build?.length && held && (!checkpoint || active.valid)) { active.next(); return; }
       // Building and publishing act on the draft on screen: only ever the tour's own. Elsewhere, Next goes back to it first.
-      if ((step.build?.length || studioKind === 'publish') && !onDraft(location.hash, active.draftId)) {
+      // Opening acts on the revision on screen: only ever the run's own.
+      if ((step.build?.length || studioKind === 'publish') ? !onDraft(location.hash, active.draftId) : !active.atHome()) {
         active.home();
-        setPlayFailure("Next went back to this tour's draft. Press Next again to play this step.");
+        setPlayFailure(studioKind === 'open' ? "Next went back to this tour's published product. Press Next again to play this step."
+          : "Next went back to this tour's draft. Press Next again to play this step.");
         return;
       }
       setPlayingAt(at);
