@@ -264,27 +264,38 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 .tour-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 /* Its buttons stay in view when its text scrolls. */
 .tour-card .tour-buttons { position: sticky; bottom: 0; background: var(--surface); padding-block: 12px 16px; }
-/* An open dialog has the screen: the panel stays, under the dialog's backdrop. */
-.tour-card[data-aside] { z-index: 49; }
+/* An open dialog has the screen: the panel stays, under every modal backdrop (.sheet-overlay is 10, the Studio's
+   .studio-sheet-overlay 40, .dialog-overlay 50), so it never looks live while the dialog takes the pointer. */
+.tour-card[data-aside] { z-index: 9; }
+/* Menus and popovers open above the panel, so one that opens over it can still be read and used. */
+html[data-tour-panel] :is(.studio-menu, .studio-problems, .trace-menu) { z-index: 62; }
 /* While the panel shows, the body scrolls the page, in the space the panel leaves. */
 html[data-tour-panel] { overflow: hidden; }
 html[data-tour-panel] body { height: 100dvh; overflow: auto; }
 html[data-tour-panel] .shell { min-height: 100%; }
-@media (min-width: 1200px) {
+/* Range queries, so a fractional width from browser zoom (1199.5 px) still gets one layout or the other. */
+@media (width >= 1200px) {
   html[data-tour-panel] body { width: calc(100% - var(--tour-panel-width)); }
-  html[data-tour-panel] .sheet { right: var(--tour-panel-width); }
   html[data-tour-panel] .dialog-content { left: calc(50% - var(--tour-panel-width) / 2); }
 }
-@media (max-width: 1199px) {
+@media (width < 1200px) {
   .tour-card { inset: auto 0 0 0; width: auto; max-height: min(45dvh, 360px); border-left: 0; border-top: 1px solid var(--line);
     border-radius: 12px 12px 0 0; padding: 12px 16px 0; box-shadow: 0 -8px 24px #172d4422; }
   html[data-tour-panel] body { height: calc(100dvh - var(--tour-dock, 0px)); }
-  html[data-tour-panel] .sheet, html[data-tour-panel] .studio-sheet { bottom: var(--tour-dock, 0px); }
+  /* The Studio's side sheet sits on the tour sheet, and is no taller than the room left above it. */
+  html[data-tour-panel] .studio-sheet { bottom: var(--tour-dock, 0px); max-height: calc(85dvh - var(--tour-dock, 0px)); }
   /* The Studio's action bar ends the draft rather than taking more of the little room left. */
   html[data-tour-panel] .studio-bar { position: static; }
 }
-@media (min-width: 641px) and (max-width: 1199px) {
+/* Above the phone layout (max-width: 640px, where the sidebar is not sticky) the sidebar is as tall as the body. */
+@media (640px < width < 1200px) {
   html[data-tour-panel] .sidebar { height: calc(100dvh - var(--tour-dock, 0px)); }
+}
+/* A printed page is the whole page, without the tour. */
+@media print {
+  html[data-tour-panel] { overflow: visible; }
+  html[data-tour-panel] body { height: auto; width: auto; overflow: visible; }
+  .tour-card, .tour-spotlight { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .tour-spotlight { transition: none; } }
 .tour-pointer { position: fixed; top: 0; left: 0; z-index: 62; width: 18px; height: 18px; margin: -9px 0 0 -9px;

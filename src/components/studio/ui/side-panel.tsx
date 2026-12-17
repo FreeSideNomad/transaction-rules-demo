@@ -3,6 +3,8 @@ import { Dialog } from 'radix-ui';
 import { X } from 'lucide-react';
 import { Button } from '../../ui/button';
 
+// Keep in step with the `@media (max-width: 900px)` block in studio.css, which hides the section list and shows
+// the section picker at the same width: the picker carries the tour's anchor only while this query matches.
 const NARROW = '(max-width: 900px)';
 
 // Safari does not focus a button on click, so the opener is also tracked as the last control pressed.

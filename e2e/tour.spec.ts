@@ -142,7 +142,9 @@ for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) 
     // The dialog has the screen: the panel stays docked but is lowered beneath the dialog's backdrop.
     // While Radix's modal is open the body is pointer-events:none, so elementFromPoint skips the panel
     // and cannot show it painting over the dialog: compare the stacking as well.
-    await expect(card).toHaveAttribute('data-aside', '');
+    // Radix may also hide the rest of the page from the accessibility tree (aria-hidden) while its modal is open,
+    // so the panel is found by its class here, not by its role.
+    await expect(page.locator('.tour-card')).toHaveAttribute('data-aside', '');
     const z = await page.evaluate(() => ({
       panel: Number(getComputedStyle(document.querySelector('.tour-card')!).zIndex),
       overlay: Number(getComputedStyle(document.querySelector('.dialog-overlay')!).zIndex),

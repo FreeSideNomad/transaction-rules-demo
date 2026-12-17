@@ -31,9 +31,10 @@ height in `--tour-dock`, as it does today. CSS does the rest:
   1200 px and wider it is `calc(100% - 340px)` wide, below it is `calc(100dvh - var(--tour-dock))` tall. The page's
   visible area then ends exactly at the panel. A tall section, a wide table and a long ledger all scroll inside that area.
 - The sidebar, which is sticky and as tall as the window, is as tall as the body instead.
-- Overlays that use the whole window move out of the panel's way: the right-hand account sheet (`.sheet`) ends
-  at the panel, the Studio's bottom sheet (`.studio-sheet`) sits on top of the tour sheet, and a dialog is centred in
-  the space beside the panel.
+- Overlays that use the whole window move out of the panel's way: the Studio's bottom sheet (`.studio-sheet`) sits
+  on top of the tour sheet, no taller than the room left above it, and a dialog is centred in the space beside the
+  panel. While a dialog or sheet is open the panel drops beneath every modal backdrop; menus and popovers open above
+  the panel.
 - Moving the scroll between the window and the body keeps the reading position: the overlay copies `scrollY` into
   the body when the panel opens and back when it closes. The app's scroll-to-top on a new route resets both.
 

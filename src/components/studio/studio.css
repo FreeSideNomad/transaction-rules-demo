@@ -42,6 +42,8 @@
 .studio-limits { display: flex; gap: 4px; }
 .studio-limits > input { min-width: 0; width: 50%; }
 .studio-empty { padding: 18px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
+/* Keep in step with NARROW in ui/side-panel.tsx (useNarrow): below it the side panels are sheets and the section
+   picker carries the tour's anchor, so this switch to the picker must happen at the same width. */
 @media (max-width: 900px) {
   .studio-layout { grid-template-columns: minmax(0, 1fr); }
   .studio-nav { display: none; }
