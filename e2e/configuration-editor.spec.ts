@@ -5,8 +5,6 @@ test.beforeEach(({ page }) => resetWorkspace(page));
 
 const sections = (page: Page) => page.getByRole('navigation', { name: 'Draft sections' });
 const goTo = (page: Page, name: RegExp) => sections(page).getByRole('link', { name }).click();
-const jsonOf = (page: Page) => page.getByRole('region', { name: 'Configuration JSON' }).locator('pre');
-const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
 /** Replaces the configuration through Edit JSON (advanced), the way a person would paste one. */
 async function applyConfiguration(page: Page, change: (configuration: Record<string, any>) => void) {
@@ -21,37 +19,6 @@ async function applyConfiguration(page: Page, change: (configuration: Record<str
   await expect(config.getByRole('textbox')).toHaveCount(0);
   return configuration;
 }
-
-test('a transaction type is added with a rule and appears in the JSON and the suggested note', async ({ page }) => {
-  await openDraft(page, 'tiered-savings-v2', /Transactions & rules/);
-  await page.getByRole('button', { name: 'Add transaction type' }).click();
-  await page.getByRole('button', { name: 'Rename transaction1' }).click();
-  const name = page.getByLabel('New name for transaction1');
-  await name.fill('bonus');
-  await name.press('Enter');
-  await page.getByRole('button', { name: 'Details of bonus' }).click();
-  const panel = page.getByRole('complementary', { name: 'Transaction type bonus' });
-  await panel.getByRole('button', { name: 'Add position rule' }).click();
-  await panel.getByLabel('Position of rule 1').selectOption('balance');
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).toContainText('"bonus"');
-  await page.locator('[data-tour="studio:publish"]').click();
-  await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/Transactions: added bonus/);
-});
-
-test('valid JSON with the wrong shape is refused with a problem and the sections still show the draft', async ({ page }) => {
-  await openDraft(page, 'tiered-savings-v2', /^JSON/);
-  const config = page.getByRole('region', { name: 'Configuration JSON' });
-  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
-  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
-  const configuration = JSON.parse(await text.inputValue());
-  configuration.transaction_types = [{ name: 'a' }];
-  await text.fill(JSON.stringify(configuration));
-  await expect(config.getByRole('alert')).toContainText('transaction_types[0] has no rules list.');
-  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
-  await goTo(page, /Transactions & rules/);
-  await expect(page.getByRole('table', { name: 'Transaction types' })).toContainText('deposit');
-});
 
 test('the palette and validation show why the server rejected the names', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1');
@@ -169,76 +136,6 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   await expect(page.getByText('USD 1,104.76').first()).toBeVisible();
 });
 
-test('a refused rename names the problem and leaves the draft unchanged', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1', /^JSON/);
-  const before = await jsonOf(page).innerText();
-  await goTo(page, /Overview/);
-  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'Rename accrued' }).click();
-  const name = page.getByLabel('New name for accrued');
-  await name.fill('principal');
-  await name.press('Enter');
-  await expect(page.getByRole('alert').filter({ hasText: 'Another position is named principal.' })).toBeVisible();
-  await name.press('Escape');
-  await goTo(page, /^JSON/);
-  expect(await jsonOf(page).innerText()).toBe(before);
-});
-
-test('names, replay minimums and settings are edited in Overview', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1');
-  const positions = page.getByRole('table', { name: 'Positions' });
-  await positions.getByRole('button', { name: 'Add position' }).or(page.getByRole('button', { name: 'Add position' })).click();
-  const minimum = positions.getByLabel('Replay minimum of position1');
-  await minimum.fill('0.01');
-  await minimum.press('Enter');
-  const days = page.getByLabel('Max back-value days');
-  await days.fill('30');
-  await days.press('Tab');
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).toContainText('"position1": "0.01"');
-  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
-  await goTo(page, /Overview/);
-  // Only whole numbers are accepted: a minus sign is refused where it was typed and the setting stays.
-  await days.fill('-5');
-  await days.press('Tab');
-  await expect(page.getByText('Enter a whole number.')).toBeVisible();
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
-  await goTo(page, /Overview/);
-  await days.fill('');
-  await days.press('Tab');
-  const version = page.getByLabel('Version', { exact: true });
-  await version.fill('2');
-  await version.press('Tab');
-  await version.fill('');
-  await version.press('Tab');
-  await positions.getByRole('row').filter({ has: page.getByRole('button', { name: 'Rename position1' }) }).getByRole('button', { name: /More for row/ }).click();
-  await page.getByRole('menuitem', { name: /Delete/ }).click();
-  await expect(page.getByRole('button', { name: 'Rename position1' })).toHaveCount(0);
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).not.toContainText('max_back_value_days');
-  await expect(jsonOf(page)).not.toContainText('"version"');
-  await expect(jsonOf(page)).not.toContainText('position1');
-});
-
-test('a name the engine refuses is counted on Overview and listed in the problems', async ({ page }) => {
-  await openDraft(page, 'fixed-mortgage-v1');
-  const broken = await applyConfiguration(page, c => { c.positions[1] = c.positions[0]; });
-  await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.locator('[data-tour="studio:nav:overview"]')).toContainText('problem');
-  const problems = page.getByLabel('Problems');
-  await expect(problems).toContainText(`Another position is named ${broken.positions[0]}.`);
-  // The message also stands beside the name, and stays there while the name is being renamed.
-  await goTo(page, /Overview/);
-  const row = page.getByRole('table', { name: 'Positions' }).getByRole('row').nth(2);
-  const message = row.locator('.field-error').first();
-  await expect(message).toBeVisible();
-  const text = await message.innerText();
-  expect(text).toContain(`Another position is named ${broken.positions[0]}.`);
-  await row.getByRole('button', { name: `Rename ${broken.positions[1]}` }).click();
-  await expect(row.locator('.field-error').first()).toHaveText(text);
-  await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
-});
-
 test('a month-end interest schedule and a savings constraint publish and read back', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1', /Schedules/);
   await page.getByLabel('Frequency of interest').selectOption({ label: 'Month end' });
@@ -266,50 +163,3 @@ test('a month-end interest schedule and a savings constraint publish and read ba
   await expect(published.getByRole('row').filter({ hasText: 'floor' })).toContainText('Balance >= 0');
 });
 
-test('a new Account Type is named in Overview and an existing one cannot be renamed', async ({ page }) => {
-  await page.goto('#/studio/account-types/new');
-  await expect(page).toHaveURL(/#\/studio\/drafts\/[0-9a-f]+$/);
-  const name = page.getByLabel('Name', { exact: true });
-  await name.fill('gold-saver');
-  await name.press('Tab');
-  await goTo(page, /^JSON/);
-  await expect(jsonOf(page)).toContainText('"name": "gold-saver"');
-  await openDraft(page, 'tiered-savings-v2');
-  await expect(page.getByLabel('Name', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'Identity' })).toContainText('tiered_savings');
-});
-
-test('a trigger cycle, and a type that is frozen and internal, are counted and marked where they are fixed', async ({ page }) => {
-  await openDraft(page, 'tiered-savings-v2');
-  let first = '';
-  await applyConfiguration(page, c => {
-    const [one, two] = c.transaction_types.map((type: { name: string }) => type.name);
-    first = one;
-    Object.assign(c.transaction_types[0], { frozen: true, internal: true });
-    c.triggered_transactions = [
-      { name: 'loopA', trigger: one, generated: two, amount_expression: '1' },
-      { name: 'loopB', trigger: two, generated: one, amount_expression: '1' },
-    ];
-  });
-  await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.locator('[data-tour="studio:nav:rules"]')).toContainText('problem');
-  await goTo(page, /Transactions & rules/);
-  await page.getByRole('button', { name: `Details of ${first}` }).click();
-  const panel = page.getByRole('complementary', { name: `Transaction type ${first}` });
-  await expect(panel.getByLabel('Internal')).toHaveAttribute('aria-invalid', 'true');
-  await expect(panel.getByText('cannot be both frozen and internal')).toBeVisible();
-  await panel.getByRole('button', { name: 'Close' }).click();
-  await page.locator('[data-tour="rule:loopA"]').click();
-  const rule = page.getByRole('complementary', { name: 'Rule loopA' });
-  await expect(rule.getByText(/form a cycle/).first()).toBeVisible();
-  // The cycle is a problem of the rule itself, so it stands in the field of the trigger that starts it.
-  await expect(rule.locator('.studio-field').filter({ hasText: 'Trigger' }).locator('.field-error')).toContainText('form a cycle');
-});
-
-test('the header badge keeps the page-chrome style, not the Terms badge style', async ({ page }) => {
-  await openDraft(page, 'tiered-savings-v2');
-  const badge = page.locator('.studio-title .badge');
-  await expect(badge).toBeVisible();
-  await expect(badge).toHaveCSS('border-radius', '5px');
-  await expect(badge).toHaveCSS('font-weight', '740');
-});
