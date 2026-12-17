@@ -1,8 +1,10 @@
 import { createDraftStore, type DraftStore } from '../../lib/studio-drafts';
+import { onTestReset } from '../../lib/test-reset';
 
 let store: DraftStore | undefined;
 // Made on first use, so importing Studio code never touches localStorage.
 const lazy = () => store ??= createDraftStore(localStorage);
+onTestReset(() => { store = undefined; });
 
 /** The one store for this tab. Every Studio screen reads and writes drafts through it. */
 export const draftStore: DraftStore = {

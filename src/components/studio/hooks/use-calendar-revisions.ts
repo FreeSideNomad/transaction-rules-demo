@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AccountApi, CalendarRevision } from '../../../account-api';
+import { onTestReset } from '../../../lib/test-reset';
 
 // A published calendar revision never changes, so each id is fetched once per page load.
 // In-flight requests are shared, so mounts that ask together fetch once.
 const cache = new Map<string, CalendarRevision>();
 const inflight = new Map<string, Promise<CalendarRevision>>();
+onTestReset(() => { cache.clear(); inflight.clear(); });
 
 function fetchOnce(api: AccountApi, id: string): Promise<CalendarRevision> {
   let request = inflight.get(id);

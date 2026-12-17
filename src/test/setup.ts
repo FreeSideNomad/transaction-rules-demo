@@ -3,6 +3,7 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { plugin } from 'bun';
 import { afterEach, expect, setDefaultTimeout } from 'bun:test';
+import { runTestResets } from '../lib/test-reset';
 
 GlobalRegistrator.register({ url: 'http://localhost/' });
 
@@ -14,7 +15,8 @@ plugin({
 
 // Loaded only now: Testing Library binds `screen` to the `document` that exists when it is first imported.
 const [{ cleanup, configure }, matchers] = await Promise.all([import('@testing-library/react'), import('@testing-library/jest-dom/matchers')]);
-expect.extend(matchers);
+// The module's typings add a CommonJS `default` that bun's ESM import does not have.
+expect.extend(matchers as unknown as Parameters<typeof expect.extend>[0]);
 // The app marks what tours and e2e tests point at with data-tour; `getByTestId('studio:new')` finds those.
 configure({ testIdAttribute: 'data-tour' });
 // findBy… waits up to 5 s: past the 800 ms a Studio draft waits to be described (use-draft.ts), with room for a
@@ -24,6 +26,8 @@ setDefaultTimeout(20_000);
 
 afterEach(() => {
   cleanup();
+  // Module state (the draft store, caches, once-per-page flags) starts afresh too: see src/lib/test-reset.ts.
+  runTestResets();
   localStorage.clear();
   sessionStorage.clear();
   history.replaceState(null, '', '/');

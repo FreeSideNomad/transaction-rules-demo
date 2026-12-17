@@ -3,17 +3,13 @@ import { readFileSync } from 'node:fs';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfiguredAccountDetail } from './configured-accounts';
-import { fakeApi } from '../test/fake-api';
+import { fakeApi, fixture } from '../test/fake-api';
 import account from '../test/fixtures/account-credit-card.json';
 import terms from '../test/fixtures/terms-credit-card.json';
-import type { AccountDetailResource, AccountTerms } from '../account-api';
 
 const api = fakeApi({
-  getAccount: async () => account as AccountDetailResource,
-  getTerms: async (_, date) => {
-    expect(date).toBe('2026-12-31');
-    return terms as AccountTerms;
-  },
+  'GET /accounts/{id}': ({ params }) => { expect(params.id).toBe('credit-card'); return fixture(account); },
+  'GET /accounts/{id}/terms': ({ query }) => { expect(query.get('asOf')).toBe('2026-12-31'); return fixture(terms); },
 });
 
 /** The panel a heading names, as the e2e `panel()` helper finds it. */
@@ -43,7 +39,9 @@ test('the Terms tab has headed sections and rules grouped by kind with counts', 
   expect(rules.textContent).not.toContain(' · ');
 
   // A property row still expands to its timeline (its disclosure marker is CSS: see the next test).
-  const limit = [...panelElement.querySelectorAll('details')].find(details => details.textContent!.includes('Credit limit'))!;
+  const limit = Array.from(panelElement.querySelectorAll('details')).find(details => details.textContent!.includes('Credit limit'))!;
+  // The row the stylesheet rules in the next test apply to.
+  expect(limit).toHaveClass('term-detail');
   expect(limit).not.toHaveAttribute('open');
   await userEvent.click(limit.querySelector('summary')!);
   expect(limit).toHaveAttribute('open');

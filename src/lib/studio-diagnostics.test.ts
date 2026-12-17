@@ -16,7 +16,7 @@ test.each([
   ['/names/0', 'json'],
   // boundary-safe prefixes
   ['/calendarsx/0', 'json'], ['/configurationx/name', 'json'], ['/presentationx/opening', 'json'],
-])('%s → %s', (pointer, section) => expect(sectionOf(pointer)).toBe(section));
+])('%s → %s', (pointer, section) => expect<string>(sectionOf(pointer)).toBe(section));
 
 // Pointers as the engine's presentation validator reports them under `presentation_invalid`: bare, document-relative.
 test.each([
@@ -24,7 +24,7 @@ test.each([
   ['/overview/featured_positions', 'screen'], ['/ledger', 'screen'], ['/schedule', 'screen'],
   ['/positions/balance/label', 'overview'], ['/transaction_types/deposit/label', 'rules'],
   ['/presentation_version', 'json'], ['', 'json'],
-])('presentation bare %s → %s', (pointer, section) => expect(sectionOf(pointer, 'presentation')).toBe(section));
+])('presentation bare %s → %s', (pointer, section) => expect<string>(sectionOf(pointer, 'presentation')).toBe(section));
 
 test('a bare presentation pointer without the source is not a presentation pointer', () => {
   expect(sectionOf('/opening/fields/0')).toBe('json');

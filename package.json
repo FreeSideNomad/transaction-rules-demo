@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
     "build:engine": "cargo build --locked --manifest-path engine/Cargo.toml --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir public/engine engine/target/wasm32-unknown-unknown/release/transaction_rules_browser.wasm",
     "generate:api": "bun scripts/generate-api.ts",
     "lint:api": "redocly lint api/openapi.yaml"
@@ -29,6 +30,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
+    "@types/bun": "^1.4.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5",

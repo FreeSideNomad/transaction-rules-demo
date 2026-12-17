@@ -1,12 +1,20 @@
 import { expect, test } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { fakeApi } from '../../test/fake-api';
+import { fakeApi, fixture, pending } from '../../test/fake-api';
 import { renderStudio } from '../../test/render';
 import tieredSavings from '../../test/fixtures/account-type-tiered-savings-v2.json';
 import describeTieredSavings from '../../test/fixtures/describe-tiered-savings-v2.json';
 import vocabularyTieredSavings from '../../test/fixtures/vocabulary-tiered-savings-v2.json';
-import type { AccountTypeValidation, ExpressionVocabulary, PublishedAccountType } from '../../account-api';
+import calendars from '../../test/fixtures/calendars.json';
+import type { CalendarRevision } from '../../account-api';
+
+/** GET /calendar-revisions, whole or for one lineage (`?lineage=`), from the seeded calendars. */
+const calendarRevisions = ({ query }: { query: URLSearchParams }): CalendarRevision[] => {
+  const all = fixture<CalendarRevision[]>(calendars);
+  const lineage = query.get('lineage');
+  return lineage === null ? all : all.filter(revision => revision.lineage === lineage);
+};
 
 // Tour anchors are data-tour attributes; the preload makes them Testing Library's test ids.
 const at = (key: string) => screen.findByTestId(key);
@@ -14,13 +22,13 @@ const at = (key: string) => screen.findByTestId(key);
 test('a blank draft carries the anchors the tours build with', async () => {
   const user = userEvent.setup({ delay: null });
   const api = fakeApi({
-    listTypes: async () => [tieredSavings as PublishedAccountType],
-    listAccounts: async () => [],
-    listTours: async () => [],
+    'GET /account-type-revisions': () => [fixture(tieredSavings)],
+    'GET /accounts': () => [],
+    'GET /tours': () => [],
     // The engine's answer is not needed for the anchors: the draft stays "checking".
-    describeType: () => new Promise(() => undefined),
-    expressionVocabulary: () => new Promise(() => undefined),
-    listCalendars: async () => [],
+    'POST /account-type-validations': () => pending(),
+    'POST /expression-vocabularies': () => pending(),
+    'GET /calendar-revisions': calendarRevisions,
   });
   renderStudio('#/studio/account-types', api);
   await user.click(await at('studio:new'));
@@ -61,14 +69,14 @@ test('a blank draft carries the anchors the tours build with', async () => {
 test('an edit draft of a seeded type carries the row, panel and menu anchors', async () => {
   const user = userEvent.setup({ delay: null });
   const api = fakeApi({
-    getType: async revision => {
-      expect(revision).toBe('tiered-savings-v2');
-      return tieredSavings as PublishedAccountType;
+    'GET /account-type-revisions/{revision}': ({ params }) => {
+      expect(params.revision).toBe('tiered-savings-v2');
+      return fixture(tieredSavings);
     },
-    listTypes: async () => [tieredSavings as PublishedAccountType],
-    describeType: async () => describeTieredSavings as AccountTypeValidation,
-    expressionVocabulary: async () => vocabularyTieredSavings as ExpressionVocabulary,
-    listCalendars: async () => [],
+    'GET /account-type-revisions': () => [fixture(tieredSavings)],
+    'POST /account-type-validations': () => fixture(describeTieredSavings),
+    'POST /expression-vocabularies': () => fixture(vocabularyTieredSavings),
+    'GET /calendar-revisions': calendarRevisions,
   });
   renderStudio('#/studio/account-types/tiered-savings-v2/edit', api);
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/studio\/drafts\/[0-9a-f]+$/));

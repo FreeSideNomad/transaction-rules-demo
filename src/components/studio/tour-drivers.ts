@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { OpeningForm } from '../../account-api';
 import type { SectionId } from '../../lib/studio-diagnostics';
+import { onTestReset } from '../../lib/test-reset';
 
 /**
  * What a guided tour can ask the Studio to do. Each one is a thin handler a Studio component registers; it goes through
@@ -24,6 +25,7 @@ let wait = 10_000;
 /** How long a call waits for its handler; tests shorten it. */
 export function setDriverWait(ms: number) { wait = ms; }
 const handlers: { [K in keyof StudioDrivers]?: StudioDrivers[K] } = {};
+onTestReset(() => { wait = 10_000; for (const name of Object.keys(handlers) as (keyof StudioDrivers)[]) delete handlers[name]; });
 
 /** Registers the handler of a driver and returns the function that removes it; a later registration replaces an earlier one. */
 export function registerDriver<K extends keyof StudioDrivers>(name: K, run: StudioDrivers[K]): () => void {

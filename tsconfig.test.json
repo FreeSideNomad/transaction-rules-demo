@@ -1,0 +1,7 @@
+{
+  // Type-checks the tests (`bun run typecheck:test`); tsconfig.json leaves them out of the app build.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["vite/client", "bun"] },
+  "include": ["src"],
+  "exclude": []
+}

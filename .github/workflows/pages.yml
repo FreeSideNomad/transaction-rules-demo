@@ -63,6 +63,9 @@ jobs:
       - name: Test the front-end modules
         run: bun test src
 
+      - name: Type-check the front-end tests
+        run: bun run typecheck:test
+
       - name: Check the generated API files
         env:
           REDOCLY_TELEMETRY: 'off'

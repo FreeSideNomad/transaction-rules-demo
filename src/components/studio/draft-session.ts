@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { onTestReset } from '../../lib/test-reset';
 
 /**
  * What every workspace on a draft must agree on while the app is open, in memory only: a reload ends a publish request,
@@ -11,6 +12,8 @@ export function createDraftSession() {
   const mounted = new Map<string, number>();
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach(listener => listener());
+  // A publish a test left waiting must not lock the next test's draft.
+  onTestReset(() => { publishing.clear(); mounted.clear(); });
   return {
     /** Locks the draft; false when it is locked already. */
     begin(id: string): boolean { if (publishing.has(id)) return false; publishing.add(id); changed(); return true; },

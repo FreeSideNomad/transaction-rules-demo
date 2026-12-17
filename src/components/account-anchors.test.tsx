@@ -2,8 +2,7 @@ import { expect, test } from 'bun:test';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfiguredAccountDetail, OpenConfiguredAccount } from './configured-accounts';
-import type { AccountDetailResource, type AccountResource, type PreviewResource, type PublishedAccountType } from '../account-api';
-import { fakeApi, problem } from '../test/fake-api';
+import { fakeApi, fixture, problem } from '../test/fake-api';
 import tieredSavings from '../test/fixtures/account-type-tiered-savings-v2.json';
 import preview from '../test/fixtures/preview-opening-tiered-savings-v2.json';
 import opened from '../test/fixtures/opened-tiered-savings-v2.json';
@@ -15,16 +14,16 @@ const at = (key: string) => screen.findByTestId(key);
 test('the open account page carries its anchors', async () => {
   const user = userEvent.setup({ delay: null });
   const api = fakeApi({
-    getType: async () => tieredSavings as PublishedAccountType,
+    'GET /account-type-revisions/{revision}': () => fixture(tieredSavings),
     // The request engine/src/tests/ui_fixtures.rs made for this fixture.
-    previewOpeningForm: async (revision, form) => {
-      expect([revision, form]).toEqual(['tiered-savings-v2',
-        { mode: 'live', opened_on: '2026-12-01', currency: 'USD', values: { initial_deposit: '100', margin_percent: '0' } }]);
-      return preview as PreviewResource;
+    'POST /account-opening-previews': ({ body }) => {
+      expect(body).toEqual({ productRevision: 'tiered-savings-v2',
+        form: { mode: 'live', opened_on: '2026-12-01', currency: 'USD', values: { initial_deposit: '100', margin_percent: '0' } } });
+      return fixture(preview);
     },
-    openAccount: async (label, previewId) => {
-      expect([label, previewId]).toEqual(['Anchors', preview.id]);
-      return opened as AccountResource;
+    'POST /accounts': ({ body }) => {
+      expect(body).toEqual({ label: 'Anchors', previewId: preview.id });
+      return fixture(opened);
     },
   });
   const { container } = render(<OpenConfiguredAccount revision="tiered-savings-v2" api={api} />);
@@ -45,12 +44,12 @@ test('the open account page carries its anchors', async () => {
 test('the action dialog carries its anchors', async () => {
   const user = userEvent.setup({ delay: null });
   const api = fakeApi({
-    getAccount: async () => account as AccountDetailResource,
+    'GET /accounts/{id}': () => fixture(account),
     // The request engine/src/tests/ui_fixtures.rs made for this fixture.
-    previewAction: async (id, revision, action) => {
-      expect([id, revision, action]).toEqual([opened.id, 1,
-        { kind: 'post', transaction_type: 'withdrawal', amount: '99999999', value_date: '2026-12-01' }]);
-      throw problem(422, refused);
+    'POST /accounts/{id}/previews': ({ params, headers, body }) => {
+      expect([params.id, headers.get('if-match'), body]).toEqual([opened.id, '"1"',
+        { action: { kind: 'post', transaction_type: 'withdrawal', amount: '99999999', value_date: '2026-12-01' } }]);
+      return problem(422, refused);
     },
   });
   render(<ConfiguredAccountDetail id={opened.id} api={api} />);

@@ -12,9 +12,11 @@ import { DuplicateDialog, createDuplicate } from './duplicate-dialog';
 import { draftStore } from './drafts-context';
 import { studioPaths } from './studio-routes';
 import { settled, useDriver } from './tour-drivers';
+import { onTestReset } from '../../lib/test-reset';
 
 // The unreadable-drafts notice is shown once per page load, not on every return to the catalog.
 let droppedShown = false;
+onTestReset(() => { droppedShown = false; });
 
 function ago(iso: string, now = Date.now()) {
   const seconds = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));

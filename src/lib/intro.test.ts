@@ -15,8 +15,9 @@ class MemoryStorage implements Storage {
   setItem(key: string, value: string) { this.items.set(key, value); }
 }
 
+// A tour summary as the API sends it; some tests leave `kind` out, as summaries from older seeds did.
 const tour = (id: string, order: number, kind?: string): IntroTour =>
-  ({ id, title: id, summary: id + ' summary', order, steps: 5, ...(kind ? { kind } : {}) });
+  ({ id, title: id, summary: id + ' summary', order, steps: 5, ...(kind ? { kind } : {}) }) as IntroTour;
 
 describe('shouldAutoplay', () => {
   const base = { seen: false, tourInProgress: false, automated: false, forced: false };

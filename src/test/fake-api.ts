@@ -1,25 +1,87 @@
-import { AccountHttpError, type AccountApi, type Diagnostic } from '../account-api';
+import type { AccountApi, Diagnostic } from '../account-api';
+import { createRestAccountApi } from '../account-rest-api';
+import type { paths } from '../api/schema';
 
-// Every method of AccountApi, so a method added to the interface fails type checking here until it is listed.
-const methods: Record<keyof AccountApi, true> = {
-  describeType: true, validateExpression: true, expressionVocabulary: true, publishType: true, listTypes: true, getType: true,
-  listCalendars: true, getCalendar: true, publishCalendar: true, listHolidaySets: true, getHolidaySet: true,
-  previewOpening: true, previewOpeningForm: true, compareTypes: true, openAccount: true, listAccounts: true, getAccount: true,
-  getTerms: true, compareAccounts: true, getChart: true, getPostings: true, previewAction: true, applyAction: true,
-  listTours: true, getTour: true, openTourAccount: true, deleteAccount: true, resetWorkspace: true, exportWorkspace: true,
-  importWorkspace: true,
-};
+// A fake of the REST API, not of AccountApi: components get the app's real client (createRestAccountApi), whose
+// transport answers from the routes a test gives. So the client's paths, If-Match headers and error mapping
+// (412 → AccountRevisionConflict, 409 → LineageConflict) run in every component test.
 
-/** An AccountApi for component tests: each method not given in `overrides` rejects with "not stubbed: <name>". */
-export function fakeApi(overrides: Partial<AccountApi> = {}): AccountApi {
-  const api = {} as Record<keyof AccountApi, unknown>;
-  for (const name of Object.keys(methods) as (keyof AccountApi)[]) {
-    api[name] = overrides[name] ?? (() => Promise.reject(new Error('not stubbed: ' + name)));
-  }
-  return api as AccountApi;
+type Method = 'get' | 'post' | 'delete';
+type Operation<P extends keyof paths, M extends Method> = NonNullable<paths[P][M]>;
+/** `'GET /accounts/{id}'`, … : every operation in api/openapi.yaml. */
+export type Route = { [P in keyof paths]: { [M in Method]: paths[P][M] extends undefined | never ? never : `${Uppercase<M>} ${P}` }[Method] }[keyof paths];
+type Parts<R extends Route> = R extends `${infer M} ${infer P}` ? [Lowercase<M> & Method, P & keyof paths] : never;
+type Op<R extends Route> = Operation<Parts<R>[1], Parts<R>[0]>;
+type Json<T> = T extends { content: { 'application/json': infer B } } ? B : never;
+type Success<O> = O extends { responses: infer Rs } ? { [S in keyof Rs]: S extends 200 | 201 ? Json<Rs[S]> : never }[keyof Rs] : never;
+type RequestBody<O> = O extends { requestBody?: { content: { 'application/json': infer B } } } ? B : undefined;
+
+/** A reply other than the operation's success body: an error, or 204. */
+export class Reply { constructor(readonly status: number, readonly body?: unknown) {} }
+
+export interface RouteRequest<R extends Route> {
+  /** Path parameters by name, decoded. */
+  params: Record<string, string>;
+  query: URLSearchParams;
+  headers: Headers;
+  body: RequestBody<Op<R>>;
 }
 
-/** The error the REST client throws for a problem response, e.g. an engine refusal read from a fixture. */
-export function problem(status: number, body: { code: string; detail: string; diagnostics?: Diagnostic[] }): AccountHttpError {
-  return new AccountHttpError(status, body.code, body.detail, body.diagnostics);
+/** What a route answers: the operation's success body (sent as 200), or a `reply`/`problem`. */
+export type Handler<R extends Route> = (request: RouteRequest<R>) => Success<Op<R>> | Reply | Promise<Success<Op<R>> | Reply>;
+export type Routes = { [R in Route]?: Handler<R> };
+
+/** An answer with any status and body. */
+export const reply = (status: number, body?: unknown) => new Reply(status, body);
+
+/** A problem response as the engine sends one (`code`, `detail`, optional `diagnostics`), e.g. read from a fixture. */
+export const problem = (status: number, body: { code: string; detail: string; diagnostics?: Diagnostic[] }): Reply => reply(status, body);
+
+/** Never answers: the screen stays waiting (an engine check "running", say). */
+export const pending = <T>(): Promise<T> => new Promise(() => undefined);
+
+/**
+ * A fixture as the type a route answers. JSON imports widen string unions to `string`, so this is the one cast
+ * component tests make; the files come from engine/src/tests/ui_fixtures.rs, which keeps them true to the engine.
+ */
+export const fixture = <T>(json: unknown): T => json as T;
+
+/** The path parameters if `path` fits `template` (`/accounts/{id}`), segment by segment. */
+function match(template: string, path: string): Record<string, string> | undefined {
+  const want = template.split('/'), got = path.split('/');
+  if (want.length !== got.length) return undefined;
+  const params: Record<string, string> = {};
+  for (const [i, part] of want.entries()) {
+    const name = /^\{(\w+)\}$/.exec(part)?.[1];
+    if (name && got[i]) params[name] = decodeURIComponent(got[i]);
+    else if (part !== got[i]) return undefined;
+  }
+  return params;
+}
+
+const json = (status: number, body: unknown) => new Response(body === undefined ? null : JSON.stringify(body), {
+  status, headers: body === undefined ? {} : { 'content-type': 'application/json' },
+});
+
+/**
+ * The app's REST client over a fake server that answers from `routes`. A request no route answers gets
+ * 501 `not_stubbed`, which the client throws as an AccountHttpError saying "not stubbed: GET /…".
+ */
+export function fakeApi(routes: Routes = {}): AccountApi {
+  const base = new URL('http://localhost/');
+  const prefix = new URL('api/v1', base).pathname;
+  return createRestAccountApi(base, async request => {
+    const url = new URL(request.url);
+    const path = url.pathname.slice(prefix.length);
+    const text = await request.text();
+    for (const [route, handler] of Object.entries(routes) as [string, Handler<Route>][]) {
+      const [method, template] = route.split(' ');
+      const params = method === request.method ? match(template, path) : undefined;
+      if (!params) continue;
+      const body = text ? JSON.parse(text) : undefined;
+      const answer = await handler({ params, query: url.searchParams, headers: request.headers, body });
+      return answer instanceof Reply ? json(answer.status, answer.body) : json(200, answer);
+    }
+    return json(501, { code: 'not_stubbed', detail: `not stubbed: ${request.method} ${path}` });
+  });
 }
