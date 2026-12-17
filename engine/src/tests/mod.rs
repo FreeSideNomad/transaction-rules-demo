@@ -4,8 +4,8 @@ mod conformance;
 mod catalog;
 mod chart;
 mod coverage;
-mod every_account_type;
 mod credit_card;
+mod every_account_type;
 mod fixed_positions;
 #[cfg(not(target_family = "wasm"))]
 mod holiday_fixtures;

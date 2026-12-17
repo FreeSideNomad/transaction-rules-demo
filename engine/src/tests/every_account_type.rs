@@ -78,6 +78,12 @@ fn create_and_open(
         json!(label),
         "{name}"
     );
+    assert_eq!(
+        published.body["lineage"],
+        json!(format!("ui_{name}")),
+        "{name}"
+    );
+    assert_eq!(published.body["number"], json!(1), "{name}");
     let revision = published.body["product_revision"].as_str().unwrap();
 
     let preview = post(
@@ -96,6 +102,20 @@ fn create_and_open(
     );
     assert_eq!(opened.status, 201, "{name}: {}", opened.body);
     assert_eq!(opened.body["revision"], json!(1), "{name}");
+    assert_eq!(
+        opened.body["label"],
+        json!(format!("Studio copy of {original_label}")),
+        "{name}"
+    );
+    let id = opened.body["id"].as_str().unwrap();
+    let read = get(app, &format!("/api/v1/accounts/{id}"));
+    assert_eq!(read.status, 200, "{}", read.body);
+    assert_eq!(read.body["record"]["label"], opened.body["label"], "{name}");
+    assert_eq!(
+        read.body["product"]["product_revision"],
+        json!(revision),
+        "{name}"
+    );
     opened.body
 }
 
@@ -108,15 +128,20 @@ fn there_are_at_least_21_bundled_account_types() {
 fn every_bundled_account_type_is_published_as_a_new_lineage_and_opens_an_account() {
     let app = app();
     for bundle in BUNDLES {
-        let account = create_and_open(&app, bundle, false);
-        let id = account["id"].as_str().unwrap();
-        let read = get(&app, &format!("/api/v1/accounts/{id}"));
-        assert_eq!(read.status, 200, "{}", read.body);
-        assert!(
-            read.body["record"]["label"]
-                .as_str()
-                .unwrap()
-                .starts_with("Studio copy of ")
-        );
+        create_and_open(&app, bundle, false);
     }
+}
+
+#[test]
+fn a_type_that_names_a_calendar_is_refused_when_none_is_bound() {
+    let app = app();
+    let bundle = BUNDLES
+        .iter()
+        .find(|bundle| bundle.configuration.contains("settlement_fixture"))
+        .unwrap();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        create_and_open(&app, bundle, true)
+    }));
+    let message = *result.unwrap_err().downcast::<String>().unwrap();
+    assert!(message.contains("unknown_calendar"), "{message}");
 }
