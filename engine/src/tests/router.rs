@@ -15,10 +15,10 @@ const VALIDATIONS: &str = "/api/v1/account-type-validations";
 const APPLY: &str = "/api/v1/accounts/tiered-savings/previews/missing/apply";
 const JSON: (&str, &str) = ("content-type", "application/json");
 
-struct Reply {
-    status: u16,
-    headers: HeaderMap,
-    body: Value,
+pub(super) struct Reply {
+    pub(super) status: u16,
+    pub(super) headers: HeaderMap,
+    pub(super) body: Value,
 }
 
 impl Reply {
@@ -29,7 +29,7 @@ impl Reply {
     }
 }
 
-fn app() -> Router {
+pub(super) fn app() -> Router {
     let service = Arc::new(Service::new(Arc::new(crate::tests::seeded_store())));
     block_on(service.ensure_seeded()).unwrap();
     router(service)
@@ -59,11 +59,11 @@ fn send(app: &Router, method: &str, uri: &str, headers: &[(&str, &str)], body: &
     }
 }
 
-fn get(app: &Router, uri: &str) -> Reply {
+pub(super) fn get(app: &Router, uri: &str) -> Reply {
     send(app, "GET", uri, &[], "")
 }
 
-fn post(app: &Router, uri: &str, body: Value) -> Reply {
+pub(super) fn post(app: &Router, uri: &str, body: Value) -> Reply {
     send(app, "POST", uri, &[JSON], &body.to_string())
 }
 

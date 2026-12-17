@@ -4,3 +4,5 @@
 |---|---|---|---|
 | engine/src/repo/sqlite.rs::a_restored_snapshot_drops_every_later_write | `restore_snapshot` made a no-op (locks, returns Ok) | `assertion failed: block_on(store.account_type("reserve-v2")).unwrap().is_none()` | yes |
 | e2e/isolation.spec.ts › the next test starts on the seeded workspace with empty local storage | `E2E_SKIP_RESTORE=1` (pages handed out without restoring the snapshot) | `Expected length: 11, Received length: 12` (the previous test's calendar revision) | yes |
+| engine/src/tests/every_account_type.rs::there_are_at_least_21_bundled_account_types | raised the threshold from 21 to 99 (every_account_type.rs:104) | bundle count assertion failed | yes |
+| engine/src/tests/every_account_type.rs::every_bundled_account_type_is_published_as_a_new_lineage_and_opens_an_account | published without binding calendars (create_and_open `skip_calendars` true) | calendar_mortgage: 422 configuration_invalid, unknown_calendar settlement_fixture | yes |
