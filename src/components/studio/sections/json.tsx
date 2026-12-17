@@ -59,7 +59,7 @@ function JsonPane({ title, path, value, editable, busy, hint, pending, setPendin
     {reported.map((d, i) => <p key={i} className="field-error studio-json-hint">{d.message}</p>)}
     {copyFailed && <p role="status" className="studio-empty">Couldn't copy. Select the text and copy it yourself.</p>}
     {text === undefined
-      ? <pre className="mono studio-json" tabIndex={0}>{shown}</pre>
+      ? <pre className="mono studio-json" tabIndex={0} aria-label={title}>{shown}</pre>
       : <div className="studio-json-edit">
         <textarea className="mono studio-json" aria-label={title.replace('JSON', 'JSON text')} spellCheck={false} rows={18} value={text}
           onChange={event => type(event.target.value)} />

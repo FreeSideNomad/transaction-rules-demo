@@ -1,4 +1,4 @@
-import { labelOf, originLabels, type Origin } from '../../../../lib/presentation';
+import { labelWithin, originLabels, type Origin } from '../../../../lib/presentation';
 import { setLedger, setSchedule } from '../../../../lib/presentation-edit';
 import { DiagnosticText, useDiagnostics } from '../../diagnostics-context';
 import { SectionCard } from '../../ui';
@@ -14,7 +14,7 @@ export function LedgerCard({ presentation, names, display, readOnly, edit }: Sec
   const apply = useApply(edit);
   const ledger = presentation?.ledger ?? {};
   const options = [...COLUMNS.map(([value, label]) => ({ value, label })),
-    ...(names?.positions ?? []).map(name => ({ value: 'running:' + name, label: 'Running ' + labelOf(display?.positions ?? [], name) }))];
+    ...(names?.positions ?? []).map(name => ({ value: 'running:' + name, label: 'Running ' + labelWithin(display?.positions ?? [], presentation?.positions, name) }))];
   const columns = ledger.columns ?? display?.ledger.columns ?? COLUMNS.map(([value]) => value);
   const filters = ledger.default_filters ?? display?.ledger.default_filters;
   const setFilters = (next: NonNullable<typeof filters>) => apply(p => setLedger(p, { default_filters: next }));

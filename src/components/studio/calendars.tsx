@@ -1,3 +1,4 @@
+import { requestFailure } from '../../lib/request-failure';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountApi, CalendarRevision, PublishedAccountType } from '../../account-api';
 import { holidayYears, isoDay, weekendDays } from '../../lib/calendar-days';
@@ -33,7 +34,7 @@ export function CalendarCatalog({ api }: { api: AccountApi }) {
       if (!active) return;
       setCalendars(found);
       setTypes(published);
-    }).catch(failure => { if (active) setError(String(failure)); });
+    }).catch(failure => { if (active) setError(requestFailure(failure)); });
     return () => { active = false; };
   }, [api]);
   const rows = latestByLineage(calendars ?? []);
@@ -82,7 +83,7 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
       const initial = years.some(entry => entry.year === thisYear) ? thisYear : years[0]?.year ?? thisYear;
       setRevision(found); setHistory(lineage); setTypes(published);
       setYear(initial); setMonth(initial + '-01');
-    })().catch(failure => { if (active) setError(String(failure)); });
+    })().catch(failure => { if (active) setError(requestFailure(failure)); });
     return () => { active = false; };
   }, [api, id]);
   const holidays = useMemo(() => revision ? holidaysOf(revision.calendar) : [], [revision]);
@@ -117,7 +118,7 @@ export function CalendarPage({ api, id }: { api: AccountApi; id: string }) {
       if (bound !== draft) draftStore.save(bound);
       setError('');
       window.location.hash = studioPaths.draft(draft.id, 'schedules');
-    } catch (failure) { if (here()) setError(`The draft of ${typeLabel(type)} could not be opened. ${String(failure)}`); }
+    } catch (failure) { if (here()) setError(`The draft of ${typeLabel(type)} could not be opened. ${requestFailure(failure)}`); }
   };
 
   return <>

@@ -121,6 +121,8 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
         href={section => studioPaths.draft(id, section)} open={open} onOpenChange={setOpen} />}
       {!invalid && validation.state === 'unreachable' && <>Couldn't validate <Button type="button" variant="outline" size="sm" onClick={() => void validateNow()}>Retry</Button></>}
     </span>
+    {state.baseFailed && !base && <><span aria-hidden="true"> · </span>
+      <span role="alert">Couldn't load the base revision <Button type="button" variant="outline" size="sm" onClick={state.retryBase}>Retry</Button></span></>}
     {stale && <a className="badge studio-warn" href={studioPaths.draftCompare(id, stale.product_revision)} onClick={saveBeforeLeaving}>Revision {stale.number} is now the latest</a>}
   </>;
   return <StickyActionBar status={status}>
@@ -132,7 +134,10 @@ function DraftBar({ api, state, id, base, latest, problems, hasClientProblems, o
       : <Button asChild variant="outline"><a data-tour="studio:compare" href={studioPaths.draftCompare(id)}
         title={saveFailed ? "The draft couldn't be saved, so it can't be compared yet. Retry the save first." : undefined}
         onClick={saveBeforeLeaving}>Compare</a></Button>}
-    <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} onClick={() => setPublishing(true)}>Publish…</Button>
+    {/* A disabled button cannot take focus, so its reason is also in the page, where a screen reader and the eye find it. */}
+    {blocked && <span id={`publish-reason-${id}`} className="studio-publish-reason">{blocked}</span>}
+    <Button type="button" data-tour="studio:publish" disabled={!!blocked} title={blocked} aria-describedby={blocked ? `publish-reason-${id}` : undefined}
+      onClick={() => setPublishing(true)}>Publish…</Button>
     <PublishDialog api={api} state={state} latest={latest} blocked={blocked} open={publishing} onOpenChange={next => { setPublishing(next); if (!next) { auto?.reject(new Error('publish: the dialog was closed before the publish finished.')); setAuto(undefined); } }} auto={auto} />
   </StickyActionBar>;
 }

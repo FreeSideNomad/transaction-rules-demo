@@ -20,4 +20,5 @@ test('one check serves the bar and the dialog', () => {
   expect(publishBlocked({ baseMissing: false, validation: { state: 'running', diagnostics: [] }, draft: edit }, base, false)).toBe('Checking the draft…');
   expect(publishBlocked({ baseMissing: false, validation: valid, draft: edit }, undefined, false)).toContain('Loading');
   expect(publishBlocked({ baseMissing: true, validation: valid, draft: edit }, base, false)).toContain('no longer exists');
+  expect(publishBlocked({ baseMissing: false, baseFailed: true, validation: valid, draft: edit }, undefined, false)).toContain("couldn't be loaded");
 });

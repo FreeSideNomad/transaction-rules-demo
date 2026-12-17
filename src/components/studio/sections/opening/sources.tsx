@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Field, Presentation, Source } from '../../../../lib/presentation-doc';
-import { labelOf } from '../../../../lib/presentation';
+import { labelWithin } from '../../../../lib/presentation';
 import { setSource } from '../../../../lib/presentation-edit';
 import { DiagnosticText } from '../../diagnostics-context';
 import { OpeningTransactionEditor } from './opening-transaction-editor';
@@ -22,8 +22,8 @@ export function SourcesCard({ presentation, names, display, readOnly, edit }: Se
   const [pending, setPending] = useState<Partial<Record<string, 'field'>>>({});
   const fields = presentation?.opening?.fields ?? [];
   const rows: Row[] = names ? [
-    ...names.properties.map((name): Row => ({ kind: 'properties', name, label: labelOf(display?.properties ?? [], name) })),
-    ...names.dates.map((name): Row => ({ kind: 'dates', name, label: name })),
+    ...names.properties.map((name): Row => ({ kind: 'properties', name, label: labelWithin(display?.properties ?? [], presentation?.properties, name) })),
+    ...names.dates.map((name): Row => ({ kind: 'dates', name, label: labelWithin(display?.dates ?? [], presentation?.dates, name) })),
   ] : [];
   const sourceOf = (row: Row): Source | undefined => presentation?.opening?.[row.kind]?.[row.name];
   const write = (row: Row, source: Source | undefined) => apply(p => setSource(p, row.kind, row.name, source));

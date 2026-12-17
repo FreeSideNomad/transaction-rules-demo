@@ -81,6 +81,9 @@ test('Publish waits while the draft has problems and says why', async ({ page })
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(publish).toBeDisabled();
   await expect(publish).toHaveAttribute('title', /Fix the problems/);
+  // A disabled button takes no focus: the reason is in the page too, and names the button.
+  await expect(page.locator('.studio-publish-reason')).toHaveText(/Fix the problems/);
+  await expect(publish).toHaveAccessibleDescription(/Fix the problems/);
 });
 
 test('a calendar changed elsewhere stops publishing and can be reloaded from its latest revision', async ({ page }) => {
