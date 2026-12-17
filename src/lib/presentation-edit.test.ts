@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Presentation } from './presentation-doc';
-import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, toggleLinePosition, newChartLineId, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening } from './presentation-edit';
+import { actionInputs, moveItem, setAccountType, setActionKind, setActions, setLabel, setLedger, setOverview, setSchedule, setTransactionLabel, toggleLinePosition, newChartLineId, addField, addGroupKeepingFields, placeField, addGroup, moveField, newFieldId, removeField, removeGroup, setSource, setSteps, updateField, updateGroup, updateOpening, toggleMode, modeLocked } from './presentation-edit';
 
 const mortgage = (): Presentation => ({
   presentation_version: 1,
@@ -190,5 +190,19 @@ describe('new chart line ids', () => {
     expect(newChartLineId({ scales: 'shared', areas: [{ id: 'line1', label: 'Paid', add: ['payment'] }] })).toBe('line2');
     expect(newChartLineId({ scales: 'shared', lines: [{ id: 'line2', label: 'B', positions: ['b'] }],
       areas: [{ id: 'line1', label: 'Paid', add: ['payment'] }] })).toBe('line3');
+  });
+});
+
+describe('opening modes', () => {
+  const offered = ['live', 'forecast'] as const;
+  test('unticking one of two leaves the other; ticking it back leaves modes out, as every mode is offered', () => {
+    expect(toggleMode(offered, offered, 'forecast', false)).toEqual(['live']);
+    expect(toggleMode(offered, ['live'], 'forecast', true)).toBeUndefined();
+    expect(toggleMode(offered, ['forecast'], 'live', true)).toBeUndefined();
+  });
+  test('the last mode chosen cannot be unticked, and either can be once both are chosen', () => {
+    expect(modeLocked(['live'], 'live')).toBe(true);
+    expect(modeLocked(['live'], 'forecast')).toBe(false);
+    expect(modeLocked(['live', 'forecast'], 'live')).toBe(false);
   });
 });

@@ -19,6 +19,15 @@ export function updateOpening(doc: Presentation, patch: Partial<Opening>): Prese
   return withOpening(doc, opening => ({ ...opening, ...patch }));
 }
 
+/** The modes chosen once `mode` is ticked or unticked, in the offered order; undefined when every offered mode is chosen, which the document leaves out. */
+export function toggleMode<M extends string>(offered: readonly M[], chosen: readonly M[], mode: M, on: boolean): M[] | undefined {
+  const next = offered.filter(item => item === mode ? on : chosen.includes(item));
+  return next.length === offered.length ? undefined : next;
+}
+
+/** The last chosen mode cannot be unticked: an account must open in some mode. */
+export const modeLocked = <M extends string>(chosen: readonly M[], mode: M): boolean => chosen.includes(mode) && chosen.length === 1;
+
 export function addField(doc: Presentation, field: Field): Presentation {
   return withOpening(doc, opening => {
     const layout = opening.layout;

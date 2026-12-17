@@ -63,6 +63,13 @@ export function nextOverrideId(steps: readonly Step[]): string {
   return 'override-' + n;
 }
 
+/** A new step of a kind, as the Add step menu adds it: from (or up to) the opening date; an override gets a fresh id and a default change. */
+export function newStep(kind: Step['kind'], steps: readonly Step[], names: OverrideNames): Step {
+  return kind === 'solve' ? { kind, from: { source: 'opened_on' }, adjust_final: true }
+    : kind === 'advance' ? { kind, to: { source: 'opened_on' } }
+      : { kind, id: nextOverrideId(steps), from: { source: 'opened_on' }, change: defaultChange('rate', names) };
+}
+
 export const changeType = (change: OverrideChange): ChangeType => change.type;
 
 /** A tier's rate as a source: the literal text becomes a fixed value. */

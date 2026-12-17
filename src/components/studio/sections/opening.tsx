@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { accountCurrencies } from '../../../lib/account-money';
-import { defaultChange, nextOverrideId, overrideNames } from '../../../lib/override-template';
+import { newStep, overrideNames } from '../../../lib/override-template';
 import { modeLabels } from '../../../lib/presentation';
 import type { Group, Opening, Step } from '../../../lib/presentation-doc';
 import { DropdownMenu } from 'radix-ui';
 import { MoreHorizontal, Plus } from 'lucide-react';
 import { describeSource } from '../../../lib/recipe-summary';
-import { addGroupKeepingFields, moveGroup, moveItem, removeGroup, setSteps, updateGroup, updateOpening } from '../../../lib/presentation-edit';
+import { addGroupKeepingFields, modeLocked, moveGroup, moveItem, removeGroup, setSteps, toggleMode, updateGroup, updateOpening } from '../../../lib/presentation-edit';
 import { OpeningForm } from '../../opening-form';
 import { Button } from '../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../diagnostics-context';
@@ -22,10 +22,7 @@ function OpeningCard({ presentation, names, readOnly, edit }: SectionProps) {
   const patch = (change: Partial<Opening>) => apply(p => updateOpening(p, change));
   const modes = names?.modes ?? [];
   const chosen = opening.modes ?? modes;
-  const toggle = (mode: (typeof modes)[number], on: boolean) => {
-    const next = modes.filter(item => item === mode ? on : chosen.includes(item));
-    patch({ modes: next.length === modes.length ? undefined : next });
-  };
+  const toggle = (mode: (typeof modes)[number], on: boolean) => patch({ modes: toggleMode(modes, chosen, mode, on) });
   const currency = (key: 'default' | 'fixed', value: string) => patch({ currency: { ...opening.currency, [key]: value || undefined } });
   const openedOn = opening.opened_on_default;
   // An empty date is not written, so choosing "A date" is remembered here until one is typed.
@@ -37,7 +34,7 @@ function OpeningCard({ presentation, names, readOnly, edit }: SectionProps) {
     <div className="studio-panel-fields">
       <div className="studio-field"><span className="studio-field-label">Modes</span>
         {names ? <div className="studio-check-row" {...dModes.props}>{modes.map(mode =>
-          <label key={mode} className="studio-check"><input type="checkbox" checked={chosen.includes(mode)} disabled={readOnly || (chosen.includes(mode) && chosen.length === 1)}
+          <label key={mode} className="studio-check"><input type="checkbox" checked={chosen.includes(mode)} disabled={readOnly || modeLocked(chosen, mode)}
             onChange={event => toggle(mode, event.target.checked)} />{modeLabels[mode]}</label>)}</div>
           : <span className="studio-muted">Loading the engine names…</span>}
         <DiagnosticText pointer="/opening/modes" deep />
@@ -96,12 +93,7 @@ function StepsCard({ presentation, configuration, readOnly, edit }: SectionProps
     : step.kind === 'advance' ? 'Run day ends up to ' + describeSource(step.to, context)
       : `Override ${step.id || '(no id)'} from ${describeSource(step.from, context)}`;
   const write = (next: Step[]) => apply(p => setSteps(p, next));
-  const add = (kind: Step['kind']) => {
-    const step: Step = kind === 'solve' ? { kind, from: { source: 'opened_on' }, adjust_final: true }
-      : kind === 'advance' ? { kind, to: { source: 'opened_on' } }
-        : { kind, id: nextOverrideId(steps), from: { source: 'opened_on' }, change: defaultChange('rate', names) };
-    write([...steps, step]);
-  };
+  const add = (kind: Step['kind']) => write([...steps, newStep(kind, steps, names)]);
   return <SectionCard title="Steps" tour="opening-steps" summary="What runs on the account right after it opens, in order."
     actions={!readOnly && <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild><Button type="button" variant="outline" data-tour="studio:opening-steps:add"><Plus />Add step</Button></DropdownMenu.Trigger>

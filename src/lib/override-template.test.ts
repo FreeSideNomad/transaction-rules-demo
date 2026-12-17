@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changeType, defaultChange, nextOverrideId, overrideNames, switchChange, setTierRate, tierRateSource, type OverrideNames } from './override-template';
+import { changeType, defaultChange, newStep, nextOverrideId, overrideNames, switchChange, setTierRate, tierRateSource, type OverrideNames } from './override-template';
 
 const names: OverrideNames = {
   rates: ['drawn_rate'], schedules: ['daily'], transactionTypes: ['Fee', 'Interest'],
@@ -108,5 +108,16 @@ describe('setTierRate', () => {
     const tier = { from: '0', to: '1', rate: '0' };
     expect(setTierRate(tier, { source: 'fixed', value: '0.05' }).rate).toBe('0.05');
     expect(setTierRate(tier, { source: 'fixed', value: '' }).rate).toEqual({ source: 'fixed', value: '' });
+  });
+});
+
+describe('newStep', () => {
+  test('an advance step runs day ends up to the opening date, and a solve step solves from it adjusting the final instalment', () => {
+    expect(newStep('advance', [], names)).toEqual({ kind: 'advance', to: { source: 'opened_on' } });
+    expect(newStep('solve', [], names)).toEqual({ kind: 'solve', from: { source: 'opened_on' }, adjust_final: true });
+  });
+  test('an override step takes the next free id and the default rate change', () => {
+    const steps = [{ kind: 'override', id: 'override-1', from: { source: 'opened_on' }, change: defaultChange('rate', names) }] as const;
+    expect(newStep('override', steps as any, names)).toEqual({ kind: 'override', id: 'override-2', from: { source: 'opened_on' }, change: defaultChange('rate', names) });
   });
 });

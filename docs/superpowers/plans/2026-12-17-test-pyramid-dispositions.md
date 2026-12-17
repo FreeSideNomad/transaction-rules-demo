@@ -341,3 +341,14 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - compare runs from the draft workspace and the form shows what was run → kept, left for component test
 - a rate written with trailing zeros settles on the value the table shows → moved to src/lib/rate-tables.test.ts::a rate written with trailing zeros is the same as the value shown (`sameRateText`, extracted from the setRateTier driver)
 - a driver whose component is not on screen rejects naming itself → deleted, covered by src/components/studio/tour-drivers.test.ts::a driver with no handler rejects naming itself once the wait is over
+
+## e2e/studio-opening.spec.ts (8 -> 2)
+
+- adding a field shows it in the real opening form preview → merged into "the opening form preview follows group and field edits, and says what to fix when the engine cannot describe the form"
+- modes offered are the engine modes, both for an instalment type → deleted, covered by engine/src/tests/regression.rs::engine_regression (describe_account_type of the mortgage answers modes ["live", "forecast"]) and src/lib/presentation-doc.test.ts (draftNames carries the descriptor's modes); the boxes' enabling moved with the next line
+- the last mode cannot be unchecked → moved to src/lib/presentation-edit.test.ts::opening modes > the last mode chosen cannot be unticked, and either can be once both are chosen and ::opening modes > unticking one of two leaves the other; ticking it back leaves modes out, as every mode is offered (`modeLocked`, `toggleMode` extracted from the Opening card)
+- a property gets its value from a field → deleted, covered by src/lib/presentation-edit.test.ts::opening edits > sources, groups, steps and opening settings (setSource) and the merged journey, which sets the margin from a field through the same controls
+- a field moves between groups and the preview follows → merged into "the opening form preview follows group and field edits, and says what to fix when the engine cannot describe the form"
+- a form the engine cannot describe says so and the link lists the problems → merged into "the opening form preview follows group and field edits, and says what to fix when the engine cannot describe the form" (the unused field is the Referral code field, before it becomes the margin's source)
+- a step is a card whose panel edits it and keeps the change in the draft → kept, left for component test
+- a new step can be added and moved → moved to src/lib/override-template.test.ts::newStep > an advance step runs day ends up to the opening date, and a solve step solves from it adjusting the final instalment and ::newStep > an override step takes the next free id and the default rate change (`newStep` extracted from the Steps card; moving is src/lib/presentation-edit.test.ts::label and screen edits > overview, ledger, schedule and moveItem)
