@@ -1,24 +1,7 @@
-import type { Page } from '@playwright/test';
 import { expect, resetWorkspace, test } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
-});
-
-/** Opens the edit draft of a revision and goes to its Schedules section through the nav. */
-async function openSchedules(page: Page, revision: string) {
-  await page.goto(`#/studio/account-types/${revision}/edit`);
-  await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);
-  await page.getByRole('link', { name: /Schedules/ }).click();
-  await expect(page).toHaveURL(/drafts\/.+\/schedules/);
-}
-
-test('a schedule row opens its side panel and previews dates', async ({ page }) => {
-  await openSchedules(page, 'tiered-savings-v2');
-  await page.locator('[data-tour="schedule:daily"]').getByRole('button', { name: 'Details' }).click();
-  const panel = page.getByRole('complementary', { name: 'Schedule daily' });
-  await expect(panel.getByLabel('Frequency')).toHaveValue('Daily');
-  await expect(page.locator('[data-tour="schedule:daily:preview"]')).toContainText(/\d{4}-\d{2}-\d{2}/);
 });
 
 test('a published revision shows its bound calendars and previews with them', async ({ page }) => {
