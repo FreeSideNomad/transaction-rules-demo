@@ -64,3 +64,8 @@ Before any part was undone, all three new Rust tests failed against the old `tou
 
 - **M7:** the finding was a missing test. The keyboard e2e now plays two build steps, so it is its own evidence.
 - **M9:** step notes in the tour fixtures, a copy change.
+
+## Test fixes found along the way
+
+- **The checkpoint test raced its own play.** "Draft is not valid yet" already showed before Next, so the test went back to Rates while the play was still on its way to Rules. With four Chromium workers it failed 2 runs in 8 ("could not see the rules section"). The three checkpoint tests now wait for "2 of 3 done" first, and passed 15 of 15 under four workers. Their W1 mutations still fail.
+- **In Firefox the tour card covered Add action.** The action-row test now reaches the button by keyboard.
