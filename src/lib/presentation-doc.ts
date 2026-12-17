@@ -131,3 +131,22 @@ export function same(a: unknown, b: unknown): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every(k => k in b && same(a[k], b[k]));
 }
+
+/** A document from before charts had lines and areas keeps `overview.chart.series`. The engine
+ * upgrades a stored one the same way (`upgraded_presentation`): each series item becomes a line over
+ * its position, labelled as it was or by the position, the first of a repeated id kept, on a shared
+ * scale. A chart left with no line is dropped. */
+export function upgradedPresentation(document: Presentation): Presentation {
+  const overview = document.overview as Record<string, unknown> | undefined;
+  const chart = overview?.chart as Record<string, unknown> | undefined;
+  if (!overview || !chart || !Array.isArray(chart.series)) return document;
+  const lines: { id: string; label: string; positions: string[] }[] = [];
+  for (const item of chart.series as unknown[]) {
+    const { position, label } = (item ?? {}) as { position?: unknown; label?: unknown };
+    if (typeof position !== 'string' || lines.some(line => line.id === position)) continue;
+    lines.push({ id: position, label: typeof label === 'string' ? label : position, positions: [position] });
+  }
+  const { chart: _old, ...rest } = overview;
+  const next = lines.length ? { ...rest, chart: { lines, scales: 'shared' } } : rest;
+  return { ...document, overview: next as Presentation['overview'] };
+}

@@ -1,7 +1,7 @@
 import type { PublishedAccountType } from '../account-api';
 import { asConfiguration, type Configuration } from './configuration-doc';
 import { withoutCalendars } from './configuration-calendars';
-import type { Presentation } from './presentation-doc';
+import { upgradedPresentation, type Presentation } from './presentation-doc';
 import { isRateTable, type RateTable } from './rate-tables';
 
 export type DraftOrigin = 'edit' | 'duplicate' | 'new';
@@ -51,7 +51,8 @@ function withReadableValidation(draft: Draft): Draft {
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Only the bad parts go: an unusable binding entry or presentation does not cost the whole draft. */
+/** Only the bad parts go: an unusable binding entry or presentation does not cost the whole draft.
+ * A presentation saved before charts had lines and areas is upgraded as the engine upgrades a stored one. */
 function withReadableParts(draft: Draft): Draft {
   const bindings = draft.bindings.filter(b => isPlainObject(b) && typeof b.name === 'string' && typeof b.revision === 'string');
   const { presentation, typed_rates, json_pending, ...rest } = draft;
@@ -59,7 +60,7 @@ function withReadableParts(draft: Draft): Draft {
   const pending = isPlainObject(json_pending) ? Object.fromEntries((['configuration', 'presentation'] as const)
     .filter(key => { const item = json_pending[key]; return isPlainObject(item) && typeof item.text === 'string' && typeof item.base === 'string'; })
     .map(key => [key, json_pending[key]])) : {};
-  return { ...rest, bindings, ...(Object.keys(pending).length ? { json_pending: pending as Draft['json_pending'] } : {}), ...(isPlainObject(presentation) ? { presentation } : {}), ...(Object.keys(typed).length ? { typed_rates: typed as Record<string, RateTable> } : {}) };
+  return { ...rest, bindings, ...(Object.keys(pending).length ? { json_pending: pending as Draft['json_pending'] } : {}), ...(isPlainObject(presentation) ? { presentation: upgradedPresentation(presentation) } : {}), ...(Object.keys(typed).length ? { typed_rates: typed as Record<string, RateTable> } : {}) };
 }
 
 export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, now = () => new Date().toISOString(), _newId = randomId): DraftStore {

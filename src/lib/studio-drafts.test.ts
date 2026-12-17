@@ -166,3 +166,28 @@ describe('draft store with two tabs', () => {
     expect(store.dropped).toBe(0);
   });
 });
+
+describe('drafts saved before charts had lines and areas', () => {
+  const stored = (chart: unknown) => {
+    const draft = { ...editDraft(revision, () => 'old'), updated_at: '2026-12-01T00:00:00Z',
+      presentation: { presentation_version: 1, overview: { featured_positions: ['balance'], chart } } };
+    return memory(JSON.stringify({ old: draft }));
+  };
+  test('each series becomes a line over its position, on a shared scale, keeping the first of a repeated id', () => {
+    const store = createDraftStore(stored({ series: [
+      { position: 'balance', label: 'Balance' }, { position: 'interest' }, { position: 'balance', label: 'Again' }, { label: 'no position' },
+    ] }));
+    expect(store.get('old')?.presentation?.overview).toEqual({ featured_positions: ['balance'], chart: { lines: [
+      { id: 'balance', label: 'Balance', positions: ['balance'] },
+      { id: 'interest', label: 'interest', positions: ['interest'] },
+    ], scales: 'shared' } });
+  });
+  test('a chart whose series name no position is dropped', () => {
+    const store = createDraftStore(stored({ series: [] }));
+    expect(store.get('old')?.presentation?.overview).toEqual({ featured_positions: ['balance'] });
+  });
+  test('a chart already in lines and areas is kept as it is', () => {
+    const chart = { areas: [{ id: 'paid', label: 'Paid', add: ['payment'] }], scales: 'separate' };
+    expect(createDraftStore(stored(chart)).get('old')?.presentation?.overview?.chart).toEqual(chart as never);
+  });
+});
