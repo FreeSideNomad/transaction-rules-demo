@@ -339,7 +339,7 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 
 ## e2e/studio-drivers.spec.ts (4 -> 2)
 
-- the tour drivers perform a whole change through the Studio controls → kept
+- the tour drivers perform a whole change through the Studio controls → kept as the Studio driver journey, renamed "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls" (it now starts with the catalog's Duplicate dialog journey)
 - compare runs from the draft workspace and the form shows what was run → kept, left for component test
 - a rate written with trailing zeros settles on the value the table shows → moved to src/lib/rate-tables.test.ts::a rate written with trailing zeros is the same as the value shown (`sameRateText`, extracted from the setRateTier driver)
 - a driver whose component is not on screen rejects naming itself → deleted, covered by src/components/studio/tour-drivers.test.ts::a driver with no handler rejects naming itself once the wait is over
@@ -366,15 +366,15 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a transaction type opens its details and a rule is added to it → kept, left for component test
 - a scheduled rule can be added and its schedule start is an expression field → kept, left for component test
 
-## e2e/studio-catalog.spec.ts (7 -> 5)
+## e2e/studio-catalog.spec.ts (7 -> 4)
 
 - drafts are listed above the published types → kept, left for component test
 - with no drafts the drafts region is absent → kept, left for component test
-- duplicate asks for a new lineage name and opens the copy → merged into "duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name"
-- Enter in the duplicate name does not submit → merged into "duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name"
+- duplicate asks for a new lineage name and opens the copy → merged into e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls"
+- Enter in the duplicate name does not submit → merged into e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls"
 - New Account Type opens a blank draft → kept, left for component test
 - recording a validation is not an edit → kept, left for component test (the store half is src/lib/studio-drafts.test.ts::draft store > recording a validation keeps updated_at, the order and persists; what stays is that the workspace records rather than saves, and the bar's Saved)
-- two copies of one type are told apart by name, and cannot share a new name → merged into "duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name" (both copies are labelled Bonus Saver; the name check itself is src/lib/studio-drafts.test.ts::draft store > a duplicate name must be a new, valid lineage)
+- two copies of one type are told apart by name, and cannot share a new name → merged into e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls" (both copies are labelled Bonus Saver; the name check itself is src/lib/studio-drafts.test.ts::draft store > a duplicate name must be a new, valid lineage)
 
 ## e2e/studio-revision.spec.ts (6 -> 5)
 
