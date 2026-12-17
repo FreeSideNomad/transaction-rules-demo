@@ -391,3 +391,16 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - two revisions compare by URL → deleted, covered by engine/src/tests/service.rs::comparing_two_savings_rates_shows_the_interest_difference, engine/src/tests/router.rs::comparing_revisions_answers_200_and_names_bad_fields, src/components/studio/studio-routes.test.ts (the row "#/studio/compare?left=a&right=b"), and the kept "a side that cannot load shows its error and the other side still renders" (a compare opened by URL, its Revision 1 side)
 - a side that cannot load shows its error and the other side still renders → kept, left for component test
 - each side shows its payment amounts even when they are equal, and a new run date clears the result → kept, left for component test
+
+## e2e/studio-instalment.spec.ts (3 -> 2)
+
+- the mortgage instalment fields are labelled inputs → kept, left for component test
+- savings shows instalment off and a constraint can be added and edited → kept, left for component test
+- turning instalment on fills the fields and off removes them → moved to src/lib/configuration-edit.test.ts::configuration edits > instalment turned on starts from the first schedule, transaction type, position and date, at the end of the day (`defaultInstalment`, extracted from the Instalment section), with ::configuration edits > instalment: set and null (off)
+
+## e2e/studio-screen.spec.ts (4 -> 2)
+
+- reordering featured positions and relabelling an action shows in the preview → kept, left for component test
+- the schedule card and the summary instalment follow the engine, not the product kind → kept, left for component test
+- the sample account never opens a real account → moved to engine/src/tests/service.rs::a_sample_account_opened_by_comparing_a_draft_with_itself_stores_no_account (the preview's only engine call is `api.compareTypes(side, side, …)`, src/components/studio/hooks/use-sample-account.ts:58)
+- the preview ledger follows the default filters, as the real account screen does → deleted, covered by src/lib/ledger-view.test.ts::the default origins decide which rows the preview takes and src/lib/presentation-edit.test.ts::label and screen edits > overview, ledger, schedule and moveItem (setLedger)

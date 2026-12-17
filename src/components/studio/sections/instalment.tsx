@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Instalment, Rule, Timing } from '../../../lib/configuration-doc';
-import { setConstraints, setInstalment } from '../../../lib/configuration-edit';
+import { defaultInstalment, setConstraints, setInstalment } from '../../../lib/configuration-edit';
 import { useDiagnostics } from '../diagnostics-context';
 import { ExpressionField } from '../expression-field';
 import { DiagnosticBadge, EditableTable, SectionCard, TextCell, type Column } from '../ui';
@@ -29,9 +29,7 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
   const label = (kind: 'positions' | 'dates' | 'transaction_types', name: string) => p?.[kind]?.[name]?.label || name;
   const names = (list: string[], kind: 'positions' | 'dates'): [string, string][] => list.map(n => [n, label(kind, n)]);
   const patch = (change: Partial<Instalment>) => edit(cc => cc.instalment ? { configuration: setInstalment(cc, { ...cc.instalment, ...change }) } : { configuration: cc });
-  const turn = (on: boolean) => edit(cc => ({ configuration: setInstalment(cc, on ? {
-    timing: 'EndOfDay', schedule: cc.schedule_types[0]?.name ?? '', transaction_type: cc.transaction_types[0]?.name ?? '',
-    solve_for_zero_position: cc.positions[0] ?? '', solve_for_date: cc.dates[0] ?? '' } : null) }));
+  const turn = (on: boolean) => edit(cc => ({ configuration: setInstalment(cc, on ? defaultInstalment(cc) : null) }));
 
   const constraints = c.constraints ?? [];
   const setRule = (at: number, change: Partial<Rule>) =>

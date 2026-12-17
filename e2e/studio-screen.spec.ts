@@ -38,25 +38,6 @@ test('the schedule card and the summary instalment follow the engine, not the pr
   await expect(page.getByRole('region', { name: 'Account screen preview' }).locator('[data-tour^="position:"]').first()).toBeVisible();
 });
 
-test('the sample account never opens a real account', async ({ page }) => {
-  const count = () => page.evaluate(async () => (await window.__getApi!('accounts')).body as unknown as unknown[]).then(list => list.length);
-  const before = await count();
-  await openScreen(page, 'tiered-savings-v2');
-  const preview = page.getByRole('region', { name: 'Account screen preview' });
-  await expect(preview.locator('[data-tour^="position:"]').first()).toBeVisible();
-  expect(await count()).toBe(before);
-});
-
-test('the preview ledger follows the default filters, as the real account screen does', async ({ page }) => {
-  await openScreen(page, 'tiered-savings-v2');
-  const preview = page.getByRole('region', { name: 'Account screen preview' });
-  // The sample account opens with an external posting, which the default filters show.
-  await expect(preview.getByRole('row')).not.toHaveCount(0);
-  await expect(preview.getByText('The sample account has no postings yet.')).toHaveCount(0);
-  await page.getByLabel('Show External postings by default').uncheck();
-  await expect(preview.getByText('The sample account has no postings yet.')).toBeVisible();
-});
-
 /** Breaks one rule amount, so the engine cannot describe the draft and the section has only the authored labels. */
 async function breakRule(page: Page, rule: string) {
   await page.getByRole('link', { name: /Transactions & rules/ }).click();
@@ -69,6 +50,7 @@ async function breakRule(page: Page, rule: string) {
   await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
 }
 
+// Added on main by the findings sweep. Separate: it needs a draft whose rule is broken, a state the screen journey does not pass through.
 test('a running-balance column is named by its label while the draft is not valid', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/edit');
   await expect(page).toHaveURL(/drafts\/[0-9a-f]+$/);

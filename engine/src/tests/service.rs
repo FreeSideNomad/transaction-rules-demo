@@ -1670,6 +1670,24 @@ fn comparison_errors_and_nothing_is_stored() {
     assert_eq!(count_previews(&store), before);
 }
 
+/// Studio's account screen preview opens its sample account as a draft compared with itself:
+/// that opens no account and keeps no preview, so the workspace's accounts are untouched.
+#[test]
+fn a_sample_account_opened_by_comparing_a_draft_with_itself_stores_no_account() {
+    let (store, service) = stored();
+    block_on(service.ensure_seeded()).unwrap();
+    let (accounts, previews) = (block_on(service.list_accounts()).unwrap().len(), count_previews(&store));
+    let base = block_on(service.get_type("tiered-savings-v2")).unwrap();
+    let draft = || ComparisonTarget::Draft {
+        configuration: base["configuration"].clone(),
+        presentation: Some(base["presentation"].clone()),
+    };
+    let result = block_on(service.compare(draft(), draft(), savings_form(), None)).unwrap();
+    assert!(result["left"]["snapshot"]["positions"].as_array().is_some_and(|p| !p.is_empty()));
+    assert_eq!(block_on(service.list_accounts()).unwrap().len(), accounts);
+    assert_eq!(count_previews(&store), previews);
+}
+
 fn mortgage_form() -> OpeningForm {
     opening_form(
         Some(Mode::Forecast),

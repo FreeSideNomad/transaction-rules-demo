@@ -3,7 +3,7 @@ import mortgageJson from '../../engine/fixtures/mortgage.json';
 import { asConfiguration } from './configuration-doc';
 import {
   addItem, addName, calendarChoices, toggleCalendar, addRate, addSchedule, removeItem, removeName, removeRate, removeSchedule, setConstraints,
-  setInstalment, setReplayMinimum, setRules, setSettings, setValidations, updateItem, updateSchedule,
+  defaultInstalment, setInstalment, setReplayMinimum, setRules, setSettings, setValidations, updateItem, updateSchedule,
 } from './configuration-edit';
 
 const mortgage = { ...asConfiguration(mortgageJson as Record<string, unknown>), extra: 1 };
@@ -110,6 +110,11 @@ describe('configuration edits', () => {
     expect('instalment' in n).toBe(true);
     expect(n.instalment).toBeNull();
     expect(n.extra).toBe(1);
+  });
+  test('instalment turned on starts from the first schedule, transaction type, position and date, at the end of the day', () => {
+    expect(defaultInstalment(mortgage)).toEqual({ timing: 'EndOfDay', schedule: mortgage.schedule_types[0].name,
+      transaction_type: mortgage.transaction_types[0].name, solve_for_zero_position: mortgage.positions[0], solve_for_date: mortgage.dates[0] });
+    expect(defaultInstalment(asConfiguration({ name: 'empty' }))).toEqual({ timing: 'EndOfDay', schedule: '', transaction_type: '', solve_for_zero_position: '', solve_for_date: '' });
   });
   test('constraints: set and clear', () => {
     const r = [{ name: 'cap', expression: 'true', reason: 'r' }];

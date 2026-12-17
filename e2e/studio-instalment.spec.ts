@@ -37,11 +37,3 @@ test('savings shows instalment off and a constraint can be added and edited', as
   await page.reload();
   await expect(page.getByRole('table', { name: 'Constraints' }).getByLabel('Message of constraint 2')).toHaveValue('Balance must stay positive');
 });
-
-test('turning instalment on fills the fields and off removes them', async ({ page }) => {
-  await openInstalment(page, 'tiered-savings-v2');
-  await page.getByLabel('Instalment on').check();
-  await expect(page.getByLabel('Paid on schedule')).not.toHaveValue('');
-  await page.getByLabel('Instalment on').uncheck();
-  await expect(page.getByLabel('Paid on schedule')).toHaveCount(0);
-});
