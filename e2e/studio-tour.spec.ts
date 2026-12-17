@@ -80,8 +80,8 @@ test('the panel docks at 375 px and the spotlit table stays visible', async ({ p
   const box = await card.boundingBox();
   expect(box!.y + box!.height).toBeGreaterThan(700);
   // The sheet spans the viewport; long piece labels wrap inside it rather than widening it or overflowing.
-  expect(box!.x).toBeGreaterThanOrEqual(0);
-  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  expect(box!.x).toBe(0);
+  expect(box!.width).toBe(375);
   const overflowing = await card.locator('.tour-checklist, .tour-checklist-label').evaluateAll(elements =>
     elements.filter(element => element.scrollWidth > element.clientWidth).length);
   expect(overflowing).toBe(0);

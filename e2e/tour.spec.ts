@@ -39,8 +39,8 @@ test('a visitor starts a tour and walks it by hand', async ({ page }) => {
   const dialog = page.locator('[data-tour="dialog"]');
   await expect(dialog.getByLabel('Amount')).toHaveValue('1000');
   await expect(dialog.getByLabel('Value date')).toHaveValue('2026-11-18');
-  // The tour steps aside for the open dialog: no spotlight dims it, and the card leaves focus with it.
-  await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toBeVisible();
+  // The tour steps aside for the open dialog: no spotlight dims it, and the panel leaves focus with it.
+  await expect(page.locator('[role="dialog"][data-state="open"]')).toBeVisible();
   await expect(page.locator('.tour-spotlight')).toHaveCount(0);
   await expect(page.locator('.tour-card')).not.toBeFocused();
   await dialog.locator('[data-tour="dialog:preview"]').click();
@@ -125,7 +125,7 @@ test('different values bring up the mismatch notice and reset opens a fresh acco
 });
 
 for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) {
-  test(`at ${size.width} px the panel stays clear of the open action dialog`, async ({ page }) => {
+  test(`at ${size.width} px the tour panel stays under the open action dialog`, async ({ page }) => {
     await page.setViewportSize(size);
     await resetWorkspace(page);
     await page.goto('#/accounts');
@@ -139,8 +139,15 @@ for (const size of [{ width: 375, height: 812 }, { width: 1280, height: 720 }]) 
     const apply = dialog.locator('[data-tour="dialog:apply"]');
     await expect(apply).toBeEnabled();
     await expect(apply).toBeInViewport();
-    // The dialog has the screen: the panel stays docked under its backdrop, so nothing of the tour is
-    // over the dialog's primary button, and the button is what a click on it would reach.
+    // The dialog has the screen: the panel stays docked but is lowered beneath the dialog's backdrop.
+    // While Radix's modal is open the body is pointer-events:none, so elementFromPoint skips the panel
+    // and cannot show it painting over the dialog: compare the stacking as well.
+    await expect(card).toHaveAttribute('data-aside', '');
+    const z = await page.evaluate(() => ({
+      panel: Number(getComputedStyle(document.querySelector('.tour-card')!).zIndex),
+      overlay: Number(getComputedStyle(document.querySelector('.dialog-overlay')!).zIndex),
+    }));
+    expect(z.panel).toBeLessThan(z.overlay);
     await expect.poll(() => apply.evaluate(button => {
       const rect = button.getBoundingClientRect();
       const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -197,8 +204,8 @@ test('Next plays an action step through the real dialog', async ({ page }) => {
   await press(card, 'Next');
   await expect(card).toContainText('4 of 6');
   await expect(page.locator('[data-tour="ledger"]')).toContainText('2026-11-18');
-  // The dialog has closed and the card holds focus again, so Enter goes on to the next step.
-  await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
+  // The dialog has closed and the panel holds focus again, so Enter goes on to the next step.
+  await expect(page.locator('[role="dialog"][data-state="open"]')).toHaveCount(0);
   await expect(card).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(card).toContainText('5 of 6');
@@ -287,7 +294,7 @@ test('the mortgage tour plays with Next alone', async ({ page }) => {
       const before = { revision: await stored(), ledger: await ledger.innerText() };
       await press(card, 'Next');
       await expect(card).toContainText('4 of 8');
-      await expect(page.locator('[role="dialog"][data-state="open"]:not(.tour-card)')).toHaveCount(0);
+      await expect(page.locator('[role="dialog"][data-state="open"]')).toHaveCount(0);
       expect({ revision: await stored(), ledger: await ledger.innerText() }).toEqual(before);
       continue;
     }
@@ -442,6 +449,7 @@ test('at 375 px the waterfall step leaves the ledger pager reachable above the d
     await expect.poll(() => next.evaluate(button => {
       document.body.scrollTo(0, document.body.scrollHeight);
       const pager = button.getBoundingClientRect(), dock = document.querySelector('.tour-card')!.getBoundingClientRect();
+      // bodyEndsAtDock assumes the body's top is at the viewport's top, so its client height ends at the sheet.
       const body = document.body, bodyBottom = body.getBoundingClientRect().top + body.clientHeight;
       return {
         fits: pager.bottom <= dock.top, bodyEndsAtDock: Math.abs(bodyBottom - dock.top) <= 1,
