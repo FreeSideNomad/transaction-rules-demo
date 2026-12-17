@@ -560,6 +560,20 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         "comparison-tiered-savings-rate-raised-draft.json",
         send(app, "POST", "/api/v1/account-type-comparisons", &[], Some(raised), 200),
     );
+
+    // The calendar mortgage's own checks, as its edit draft sends them.
+    let calendar_mortgage = get(app, "/api/v1/account-type-revisions/calendar-mortgage-v1");
+    keep(
+        "describe-calendar-mortgage-v1.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": calendar_mortgage["configuration"], "presentation": calendar_mortgage["presentation"] })),
+            200,
+        ),
+    );
     out
 }
 

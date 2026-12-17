@@ -65,6 +65,7 @@ test('a savings draft is relabelled, re-rated, given a new calendar, compared an
     await expect(right).toContainText('Revision 2');
     await expect(right.getByRole('list', { name: 'Differences' }).getByText(/more than/).first()).toBeVisible();
     await page.goBack();
+    await expect(heading(page)).toHaveText('Tiered savings plus');
     await openRevisionAccount(page);
     await page.getByLabel('Account name').fill('Higher rate savings');
     await page.getByLabel('Opening date').fill('2027-01-01');

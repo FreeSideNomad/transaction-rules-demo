@@ -5,6 +5,7 @@ import tieredSavings from './fixtures/account-type-tiered-savings-v2.json';
 import fixedMortgage from './fixtures/account-type-fixed-mortgage-v1.json';
 import calendarMortgage from './fixtures/account-type-calendar-mortgage-v1.json';
 import describeFixedMortgage from './fixtures/describe-fixed-mortgage-v1.json';
+import describeCalendarMortgage from './fixtures/describe-calendar-mortgage-v1.json';
 import describeTieredSavings from './fixtures/describe-tiered-savings-v2.json';
 import vocabularyTieredSavings from './fixtures/vocabulary-tiered-savings-v2.json';
 import calendars from './fixtures/calendars.json';
@@ -37,7 +38,8 @@ type Validation = { configuration: object; presentation?: object };
 
 const storedFor = (body: Validation) => {
   const name = (body.configuration as { name?: string }).name;
-  return name === 'mortgage' ? { revision: revisions['fixed-mortgage-v1'], describe: describeFixedMortgage }
+  return name === 'calendar_mortgage' ? { revision: revisions['calendar-mortgage-v1'], describe: describeCalendarMortgage }
+    : name === 'mortgage' ? { revision: revisions['fixed-mortgage-v1'], describe: describeFixedMortgage }
     : name === 'tiered_savings' ? { revision: revisions['tiered-savings-v2'], describe: describeTieredSavings } : undefined;
 };
 

@@ -39,6 +39,7 @@ test('recording a validation is not an edit', async () => {
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/studio\/drafts\//));
   const bar = within(await screen.findByRole('region', { name: 'Draft actions' }));
   await waitFor(() => expect(stored()).toHaveLength(1));
+  await waitFor(() => expect(screen.getByRole('region', { name: 'Draft actions' })).toHaveTextContent('Saved'));
   const before = stored()[0].updated_at;
   // The clock must move on, or an edit would stamp the same time.
   await sleep(20);
