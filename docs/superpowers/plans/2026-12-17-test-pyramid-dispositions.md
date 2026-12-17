@@ -366,14 +366,14 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a transaction type opens its details and a rule is added to it → component test src/components/studio/studio-rules.test.tsx::a transaction type opens its details and a rule is added to it (every assertion)
 - a scheduled rule can be added and its schedule start is an expression field → component test src/components/studio/studio-rules.test.tsx::a scheduled rule can be added and its schedule start is an expression field (every assertion); e2e/studio-rules.spec.ts is gone, the rules section stays in e2e through the savings journey's Rules step and e2e/studio-no-json.spec.ts
 
-## e2e/studio-catalog.spec.ts (7 -> 4)
+## e2e/studio-catalog.spec.ts (7 -> 0)
 
-- drafts are listed above the published types → kept, left for component test
-- with no drafts the drafts region is absent → kept, left for component test
+- drafts are listed above the published types → component test src/components/studio/studio-catalog.test.tsx::drafts are listed above the published types
+- with no drafts the drafts region is absent → component test src/components/studio/studio-catalog.test.tsx::with no drafts the drafts region is absent
 - duplicate asks for a new lineage name and opens the copy → merged into e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls"
 - Enter in the duplicate name does not submit → merged into e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls"
-- New Account Type opens a blank draft → kept, left for component test
-- recording a validation is not an edit → kept, left for component test (the store half is src/lib/studio-drafts.test.ts::draft store > recording a validation keeps updated_at, the order and persists; what stays is that the workspace records rather than saves, and the bar's Saved)
+- New Account Type opens a blank draft → component test src/components/studio/studio-catalog.test.tsx::New Account Type opens a blank draft
+- recording a validation is not an edit → component test src/components/studio/studio-catalog.test.tsx::recording a validation is not an edit (with the store half src/lib/studio-drafts.test.ts::draft store > recording a validation keeps updated_at, the order and persists) — was: kept, left for component test (the store half is src/lib/studio-drafts.test.ts::draft store > recording a validation keeps updated_at, the order and persists; what stays is that the workspace records rather than saves, and the bar's Saved)
 - two copies of one type are told apart by name, and cannot share a new name → merged into e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls" (both copies are labelled Bonus Saver; the name check itself is src/lib/studio-drafts.test.ts::draft store > a duplicate name must be a new, valid lineage)
 
 ## e2e/studio-revision.spec.ts (6 -> 3)
