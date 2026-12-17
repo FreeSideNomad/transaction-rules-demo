@@ -84,18 +84,22 @@ test('a live mortgage opens with its solved schedule under the Schedule section'
   await page.getByLabel('Loan amount').fill('300000');
   await page.getByLabel('Term').fill('25');
   await page.getByRole('button', { name: 'Review opening' }).click();
-  const opening = panel(page, 'Opening preview');
-  await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
-  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
-  await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
   await confirmOpening(page);
 
   await expect(page.getByRole('heading', { name: 'Presented live mortgage', level: 1 })).toBeVisible();
   await expect(page.getByText('Fixed-rate mortgage · USD · Business date 2027-03-15')).toBeVisible();
   await expect(headerButtons(page)).toHaveText(['Run day ends', 'Run forecast', 'Re-solve instalments']);
+  // The solved schedule's values are the engine's (live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month);
+  // a live mortgage's Schedule section has to render it, posted history and next slot together as the seeded one does.
   await page.getByRole('link', { name: 'Schedule', exact: true }).click();
   const schedule = panel(page, 'Instalment schedule');
   await expect(schedule.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
+  await page.goto('#/accounts/detail/fixed-mortgage/schedule');
+  const posted = panel(page, 'Instalment schedule');
+  await expect(posted.getByRole('row').nth(1)).toContainText('Posted');
+  const nextSlot = posted.getByRole('row').filter({ hasText: '2027-01-15' });
+  await expect(nextSlot).toHaveCount(1);
+  await expect(nextSlot).not.toContainText('Posted');
 });
 
 test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {

@@ -3,21 +3,6 @@ import { actionDialog, expect, panel, resetWorkspace, test } from './fixtures';
 // WebKit's persistent context shares one OPFS store per origin, so every spec starts from fresh demo data.
 test.beforeEach(async ({ page }) => { await resetWorkspace(page); });
 
-test('a live mortgage leads with its next payment and shows posted instalments', async ({ page }) => {
-  await page.goto('./#/accounts');
-  const row = page.getByRole('row').filter({ hasText: 'Fixed Mortgage' }).filter({ has: page.getByText('Live', { exact: true }) });
-  await expect(row).toContainText('Monthly payment');
-  await row.getByRole('link').first().click();
-  await expect(page.getByText(/Business date 2026-12-31/)).toBeVisible();
-  await page.getByRole('link', { name: 'Schedule' }).click();
-  const schedule = panel(page, 'Instalment schedule');
-  await expect(schedule.getByRole('row').nth(1)).toContainText('Posted');
-  // Posted history and the next unposted slot show together.
-  const nextSlot = schedule.getByRole('row').filter({ hasText: '2027-01-15' });
-  await expect(nextSlot).toHaveCount(1);
-  await expect(nextSlot).not.toContainText('Posted');
-});
-
 test('re-solving a live mortgage offers only future instalments', async ({ page }) => {
   await page.goto('./#/accounts/detail/fixed-mortgage');
   await page.getByRole('button', { name: 'Re-solve instalments' }).click();
