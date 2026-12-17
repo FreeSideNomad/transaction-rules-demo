@@ -68,6 +68,9 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
     // Every seeded calendar revision, as the Studio's schedules section lists them.
     keep("calendars.json", get(app, "/api/v1/calendar-revisions"));
 
+    // The guided tours, as both tour lists show them.
+    keep("tours.json", get(app, "/api/v1/tours"));
+
     // A seeded type, and what the Studio's engine calls answer for its own configuration and presentation.
     let savings = keep(
         "account-type-tiered-savings-v2.json",

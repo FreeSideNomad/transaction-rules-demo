@@ -6,11 +6,12 @@ test('Term Loan plays end to end with Next, its checkpoint waits for a valid dra
   test.setTimeout(420_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await resetWorkspace(page);
-  await page.goto('#/accounts');
-  await page.getByRole('button', { name: 'Start Build a term loan' }).click();
+  // Started from the Studio catalog's own tour card: the only e2e that starts a tour from there.
+  await page.goto('#/studio/account-types');
+  await page.getByRole('region', { name: 'Build a product, step by step' }).getByRole('button', { name: 'Start Build a term loan' }).click();
+  await expect(page).toHaveURL(/#\/studio\/drafts\//, { timeout: 30_000 });
   const card = page.getByRole('complementary', { name: 'Guided tour' });
   await expect(card).toContainText(`1 of ${STEPS}`);
-  await expect(page).toHaveURL(/#\/studio\/drafts\//);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Term Loan (tour 1)');
   for (let step = 1; step < STEPS; step++) {
     await expect(card).toContainText(`${step} of ${STEPS}`);

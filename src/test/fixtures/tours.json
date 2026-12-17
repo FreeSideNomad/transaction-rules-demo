@@ -1,0 +1,42 @@
+[
+  {
+    "id": "tiered-savings-backdate",
+    "kind": "account",
+    "order": 1,
+    "steps": 6,
+    "summary": "Post a deposit that should have arrived six weeks ago, and watch the engine adjust the daily interest, the November interest payment and December's interest without rewriting closed days.",
+    "title": "Back-value a deposit"
+  },
+  {
+    "id": "calendar-mortgage-future",
+    "kind": "account",
+    "order": 2,
+    "steps": 8,
+    "summary": "Fix a payment, take a payment holiday and extend the term of a live mortgage. Instalments already paid stay exactly as they were.",
+    "title": "Change a mortgage's future"
+  },
+  {
+    "id": "credit-card-waiver",
+    "kind": "account",
+    "order": 3,
+    "steps": 7,
+    "summary": "Waive one card's late fee for a month, compare it with its twin, then follow a payment through the waterfall.",
+    "title": "Waive a late fee"
+  },
+  {
+    "id": "build-simple-savings",
+    "kind": "studio",
+    "order": 4,
+    "steps": 15,
+    "summary": "Design a savings product from a blank page: positions, a tiered rate, interest rules and a safety check. Then publish it and open an account.",
+    "title": "Build a savings account"
+  },
+  {
+    "id": "build-term-loan",
+    "kind": "studio",
+    "order": 5,
+    "steps": 17,
+    "summary": "Design a loan from a blank page: a fee, daily interest and a monthly payment solved to repay it exactly. Then publish it and open a loan.",
+    "title": "Build a term loan"
+  }
+]

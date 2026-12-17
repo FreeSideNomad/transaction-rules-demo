@@ -60,3 +60,13 @@ test('the action dialog carries its anchors', async () => {
   expect(await at('dialog:error')).toBeVisible();
   expect(await at('dialog:error')).toHaveTextContent(refused.detail);
 });
+
+test('the account screen carries tour anchors', async () => {
+  const user = userEvent.setup({ delay: null });
+  render(<ConfiguredAccountDetail id={opened.id} api={fakeApi({ 'GET /accounts/{id}': () => fixture(account) })} />);
+  for (const key of ['positions', 'position:balance', 'action:deposit', 'nav:terms', 'ledger']) expect(await at(key)).toBeVisible();
+  await user.click(await at('action:deposit'));
+  expect(await at('dialog')).toBeVisible();
+  expect(await at('dialog:preview')).toBeVisible();
+  expect(await at('dialog:apply')).toBeVisible();
+});

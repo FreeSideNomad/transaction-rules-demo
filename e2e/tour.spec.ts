@@ -32,27 +32,6 @@ async function expectUnderDialog(page: Page, apply: Locator) {
   })).toBe(true);
 }
 
-test('the account screen carries tour anchors', async ({ page }) => {
-  await resetWorkspace(page);
-  await page.goto('#/accounts/tiered-savings');
-  for (const key of ['positions', 'position:balance', 'action:deposit', 'nav:terms', 'ledger']) {
-    await expect(page.locator(`[data-tour="${key}"]`)).toBeVisible();
-  }
-  await page.locator('[data-tour="action:deposit"]').click();
-  await expect(page.locator('[data-tour="dialog"]')).toBeVisible();
-  await expect(page.locator('[data-tour="dialog:preview"]')).toBeVisible();
-  await expect(page.locator('[data-tour="dialog:apply"]')).toBeVisible();
-});
-
-test('the tour list offers every tour in order, account tours first', async ({ page }) => {
-  await resetWorkspace(page);
-  await page.goto('#/accounts');
-  // The buttons read "Start" and carry the title as their name: read the titles in list order.
-  // A retrying assertion: the list renders once the worker answers.
-  await expect(page.locator('.tour-list strong')).toHaveText([/Back-value a deposit/, /Change a mortgage's future/,
-    /Waive a late fee/, /Build a savings account/, /Build a term loan/]);
-});
-
 test('the deposit tour plays end to end with Next and the keyboard, and a reload resumes it', { tag: '@cross' }, async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 600 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

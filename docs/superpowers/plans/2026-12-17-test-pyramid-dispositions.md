@@ -119,7 +119,7 @@ Not every assertion is kept exactly as it was. In JM and JC, the by-hand payment
 Unit tests added: `src/lib/tour.test.ts::what an applied action does to the step > *` (3) and `src/lib/tour.test.ts::a build step moving on by itself > *` (4), on `appliedOutcome`, `buildState` and `buildStepMove`, extracted unchanged from `tour-provider.tsx`.
 
 ### e2e/tour.spec.ts
-- the account screen carries tour anchors → left for component test
+- the account screen carries tour anchors → component test src/components/account-anchors.test.tsx::the account screen carries tour anchors (same six anchors and the deposit dialog's three, on the engine's fixture of a live tiered-savings account; the e2e used the seeded account, the component test a freshly opened one of the same type)
 - a visitor starts a tour and walks it by hand → merged into J2
 - a reload resumes the tour and exit keeps the account → merged into J1 (reload resumes at 2 of 6) and J2 (exit, by Escape, keeps the account); Exit and Escape call the same `exit`
 - different values bring up the mismatch notice and reset opens a fresh account → merged into J2; the decision itself also moved to src/lib/tour.test.ts::what an applied action does to the step > the values the tour asks for move the step on; different values bring up the mismatch notice
@@ -136,7 +136,7 @@ Unit tests added: `src/lib/tour.test.ts::what an applied action does to the step
 - a visitor takes the payment holiday by hand through the prefilled dialog → merged into JM (prefill and preview by hand, then the dialog is closed and Next plays the step; applying from a dialog by hand is in J2)
 - the card tour plays with Next alone → merged into JC
 - a visitor adds the late-fee waiver by hand through the prefilled override form → merged into JC (same pattern as the payment holiday)
-- the tour list offers every tour in order, account tours first → left for component test (the order itself is engine/src/tests/tours.rs::tours_are_listed_in_order_and_found_by_id)
+- the tour list offers every tour in order, account tours first → component test src/components/tour/tour-list.test.tsx::the tour list offers every tour in order, account tours first, which renders the engine's own GET /tours answer (src/test/fixtures/tours.json), so it checks the list keeps the order it is given (the order itself is engine/src/tests/tours.rs::tours_are_listed_in_order_and_found_by_id)
 - a reload on the mortgage schedule step resumes there → merged into JM
 - at 375 px the compare step keeps its anchor visible above the docked card → kept, in `test.describe('375 px')`
 - an unrelated write on the forecast step leaves the tour there and Next still plays the forecast → moved to src/lib/tour.test.ts::what an applied action does to the step > an unrelated write on a forecast step leaves the step there with no notice (also src/lib/tour.test.ts::completesOnApply > a preview-only step does not: an unrelated write must not advance it); "Next still plays the forecast" is in JM, step 3
@@ -144,8 +144,8 @@ Unit tests added: `src/lib/tour.test.ts::what an applied action does to the step
 
 ### e2e/tour-list.spec.ts
 Not changed.
-- the tour list groups account and studio tours → left for component test
-- the Studio catalog offers the studio tours and starting one opens its draft → left for component test (it also starts a tour from the catalog, the only e2e that does)
+- the tour list groups account and studio tours → component test src/components/tour/tour-list.test.tsx::the tour list groups account and studio tours. Its last step, that every row sits inside the card (`expectInside`, desktop width), is not ported: the kept phone test "both entry points keep their tours inside the card on a phone" makes the same check at 375 px
+- the Studio catalog offers the studio tours and starting one opens its draft → component test src/components/tour/tour-list.test.tsx::the Studio catalog offers the studio tours and no account tour (the card, its studio tours, no account tour, no group headings); starting a tour from the catalog and the draft URL moved into the first steps of "Term Loan plays end to end with Next, its checkpoint waits for a valid draft, and Reset after the loan opens keeps the product" in e2e/studio-tour-loan.spec.ts, which now starts from the Studio catalog card instead of the accounts page (its other start, in the later reset step, still uses the accounts page)
 - both entry points keep their tours inside the card on a phone → kept (375 px geometry, for Task 5)
 
 ### e2e/studio-tour.spec.ts
