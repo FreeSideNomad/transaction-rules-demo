@@ -1,10 +1,9 @@
 import { expect, test } from 'bun:test';
-import { screen, within } from '@testing-library/react';
+import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fill } from '../../test/fill';
 import { renderStudio } from '../../test/render';
 import { studioWith } from '../../test/studio-more';
-import { screen, waitFor, within } from '@testing-library/react';
 import { pending } from '../../test/fake-api';
 import { storedDescribe, studioApi } from '../../test/studio-api';
 import tieredSavings from '../../test/fixtures/account-type-tiered-savings-v2.json';
