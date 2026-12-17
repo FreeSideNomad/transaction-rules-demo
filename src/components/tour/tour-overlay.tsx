@@ -98,11 +98,27 @@ export function TourOverlay() {
   // Under an open dialog the panel only drops beneath the backdrop and keeps its size, so its height holds there too.
   const shown = active !== undefined || failure !== undefined;
   const reserved = shown ? cardHeight : 0;
+  const latestAnchor = useRef(anchor);
+  latestAnchor.current = anchor;
+  const root = document.documentElement;
   useLayoutEffect(() => {
     if (!reserved) return;
-    document.documentElement.style.setProperty('--tour-dock', reserved + 'px');
-    return () => { document.documentElement.style.removeProperty('--tour-dock'); };
-  }, [reserved]);
+    const body = document.body;
+    const end = () => body.getBoundingClientRect().top + body.clientHeight;
+    const before = end();
+    root.style.setProperty('--tour-dock', reserved + 'px');
+    // A taller sheet ends the page's visible area higher up (a checklist that arrives late does this).
+    // A target that was in view before stays in view.
+    const element = latestAnchor.current ? anchorElement(latestAnchor.current) : null;
+    const box = element?.getBoundingClientRect();
+    if (box && box.top < before && box.bottom > end()) reveal(latestAnchor.current!);
+  }, [reserved, root]);
+  // The page gets its whole height back once the panel has gone. Not between two heights: the area it had is
+  // what decides whether a target was in view.
+  useLayoutEffect(() => {
+    if (!shown) return;
+    return () => { root.style.removeProperty('--tour-dock'); };
+  }, [shown, root]);
   // While the panel shows, the body scrolls the page in the space beside or above it (see styles.css).
   // The reading position moves with it, there and back.
   useLayoutEffect(() => {
@@ -113,8 +129,6 @@ export function TourOverlay() {
     body.scrollTop = top;
     return () => { const back = body.scrollTop; root.removeAttribute('data-tour-panel'); scrollTo(0, back); };
   }, [shown]);
-  const latestAnchor = useRef(anchor);
-  latestAnchor.current = anchor;
   // The index of the step being played. A step that the dialog already advanced past is no longer playing,
   // even while its play is still winding down, so Enter and the buttons work on the new step.
   const [playingAt, setPlayingAt] = useState<number>();

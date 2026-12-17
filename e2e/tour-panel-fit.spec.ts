@@ -175,3 +175,28 @@ test('printing during a tour leaves out the panel and prints the whole page', as
   }));
   expect(style).toEqual({ root: 'visible', body: 'visible', bodyFits: true });
 });
+
+test('at 375 px a step target at the end of the visible area stays in view when the panel grows', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const card = await start(page, 'Build a term loan');
+  await press(card, 'Next');
+  await expect(card).toContainText('2 of');
+  const target = page.locator('[data-tour="studio:identity:description"]');
+  // Put the target right at the end of the page's visible area, as scrolling it into view from above does.
+  await expect.poll(() => target.evaluate(element => {
+    const body = document.body, end = body.getBoundingClientRect().top + body.clientHeight;
+    body.scrollTop += element.getBoundingClientRect().bottom - end;
+    return Math.abs(element.getBoundingClientRect().bottom - end) <= 1;
+  })).toBe(true);
+  // The panel grows (a checklist that arrives late does this): the page's visible area gets shorter.
+  await page.evaluate(() => {
+    const filler = document.createElement('div');
+    filler.style.height = '120px';
+    document.querySelector('.tour-card')!.prepend(filler);
+  });
+  await expect.poll(() => target.evaluate(element => {
+    const body = document.body, end = body.getBoundingClientRect().top + body.clientHeight;
+    return element.getBoundingClientRect().bottom <= end + 1;
+  })).toBe(true);
+});
