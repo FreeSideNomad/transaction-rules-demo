@@ -13,6 +13,7 @@ async function openOpening(page: Page, revision: string) {
   await expect(page).toHaveURL(/drafts\/.+\/opening/);
 }
 
+// Its own journey (c): it removes a field and changes the margin's source, which the savings publish journey would then publish and open accounts with.
 test('the opening form preview follows group and field edits, and says what to fix when the engine cannot describe the form', async ({ page }) => {
   // Merges the group, the undescribable-form and the new-field journeys on one draft.
   await openOpening(page, 'tiered-savings-v2');

@@ -13,6 +13,7 @@ async function openRules(page: Page, revision: string) {
   await expect(page).toHaveURL(/drafts\/.+\/rules/);
 }
 
+// Its own journey (c): it rewrites the interest amount, which the savings publish journey would then publish.
 test('the interest amount is edited as text: Enter and leaving the box commit, the engine checks it, and the insert menu adds a name at the caret, also on a narrow screen', async ({ page }) => {
   // Merges five journeys on the interest rule's amount.
   await openRules(page, 'tiered-savings-v2');

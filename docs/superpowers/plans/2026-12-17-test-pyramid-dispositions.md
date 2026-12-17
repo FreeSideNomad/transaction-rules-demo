@@ -404,3 +404,25 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - the schedule card and the summary instalment follow the engine, not the product kind → kept, left for component test
 - the sample account never opens a real account → moved to engine/src/tests/service.rs::a_sample_account_opened_by_comparing_a_draft_with_itself_stores_no_account (the preview's only engine call is `api.compareTypes(side, side, …)`, src/components/studio/hooks/use-sample-account.ts:58)
 - the preview ledger follows the default filters, as the real account screen does → deleted, covered by src/lib/ledger-view.test.ts::the default origins decide which rows the preview takes and src/lib/presentation-edit.test.ts::label and screen edits > overview, ledger, schedule and moveItem (setLedger)
+
+## e2e/studio-bind.spec.ts (2 -> 1)
+
+- a calendar revision opened for a new Account Type revision is bound in the edit draft → merged into "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits"
+- ?bind= on a type with no draft makes its edit draft and binds the revision → deleted, covered by src/lib/calendar-bindings.test.ts::bindParam > reads bind from the hash query, src/lib/studio-calendar-edits.test.ts::bindRevision binds another revision without asking about edits when there are none, the merged journey (?bind= through the same LegacyEdit → openEditDraft → bindCalendar path, on an existing draft) and every kept e2e that opens …/edit with no draft (openEditDraft making the draft)
+
+## e2e/studio-calendars.spec.ts (4 -> 3)
+
+- the calendar catalog lists lineages and the types bound to them → kept, left for component test
+- the Used by cell links to the revision of each bound type → kept, left for component test
+- a calendar revision shows a read-only month grid, holidays by year and the weekend in words → kept, left for component test
+- Edit in a draft reuses the type's one edit draft and binds a newer calendar revision on request → merged into e2e/studio-bind.spec.ts "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits"
+
+## Separate journeys kept in Task 6c's group, and why (the fold-into-a-journey rule)
+
+- e2e/studio.spec.ts "a relabelled, re-rated savings draft compares with its base, …" and "a holiday, a new calendar and a new default …": (c) each publishes, and the other journeys' edits would change what it publishes or renumber what it checks
+- e2e/studio-opening.spec.ts "the opening form preview follows group and field edits, …": (c) its form edits would be published by the savings journey
+- e2e/studio-rules.spec.ts "the interest amount is edited as text, …": (c) its amount would be published by the savings journey
+- e2e/studio-rates.spec.ts "a half-typed tier survives … ; removing an effective date asks first and the last one stays": (c) its rate edits would be published by the savings journey
+- e2e/studio-drivers.spec.ts "duplicate asks for a new lineage name, and the tour drivers …": (b) it works on copies of Tiered savings, which no other journey reaches
+- e2e/studio-bind.spec.ts "a newer calendar revision is bound in the type's one edit draft on request, and binding an older one again asks before dropping the draft's edits": (c) its API-made bank_fixture revision 2 would renumber what the calendar publish journey checks
+- studio-calendars "a calendar revision that does not exist is reported in words, not as an error object" (added on main) → folded as the last step of "a calendar revision shows a read-only…"

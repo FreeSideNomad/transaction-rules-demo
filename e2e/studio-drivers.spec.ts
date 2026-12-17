@@ -4,6 +4,7 @@ test.beforeEach(async ({ page }) => {
   await resetWorkspace(page);
 });
 
+// Its own journey (b): it works on copies of Tiered savings, a state no other journey reaches.
 test('duplicate asks for a new lineage name, and the tour drivers perform a whole change through the Studio controls', async ({ page }) => {
   // The Duplicate dialog, by hand, before the drivers make a copy of their own.
   await page.goto('#/studio/account-types');

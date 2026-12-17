@@ -32,6 +32,7 @@ test('a half-typed tier is marked in its cell, counted once and listed in the dr
   await expect(page.getByLabel('Problems')).toContainText('tier 1');
 });
 
+// Its own journey (c): it changes tier 1 and the effective dates, which the savings publish journey would then publish; it also reloads.
 test('a half-typed tier survives a change of section and a reload, and keeps counting meanwhile; removing an effective date asks first and the last one stays', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/rates');
   const rate = page.locator('[data-tour="rate:interest:tier:1:rate"]');

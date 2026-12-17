@@ -9,6 +9,7 @@ const savingsForecastLink = (page: Page) => page.getByRole('link', { name: 'Open
 const openRevisionAccount = (page: Page) => page.locator('[data-tour="studio:open-account"]').click();
 const stored = (page: Page, text: string) => page.evaluate(text => localStorage.getItem('studio.drafts.v1')?.includes(text) ?? false, text);
 
+// Its own journey (c): it publishes Tiered savings and opens accounts on it, so other edits to that draft would change what it publishes.
 test('a relabelled, re-rated savings draft compares with its base, publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1', async ({ page }) => {
   // One publish carries the relabel and the rate change of what were three journeys; the draft is compared on the way.
   await openDraft(page, 'tiered-savings-v2');
@@ -58,6 +59,7 @@ async function chooseYear(page: Page, year: number) {
   await select.selectOption(String(year));
 }
 
+// Its own journey (c): calendar revisions made by the bind journey would renumber the revisions this one publishes and checks.
 test('a holiday, a new calendar and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays', async ({ page }) => {
   // One publish carries the calendar edits of what were three journeys.
   await openDraft(page, 'calendar-mortgage-v1', /Schedules/);
