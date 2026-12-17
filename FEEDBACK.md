@@ -32,3 +32,20 @@ General observations from the user. Each entry becomes a task to do later; none 
 - [ ] Find where checkboxes are drawn large, and which style sets their size.
 - [ ] Use one smaller, standard checkbox size across the app.
 - [ ] Keep the clickable area comfortable on a phone by making the label clickable too, not by enlarging the box.
+
+## 2026-12-17: Positions are always currency amounts; only properties have data types
+
+**Observation.** Positions can only be in the account's currency. Transactions manage them, so they cannot be edited. Properties can have different data types. The user hopes the problem is only in the UI.
+
+**What the code does today (checked at c422f02, nothing changed):**
+- The rules library stores a position as a name with a decimal balance. It has no unit or data type, and only transaction rules (credit, debit, set) move it.
+- The unit is a display setting in the Account Type's presentation. Product Studio offers the same Unit list (currency, rate, percent, number, years, months, days) for positions and for properties.
+- One bundled position is not money: `withdrew_this_month` in the Goal Saver type (`engine/fixtures/catalog/04-goal-saver.json`) has the unit `number`. It is a flag that decides whether the bonus interest is paid.
+- The library holds every property as a decimal, with dates in a separate list. A property's "type" is also only its display unit.
+
+**Task (not started):**
+- [ ] Product Studio: remove the Unit choice from positions, and always show them as currency amounts.
+- [ ] Presentation: stop accepting a unit on a position, and decide how saved types that have one are read.
+- [ ] Goal Saver: decide how to model `withdrew_this_month`, since it is a flag and not a currency amount.
+- [ ] Properties: decide which data types they need, and whether a display unit is enough or the engine must check the type.
+- [ ] Check that no screen lets a user edit a position's value directly.
