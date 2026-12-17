@@ -1026,3 +1026,72 @@ fn a_back_valued_posting_moves_the_balance_from_its_value_date() {
         sum_of(positions, &names).normalize()
     );
 }
+
+/// A copy of the bond whose chart has a projected line over `accrued_coupon`, a position
+/// the internal `reset_coupon` sets, opened live on 2026-01-15 for a year, so all but the
+/// opening day is projected.
+fn accruing_bond() -> &'static str {
+    static ID: OnceLock<String> = OnceLock::new();
+    ID.get_or_init(|| {
+        let configuration: Value = serde_json::from_str(include_str!(
+            "../../fixtures/catalog/18-treasury-bond.json"
+        ))
+        .unwrap();
+        let mut presentation: Value = serde_json::from_str(include_str!(
+            "../../fixtures/catalog/18-treasury-bond.presentation.json"
+        ))
+        .unwrap();
+        presentation["overview"]["chart"] = json!({
+            "future": { "until": "maturity" },
+            "lines": [{ "id": "accrued", "label": "Accrued coupon", "positions": ["accrued_coupon"] }],
+            "scales": "shared"
+        });
+        let published = block_on(service().publish_type(super::service::publication(
+            configuration,
+            Some(presentation),
+        )))
+        .unwrap();
+        let revision = published["product_revision"].as_str().unwrap();
+        let form = OpeningRequest::Form(OpeningForm {
+            mode: Some(Mode::Live),
+            opened_on: "2026-01-15".into(),
+            currency: None,
+            calendars: None,
+            values: [
+                ("par_value", "100000"),
+                ("coupon_percent", "5"),
+                ("maturity_date", "2027-01-15"),
+            ]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
+        });
+        let preview = block_on(service().preview_opening(revision, form)).unwrap();
+        let opened =
+            block_on(service().open_account("Accruing bond", preview["id"].as_str().unwrap(), None))
+                .unwrap();
+        opened["id"].as_str().unwrap().to_owned()
+    })
+}
+
+/// A projected line follows a position that internal or `Set` postings move: the
+/// accrued coupon grows by a day's accrual each day and resets after each coupon.
+#[test]
+fn a_projected_line_follows_internal_and_set_postings() {
+    let id = accruing_bond();
+    let body = block_on(service().account_chart(id)).unwrap();
+    assert_eq!(body["businessDate"], "2026-01-15");
+    // 167 daily accruals from 15 January to 30 June; the reset after the 15 July coupon
+    // leaves the 16 from 16 to 31 July.
+    let june = value_at(id, "2026-06-30", "accrued");
+    let july = value_at(id, "2026-07-31", "accrued");
+    let day = money("100000") * money("0.05") / money("365");
+    assert!(
+        (june - day * Decimal::from(167)).abs() < money("0.000001"),
+        "{june}"
+    );
+    assert!(
+        (july - day * Decimal::from(16)).abs() < money("0.000001"),
+        "{july}"
+    );
+}

@@ -536,9 +536,9 @@ pub(crate) fn chart(
             .is_none_or(|instalment| instalment.timing == Timing::EndOfDay);
         let run_to = if end_of_day { next_day(to)? } else { to };
         runtime.forecast(&mut copy, run_to)?;
-        let mut totals = crate::journal::running_totals(product, |index| {
-            start.get(index).copied().unwrap_or_default()
-        });
+        // A forecast records every posting, internal ones too, so replaying them all
+        // follows every position, including those internal or `Set` postings move.
+        let mut replay = crate::journal::Replay::new(product, &start);
         let transactions: Vec<_> = copy
             .transactions()
             .iter()
@@ -550,13 +550,8 @@ pub(crate) fn chart(
                 .transaction_types
                 .get(usize::from(posting.transaction_type))
                 .ok_or("Unknown transaction type in account history.")?;
-            crate::journal::run(&mut totals, tx_type, posting.amount)?;
-            row["positions"] = json!(
-                totals
-                    .iter()
-                    .map(|(name, value)| (*name, value.to_string()))
-                    .collect::<BTreeMap<_, _>>()
-            );
+            replay.post(tx_type, posting.amount)?;
+            row["positions"] = json!(replay.positions());
         }
     }
     Ok(json!({

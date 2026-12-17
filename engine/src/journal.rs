@@ -36,6 +36,54 @@ pub(crate) struct Journal {
     pub(crate) operations: Vec<RecordedOperation>,
 }
 
+/// Every position after each of a forecast's postings, from its starting positions.
+///
+/// A forecast records every posting it makes, internal ones included, so replaying
+/// all of their rules, `Set` too, gives the positions it reached. A journal leaves
+/// internal postings out, so only `running_totals` can be followed through one.
+pub(crate) struct Replay<'a> {
+    product: &'a AccountType,
+    positions: Vec<Decimal>,
+}
+
+impl<'a> Replay<'a> {
+    pub(crate) fn new(product: &'a AccountType, start: &[Decimal]) -> Self {
+        let positions = (0..product.positions.len())
+            .map(|index| start.get(index).copied().unwrap_or_default())
+            .collect();
+        Self { product, positions }
+    }
+
+    pub(crate) fn post(&mut self, tx_type: &TransactionType, amount: Decimal) -> EngineResult<()> {
+        for (op, name) in &tx_type.rules {
+            let index = self
+                .product
+                .positions
+                .iter()
+                .position(|position| position == name)
+                .ok_or("Unknown position in a transaction type.")?;
+            let value = &mut self.positions[index];
+            *value = match op {
+                Op::Credit => value.checked_add(amount),
+                Op::Debit => value.checked_sub(amount),
+                Op::Set => Some(amount),
+                _ => return Err("Unsupported posting rule in a forecast.".into()),
+            }
+            .ok_or("Position total overflow.")?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn positions(&self) -> BTreeMap<&'a str, String> {
+        self.product
+            .positions
+            .iter()
+            .zip(&self.positions)
+            .map(|(name, value)| (name.as_str(), value.to_string()))
+            .collect()
+    }
+}
+
 impl Journal {
     pub(crate) fn record(
         &mut self,
