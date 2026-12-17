@@ -101,3 +101,76 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - a live mortgage opens with its solved schedule under the Schedule section → kept, with its live-mode opening-preview checks restored (no Regular payment row, first instalment non-zero, 2027-04-15 row) plus the Schedule-section wiring (header line and buttons, schedule cell, posted row); the schedule values are also pinned by engine/src/tests/live_instalments.rs::a_live_mortgage_opened_from_its_form_lists_its_solved_schedule_from_the_next_month (new)
 - (new e2e) catalog openings prefill their negotiated defaults in e2e/presentation.spec.ts → holds the browser-only checks from catalog-opening.spec.ts: Balloon payment 150000, drawn rate 3.65, utilisation fee 0.365, "Page 1 of 4"
 - (the other presentation tests are untouched)
+# Test pyramid: dispositions
+
+## Task 4: tour dedupe
+
+New journeys (titles as they are now):
+- J1 = "the deposit tour plays end to end with Next and the keyboard, and a reload resumes it"
+- J2 = "a visitor walks the deposit tour by hand, different values offer a reset, and Escape exits keeping the account"
+- J3 = "Exit while a step plays leaves nothing behind, and a workspace reset mid-tour says the account is gone"
+- JM = "the mortgage tour plays with Next, resumes on its schedule step after a reload, and prefills the payment holiday"
+- JC = "the card tour plays with Next and prefills the late-fee waiver"
+- S1 = "Simple Savings plays end to end with Next: featured order, a reload mid-publish, the refusal, then a reset keeps the product"
+- S2 = "a visitor builds the first steps by hand and from the keyboard, a reload resumes, and Next brings them back to the draft"
+
+Unit tests added: `src/lib/tour.test.ts::what an applied action does to the step > *` (3) and `src/lib/tour.test.ts::a build step moving on by itself > *` (4), on `appliedOutcome`, `buildState` and `buildStepMove`, extracted unchanged from `tour-provider.tsx`.
+
+### e2e/tour.spec.ts
+- the account screen carries tour anchors → left for component test
+- a visitor starts a tour and walks it by hand → merged into J2
+- a reload resumes the tour and exit keeps the account → merged into J1 (reload resumes at 2 of 6) and J2 (exit, by Escape, keeps the account); Exit and Escape call the same `exit`
+- different values bring up the mismatch notice and reset opens a fresh account → merged into J2; the decision itself also moved to src/lib/tour.test.ts::what an applied action does to the step > the values the tour asks for move the step on; different values bring up the mismatch notice
+- at 375 px the card stays clear of the open action dialog → kept, in `test.describe('375 px')` (for Task 5)
+- at 1280 px the card stays clear of the open action dialog → merged into J2 (J2 runs at the default 1280 × 720 and makes the same clearance check before Apply)
+- after a played step the next anchor is scrolled into view → merged into J1 (J1 runs at 800 × 600 with reduced motion)
+- a workspace reset mid-tour brings up the missing-account notice → merged into J3
+- Next plays an action step through the real dialog → merged into J1
+- the whole tour plays with Next alone → merged into J1 (spotlight checked on every step, Finish closes the card; step 2 is played with Enter, which runs the same `onNext`)
+- exit while a step plays stops it and leaves no progress or posting behind → merged into J3
+- the tour works from the keyboard → merged into J1 (Enter on Start, card focused, Enter plays Next) and J2 (Escape exits)
+- at 375 px the card docks to the bottom and the anchor stays visible → kept, in `test.describe('375 px')`
+- the mortgage tour plays with Next alone → merged into JM
+- a visitor takes the payment holiday by hand through the prefilled dialog → merged into JM (prefill and preview by hand, then the dialog is closed and Next plays the step; applying from a dialog by hand is in J2)
+- the card tour plays with Next alone → merged into JC
+- a visitor adds the late-fee waiver by hand through the prefilled override form → merged into JC (same pattern as the payment holiday)
+- the tour list offers every tour in order, account tours first → left for component test (the order itself is engine/src/tests/tours.rs::tours_are_listed_in_order_and_found_by_id)
+- a reload on the mortgage schedule step resumes there → merged into JM
+- at 375 px the compare step keeps its anchor visible above the docked card → kept, in `test.describe('375 px')`
+- an unrelated write on the forecast step leaves the tour there and Next still plays the forecast → moved to src/lib/tour.test.ts::what an applied action does to the step > an unrelated write on a forecast step leaves the step there with no notice (also src/lib/tour.test.ts::completesOnApply > a preview-only step does not: an unrelated write must not advance it); "Next still plays the forecast" is in JM, step 3
+- at 375 px the waterfall step leaves the ledger pager reachable above the docked card → kept, in `test.describe('375 px')`
+
+### e2e/tour-list.spec.ts
+Not changed.
+- the tour list groups account and studio tours → left for component test
+- the Studio catalog offers the studio tours and starting one opens its draft → left for component test (it also starts a tour from the catalog, the only e2e that does)
+- both entry points keep their tours inside the card on a phone → kept (375 px geometry, for Task 5)
+
+### e2e/studio-tour.spec.ts
+- the checklist ticks as the visitor types, and a wrong value keeps the step → merged into S2
+- a reload mid-build resumes the same step on the same draft → merged into S2
+- reset starts run 2 and removes run 1’s draft; exit keeps the draft → merged into S1 (its tail: run 2 is reset to run 3, run 2's draft is removed, Exit keeps run 3's draft)
+- the card docks at 375 px and the spotlit table stays visible → kept, in `test.describe('375 px')`
+- with reduced motion the ticks do not animate → kept (real reduced-motion media query)
+- keyboard only: Enter plays Next and Escape exits → merged into S2
+
+### e2e/studio-tour-savings.spec.ts
+- Simple Savings plays end to end with Next only → merged into S1 (figures also pinned by engine/src/tests/studio_tours.rs::every_studio_tour_reaches_its_expected_figures). The account is checked at 15,032.97 after the refusal, not 15,033.97, because S1 first makes an accepted 1.00 withdrawal (from the next test)
+- a build step typed by hand ticks and moves on → merged into S2
+- after publishing: Back stays shut, a reload mid-publish resumes, and only the refusal ends the tour → merged into S1. The refusal is now played by Finish, after the prefilled 20000 is checked by hand and the dialog is closed. The tour ends only when the dialog's error contains the constraint's reason "Insufficient funds" (`refused` in tour-provider.tsx), so that assertion still holds
+- Next puts featured positions back in order → merged into S1, step 11 (the repair plan is also src/lib/studio-pieces.test.ts::playback repairs a featured list with the right positions in the wrong order)
+- Next goes back to the tour draft before it plays, and never edits another page → merged into S2 (on step 3 instead of 2)
+
+### e2e/studio-tour-loan.spec.ts (file deleted)
+- Term Loan plays end to end with Next only → deleted, covered by engine/src/tests/studio_tours.rs::every_studio_tour_reaches_its_expected_figures (pins principal 12120, fees 120, instalments 2027-01-04 1051.78 and 2027-12-01 1051.76, then principal 11155.38) and engine/src/tests/studio_tours.rs::every_studio_tour_is_valid. Every loan piece kind is still played through the real Studio controls by e2e/studio-play.spec.ts "every kind of piece plays through the real Studio controls", and the savings run of the same player is S1
+- a checkpoint waits for a valid draft → moved to src/lib/tour.test.ts::a build step moving on by itself > a checkpoint with every piece held waits for a valid draft (the checklist lines are src/components/tour/tour-checklist.test.ts::a checkpoint adds the validity line, which says when it is still checking)
+- Reset after the loan opens starts a fresh run and keeps the published product → merged into S1's tail (a reset with a published product from an earlier run in the workspace: the product is still listed afterwards, and the fresh run starts at step 1 on its own draft). Not covered: a reset of the run that did the publishing. The code path is the same `reset` studio branch; there the draft it removes is already gone.
+
+### e2e/studio-play.spec.ts
+- every kind of piece plays through the real Studio controls → kept
+- a studio tour starts a draft, ticks its checklist from Next and moves on by itself → merged into S1 (the draft URL; step 2 played by Next moves on to 3 by itself, and the description is checked there)
+- Back from an unfinished build step to a finished one stays there → moved to src/lib/tour.test.ts::a build step moving on by itself > Back to a finished step stays there: a complete step moves on only after it was seen waiting
+
+### e2e/studio-walkthrough.spec.ts
+- the Studio tour path works through drivers and every anchor it names exists → deleted, covered by e2e/studio-drivers.spec.ts "the tour drivers perform a whole change through the Studio controls" (duplicate, openSection, setRateTier, setRuleAmount, validate, publish, openAccount, and the studio:duplicate/rate/rule/draft-state anchors) and "compare runs from the draft workspace and the form shows what was run" (compare, compare:form/through/diff); studio:new is in "a driver whose component is not on screen rejects naming itself", studio:open-account in e2e/studio-publish.spec.ts
+- a calendar holiday is toggled by the tour, compared and published → kept (the only e2e for the toggleHoliday driver)
