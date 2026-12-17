@@ -67,6 +67,8 @@ test('a revision renders read-only sections, history and actions', async () => {
   expect(await at('rate:interest:preview')).toBeVisible();
   expect(await screen.findByRole('complementary', { name: 'History' })).toHaveTextContent('revision 1');
   await user.click(await at('studio:edit-draft'));
+  await waitFor(() => expect(window.location.hash).toMatch(/drafts\//));
+});
 
 test('Edit as draft reuses the lineage edit draft, and the account screen previews a revision', async () => {
   const user = userEvent.setup({ delay: null });
@@ -88,6 +90,7 @@ test('Edit as draft reuses the lineage edit draft, and the account screen previe
     await user.click(await at('studio:edit-draft'));
     await waitFor(() => expect(window.location.hash).toBe(first));
   } finally { setSystemTime(); }
+});
 
 // The mortgage lineage after a second revision was published from the first (ui_fixtures.rs makes it from that request).
 const withSecondMortgage = () => studioApi({
@@ -101,6 +104,7 @@ const withSecondMortgage = () => studioApi({
     if (!found) throw new Error(`no fixture for revision ${params.revision}`);
     return fixture(found);
   },
+});
 
 test('an older revision links to the latest, and Compare and Open account work', async () => {
   const user = userEvent.setup({ delay: null });
@@ -117,4 +121,5 @@ test('an older revision links to the latest, and Compare and Open account work',
   await user.click(screen.getByRole('button', { name: 'Duplicate' }));
   fill(await at('studio:duplicate-name'), 'mortgage_copy');
   await user.click(await at('studio:duplicate-confirm'));
+  await waitFor(() => expect(window.location.hash).toMatch(/drafts\//));
 });
