@@ -1,0 +1,43 @@
+import { expect, test } from 'bun:test';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { fill } from '../../test/fill';
+import { renderStudio } from '../../test/render';
+import { studioWith } from '../../test/studio-more';
+
+const user = () => userEvent.setup({ delay: null });
+
+/** Opens the edit draft of a revision and goes to its Instalment section through the nav. */
+async function openInstalment(u: ReturnType<typeof user>, revision: string) {
+  renderStudio(`#/studio/account-types/${revision}/edit`, studioWith());
+  await screen.findByTestId('studio:draft-state');
+  expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+$/);
+  await u.click(within(screen.getByRole('navigation', { name: 'Draft sections' })).getByRole('link', { name: /Instalment/ }));
+  await waitFor(() => expect(window.location.hash).toMatch(/drafts\/.+\/instalment/));
+}
+
+test('the mortgage instalment fields are labelled inputs', async () => {
+  await openInstalment(user(), 'fixed-mortgage-v1');
+  const card = within(await screen.findByRole('region', { name: 'Instalment' }));
+  expect(card.getByLabelText('Instalment on')).toBeChecked();
+  expect(card.getByLabelText('Paid on schedule')).not.toHaveValue('');
+  expect(card.getByLabelText('Solve so this position reaches zero')).not.toHaveValue('');
+  expect(card.getByLabelText('Solve for date')).not.toHaveValue('');
+  expect(card.getByLabelText('Posts')).not.toHaveValue('');
+});
+
+test('savings shows instalment off and a constraint can be added and edited', async () => {
+  const u = user();
+  await openInstalment(u, 'tiered-savings-v2');
+  expect(await screen.findByLabelText('Instalment on')).not.toBeChecked();
+  const table = within(screen.getByRole('table', { name: 'Constraints' }));
+  // The seeded savings type carries one constraint already: the header row plus that one.
+  expect(table.getAllByRole('row')).toHaveLength(2);
+  await u.click(screen.getByRole('button', { name: 'Add constraint' }));
+  expect(table.getAllByRole('row')).toHaveLength(3);
+  const message = table.getByLabelText('Message of constraint 2');
+  fill(message, 'Balance must stay positive');
+  await u.type(message, '{Enter}');
+  await waitFor(() => expect(localStorage.getItem('studio.drafts.v1')).toContain('Balance must stay positive'));
+  expect(table.getByLabelText('Message of constraint 2')).toHaveValue('Balance must stay positive');
+});
