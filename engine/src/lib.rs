@@ -1,5 +1,7 @@
 mod accounts;
 pub mod api_error;
+#[cfg_attr(not(test), allow(dead_code))]
+mod chart;
 mod configuration;
 mod currencies;
 mod diff;
