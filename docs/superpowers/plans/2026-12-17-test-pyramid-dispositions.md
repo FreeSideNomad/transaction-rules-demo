@@ -41,3 +41,18 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - importing a file that is not a workspace shows the error in the dialog and changes nothing → moved to engine/src/tests/service.rs::a_document_of_another_format_is_refused_as_not_a_workspace_export (the `{"format":"other"}` file) and src/lib/workspace-file.test.ts::a file that is not JSON is not a workspace export (the `not json` file); the dialog showing an import error and Cancel closing it stay in "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing"
 - importing an export from an earlier release is refused with the reason and changes nothing → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing" (engine side: engine/src/tests/service.rs::importing_a_0_3_1_export_is_refused)
 - every state-changing workspace and opening action opens a dialog → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing"
+
+## e2e/intro.spec.ts (13 → 11)
+- the intro plays on a first visit and stays closed after Esc → kept (autoplay rules: src/lib/intro.test.ts)
+- Next walks all six scenes and Replay starts again → left for component test (headlines and credit: src/components/intro/intro-content.test.ts::headlines and credit)
+- a tour card hands off to the guided tour → kept
+- a concept page starts its own tour → left for component test
+- the top bar replays the intro → left for component test
+- keyboard: focus stays in the intro and arrows change scenes → merged into "keyboard: focus stays in the intro, arrows change scenes, and Esc still closes it after the focused control goes away"
+- Esc still closes the intro after the focused control goes away → merged into "keyboard: focus stays in the intro, arrows change scenes, and Esc still closes it after the focused control goes away"
+- a scene taller than a short screen scrolls from its top → merged into "on a short screen the next scene starts at its top after scrolling, and a tall scene scrolls from its top"
+- the next scene starts at its top after scrolling → merged into "on a short screen the next scene starts at its top after scrolling, and a tall scene scrolls from its top"
+- starting the tour from a draft with edits asks nothing and keeps the draft → kept
+- reduced motion: nothing advances on its own → kept; now on Playwright's fake clock run 30 s instead of a 10 s real wait (the first scene lasts 21 s, so the old wait could not see an advance; see evidence)
+- sound is fetched only when it is turned on → kept
+- every scene fits 375 px → kept

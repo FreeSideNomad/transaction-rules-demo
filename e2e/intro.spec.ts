@@ -78,7 +78,7 @@ test('the top bar replays the intro', async ({ page }) => {
   await expect(counter(page)).toHaveText('1 / 6');
 });
 
-test('keyboard: focus stays in the intro and arrows change scenes', async ({ page }) => {
+test('keyboard: focus stays in the intro, arrows change scenes, and Esc still closes it after the focused control goes away', async ({ page }) => {
   await firstVisit(page);
   await pause(page);
   for (let i = 0; i < 14; i += 1) {
@@ -90,11 +90,8 @@ test('keyboard: focus stays in the intro and arrows change scenes', async ({ pag
   await expect(counter(page)).toHaveText('2 / 6');
   await page.keyboard.press('ArrowLeft');
   await expect(counter(page)).toHaveText('1 / 6');
-});
 
-test('Esc still closes the intro after the focused control goes away', async ({ page }) => {
-  await firstVisit(page);
-  await pause(page);
+  // The scene button that is clicked is gone on the scene it opens.
   await intro(page).getByRole('button', { name: /Forecasting/ }).click();
   await expect(counter(page)).toHaveText('3 / 6');
   expect(await page.evaluate(() => document.querySelector('.intro')!.contains(document.activeElement))).toBe(true);
@@ -102,21 +99,7 @@ test('Esc still closes the intro after the focused control goes away', async ({ 
   await expect(intro(page)).toHaveCount(0);
 });
 
-test('a scene taller than a short screen scrolls from its top', async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 420 });
-  await firstVisit(page);
-  await pause(page);
-  await nextScene(page, 5);
-  const stage = intro(page).locator('.intro-stage');
-  await stage.evaluate(element => { element.scrollTop = 0; });
-  const [stageTop, headingTop] = await Promise.all([
-    stage.evaluate(element => element.getBoundingClientRect().top),
-    intro(page).getByRole('heading', { level: 1 }).evaluate(element => element.getBoundingClientRect().top),
-  ]);
-  expect(headingTop).toBeGreaterThanOrEqual(stageTop);
-});
-
-test('the next scene starts at its top after scrolling', async ({ page }) => {
+test('on a short screen the next scene starts at its top after scrolling, and a tall scene scrolls from its top', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 420 });
   await firstVisit(page);
   await pause(page);
@@ -125,6 +108,14 @@ test('the next scene starts at its top after scrolling', async ({ page }) => {
   await stage.evaluate(element => { element.scrollTop = element.scrollHeight; });
   await nextScene(page);
   expect(await stage.evaluate(element => element.scrollTop)).toBe(0);
+
+  // The sixth scene is taller than the screen.
+  await stage.evaluate(element => { element.scrollTop = 0; });
+  const [stageTop, headingTop] = await Promise.all([
+    stage.evaluate(element => element.getBoundingClientRect().top),
+    intro(page).getByRole('heading', { level: 1 }).evaluate(element => element.getBoundingClientRect().top),
+  ]);
+  expect(headingTop).toBeGreaterThanOrEqual(stageTop);
 });
 
 // A draft is saved as it is edited, so starting the tour from one has nothing to ask: the tour starts and the draft stays.
@@ -151,9 +142,11 @@ test('starting the tour from a draft with edits asks nothing and keeps the draft
 
 test('reduced motion: nothing advances on its own', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A fake clock: 30 s is past the first scene's 21, so a scene timer that ran would have advanced.
+  await page.clock.install();
   await firstVisit(page);
   await expect(intro(page).getByRole('button', { name: 'Pause' })).toHaveCount(0);
-  await page.waitForTimeout(10_000);
+  await page.clock.runFor(30_000);
   await expect(counter(page)).toHaveText('1 / 6');
 });
 
