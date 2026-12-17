@@ -33,3 +33,11 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - a live chart points at what it leads to → left for component test (target logic: src/lib/chart.test.ts::posted points open the ledger for their period and projected points the schedule)
 - reduced motion leaves no transitions on the chart → merged into "at 375 px the chart fits, and reduced motion leaves no transitions on it"
 - the chart is one labelled group and announces the active point in a persistent live region → left for component test
+
+## e2e/workspace.spec.ts (6 → 2)
+- resetting the workspace restores the demo accounts → merged into "resetting the workspace restores the demo accounts, and exporting and importing restores the workspace"
+- exporting and importing restores the workspace → merged into "resetting the workspace restores the demo accounts, and exporting and importing restores the workspace"
+- cancelling a reset keeps the workspace → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing"
+- importing a file that is not a workspace shows the error in the dialog and changes nothing → moved to engine/src/tests/service.rs::a_document_of_another_format_is_refused_as_not_a_workspace_export (the `{"format":"other"}` file) and src/lib/workspace-file.test.ts::a file that is not JSON is not a workspace export (the `not json` file); the dialog showing an import error and Cancel closing it stay in "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing"
+- importing an export from an earlier release is refused with the reason and changes nothing → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing" (engine side: engine/src/tests/service.rs::importing_a_0_3_1_export_is_refused)
+- every state-changing workspace and opening action opens a dialog → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing"

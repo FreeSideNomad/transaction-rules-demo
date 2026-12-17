@@ -2468,6 +2468,21 @@ fn a_workspace_that_cannot_be_loaded_is_refused_and_changes_nothing() {
 }
 
 #[test]
+fn a_document_of_another_format_is_refused_as_not_a_workspace_export() {
+    let service = seeded();
+    let good = block_on(service.export_workspace()).unwrap();
+    for document in [json!({ "format": "other" }), json!({}), json!([])] {
+        let detail = failure(
+            block_on(service.import_workspace(document)),
+            422,
+            "invalid_workspace",
+        );
+        assert_eq!(detail, "This file is not a workspace export.");
+    }
+    assert_eq!(block_on(service.export_workspace()).unwrap(), good);
+}
+
+#[test]
 fn an_unreadable_configuration_is_refused_before_the_store_is_touched() {
     let service = seeded();
     let good = block_on(service.export_workspace()).unwrap();

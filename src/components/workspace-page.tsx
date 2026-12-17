@@ -5,6 +5,7 @@ import { Notice, PageTitle } from './page-chrome';
 import { Button } from './ui/button';
 import { ActionDialog } from './action-dialog';
 import { announceWorkspaceReplaced } from './tour/tour-provider';
+import { parseWorkspaceFile } from '../lib/workspace-file';
 
 function ResetSection({ api, onDone }: {
   api: AccountApi; onDone: (message: string) => void;
@@ -90,14 +91,12 @@ function ImportSection({ api, onDone }: Pick<Report, 'onDone'> & { api: AccountA
     setBusy(true);
     setError('');
     try {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(await file.text());
-      } catch {
-        setError('This file is not a workspace export.');
+      const parsed = parseWorkspaceFile(await file.text());
+      if ('error' in parsed) {
+        setError(parsed.error);
         return;
       }
-      await api.importWorkspace(parsed);
+      await api.importWorkspace(parsed.document);
       announceWorkspaceReplaced();
       setConfirming(false);
       // The chosen file stays chosen, so the button that opened the dialog is still there to take focus back.

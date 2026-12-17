@@ -1,7 +1,25 @@
 import { basename } from 'node:path';
+import type { Page } from '@playwright/test';
 import { actionDialog, expect, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
-test('resetting the workspace restores the demo accounts', async ({ page }) => {
+async function deposit(page: Page) {
+  await runInDialog(page, 'Deposit', 'Post', async dialog => {
+    await dialog.getByLabel('Amount', { exact: true }).fill('10000');
+    await dialog.getByLabel('Value date').fill('2026-12-29');
+    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
+  });
+}
+
+async function openSavings(page: Page) {
+  await page.getByRole('link', { name: 'All accounts' }).click();
+  await savingsLink(page).click();
+  await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
+}
+
+// One journey through the stored workspace: a deposit, a reset that undoes it, then an export, a
+// second deposit and an import of the export that undoes that one too.
+test('resetting the workspace restores the demo accounts, and exporting and importing restores the workspace', async ({ page }) => {
   await resetWorkspace(page);
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
@@ -9,12 +27,7 @@ test('resetting the workspace restores the demo accounts', async ({ page }) => {
   const main = page.locator('main');
   const before = await main.innerText();
 
-  await runInDialog(page, 'Deposit', 'Post', async dialog => {
-    await dialog.getByLabel('Amount', { exact: true }).fill('10000');
-    await dialog.getByLabel('Value date').fill('2026-12-29');
-    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
-  });
+  await deposit(page);
   await expect.poll(() => main.innerText()).not.toBe(before);
 
   await page.getByRole('link', { name: 'Workspace' }).click();
@@ -26,28 +39,8 @@ test('resetting the workspace restores the demo accounts', async ({ page }) => {
   await expect(resetDialog).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Workspace reset');
 
-  await page.getByRole('link', { name: 'All accounts' }).click();
-  await savingsLink(page).click();
-  await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
+  await openSavings(page);
   await expect.poll(() => main.innerText()).toBe(before);
-});
-
-test('cancelling a reset keeps the workspace', async ({ page }) => {
-  await resetWorkspace(page);
-  await page.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByRole('button', { name: 'Reset to demo data' }).click();
-  await actionDialog(page, 'Reset to demo data').getByRole('button', { name: 'Cancel' }).click();
-  await expect(actionDialog(page, 'Reset to demo data')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Reset to demo data' })).toBeFocused();
-});
-
-test('exporting and importing restores the workspace', async ({ page }) => {
-  await resetWorkspace(page);
-  await savingsLink(page).click();
-  await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
-  await expect(page.getByText('Business date 2026-12-31')).toBeVisible();
-  const main = page.locator('main');
-  const before = await main.innerText();
 
   await page.getByRole('link', { name: 'Workspace' }).click();
   const downloadPromise = page.waitForEvent('download');
@@ -57,14 +50,8 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   const file = await download.path();
 
   // Change the workspace, then import the export and check the change is gone.
-  await page.getByRole('link', { name: 'All accounts' }).click();
-  await savingsLink(page).click();
-  await runInDialog(page, 'Deposit', 'Post', async dialog => {
-    await dialog.getByLabel('Amount', { exact: true }).fill('10000');
-    await dialog.getByLabel('Value date').fill('2026-12-29');
-    await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
-    await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
-  });
+  await openSavings(page);
+  await deposit(page);
   await expect.poll(() => main.innerText()).not.toBe(before);
 
   await page.getByRole('link', { name: 'Workspace' }).click();
@@ -76,52 +63,19 @@ test('exporting and importing restores the workspace', async ({ page }) => {
   await expect(importDialog).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('Workspace imported');
 
-  await page.getByRole('link', { name: 'All accounts' }).click();
-  await savingsLink(page).click();
-  await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
+  await openSavings(page);
   await expect.poll(() => main.innerText()).toBe(before);
 });
 
-test('importing a file that is not a workspace shows the error in the dialog and changes nothing', async ({ page }) => {
-  await resetWorkspace(page);
-  await page.getByRole('link', { name: 'Workspace' }).click();
-  for (const [name, text] of [['x.json', '{"format":"other"}'], ['y.json', 'not json']]) {
-    await page.getByLabel('Workspace file').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
-    await page.getByRole('button', { name: 'Import…' }).click();
-    const dialog = actionDialog(page, 'Import workspace');
-    await expect(dialog).toContainText('Replaces everything in this browser with ' + name + '.');
-    await dialog.getByRole('button', { name: 'Import', exact: true }).click();
-    await expect(dialog.getByRole('alert')).toContainText('not a workspace export');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(dialog).toHaveCount(0);
-  }
-  await page.getByRole('link', { name: 'All accounts' }).click();
-  await expect(savingsLink(page)).toBeVisible();
-});
-
-test('importing an export from an earlier release is refused with the reason and changes nothing', async ({ page }) => {
+/** Opening, reset and import are state-changing too: each asks in the same dialog, and cancelling
+ * it, or an import the engine refuses, changes nothing. */
+test('every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing', async ({ page }) => {
   await resetWorkspace(page);
   await page.getByRole('link', { name: 'All accounts' }).click();
   await expect(savingsLink(page)).toBeVisible();
   const accounts = page.locator('main');
   const before = await accounts.innerText();
-  await page.getByRole('link', { name: 'Workspace' }).click();
-  await page.getByLabel('Workspace file').setInputFiles('engine/src/tests/fixtures/workspace-0.3.1.json');
-  await page.getByRole('button', { name: 'Import…' }).click();
-  const dialog = actionDialog(page, 'Import workspace');
-  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(dialog.getByRole('alert')).toContainText(
-    'This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.',
-  );
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('link', { name: 'All accounts' }).click();
-  await expect(savingsLink(page)).toBeVisible();
-  await expect.poll(() => accounts.innerText()).toBe(before);
-});
 
-/** Opening, reset and import are state-changing too: each asks in the same dialog. */
-test('every state-changing workspace and opening action opens a dialog', async ({ page }) => {
-  await resetWorkspace(page);
   await page.goto('#/accounts/new/tiered-savings-v2');
   await page.getByLabel('Account name').fill('Dialog saver');
   await page.getByLabel('Opening date').fill('2027-03-15');
@@ -143,6 +97,11 @@ test('every state-changing workspace and opening action opens a dialog', async (
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(reset).toBeFocused();
+  // Cancel does the same as Escape.
+  await reset.click();
+  await actionDialog(page, 'Reset to demo data').getByRole('button', { name: 'Cancel' }).click();
+  await expect(actionDialog(page, 'Reset to demo data')).toHaveCount(0);
+  await expect(reset).toBeFocused();
 
   await expect(page.getByRole('button', { name: 'Import…' })).toBeDisabled();
   await page.getByLabel('Workspace file').setInputFiles({ name: 'w.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
@@ -152,4 +111,17 @@ test('every state-changing workspace and opening action opens a dialog', async (
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(importButton).toBeFocused();
+
+  // An export from an earlier release: the engine's refusal reaches the dialog through the worker.
+  await page.getByLabel('Workspace file').setInputFiles('engine/src/tests/fixtures/workspace-0.3.1.json');
+  await importButton.click();
+  const dialog = actionDialog(page, 'Import workspace');
+  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.',
+  );
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('link', { name: 'All accounts' }).click();
+  await expect(savingsLink(page)).toBeVisible();
+  await expect.poll(() => accounts.innerText()).toBe(before);
 });
