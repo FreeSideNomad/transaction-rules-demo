@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { AccountHttpError, type AccountApi } from '../account-api';
+import type { Configuration } from './configuration-doc';
 import { describeDraft } from './studio-describe';
 
 type Describe = AccountApi['describeType'];
 const refused = new AccountHttpError(422, 'configuration_invalid', 'bad',
   [{ path: '/configuration/transaction_types/0/rules/0/1', code: 'unknown_position', message: 'nope is not a position.' }]);
-const configuration = {
+const configuration: Configuration = {
   name: 'tiered_savings', positions: ['balance'], properties: ['margin', 'extra_prop'], dates: [],
-  transaction_types: [{ name: 'deposit', rules: [['Credit', 'nope']] }],
+  transaction_types: [{ name: 'deposit', rules: [['Credit', 'nope']], maximum_precision: false }],
+  rates: [], schedule_types: [], scheduled_transactions: [], triggered_transactions: [],
 };
 
 describe('describeDraft', () => {
@@ -26,10 +28,10 @@ describe('describeDraft', () => {
     const display = { account_type: { label: 'Tiered savings' }, transaction_types: [{ name: 'deposit', external: true }] };
     const descriptor = { name: 'tiered_savings', positions: ['balance'], properties: ['margin'], dates: [], calendars: [],
       modes: ['live'], capabilities: { instalments: false } };
-    const describeType = (async (_configuration, presentation) => {
+    const describeType = (async (_configuration: unknown, presentation: unknown) => {
       if (presentation) throw new AccountHttpError(422, 'presentation_invalid', 'bad', [{ path: '/positions/x', code: 'unknown_position', message: 'x' }]);
       return { descriptor, display };
-    }) as Describe;
+    }) as unknown as Describe; // a descriptor with only the fields describeDraft reads
     const outcome = await describeDraft({ describeType }, configuration, { presentation_version: 1 });
     expect(outcome.state).toBe('invalid');
     expect(outcome.code).toBe('presentation_invalid');
