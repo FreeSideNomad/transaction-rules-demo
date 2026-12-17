@@ -75,7 +75,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       pristine.add(page);
     }
     await use(page);
-    if (!freshContext) await page.close();
+    // Every page the test opened in the shared context goes, so none keeps the workspace lock.
+    if (!freshContext) await Promise.all(context.pages().map(open => open.close()));
   },
 });
 
