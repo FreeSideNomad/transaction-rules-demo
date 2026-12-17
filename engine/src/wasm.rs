@@ -88,12 +88,22 @@ pub fn snapshot() -> Result<(), JsValue> {
         .map_err(|error| failure(format!("Could not save the snapshot: {error:?}")))
 }
 
-/// Replaces the whole workspace with the snapshot. Test builds only, as `snapshot`.
+/// Replaces the whole workspace with the snapshot when it was written since the snapshot, and answers
+/// whether it did. Test builds only, as `snapshot`.
 #[wasm_bindgen]
-pub fn restore() -> Result<(), JsValue> {
+pub fn restore() -> Result<bool, JsValue> {
     started_store()?
-        .restore_snapshot(SNAPSHOT)
+        .restore_snapshot_if_changed(SNAPSHOT)
         .map_err(|error| failure(format!("Could not restore the snapshot: {error:?}")))
+}
+
+/// Marks the workspace as written since its snapshot if a request wrote to it. Test builds call it after
+/// every request, so that `restore` can skip a workspace no test changed.
+#[wasm_bindgen]
+pub fn note_changes() -> Result<(), JsValue> {
+    started_store()?
+        .note_changes()
+        .map_err(|error| failure(format!("Could not mark the workspace as changed: {error:?}")))
 }
 
 /// Routes one request, as JSON `{method, path, headers, body}`, and answers

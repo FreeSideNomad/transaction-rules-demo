@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import init, { handle, restore, snapshot, start } from 'virtual:transaction-rules-glue';
+import init, { handle, note_changes, restore, snapshot, start } from 'virtual:transaction-rules-glue';
 import type { RequestLogEntry } from './worker-fetch';
 
 declare const __ENGINE_DIRECTORY__: string;
@@ -106,6 +106,10 @@ scope.onmessage = ({ data }: MessageEvent<Inbound>) => {
   queue = queue.then(async () => {
     const began = performance.now();
     const response = await serve(request);
+    // Test builds note a write, so that the next page restores the snapshot only when a test changed the workspace.
+    if (import.meta.env.MODE === 'e2e' && state === 'ready') {
+      try { note_changes(); } catch (failure) { fail(String(failure)); }
+    }
     recent.push({
       at: Date.now(), method: request.method, path: request.path, status: response.status,
       ms: Math.round(performance.now() - began), request: clip(request.body), response: clip(response.body) ?? '',

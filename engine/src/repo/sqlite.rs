@@ -3,6 +3,7 @@ use async_trait::async_trait;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../../migrations/0001_init.sql")),
@@ -50,7 +51,13 @@ fn migrate(db: &Connection, migrations: &[(i64, &str)]) -> RepoResult<()> {
 
 pub struct SqliteStore {
     db: Mutex<Connection>,
+    /// This connection's change count when the workspace last matched its snapshot (see `note_changes`).
+    clean_at: AtomicU64,
 }
+
+/// End-to-end test builds mark a workspace written since its snapshot with this table, so that the
+/// next page restores only a workspace that needs it.
+const CHANGED: &str = "e2e_changed_since_snapshot";
 
 /// Copies every page of `source` over `target` in one step.
 fn backup(source: &Connection, target: &mut Connection) -> RepoResult<()> {
@@ -89,17 +96,51 @@ impl SqliteStore {
         let source = self.db.lock().map_err(storage)?;
         let mut copy = Connection::open_in_memory().map_err(storage)?;
         backup(&source, &mut copy)?;
-        Ok(Self {
-            db: Mutex::new(copy),
-        })
+        Ok(Self { db: Mutex::new(copy), clean_at: AtomicU64::new(0) })
     }
 
     /// Copies the whole database into the database at `path` (created if missing), with
     /// SQLite's backup API. End-to-end tests snapshot the seeded workspace once per browser.
     pub fn save_snapshot(&self, path: &str) -> RepoResult<()> {
         let source = self.db.lock().map_err(storage)?;
+        source.execute_batch(&format!("DROP TABLE IF EXISTS {CHANGED}")).map_err(storage)?;
         let mut target = Connection::open(path).map_err(storage)?;
-        backup(&source, &mut target)
+        backup(&source, &mut target)?;
+        self.clean_at.store(source.total_changes(), Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// Marks the workspace as written since its snapshot once this connection has written to it since
+    /// the snapshot was saved or restored. Test builds call it after every request.
+    pub fn note_changes(&self) -> RepoResult<()> {
+        let db = self.db.lock().map_err(storage)?;
+        if db.total_changes() <= self.clean_at.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+        db.execute_batch(&format!("CREATE TABLE IF NOT EXISTS {CHANGED} (written INTEGER)")).map_err(storage)?;
+        self.clean_at.store(u64::MAX, Ordering::SeqCst);
+        Ok(())
+    }
+
+    /// Whether the workspace was marked as written since its snapshot.
+    pub fn changed_since_snapshot(&self) -> RepoResult<bool> {
+        let db = self.db.lock().map_err(storage)?;
+        db.query_row("SELECT 1 FROM sqlite_schema WHERE name = ?1", [CHANGED], |_| Ok(()))
+            .optional()
+            .map(|found| found.is_some())
+            .map_err(storage)
+    }
+
+    /// Restores the snapshot when the workspace was written since it, and answers whether it did.
+    pub fn restore_snapshot_if_changed(&self, path: &str) -> RepoResult<bool> {
+        let changed = self.changed_since_snapshot()?;
+        if changed {
+            self.restore_snapshot(path)?;
+        } else {
+            let db = self.db.lock().map_err(storage)?;
+            self.clean_at.store(db.total_changes(), Ordering::SeqCst);
+        }
+        Ok(changed)
     }
 
     /// Replaces the whole database with the one at `path`, as `save_snapshot` wrote it. Fails,
@@ -108,12 +149,24 @@ impl SqliteStore {
         let source = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(storage)?;
         let mut target = self.db.lock().map_err(storage)?;
-        backup(&source, &mut target)
+        // The snapshot replaces every page: journalling the old ones only to drop them doubles the writes.
+        let journal: String = target.query_row("PRAGMA journal_mode", [], |row| row.get(0)).map_err(storage)?;
+        let synchronous: i64 = target.query_row("PRAGMA synchronous", [], |row| row.get(0)).map_err(storage)?;
+        let _: String = target.query_row("PRAGMA journal_mode = OFF", [], |row| row.get(0)).map_err(storage)?;
+        target.execute_batch("PRAGMA synchronous = OFF").map_err(storage)?;
+        let restored = backup(&source, &mut target);
+        target.execute_batch(&format!("PRAGMA synchronous = {synchronous}")).map_err(storage)?;
+        let _: String = target
+            .query_row(&format!("PRAGMA journal_mode = {journal}"), [], |row| row.get(0))
+            .map_err(storage)?;
+        restored?;
+        self.clean_at.store(target.total_changes(), Ordering::SeqCst);
+        Ok(())
     }
 
     fn init(db: Connection) -> RepoResult<Self> {
         migrate(&db, MIGRATIONS)?;
-        Ok(Self { db: Mutex::new(db) })
+        Ok(Self { db: Mutex::new(db), clean_at: AtomicU64::new(0) })
     }
 
     fn with<T>(&self, work: impl FnOnce(&mut Connection) -> RepoResult<T>) -> RepoResult<T> {
@@ -1348,6 +1401,62 @@ mod tests {
         // Without a snapshot nothing changes.
         assert!(store.restore_snapshot(path).is_err());
         assert!(block_on(store.account_type("reserve-v1")).unwrap().is_some());
+    }
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn only_a_workspace_written_since_its_snapshot_is_restored() {
+        use crate::repo::{AccountTypes, Workspace, contract::sample_type};
+        use futures::executor::block_on;
+
+        let dir = std::env::temp_dir();
+        let db = dir.join(format!("changed-{}.sqlite3", std::process::id()));
+        let snap = dir.join(format!("changed-snapshot-{}.sqlite3", std::process::id()));
+        let (db, snap) = (db.to_str().unwrap().to_string(), snap.to_str().unwrap().to_string());
+        let _ = (std::fs::remove_file(&db), std::fs::remove_file(&snap));
+        let journal = |store: &super::SqliteStore| -> String {
+            store.db.lock().unwrap().query_row("PRAGMA journal_mode", [], |row| row.get(0)).unwrap()
+        };
+
+        let store = super::SqliteStore::open(&db).unwrap();
+        block_on(store.insert_account_type(sample_type(Some("reserve-v1")))).unwrap();
+        block_on(store.mark_seeded()).unwrap();
+        // The seeding writes came before the snapshot: they do not count.
+        store.note_changes().unwrap();
+        store.save_snapshot(&snap).unwrap();
+        store.note_changes().unwrap();
+        assert!(!store.changed_since_snapshot().unwrap());
+        // Reading changes nothing, and neither does a new page's connection.
+        assert!(block_on(store.account_type("reserve-v1")).unwrap().is_some());
+        store.note_changes().unwrap();
+        drop(store);
+        let store = super::SqliteStore::open(&db).unwrap();
+        store.note_changes().unwrap();
+        assert!(!store.restore_snapshot_if_changed(&snap).unwrap());
+
+        // A write marks the workspace, and the mark outlives the connection.
+        block_on(store.insert_account_type(sample_type(Some("reserve-v2")))).unwrap();
+        store.note_changes().unwrap();
+        assert!(store.changed_since_snapshot().unwrap());
+        drop(store);
+        let store = super::SqliteStore::open(&db).unwrap();
+        let before = journal(&store);
+        assert!(store.restore_snapshot_if_changed(&snap).unwrap());
+        assert!(block_on(store.account_type("reserve-v2")).unwrap().is_none());
+        assert!(!store.changed_since_snapshot().unwrap());
+        // The restore leaves the journal and syncing as it found them.
+        assert_eq!(journal(&store), before);
+        let synchronous: i64 = store.db.lock().unwrap().query_row("PRAGMA synchronous", [], |row| row.get(0)).unwrap();
+        assert_eq!(synchronous, 2);
+        // After a restore on a connection that wrote, only a later write marks it again.
+        store.note_changes().unwrap();
+        assert!(!store.restore_snapshot_if_changed(&snap).unwrap());
+        block_on(store.insert_account_type(sample_type(Some("reserve-v3")))).unwrap();
+        store.note_changes().unwrap();
+        assert!(store.restore_snapshot_if_changed(&snap).unwrap());
+        assert!(block_on(store.account_type("reserve-v3")).unwrap().is_none());
+        drop(store);
+        let _ = (std::fs::remove_file(&db), std::fs::remove_file(&snap));
     }
 
     #[test]
