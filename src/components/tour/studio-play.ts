@@ -211,6 +211,9 @@ async function playPiece(piece: Piece, x: Ctx) {
     }
     case 'calendar':
       if (present(`calendar:${piece.name}`)) return;
+      // The published calendars load after the section shows: choosing before the option exists chooses nothing.
+      await until(() => Array.from(document.querySelectorAll<HTMLOptionElement>(`${at('studio:add-calendar:choice')} option`))
+        .some(option => option.value === piece.name), x.signal, `the calendar ${piece.name}`);
       await put('studio:add-calendar:choice', piece.name, x);
       await press('studio:add-calendar:bind', x);
       await anchored(`calendar:${piece.name}`, x.signal);
