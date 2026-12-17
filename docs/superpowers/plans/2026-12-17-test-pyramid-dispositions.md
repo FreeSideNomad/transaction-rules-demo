@@ -352,3 +352,14 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a form the engine cannot describe says so and the link lists the problems → merged into "the opening form preview follows group and field edits, and says what to fix when the engine cannot describe the form" (the unused field is the Referral code field, before it becomes the margin's source)
 - a step is a card whose panel edits it and keeps the change in the draft → kept, left for component test
 - a new step can be added and moved → moved to src/lib/override-template.test.ts::newStep > an advance step runs day ends up to the opening date, and a solve step solves from it adjusting the final instalment and ::newStep > an override step takes the next free id and the default rate change (`newStep` extracted from the Steps card; moving is src/lib/presentation-edit.test.ts::label and screen edits > overview, ledger, schedule and moveItem)
+
+## e2e/studio-rules.spec.ts (8 -> 4)
+
+- a rule card opens its panel and the amount can be changed and tried → merged into "the interest amount is edited as text: Enter and leaving the box commit, the engine checks it, and the insert menu adds a name at the caret, also on a narrow screen"
+- a wrong amount is reported by the engine, and the insert menu adds a name → merged into "the interest amount is edited as text: Enter and leaving the box commit, the engine checks it, and the insert menu adds a name at the caret, also on a narrow screen"
+- on a narrow screen the insert menu opens above the sheet and an entry can be picked → merged into "the interest amount is edited as text: Enter and leaving the box commit, the engine checks it, and the insert menu adds a name at the caret, also on a narrow screen" (the viewport narrows with the panel open, which turns it into the sheet)
+- Enter in the expression box commits without leaving the page, and so does leaving the box → merged into "the interest amount is edited as text: Enter and leaving the box commit, the engine checks it, and the insert menu adds a name at the caret, also on a narrow screen"
+- an inserted name goes at the caret of an existing expression → merged into "the interest amount is edited as text: Enter and leaving the box commit, the engine checks it, and the insert menu adds a name at the caret, also on a narrow screen" (its splice is also src/lib/expression-text.test.ts::expression text > insert replaces the selection and selects the first parameter of a call)
+- transaction type labels are edited next to the type → kept, left for component test
+- a transaction type opens its details and a rule is added to it → kept, left for component test
+- a scheduled rule can be added and its schedule start is an expression field → kept, left for component test
