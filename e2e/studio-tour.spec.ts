@@ -107,7 +107,7 @@ test('keyboard only: Enter plays Next and Escape exits', async ({ page }) => {
 });
 
 test.describe('375 px', () => {
-  test('the card docks at 375 px and the spotlit table stays visible', async ({ page }, testInfo) => {
+  test('the panel docks at 375 px and the spotlit table stays visible', async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const card = await startSavings(page);
     await card.getByRole('button', { name: 'Next' }).click();
@@ -117,8 +117,9 @@ test.describe('375 px', () => {
     await expect(table).toBeInViewport();
     const box = await card.boundingBox();
     expect(box!.y + box!.height).toBeGreaterThan(700);
-    // Long piece labels wrap inside the card rather than widening it or overflowing.
-    expect(box!.x + box!.width).toBeLessThanOrEqual(375 - 12 + 1);
+    // The sheet spans the viewport; long piece labels wrap inside it rather than widening it or overflowing.
+    expect(box!.x).toBe(0);
+    expect(box!.width).toBe(375);
     const overflowing = await card.locator('.tour-checklist, .tour-checklist-label').evaluateAll(elements =>
       elements.filter(element => element.scrollWidth > element.clientWidth).length);
     expect(overflowing).toBe(0);
