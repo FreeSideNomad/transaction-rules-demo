@@ -18,3 +18,18 @@
 - a page going into the back-forward cache leaves nothing to warn about, so restoring can reload it → kept
 - two Backs at once end on an earlier page without a question, and the draft is kept → merged into "leaving a draft by every route asks nothing and keeps its edits"
 - a link then Back straight away ends on the draft, with the edit, and asks nothing → merged into "leaving a draft by every route asks nothing and keeps its edits"
+# Test pyramid: e2e dispositions
+
+Class C (rendering only) tests are left unchanged for the component-test harness (coordinator, 2026-12-17).
+
+## e2e/account-chart.spec.ts (10 → 8)
+- the overview shows no chart, no skeleton and asks for none → merged into "the overview shows no chart, no skeleton and asks for none; ?charts=1 turns them on for later pages too, and ?charts=0 off again"
+- ?charts=1 turns them on for later pages too, and ?charts=0 off again → merged into "the overview shows no chart, no skeleton and asks for none; ?charts=1 turns them on for later pages too, and ?charts=0 off again" (URL and storage logic also in src/lib/features.test.ts)
+- a mortgage chart shows its past and projection, and clicks jump to the evidence → kept
+- a card chart ends today and has a limit → left for component test; its engine part added as engine/src/tests/chart.rs::the_seeded_card_chart_ends_at_the_business_date_with_its_limit (summary wording: src/lib/chart.test.ts::the summary stops after the business date without projected points)
+- the table lists every point → left for component test
+- at 375 px the chart fits → merged into "at 375 px the chart fits, and reduced motion leaves no transitions on it"
+- a forecast chart shows values without jumping, and an open-ended forecast has none → left for component test; its engine part added as engine/src/tests/chart.rs::an_open_ended_forecast_chart_is_its_opening_point_alone (TS: src/lib/chart.test.ts::a forecast account has no ledger or schedule to jump to, ::a chart needs two points to draw)
+- a live chart points at what it leads to → left for component test (target logic: src/lib/chart.test.ts::posted points open the ledger for their period and projected points the schedule)
+- reduced motion leaves no transitions on the chart → merged into "at 375 px the chart fits, and reduced motion leaves no transitions on it"
+- the chart is one labelled group and announces the active point in a persistent live region → left for component test

@@ -16,7 +16,7 @@ test.describe('charts off by default', () => {
     await resetWorkspace(page);
   });
 
-  test('the overview shows no chart, no skeleton and asks for none', async ({ page }) => {
+  test('the overview shows no chart, no skeleton and asks for none; ?charts=1 turns them on for later pages too, and ?charts=0 off again', async ({ page }) => {
     await page.goto('./#/accounts/detail/fixed-mortgage');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('[data-tour="positions"]')).toBeVisible();
@@ -25,9 +25,7 @@ test.describe('charts off by default', () => {
     await expect(page.locator('.account-chart-panel')).toHaveCount(0);
     await expect(page.getByTestId('account-chart')).toHaveCount(0);
     expect(await page.evaluate(() => window.__chartRequests)).toBe(0);
-  });
 
-  test('?charts=1 turns them on for later pages too, and ?charts=0 off again', async ({ page }) => {
     await page.goto('./?charts=1#/accounts/detail/fixed-mortgage');
     await expect(page.getByTestId('account-chart')).toBeVisible();
     await page.goto('./#/accounts/detail/credit-card');
@@ -87,13 +85,6 @@ test.describe('charts on', () => {
     await expect(chart.getByRole('table')).toContainText('Projected');
   });
 
-  test('at 375 px the chart fits', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('./#/accounts/detail/fixed-mortgage');
-    await expect(page.getByTestId('account-chart')).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-  });
-
   test('a forecast chart shows values without jumping, and an open-ended forecast has none', async ({ page }) => {
     await page.goto('./#/accounts/detail/fixed-mortgage-forecast');
     const chart = page.getByTestId('account-chart');
@@ -125,11 +116,13 @@ test.describe('charts on', () => {
     await expect(img).toHaveClass(/chart-navigable/);
   });
 
-  test('reduced motion leaves no transitions on the chart', async ({ page }) => {
+  test('at 375 px the chart fits, and reduced motion leaves no transitions on it', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('./#/accounts/detail/fixed-mortgage');
     const chart = page.getByTestId('account-chart');
     await expect(chart).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     await chart.getByRole('group').focus();
     await page.keyboard.press('ArrowRight');
     const moving = await chart.evaluate(root =>

@@ -1095,3 +1095,36 @@ fn a_projected_line_follows_internal_and_set_postings() {
         "{july}"
     );
 }
+
+/// The seeded card is open-ended: its chart stops at the business date, projects nothing,
+/// and carries its credit limit as a flat series labelled Limit.
+#[test]
+fn the_seeded_card_chart_ends_at_the_business_date_with_its_limit() {
+    let body = block_on(service().account_chart("credit-card")).unwrap();
+    let points = body["points"].as_array().unwrap();
+    assert!(points.len() > 1);
+    assert_eq!(points.last().unwrap()["date"], body["businessDate"]);
+    assert!(points.iter().all(|p| p["projected"] == false));
+    let limit: Vec<&Value> = body["series"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|s| s["kind"] == "limit")
+        .collect();
+    assert_eq!(
+        limit,
+        vec![&json!({ "id": "limit", "label": "Limit", "kind": "limit" })]
+    );
+    assert!(points.iter().all(|p| p["values"]["limit"] == "5000"));
+}
+
+/// An open-ended forecast account has nothing to project and no business date, so its chart
+/// is the opening point alone: no span for the overview to draw.
+#[test]
+fn an_open_ended_forecast_chart_is_its_opening_point_alone() {
+    let body = block_on(service().account_chart("tiered-savings-forecast")).unwrap();
+    assert!(body["businessDate"].is_null());
+    let points = body["points"].as_array().unwrap();
+    assert_eq!(points.len(), 1, "{points:?}");
+    assert_eq!(points[0]["projected"], false);
+}
