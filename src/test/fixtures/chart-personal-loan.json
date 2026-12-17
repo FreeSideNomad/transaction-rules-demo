@@ -1,0 +1,172 @@
+{
+  "businessDate": "2026-12-31",
+  "granularity": "month",
+  "points": [
+    {
+      "date": "2026-01-15",
+      "projected": false,
+      "values": {
+        "balance": "10300",
+        "fees": "300",
+        "interest": "0",
+        "principal": "-300"
+      }
+    },
+    {
+      "date": "2026-01-31",
+      "projected": false,
+      "values": {
+        "balance": "10300",
+        "fees": "300",
+        "interest": "0",
+        "principal": "-300"
+      }
+    },
+    {
+      "date": "2026-02-28",
+      "projected": false,
+      "values": {
+        "balance": "9485.44",
+        "fees": "300",
+        "interest": "86.35",
+        "principal": "514.56"
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "projected": false,
+      "values": {
+        "balance": "8647.68",
+        "fees": "300",
+        "interest": "149.5",
+        "principal": "1352.32"
+      }
+    },
+    {
+      "date": "2026-04-30",
+      "projected": false,
+      "values": {
+        "balance": "8647.68",
+        "fees": "300",
+        "interest": "149.5",
+        "principal": "1352.32"
+      }
+    },
+    {
+      "date": "2026-05-31",
+      "projected": false,
+      "values": {
+        "balance": "8647.68",
+        "fees": "300",
+        "interest": "149.5",
+        "principal": "1352.32"
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "projected": false,
+      "values": {
+        "balance": "7707.16",
+        "fees": "300",
+        "interest": "343.54",
+        "principal": "2292.84"
+      }
+    },
+    {
+      "date": "2026-07-31",
+      "projected": false,
+      "values": {
+        "balance": "6629.61",
+        "fees": "300",
+        "interest": "400.55",
+        "principal": "3370.39"
+      }
+    },
+    {
+      "date": "2026-08-31",
+      "projected": false,
+      "values": {
+        "balance": "5549",
+        "fees": "300",
+        "interest": "454.5",
+        "principal": "4451"
+      }
+    },
+    {
+      "date": "2026-09-30",
+      "projected": false,
+      "values": {
+        "balance": "4454.12",
+        "fees": "300",
+        "interest": "494.18",
+        "principal": "5545.88"
+      }
+    },
+    {
+      "date": "2026-10-31",
+      "projected": false,
+      "values": {
+        "balance": "3352.5",
+        "fees": "300",
+        "interest": "527.12",
+        "principal": "6647.5"
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "projected": false,
+      "values": {
+        "balance": "2244.4",
+        "fees": "300",
+        "interest": "553.58",
+        "principal": "7755.6"
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "projected": false,
+      "values": {
+        "balance": "1125.89",
+        "fees": "300",
+        "interest": "569.63",
+        "principal": "8874.11"
+      }
+    },
+    {
+      "date": "2027-01-15",
+      "projected": true,
+      "values": {
+        "balance": "0",
+        "fees": "300",
+        "interest": "578.23",
+        "principal": "10000"
+      }
+    }
+  ],
+  "scales": "shared",
+  "series": [
+    {
+      "below": false,
+      "id": "principal",
+      "kind": "area",
+      "label": "Principal repaid"
+    },
+    {
+      "below": false,
+      "id": "interest",
+      "kind": "area",
+      "label": "Interest"
+    },
+    {
+      "below": false,
+      "id": "fees",
+      "kind": "area",
+      "label": "Fees"
+    },
+    {
+      "id": "balance",
+      "kind": "line",
+      "label": "Balance"
+    }
+  ]
+}

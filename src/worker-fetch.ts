@@ -1,4 +1,5 @@
 // A fetch-compatible transport to the account REST API in the backend worker.
+import { onTestReset } from './lib/test-reset';
 
 export type WorkspaceStatus =
   | { state: 'starting' } | { state: 'ready' }
@@ -72,6 +73,14 @@ function connect(): Worker {
 // back/forward cache. A page restored from that cache has no worker, so it starts again.
 addEventListener('pagehide', () => { worker?.terminate(); });
 addEventListener('pageshow', (event: PageTransitionEvent) => { if (event.persisted) location.reload(); });
+
+/** Component tests have no worker: they say what status the workspace has, and none is started. */
+export function setWorkspaceStatusForTest(next: WorkspaceStatus) {
+  worker ??= {} as Worker;
+  status = next;
+  for (const listener of listeners) listener(next);
+}
+onTestReset(() => { worker = undefined; status = { state: 'starting' }; listeners.clear(); });
 
 export function onWorkspaceStatus(listener: (status: WorkspaceStatus) => void): () => void {
   connect();

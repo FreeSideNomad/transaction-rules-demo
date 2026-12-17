@@ -145,6 +145,27 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
             422,
         ),
     );
+
+    // The overview chart of seeded accounts: a card with a limit, a loan with past and projected points, and
+    // a forecast with and without an end.
+    keep("chart-credit-card.json", get(app, "/api/v1/accounts/credit-card/chart"));
+    keep("chart-personal-loan.json", get(app, "/api/v1/accounts/personal-loan/chart"));
+    keep("chart-fixed-mortgage-forecast.json", get(app, "/api/v1/accounts/fixed-mortgage-forecast/chart"));
+    keep("account-tiered-savings-forecast.json", get(app, "/api/v1/accounts/tiered-savings-forecast"));
+    // An open-ended forecast has no chart to draw: the engine answers one point, as the page shows none.
+    keep("chart-tiered-savings-forecast.json", get(app, "/api/v1/accounts/tiered-savings-forecast/chart"));
+
+    // The intro's tours, and starting the forecasting one: its document, the account it opens and that account.
+    keep("tours.json", get(app, "/api/v1/tours"));
+    keep("tour-calendar-mortgage-future.json", get(app, "/api/v1/tours/calendar-mortgage-future"));
+    let tour_account = keep(
+        "opened-tour-calendar-mortgage-future.json",
+        send(app, "POST", "/api/v1/tours/calendar-mortgage-future/accounts", &[], None, 201),
+    );
+    keep(
+        "account-tour-calendar-mortgage-future.json",
+        get(app, &format!("/api/v1/accounts/{}", tour_account["id"].as_str().unwrap())),
+    );
     out
 }
 

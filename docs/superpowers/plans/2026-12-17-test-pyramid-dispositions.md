@@ -22,17 +22,17 @@
 
 Class C (rendering only) tests are left unchanged for the component-test harness (coordinator, 2026-12-17).
 
-## e2e/account-chart.spec.ts (10 → 8)
+## e2e/account-chart.spec.ts (10 → 3)
 - the overview shows no chart, no skeleton and asks for none → merged into "the overview shows no chart, no skeleton and asks for none; ?charts=1 turns them on for later pages too, and ?charts=0 off again"
 - ?charts=1 turns them on for later pages too, and ?charts=0 off again → merged into "the overview shows no chart, no skeleton and asks for none; ?charts=1 turns them on for later pages too, and ?charts=0 off again" (URL and storage logic also in src/lib/features.test.ts)
-- a mortgage chart shows its past and projection, and clicks jump to the evidence → kept
-- a card chart ends today and has a limit → left for component test; its engine part added as engine/src/tests/chart.rs::the_seeded_card_chart_ends_at_the_business_date_with_its_limit (summary wording: src/lib/chart.test.ts::the summary stops after the business date without projected points)
-- the table lists every point → left for component test
+- a mortgage chart shows its past and projection, and clicks jump to the evidence → kept, retitled "a mortgage chart shows its past and projection, clicks jump to the evidence, and a forecast chart does not jump" (receives the forecast chart's real-click step)
+- a card chart ends today and has a limit → component test src/components/account-chart.test.tsx::a card chart ends today and has a limit; its engine part added as engine/src/tests/chart.rs::the_seeded_card_chart_ends_at_the_business_date_with_its_limit (summary wording: src/lib/chart.test.ts::the summary stops after the business date without projected points)
+- the table lists every point → component test src/components/account-chart.test.tsx::the table lists every point
 - at 375 px the chart fits → merged into "at 375 px the chart fits, and reduced motion leaves no transitions on it"
-- a forecast chart shows values without jumping, and an open-ended forecast has none → left for component test; its engine part added as engine/src/tests/chart.rs::an_open_ended_forecast_chart_is_its_opening_point_alone (TS: src/lib/chart.test.ts::a forecast account has no ledger or schedule to jump to, ::a chart needs two points to draw)
-- a live chart points at what it leads to → left for component test (target logic: src/lib/chart.test.ts::posted points open the ledger for their period and projected points the schedule)
+- a forecast chart shows values without jumping, and an open-ended forecast has none → component test src/components/account-chart.test.tsx::a forecast chart shows values without jumping, and an open-ended forecast has none (the keys, the click event and the page without a chart); the real mouse click at the middle of the drawn chart moved as a step into "a mortgage chart shows its past and projection, clicks jump to the evidence, and a forecast chart does not jump"; its engine part added as engine/src/tests/chart.rs::an_open_ended_forecast_chart_is_its_opening_point_alone (TS: src/lib/chart.test.ts::a forecast account has no ledger or schedule to jump to, ::a chart needs two points to draw)
+- a live chart points at what it leads to → component test src/components/account-chart.test.tsx::a live chart points at what it leads to (target logic: src/lib/chart.test.ts::posted points open the ledger for their period and projected points the schedule)
 - reduced motion leaves no transitions on the chart → merged into "at 375 px the chart fits, and reduced motion leaves no transitions on it"
-- the chart is one labelled group and announces the active point in a persistent live region → left for component test
+- the chart is one labelled group and announces the active point in a persistent live region → component test src/components/account-chart.test.tsx::the chart is one labelled group and announces the active point in a persistent live region
 
 ## e2e/workspace.spec.ts (6 → 2)
 - resetting the workspace restores the demo accounts → merged into "resetting the workspace restores the demo accounts, and exporting and importing restores the workspace"
@@ -42,12 +42,12 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 - importing an export from an earlier release is refused with the reason and changes nothing → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing" (engine side: engine/src/tests/service.rs::importing_a_0_3_1_export_is_refused)
 - every state-changing workspace and opening action opens a dialog → merged into "every state-changing workspace and opening action opens a dialog, and cancelling or a refused import changes nothing"
 
-## e2e/intro.spec.ts (13 → 11)
+## e2e/intro.spec.ts (13 → 8)
 - the intro plays on a first visit and stays closed after Esc → kept (autoplay rules: src/lib/intro.test.ts)
-- Next walks all six scenes and Replay starts again → left for component test (headlines and credit: src/components/intro/intro-content.test.ts::headlines and credit)
+- Next walks all six scenes and Replay starts again → component test src/components/intro/intro-host.test.tsx::Next walks all six scenes and Replay starts again (headlines and credit: src/components/intro/intro-content.test.ts::headlines and credit)
 - a tour card hands off to the guided tour → kept
-- a concept page starts its own tour → left for component test
-- the top bar replays the intro → left for component test
+- a concept page starts its own tour → component test src/components/intro/intro-host.test.tsx::a concept page starts its own tour (the tour's account request and the card's "1 of 8"; the real hand-off across a reload stays in "a tour card hands off to the guided tour")
+- the top bar replays the intro → component test src/components/intro/intro-host.test.tsx::the top bar replays the intro (the replay event); the top bar's Intro button itself moved as a step into "the intro plays on a first visit and stays closed after Esc"
 - keyboard: focus stays in the intro and arrows change scenes → merged into "keyboard: focus stays in the intro, arrows change scenes, and Esc still closes it after the focused control goes away"
 - Esc still closes the intro after the focused control goes away → merged into "keyboard: focus stays in the intro, arrows change scenes, and Esc still closes it after the focused control goes away"
 - a scene taller than a short screen scrolls from its top → merged into "on a short screen the next scene starts at its top after scrolling, and a tall scene scrolls from its top"
@@ -60,7 +60,7 @@ Class C (rendering only) tests are left unchanged for the component-test harness
 ## e2e/terms.spec.ts (1 → 1)
 - the Terms tab has headed sections and rules grouped by kind with counts → left for component test
 
-## e2e/calendar-layout.spec.ts (2 → 1)
+## e2e/calendar-layout.spec.ts (2 → 1; the remaining test stays e2e: month-grid and Holidays table geometry, computed background colour and scroll width at 800 px are layout, with no class C test left to port)
 - a holiday in the month grid is marked and named, unlike an ordinary day → merged into "at medium width a holiday in the month grid is marked and named, and the Holidays table sits beside or below the month and shows its dates"
 - at medium width the Holidays table sits beside or below the month and shows its dates → merged into "at medium width a holiday in the month grid is marked and named, and the Holidays table sits beside or below the month and shows its dates"
 

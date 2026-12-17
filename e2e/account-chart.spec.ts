@@ -43,7 +43,7 @@ test.describe('charts on', () => {
   // WebKit's persistent context shares one OPFS store per origin, so every spec starts from fresh demo data.
   test.beforeEach(async ({ page }) => { await enableCharts(page); await resetWorkspace(page); });
 
-  test('a mortgage chart shows its past and projection, and clicks jump to the evidence', async ({ page }) => {
+  test('a mortgage chart shows its past and projection, clicks jump to the evidence, and a forecast chart does not jump', async ({ page }) => {
     await page.goto('./#/accounts/detail/fixed-mortgage');
     const chart = page.getByTestId('account-chart');
     await expect(chart.getByRole('group')).toHaveAttribute('aria-label', /Projected to 2056/);
@@ -66,54 +66,22 @@ test.describe('charts on', () => {
     await chart.getByRole('group').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByText('Showing 2026-01-16 to 2026-12-31')).toBeInViewport();
-  });
 
-  test('a card chart ends today and has a limit', async ({ page }) => {
-    await page.goto('./#/accounts/detail/credit-card');
-    const chart = page.getByTestId('account-chart');
-    await expect(chart.getByRole('group')).not.toHaveAttribute('aria-label', /Projected/);
-    await expect(chart).toContainText('Limit');
-  });
-
-  // The seeded certificate of deposit matured before the business date, so it has no projected
-  // points; the personal loan matures on 2027-01-15, after it.
-  test('the table lists every point', async ({ page }) => {
-    await page.goto('./#/accounts/detail/personal-loan');
-    const chart = page.getByTestId('account-chart');
-    await chart.getByRole('button', { name: 'Show as table' }).click();
-    await expect(chart.getByRole('table').getByRole('row').nth(1)).toContainText('Posted');
-    await expect(chart.getByRole('table')).toContainText('Projected');
-  });
-
-  test('a forecast chart shows values without jumping, and an open-ended forecast has none', async ({ page }) => {
+    // A forecast chart shows values without jumping: a real click at the middle of the drawn chart leaves the address
+    // alone (its keys and the open-ended forecast without a chart are in src/components/account-chart.test.tsx).
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('./#/accounts/detail/fixed-mortgage-forecast');
-    const chart = page.getByTestId('account-chart');
-    const img = chart.getByRole('group');
-    await expect(img).toHaveAttribute('aria-label', /Projected/);
-    await expect(img).not.toHaveClass(/chart-navigable/);
+    const forecast = chart.getByRole('group');
+    await expect(forecast).toHaveAttribute('aria-label', /Projected/);
+    await expect(forecast).not.toHaveClass(/chart-navigable/);
     const url = page.url();
-    await img.focus();
+    await forecast.focus();
     await page.keyboard.press('ArrowRight');
     await expect(chart.getByTestId('chart-live')).toContainText('Projected');
     await page.keyboard.press('Enter');
-    const box = (await img.boundingBox())!;
+    const box = (await forecast.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     expect(page.url()).toBe(url);
-
-    await page.goto('./#/accounts/detail/tiered-savings-forecast');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('[data-tour="nav:history"]')).toHaveText('Forecast');
-    await expect(page.locator('.chart-skeleton')).toHaveCount(0);
-    await expect(page.getByTestId('account-chart')).toHaveCount(0);
-    await expect(page.locator('.account-chart-panel')).toHaveCount(0);
-  });
-
-  test('a live chart points at what it leads to', async ({ page }) => {
-    await page.goto('./#/accounts/detail/fixed-mortgage');
-    const img = page.getByTestId('account-chart').getByRole('group');
-    await img.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(img).toHaveClass(/chart-navigable/);
   });
 
   test('at 375 px the chart fits, and reduced motion leaves no transitions on it', async ({ page }) => {
@@ -128,17 +96,5 @@ test.describe('charts on', () => {
     const moving = await chart.evaluate(root =>
       [...root.querySelectorAll('*')].some(el => getComputedStyle(el).transitionDuration.split(',').some(d => parseFloat(d) > 0)));
     expect(moving).toBe(false);
-  });
-
-  test('the chart is one labelled group and announces the active point in a persistent live region', async ({ page }) => {
-    await page.goto('./#/accounts/detail/fixed-mortgage');
-    const chart = page.getByTestId('account-chart');
-    await expect(chart.getByRole('group')).toHaveAttribute('aria-roledescription', 'chart');
-    const live = chart.getByTestId('chart-live');
-    await expect(live).toHaveText('');
-    await chart.getByRole('group').focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(live).toContainText('Projected');
-    await expect(chart.locator('.chart-tooltip')).toHaveAttribute('aria-hidden', 'true');
   });
 });

@@ -1,0 +1,28 @@
+{
+  "businessDate": null,
+  "granularity": "month",
+  "points": [
+    {
+      "date": "2026-01-02",
+      "projected": false,
+      "values": {
+        "balance": "0",
+        "interest": "0"
+      }
+    }
+  ],
+  "scales": "separate",
+  "series": [
+    {
+      "below": false,
+      "id": "interest",
+      "kind": "area",
+      "label": "Interest earned"
+    },
+    {
+      "id": "balance",
+      "kind": "line",
+      "label": "Balance"
+    }
+  ]
+}

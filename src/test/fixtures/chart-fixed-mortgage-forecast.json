@@ -1,0 +1,314 @@
+{
+  "businessDate": null,
+  "granularity": "year",
+  "points": [
+    {
+      "date": "2026-01-15",
+      "projected": false,
+      "values": {
+        "balance": "500000",
+        "interest": "0",
+        "principal": "0"
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "projected": true,
+      "values": {
+        "balance": "493568.32",
+        "interest": "23948.01",
+        "principal": "6431.68"
+      }
+    },
+    {
+      "date": "2027-12-31",
+      "projected": true,
+      "values": {
+        "balance": "486156.72",
+        "interest": "49677.89",
+        "principal": "13843.28"
+      }
+    },
+    {
+      "date": "2028-12-31",
+      "projected": true,
+      "values": {
+        "balance": "478419.07",
+        "interest": "75081.72",
+        "principal": "21580.93"
+      }
+    },
+    {
+      "date": "2029-12-31",
+      "projected": true,
+      "values": {
+        "balance": "470192.72",
+        "interest": "99996.85",
+        "principal": "29807.28"
+      }
+    },
+    {
+      "date": "2030-12-31",
+      "projected": true,
+      "values": {
+        "balance": "461523.93",
+        "interest": "124469.54",
+        "principal": "38476.07"
+      }
+    },
+    {
+      "date": "2031-12-31",
+      "projected": true,
+      "values": {
+        "balance": "452388.93",
+        "interest": "148476.02",
+        "principal": "47611.07"
+      }
+    },
+    {
+      "date": "2032-12-31",
+      "projected": true,
+      "values": {
+        "balance": "442830.09",
+        "interest": "172058.66",
+        "principal": "57169.91"
+      }
+    },
+    {
+      "date": "2033-12-31",
+      "projected": true,
+      "values": {
+        "balance": "432689.7",
+        "interest": "195059.75",
+        "principal": "67310.3"
+      }
+    },
+    {
+      "date": "2034-12-31",
+      "projected": true,
+      "values": {
+        "balance": "422003.94",
+        "interest": "217515.47",
+        "principal": "77996.06"
+      }
+    },
+    {
+      "date": "2035-12-31",
+      "projected": true,
+      "values": {
+        "balance": "410743.48",
+        "interest": "239396.49",
+        "principal": "89256.52"
+      }
+    },
+    {
+      "date": "2036-12-31",
+      "projected": true,
+      "values": {
+        "balance": "398938.59",
+        "interest": "260733.08",
+        "principal": "101061.41"
+      }
+    },
+    {
+      "date": "2037-12-31",
+      "projected": true,
+      "values": {
+        "balance": "386437.63",
+        "interest": "281373.6",
+        "principal": "113562.37"
+      }
+    },
+    {
+      "date": "2038-12-31",
+      "projected": true,
+      "values": {
+        "balance": "373264.35",
+        "interest": "301341.8",
+        "principal": "126735.65"
+      }
+    },
+    {
+      "date": "2039-12-31",
+      "projected": true,
+      "values": {
+        "balance": "359382.59",
+        "interest": "320601.52",
+        "principal": "140617.41"
+      }
+    },
+    {
+      "date": "2040-12-31",
+      "projected": true,
+      "values": {
+        "balance": "344807.66",
+        "interest": "339168.07",
+        "principal": "155192.34"
+      }
+    },
+    {
+      "date": "2041-12-31",
+      "projected": true,
+      "values": {
+        "balance": "329395.45",
+        "interest": "356897.34",
+        "principal": "170604.55"
+      }
+    },
+    {
+      "date": "2042-12-31",
+      "projected": true,
+      "values": {
+        "balance": "313154.34",
+        "interest": "373797.71",
+        "principal": "186845.66"
+      }
+    },
+    {
+      "date": "2043-12-31",
+      "projected": true,
+      "values": {
+        "balance": "296039.75",
+        "interest": "389824.6",
+        "principal": "203960.25"
+      }
+    },
+    {
+      "date": "2044-12-31",
+      "projected": true,
+      "values": {
+        "balance": "278048.57",
+        "interest": "404974.9",
+        "principal": "221951.43"
+      }
+    },
+    {
+      "date": "2045-12-31",
+      "projected": true,
+      "values": {
+        "balance": "259045.94",
+        "interest": "419113.75",
+        "principal": "240954.06"
+      }
+    },
+    {
+      "date": "2046-12-31",
+      "projected": true,
+      "values": {
+        "balance": "239021.3",
+        "interest": "432230.59",
+        "principal": "260978.7"
+      }
+    },
+    {
+      "date": "2047-12-31",
+      "projected": true,
+      "values": {
+        "balance": "217919.71",
+        "interest": "444270.48",
+        "principal": "282080.29"
+      }
+    },
+    {
+      "date": "2048-12-31",
+      "projected": true,
+      "values": {
+        "balance": "195715.3",
+        "interest": "455207.55",
+        "principal": "304284.7"
+      }
+    },
+    {
+      "date": "2049-12-31",
+      "projected": true,
+      "values": {
+        "balance": "172284.63",
+        "interest": "464918.36",
+        "principal": "327715.37"
+      }
+    },
+    {
+      "date": "2050-12-31",
+      "projected": true,
+      "values": {
+        "balance": "147593.82",
+        "interest": "473369.03",
+        "principal": "352406.18"
+      }
+    },
+    {
+      "date": "2051-12-31",
+      "projected": true,
+      "values": {
+        "balance": "121575.09",
+        "interest": "480491.78",
+        "principal": "378424.91"
+      }
+    },
+    {
+      "date": "2052-12-31",
+      "projected": true,
+      "values": {
+        "balance": "94174.55",
+        "interest": "486232.72",
+        "principal": "405825.45"
+      }
+    },
+    {
+      "date": "2053-12-31",
+      "projected": true,
+      "values": {
+        "balance": "65282.84",
+        "interest": "490482.49",
+        "principal": "434717.16"
+      }
+    },
+    {
+      "date": "2054-12-31",
+      "projected": true,
+      "values": {
+        "balance": "34837.28",
+        "interest": "493178.41",
+        "principal": "465162.72"
+      }
+    },
+    {
+      "date": "2055-12-31",
+      "projected": true,
+      "values": {
+        "balance": "2754.3",
+        "interest": "494236.91",
+        "principal": "497245.7"
+      }
+    },
+    {
+      "date": "2056-01-15",
+      "projected": true,
+      "values": {
+        "balance": "0",
+        "interest": "494236.91",
+        "principal": "500000"
+      }
+    }
+  ],
+  "scales": "shared",
+  "series": [
+    {
+      "below": false,
+      "id": "principal",
+      "kind": "area",
+      "label": "Principal repaid"
+    },
+    {
+      "below": false,
+      "id": "interest",
+      "kind": "area",
+      "label": "Interest paid"
+    },
+    {
+      "id": "balance",
+      "kind": "line",
+      "label": "Balance"
+    }
+  ]
+}

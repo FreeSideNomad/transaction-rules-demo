@@ -1,12 +1,12 @@
 import type { Page } from '@playwright/test';
-import { expect, initStorage, storedDrafts, test } from './fixtures';
+import { expect, storedDrafts, test } from './fixtures';
 
 const intro = (page: Page) => page.locator('.intro');
 const counter = (page: Page) => intro(page).locator('.intro-counter');
 
 /** A first visit, with the intro allowed to play under automation. */
 async function firstVisit(page: Page) {
-  await initStorage(page, { 'intro-autoplay': '1' });
+  await page.addInitScript(() => localStorage.setItem('intro-autoplay', '1'));
   await page.goto('');
   await expect(intro(page)).toBeVisible();
 }
@@ -28,22 +28,9 @@ test('the intro plays on a first visit and stays closed after Esc', async ({ pag
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Accounts', level: 1 })).toBeVisible();
   await expect(intro(page)).toHaveCount(0);
-});
-
-test('Next walks all six scenes and Replay starts again', async ({ page }) => {
-  await firstVisit(page);
-  await pause(page);
-  const headlines = [
-    'Money that arrives late still lands on the right day.', 'Every live account knows its future.',
-    'Make an exception without a new product.', 'Launch a product without a release.', 'Don’t take our word for it.',
-  ];
-  for (const [index, headline] of headlines.entries()) {
-    await nextScene(page);
-    await expect(intro(page).getByRole('heading', { level: 1 })).toHaveText(headline);
-    await expect(counter(page)).toHaveText(`${index + 2} / 6`);
-  }
-  await expect(intro(page).getByText('Music: “Easy Lemon” Kevin MacLeod (incompetech.com), CC BY 4.0, shortened')).toBeVisible();
-  await intro(page).getByRole('button', { name: 'Replay', exact: true }).click();
+  // The top bar replays the intro from its first scene (the replay itself: src/components/intro/intro-host.test.tsx).
+  await page.getByRole('button', { name: 'Intro', exact: true }).click();
+  await expect(intro(page)).toBeVisible();
   await expect(counter(page)).toHaveText('1 / 6');
 });
 
@@ -59,23 +46,6 @@ test('a tour card hands off to the guided tour', async ({ page }) => {
   await page.reload();
   await expect(tourCard).toContainText('1 of 6');
   await expect(intro(page)).toHaveCount(0);
-});
-
-test('a concept page starts its own tour', async ({ page }) => {
-  await firstVisit(page);
-  await pause(page);
-  await nextScene(page, 2);
-  await intro(page).getByRole('button', { name: 'Start this tour' }).click();
-  await expect(page.getByRole('complementary', { name: 'Guided tour' })).toContainText('1 of 8');
-});
-
-test('the top bar replays the intro', async ({ page }) => {
-  await firstVisit(page);
-  await intro(page).getByRole('button', { name: 'Skip intro · Esc' }).click();
-  await expect(intro(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Intro', exact: true }).click();
-  await expect(intro(page)).toBeVisible();
-  await expect(counter(page)).toHaveText('1 / 6');
 });
 
 test('keyboard: focus stays in the intro, arrows change scenes, and Esc still closes it after the focused control goes away', async ({ page }) => {
@@ -140,18 +110,14 @@ test('starting the tour from a draft with edits asks nothing and keeps the draft
   expect(await storedDrafts(page)).toContain('position1');
 });
 
-test.describe(() => {
-  // A fresh context: page.clock patches the whole context's timers, and closing the page does not undo it.
-  test.use({ freshContext: true });
-  test('reduced motion: nothing advances on its own', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    // A fake clock: 30 s is past the first scene's 21, so a scene timer that ran would have advanced.
-    await page.clock.install();
-    await firstVisit(page);
-    await expect(intro(page).getByRole('button', { name: 'Pause' })).toHaveCount(0);
-    await page.clock.runFor(30_000);
-    await expect(counter(page)).toHaveText('1 / 6');
-  });
+test('reduced motion: nothing advances on its own', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A fake clock: 30 s is past the first scene's 21, so a scene timer that ran would have advanced.
+  await page.clock.install();
+  await firstVisit(page);
+  await expect(intro(page).getByRole('button', { name: 'Pause' })).toHaveCount(0);
+  await page.clock.runFor(30_000);
+  await expect(counter(page)).toHaveText('1 / 6');
 });
 
 test('sound is fetched only when it is turned on', async ({ page, browserName }) => {

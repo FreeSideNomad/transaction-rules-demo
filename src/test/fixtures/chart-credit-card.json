@@ -1,0 +1,199 @@
+{
+  "businessDate": "2026-12-31",
+  "granularity": "month",
+  "points": [
+    {
+      "date": "2026-01-01",
+      "projected": false,
+      "values": {
+        "balance": "600",
+        "fees": "0",
+        "interest": "0",
+        "limit": "5000",
+        "payments": "0",
+        "spend": "600"
+      }
+    },
+    {
+      "date": "2026-01-31",
+      "projected": false,
+      "values": {
+        "balance": "1000",
+        "fees": "0",
+        "interest": "0",
+        "limit": "5000",
+        "payments": "0",
+        "spend": "1000"
+      }
+    },
+    {
+      "date": "2026-02-28",
+      "projected": false,
+      "values": {
+        "balance": "1779.35",
+        "fees": "15",
+        "interest": "14.35",
+        "limit": "5000",
+        "payments": "1000",
+        "spend": "2750"
+      }
+    },
+    {
+      "date": "2026-03-31",
+      "projected": false,
+      "values": {
+        "balance": "2142.21",
+        "fees": "50",
+        "interest": "42.21",
+        "limit": "5000",
+        "payments": "1000",
+        "spend": "3050"
+      }
+    },
+    {
+      "date": "2026-04-30",
+      "projected": false,
+      "values": {
+        "balance": "702.8",
+        "fees": "50",
+        "interest": "45.01",
+        "limit": "5000",
+        "payments": "3500",
+        "spend": "3750"
+      }
+    },
+    {
+      "date": "2026-05-31",
+      "projected": false,
+      "values": {
+        "balance": "501.26",
+        "fees": "50",
+        "interest": "51.26",
+        "limit": "5000",
+        "payments": "3700",
+        "spend": "4100"
+      }
+    },
+    {
+      "date": "2026-06-30",
+      "projected": false,
+      "values": {
+        "balance": "205.6",
+        "fees": "50",
+        "interest": "55.6",
+        "limit": "5000",
+        "payments": "4000",
+        "spend": "4100"
+      }
+    },
+    {
+      "date": "2026-07-31",
+      "projected": false,
+      "values": {
+        "balance": "117.49",
+        "fees": "60",
+        "interest": "57.49",
+        "limit": "5000",
+        "payments": "4400",
+        "spend": "4400"
+      }
+    },
+    {
+      "date": "2026-08-31",
+      "projected": false,
+      "values": {
+        "balance": "474.73",
+        "fees": "60",
+        "interest": "64.73",
+        "limit": "5000",
+        "payments": "4500",
+        "spend": "4850"
+      }
+    },
+    {
+      "date": "2026-09-30",
+      "projected": false,
+      "values": {
+        "balance": "1124.54",
+        "fees": "95",
+        "interest": "79.54",
+        "limit": "5000",
+        "payments": "4500",
+        "spend": "5450"
+      }
+    },
+    {
+      "date": "2026-10-31",
+      "projected": false,
+      "values": {
+        "balance": "534.86",
+        "fees": "95",
+        "interest": "89.86",
+        "limit": "5000",
+        "payments": "5300",
+        "spend": "5650"
+      }
+    },
+    {
+      "date": "2026-11-30",
+      "projected": false,
+      "values": {
+        "balance": "792.46",
+        "fees": "95",
+        "interest": "97.46",
+        "limit": "5000",
+        "payments": "5550",
+        "spend": "6150"
+      }
+    },
+    {
+      "date": "2026-12-31",
+      "projected": false,
+      "values": {
+        "balance": "842.46",
+        "fees": "95",
+        "interest": "97.46",
+        "limit": "5000",
+        "payments": "5850",
+        "spend": "6500"
+      }
+    }
+  ],
+  "scales": "shared",
+  "series": [
+    {
+      "below": false,
+      "id": "spend",
+      "kind": "area",
+      "label": "Purchases, cash and transfers"
+    },
+    {
+      "below": false,
+      "id": "interest",
+      "kind": "area",
+      "label": "Interest"
+    },
+    {
+      "below": false,
+      "id": "fees",
+      "kind": "area",
+      "label": "Fees"
+    },
+    {
+      "below": true,
+      "id": "payments",
+      "kind": "area",
+      "label": "Payments"
+    },
+    {
+      "id": "balance",
+      "kind": "line",
+      "label": "Balance"
+    },
+    {
+      "id": "limit",
+      "kind": "limit",
+      "label": "Limit"
+    }
+  ]
+}
