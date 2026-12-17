@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AccountApi, AccountTypeDisplay, Comparison, ComparisonTarget, OpeningForm } from '../../../account-api';
+import { onTestReset } from '../../../lib/test-reset';
 import { prune, same, type Presentation } from '../../../lib/presentation-doc';
 
-const DELAY = 800;
+let sampleDelay = 800;
+/** Tests open the sample account at once instead of 800 ms after the last change; `onTestReset` puts it back. */
+export const setSampleDelay = (ms: number) => { sampleDelay = ms; };
+onTestReset(() => { sampleDelay = 800; });
 
 export type SampleSnapshot = NonNullable<Comparison['left']['snapshot']>;
 export interface SampleAccount { snapshot?: SampleSnapshot; error?: string; running: boolean }
@@ -65,7 +69,7 @@ export function useSampleAccount(api: AccountApi, source: SampleSource | undefin
         setResult({ error: failure instanceof Error ? failure.message : String(failure) });
         setRunning(false);
       });
-    }, DELAY);
+    }, sampleDelay);
     return () => { clearTimeout(timer); request.current += 1; };
   }, [api, stable]);
   return { ...result, running };

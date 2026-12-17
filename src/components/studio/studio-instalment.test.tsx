@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fill } from '../../test/fill';
 import { renderStudio } from '../../test/render';
@@ -40,4 +40,10 @@ test('savings shows instalment off and a constraint can be added and edited', as
   await u.type(message, '{Enter}');
   await waitFor(() => expect(localStorage.getItem('studio.drafts.v1')).toContain('Balance must stay positive'));
   expect(table.getByLabelText('Message of constraint 2')).toHaveValue('Balance must stay positive');
+  // The e2e test reloaded the page: the draft is opened again from what was stored.
+  const id = /drafts\/([0-9a-f]+)/.exec(window.location.hash)![1];
+  cleanup();
+  renderStudio(`#/studio/drafts/${id}/instalment`, studioWith());
+  const again = await screen.findByRole('table', { name: 'Constraints' });
+  expect(within(again).getByLabelText('Message of constraint 2')).toHaveValue('Balance must stay positive');
 });

@@ -13,6 +13,8 @@ async function openScreen(u: ReturnType<typeof userEvent.setup>, api: ReturnType
   await u.click(await screen.findByTestId('studio:edit-draft'));
   await waitFor(() => expect(window.location.hash).toMatch(/drafts\//));
   await u.click(await screen.findByTestId('studio:nav:screen'));
+  // The engine describes the draft at once instead of 800 ms after it opens.
+  await u.click(await screen.findByRole('button', { name: 'Validate' }));
 }
 
 test('a chart line keeps every position it sums, and they are edited as a list', async () => {

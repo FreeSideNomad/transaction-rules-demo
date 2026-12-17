@@ -11,7 +11,7 @@ test('a schedule row opens its side panel and previews dates', async () => {
   expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+$/);
   await user.click(within(screen.getByRole('navigation', { name: 'Draft sections' })).getByRole('link', { name: /Schedules/ }));
   await waitFor(() => expect(window.location.hash).toMatch(/drafts\/.+\/schedules/));
-  await user.click(within(await screen.findByTestId('schedule:daily')).getByRole('button', { name: /Details/ }));
+  await user.click(within(await screen.findByTestId('schedule:daily')).getByRole('button', { name: 'Details of daily' }));
   const panel = within(await screen.findByRole('complementary', { name: 'Schedule daily' }));
   expect(panel.getByLabelText('Frequency')).toHaveValue('Daily');
   expect(screen.getByTestId('schedule:daily:preview')).toHaveTextContent(/\d{4}-\d{2}-\d{2}/);

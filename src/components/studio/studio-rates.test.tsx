@@ -16,7 +16,7 @@ test('a half-typed tier is marked in its cell, counted once, listed in the draft
   expect(card.getByTestId('rate:interest:tier:2:rate')).not.toHaveAttribute('aria-invalid', 'true');
   const bar = within(screen.getByRole('region', { name: 'Draft actions' }));
   expect(bar.getByRole('button', { name: '1 problem' })).toBeVisible();
-  expect(bar.getByTestId('studio:draft-state')).not.toHaveTextContent(/^Valid$/);
+  expect(bar.getByTestId('studio:draft-state')).toHaveTextContent('1 problem');
   expect(screen.getByTestId('studio:nav:rates')).toHaveTextContent('1 problem');
   expect(card.getByRole('alert')).toHaveTextContent('Enter a number.');
   expect(screen.getByTestId('studio:publish')).toBeDisabled();
