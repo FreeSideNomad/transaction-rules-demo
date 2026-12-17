@@ -9,8 +9,8 @@ const savingsForecastLink = (page: Page) => page.getByRole('link', { name: 'Open
 const openRevisionAccount = (page: Page) => page.locator('[data-tour="studio:open-account"]').click();
 const stored = (page: Page, text: string) => page.evaluate(text => localStorage.getItem('studio.drafts.v1')?.includes(text) ?? false, text);
 
-test('a relabelled, re-rated savings revision publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1', async ({ page }) => {
-  // One publish carries the relabel and the rate change of what were three journeys.
+test('a relabelled, re-rated savings draft compares with its base, publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1', async ({ page }) => {
+  // One publish carries the relabel and the rate change of what were three journeys; the draft is compared on the way.
   await openDraft(page, 'tiered-savings-v2');
   const label = page.getByLabel('Label', { exact: true });
   await label.fill('Tiered savings plus');
@@ -20,6 +20,15 @@ test('a relabelled, re-rated savings revision publishes with a rates note and op
   await expect(rate).toHaveValue('3.65');
   await rate.fill('4.65');
   await rate.press('Enter');
+  // The draft compares with its base on the same inputs before it is published.
+  await page.locator('[data-tour="studio:compare"]').click();
+  await page.locator('[data-tour="compare:form"]').getByLabel('Initial deposit').fill('25000');
+  await page.locator('[data-tour="compare:through"]').fill('2027-01-31');
+  await page.locator('[data-tour="compare:run"]').click();
+  await expect(page.locator('[data-tour="compare:diff"]')).toContainText('4.65');
+  await expect(page.locator('[data-tour="compare:side:right"]')).toContainText('Draft');
+  await page.goBack();
+  await expect(rate).toHaveValue('4.65');
   await page.locator('[data-tour="studio:publish"]').click();
   const dialog = page.getByRole('dialog', { name: /Publish revision 2 of Tiered savings/ });
   await expect(dialog.getByLabel('Note')).toHaveValue(/Rates: interest/);

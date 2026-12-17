@@ -32,7 +32,7 @@ test('a half-typed tier is marked in its cell, counted once and listed in the dr
   await expect(page.getByLabel('Problems')).toContainText('tier 1');
 });
 
-test('a half-typed tier survives a change of section and a reload, and keeps counting meanwhile', async ({ page }) => {
+test('a half-typed tier survives a change of section and a reload, and keeps counting meanwhile; removing an effective date asks first and the last one stays', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2/rates');
   const rate = page.locator('[data-tour="rate:interest:tier:1:rate"]');
   await rate.fill('abc');
@@ -58,10 +58,7 @@ test('a half-typed tier survives a change of section and a reload, and keeps cou
   await rate.press('Enter');
   await expect(page.locator('[data-tour="studio:nav:rates"]')).not.toContainText('problem');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('typed_rates'))).toBe(false);
-});
-
-test('removing an effective date asks first and the last one stays', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2/rates');
+  // Removing an effective date asks first, and the last one stays.
   const card = page.locator('[data-tour="rate:interest"]');
   await expect(card.getByRole('button', { name: 'Remove effective date' })).toBeDisabled();
   await card.getByRole('button', { name: 'Add effective date' }).click();

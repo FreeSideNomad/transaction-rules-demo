@@ -18,13 +18,6 @@ test('a revision renders read-only sections, history and actions', async ({ page
   await expect(page).toHaveURL(/drafts\//);
 });
 
-test('the section in the query, and the old path form, both open a revision section', async ({ page }) => {
-  await page.goto('#/studio/account-types/tiered-savings-v2?section=rates');
-  await expect(page.locator('[data-tour="rate:interest:preview"]')).toBeVisible();
-  await page.goto('#/studio/account-types/tiered-savings-v2/screen');
-  await expect(page.getByRole('region', { name: 'Account screen preview' })).toBeVisible();
-});
-
 test('Edit as draft reuses the lineage edit draft, and the account screen previews a revision', async ({ page }) => {
   await page.goto('#/studio/account-types/tiered-savings-v2?section=screen');
   await expect(page.getByRole('region', { name: 'Account screen preview' }).locator('[data-tour^="position:"]').first()).toBeVisible();

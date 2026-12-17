@@ -20,30 +20,6 @@ test('with no drafts the drafts region is absent', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Drafts in this browser' })).toHaveCount(0);
 });
 
-test('duplicate asks for a new lineage name and opens the copy', async ({ page }) => {
-  await page.goto('#/studio/account-types');
-  await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
-  const dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
-  await dialog.getByLabel('Name').fill('tiered_savings');
-  await dialog.getByRole('button', { name: 'Duplicate' }).click();
-  await expect(dialog.getByText('already exists')).toBeVisible();
-  await dialog.getByLabel('Name').fill('bonus_saver');
-  await dialog.getByLabel('Label').fill('Bonus Saver');
-  await dialog.getByRole('button', { name: 'Duplicate' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonus Saver');
-  await expect(page.getByText('Copy of Tiered savings revision 1')).toBeVisible();
-});
-
-test('Enter in the duplicate name does not submit', async ({ page }) => {
-  await page.goto('#/studio/account-types');
-  await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
-  const dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
-  await dialog.getByLabel('Name').fill('bonus_saver');
-  await dialog.getByLabel('Name').press('Enter');
-  await expect(dialog).toBeVisible();
-  await expect(page).toHaveURL(/#\/studio\/account-types$/);
-});
-
 test('New Account Type opens a blank draft', async ({ page }) => {
   await page.goto('#/studio/account-types');
   await page.getByRole('link', { name: 'New Account Type' }).click();
@@ -68,22 +44,36 @@ test('recording a validation is not an edit', async ({ page }) => {
   expect((await stored(page))[0].updated_at).toBe(before);
 });
 
-test('two copies of one type are told apart by name, and cannot share a new name', async ({ page }) => {
+test('duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name', async ({ page }) => {
+  // Merges the duplicate-dialog journeys.
   await page.goto('#/studio/account-types');
+  await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
+  let dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
+  await dialog.getByLabel('Name').fill('bonus_saver');
+  await dialog.getByLabel('Name').press('Enter');
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/#\/studio\/account-types$/);
+  await dialog.getByLabel('Name').fill('tiered_savings');
+  await dialog.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(dialog.getByText('already exists')).toBeVisible();
+
+  // Two copies with the same label open as drafts and are listed by their names.
   for (const name of ['bonus_saver', 'rainy_day']) {
-    await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
-    const dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
+    if (name !== 'bonus_saver') await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
+    dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
     await dialog.getByLabel('Name').fill(name);
-    await dialog.getByLabel('Label').fill('Tiered savings copy');
+    await dialog.getByLabel('Label').fill('Bonus Saver');
     await dialog.getByRole('button', { name: 'Duplicate' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tiered savings copy');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonus Saver');
+    await expect(page.getByText('Copy of Tiered savings revision 1')).toBeVisible();
     await page.goto('#/studio/account-types');
   }
   const drafts = page.getByRole('region', { name: 'Drafts in this browser' });
   await expect(drafts.getByText('bonus_saver', { exact: true })).toBeVisible();
   await expect(drafts.getByText('rainy_day', { exact: true })).toBeVisible();
+  // A draft's name is taken too.
   await page.locator('[data-tour="studio:duplicate:tiered_savings"]').click();
-  const dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
+  dialog = page.getByRole('dialog', { name: 'Duplicate Tiered savings' });
   await dialog.getByLabel('Name').fill('bonus_saver');
   await dialog.getByRole('button', { name: 'Duplicate' }).click();
   await expect(dialog.getByText('already exists')).toBeVisible();

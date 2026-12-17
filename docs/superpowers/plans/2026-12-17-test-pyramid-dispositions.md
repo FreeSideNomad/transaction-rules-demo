@@ -304,13 +304,15 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 
 ## e2e/studio.spec.ts (10 -> 4)
 
-- a relabelled savings revision opens new accounts while the seeded forecast stays on revision 1 → merged into "a relabelled, re-rated savings revision publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1"
-- a rate change publishes a new savings revision with a rates note → merged into "a relabelled, re-rated savings revision publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1" (the tier is set to 4.65 instead of 4; the heading is the relabelled one)
+(The savings journey also took in e2e/studio-compare.spec.ts "a draft compares with its base on the same inputs", see that file.)
+
+- a relabelled savings revision opens new accounts while the seeded forecast stays on revision 1 → merged into "a relabelled, re-rated savings draft compares with its base, publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1"
+- a rate change publishes a new savings revision with a rates note → merged into "a relabelled, re-rated savings draft compares with its base, publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1" (the tier is set to 4.65 instead of 4; the heading is the relabelled one)
 - a rate that is not a number waits in its cell and holds Publish back → deleted, covered by src/lib/rate-tables.test.ts::problems name the table, date and row ("Enter a number."), src/lib/rate-tables.test.ts::collapseFieldProblems > three empty fields of one tier read as one problem (a new tier listed once), src/components/studio/publish-gate.test.ts::one check serves the bar and the dialog (local problems block Publish), and the kept e2e/studio-rates.spec.ts "a half-typed tier is marked in its cell, counted once and listed in the draft bar" (aria-invalid, the alert, the draft bar's problem)
 - a holiday edited in a draft reaches a new calendar revision and a new Account Type revision, and the seeded account stays → merged into "a holiday, a new calendar and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays"
 - a calendar made in a draft is published with it as revision 1 → merged into "a holiday, a new calendar and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays" (the calendar is made in the Calendar mortgage draft; the every-account-type disposition above that cites this title now means the merged journey)
 - a seeded calendar has holidays through 2066 → deleted, covered by engine/src/holidays/mod.rs::tests::every_set_is_sorted_unique_and_reaches_2066, engine/src/tests/holiday_fixtures.rs::bundled_calendars_follow_their_holiday_sets (bank_fixture is the target2 set through DEFAULT_THROUGH 2066) and src/lib/calendar-days.test.ts::holidayYears groups by year (the Year list)
-- a rate revision is compared on the same inputs and opens a new account while the old one keeps its bindings → merged into "a relabelled, re-rated savings revision publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1" (opening on revision 2, the old account on revision 1); its comparison deleted, covered by engine/src/tests/service.rs::comparing_two_savings_rates_shows_the_interest_difference, engine/src/tests/router.rs::comparing_revisions_answers_200_and_names_bad_fields, src/lib/comparison.test.ts::differenceNote > says which side holds more, the kept e2e/studio-compare.spec.ts "a draft compares with its base on the same inputs" and the kept e2e/studio-revision.spec.ts "an older revision links to the latest, and Compare and Open account work" (the Compare with control)
+- a rate revision is compared on the same inputs and opens a new account while the old one keeps its bindings → merged into "a relabelled, re-rated savings draft compares with its base, publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1" (opening on revision 2, the old account on revision 1); its comparison deleted, covered by engine/src/tests/service.rs::comparing_two_savings_rates_shows_the_interest_difference, engine/src/tests/router.rs::comparing_revisions_answers_200_and_names_bad_fields, src/lib/comparison.test.ts::differenceNote > says which side holds more, the draft comparison in that same merged journey and the kept e2e/studio-revision.spec.ts "an older revision links to the latest, and Compare and Open account work" (the Compare with control)
 - a draft leaves calendars to Schedules: its JSON shows them but they are chosen there → kept (its refusal is unit-tested by Task 6a's src/components/studio/sections/json-check.test.ts "pasted calendars that differ from the chosen ones are refused, the same ones pass", not on this branch; the rest is rendering → left for component test)
 - a bound calendar is ticked on the schedule that uses it → deleted, covered by src/lib/configuration-edit.test.ts::schedule calendars > choices are the union of bound, inside and already named calendars and ::schedule calendars > unticking the last calendar removes calendar_names
 - a revision reads as headed lists with their counts → kept, left for component test
@@ -325,15 +327,15 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a calendar is made the default in its edit panel, published with the type, and shown on the calendar page → merged into e2e/studio.spec.ts "a holiday, a new calendar and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays"
 - a published revision shows its bound calendars and previews with them → kept, left for component test (its date figures depend on the bundled calendars)
 
-## e2e/studio-rates.spec.ts (7 -> 4)
+## e2e/studio-rates.spec.ts (7 -> 3)
 
-- edit a tier on a new effective date and preview it → moved to src/lib/rate-tables.test.ts::withEffectiveDate > a new date starts as a copy of the nearest earlier date and is kept in date order, ::withEffectiveDate > with no earlier date it copies the first, and with no dates it starts one open tier and ::withEffectiveDate > a date that is not real, or is already there, is refused (`withEffectiveDate` extracted from the Rates section), with src/lib/rate-preview.test.ts::picks the latest effective date on or before the date, then the tier; typing a new effective date and Enter stays in the kept "removing an effective date asks first and the last one stays", and the preview text in the kept e2e/studio-drivers.spec.ts "the tour drivers perform a whole change through the Studio controls"
+- edit a tier on a new effective date and preview it → moved to src/lib/rate-tables.test.ts::withEffectiveDate > a new date starts as a copy of the nearest earlier date and is kept in date order, ::withEffectiveDate > with no earlier date it copies the first, and with no dates it starts one open tier and ::withEffectiveDate > a date that is not real, or is already there, is refused (`withEffectiveDate` extracted from the Rates section), with src/lib/rate-preview.test.ts::picks the latest effective date on or before the date, then the tier; typing a new effective date and Enter stays in the kept "a half-typed tier survives a change of section and a reload, and keeps counting meanwhile; removing an effective date asks first and the last one stays", and the preview text in the kept e2e/studio-drivers.spec.ts "the tour drivers perform a whole change through the Studio controls"
 - an open-ended top tier is reported in place → moved to src/lib/rate-tables.test.ts::an open-ended top tier is a problem at that tier's upper bound (the nav's "1 problem" stays in the kept half-typed tier tests)
 - an edit draft compares the preview with the revision it was made from → kept, left for component test
 - a new rate table can be added and a used one cannot be deleted → deleted, covered by src/lib/configuration-edit.test.ts::configuration edits > rates: add and remove (rate1) and src/lib/configuration-rename.test.ts::usesOf > finds the transactions that read a rate table (what disables Delete)
 - a half-typed tier is marked in its cell, counted once and listed in the draft bar → kept, left for component test
-- a half-typed tier survives a change of section and a reload, and keeps counting meanwhile → kept (a reload)
-- removing an effective date asks first and the last one stays → kept (a confirm dialog)
+- a half-typed tier survives a change of section and a reload, and keeps counting meanwhile → kept as the Rates journey, renamed "… ; removing an effective date asks first and the last one stays"
+- removing an effective date asks first and the last one stays → merged into "a half-typed tier survives a change of section and a reload, and keeps counting meanwhile; removing an effective date asks first and the last one stays" (same draft, same Rates section)
 
 ## e2e/studio-drivers.spec.ts (4 -> 2)
 
@@ -363,3 +365,29 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - transaction type labels are edited next to the type → kept, left for component test
 - a transaction type opens its details and a rule is added to it → kept, left for component test
 - a scheduled rule can be added and its schedule start is an expression field → kept, left for component test
+
+## e2e/studio-catalog.spec.ts (7 -> 5)
+
+- drafts are listed above the published types → kept, left for component test
+- with no drafts the drafts region is absent → kept, left for component test
+- duplicate asks for a new lineage name and opens the copy → merged into "duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name"
+- Enter in the duplicate name does not submit → merged into "duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name"
+- New Account Type opens a blank draft → kept, left for component test
+- recording a validation is not an edit → kept, left for component test (the store half is src/lib/studio-drafts.test.ts::draft store > recording a validation keeps updated_at, the order and persists; what stays is that the workspace records rather than saves, and the bar's Saved)
+- two copies of one type are told apart by name, and cannot share a new name → merged into "duplicate asks for a new lineage name: Enter does not submit, a taken name is refused, and two copies are told apart by name" (both copies are labelled Bonus Saver; the name check itself is src/lib/studio-drafts.test.ts::draft store > a duplicate name must be a new, valid lineage)
+
+## e2e/studio-revision.spec.ts (6 -> 5)
+
+- a revision renders read-only sections, history and actions → kept, left for component test
+- the section in the query, and the old path form, both open a revision section → deleted, covered by src/components/studio/studio-routes.test.ts (the rows "#/studio/account-types/r1?section=rates" and "#/studio/account-types/tiered-savings-v2/rates") and the kept e2e that open those routes: e2e/studio-schedules.spec.ts "a published revision shows its bound calendars and previews with them" (?section=), e2e/studio-rates.spec.ts (…/rates), and "Edit as draft reuses the lineage edit draft, and the account screen previews a revision" (the screen preview of a revision)
+- Edit as draft reuses the lineage edit draft, and the account screen previews a revision → kept, left for component test
+- an older revision links to the latest, and Compare and Open account work → kept, left for component test
+- a chart line keeps every position it sums, and they are edited as a list → kept, left for component test
+- with charts off, the overview editor has no chart lines → kept, left for component test
+
+## e2e/studio-compare.spec.ts (4 -> 2)
+
+- a draft compares with its base on the same inputs → merged into e2e/studio.spec.ts "a relabelled, re-rated savings draft compares with its base, publishes with a rates note and opens new accounts, while the seeded forecast stays on revision 1" (that journey already holds a tiered-savings draft with tier 2 at 4.65; the compare's engine side is engine/src/tests/service.rs::comparing_a_draft_with_its_revision_shows_the_rate_change)
+- two revisions compare by URL → deleted, covered by engine/src/tests/service.rs::comparing_two_savings_rates_shows_the_interest_difference, engine/src/tests/router.rs::comparing_revisions_answers_200_and_names_bad_fields, src/components/studio/studio-routes.test.ts (the row "#/studio/compare?left=a&right=b"), and the kept "a side that cannot load shows its error and the other side still renders" (a compare opened by URL, its Revision 1 side)
+- a side that cannot load shows its error and the other side still renders → kept, left for component test
+- each side shows its payment amounts even when they are equal, and a new run date clears the result → kept, left for component test
