@@ -169,3 +169,73 @@ fn a_limit_is_a_flat_series() {
             .all(|p| p["values"]["limit"] == "5000")
     );
 }
+
+#[test]
+fn year_granularity_keeps_a_mid_year_business_date() {
+    let (dates, granularity) = points(d("2026-01-15"), Some(d("2027-06-10")), d("2056-01-15"));
+    assert_eq!(granularity, "year");
+    assert!(dates.contains(&d("2027-06-10")));
+}
+
+#[test]
+fn a_reported_position_wins_over_a_position_of_the_same_name() {
+    let chart = mortgage_chart();
+    let posted = vec![json!({
+        "type": "advance", "valueDate": "2026-01-15", "amount": "1000",
+        "positions": { "principal": "111" },
+        "reportedPositions": { "principal": "1000" }
+    })];
+    let body = build(Inputs {
+        chart: &chart,
+        posted: &posted,
+        projected: &[],
+        opened: d("2026-01-15"),
+        business: Some(d("2026-01-31")),
+        last: d("2026-01-31"),
+        limit: None,
+    });
+    let last = body["points"].as_array().unwrap().last().unwrap();
+    assert_eq!(last["values"]["balance"], "1000");
+}
+
+#[test]
+fn a_line_before_any_row_reads_zero() {
+    let chart = mortgage_chart();
+    let posted = vec![row("advance", "2026-02-15", "1000", "1000")];
+    let body = build(Inputs {
+        chart: &chart,
+        posted: &posted,
+        projected: &[],
+        opened: d("2026-01-15"),
+        business: Some(d("2026-02-28")),
+        last: d("2026-02-28"),
+        limit: None,
+    });
+    assert_eq!(body["points"][0]["values"]["balance"], "0");
+}
+
+#[test]
+fn a_row_with_an_invalid_value_date_is_skipped() {
+    let chart = mortgage_chart();
+    let posted = vec![
+        row("redemption", "not-a-date", "50", "950"),
+        row("redemption", "2026-02-15", "100", "900"),
+    ];
+    let body = build(Inputs {
+        chart: &chart,
+        posted: &posted,
+        projected: &[],
+        opened: d("2026-01-15"),
+        business: Some(d("2026-02-28")),
+        last: d("2026-02-28"),
+        limit: None,
+    });
+    let last = body["points"].as_array().unwrap().last().unwrap();
+    assert_eq!(last["values"]["principal"], "100");
+}
+
+#[test]
+fn a_last_date_before_opening_gives_one_point_at_opening() {
+    let (dates, _) = points(d("2026-03-15"), Some(d("2026-02-01")), d("2026-01-01"));
+    assert_eq!(dates, vec![d("2026-03-15")]);
+}

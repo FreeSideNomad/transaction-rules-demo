@@ -26,6 +26,7 @@ pub(crate) fn points(
     business: Option<Date>,
     last: Date,
 ) -> (Vec<Date>, &'static str) {
+    let last = last.max(opened);
     let months = month_ends(opened, last);
     let (mut dates, granularity) = if months.len() > MAX_MONTHS {
         (
@@ -59,13 +60,6 @@ fn text(value: Decimal) -> String {
     value.normalize().to_string()
 }
 
-fn date_of(row: &Value) -> Date {
-    row["valueDate"]
-        .as_str()
-        .and_then(|text| text.parse().ok())
-        .expect("posting row has an ISO valueDate")
-}
-
 /// Last day of every month whose end is after `opened` and on or before `last`.
 fn month_ends(opened: Date, last: Date) -> Vec<Date> {
     let mut out = Vec::new();
@@ -87,7 +81,7 @@ fn is_year_end(date: Date) -> bool {
     date.month() == 12 && date.day() == 31
 }
 
-pub(crate) fn build(inputs: Inputs) -> Value {
+pub(crate) fn build<'a>(inputs: Inputs<'a>) -> Value {
     let Inputs {
         chart,
         posted,
@@ -99,36 +93,37 @@ pub(crate) fn build(inputs: Inputs) -> Value {
     } = inputs;
     let (dates, granularity) = points(opened, business, last);
     // Posted rows up to the business date, then projected rows after it.
-    let mut rows: Vec<&Value> = posted
-        .iter()
-        .filter(|row| business.is_some_and(|b| date_of(row) <= b))
+    let dated = |rows: &'a [Value]| -> Vec<(Date, &'a Value)> {
+        rows.iter()
+            .filter_map(|row| Some((row["valueDate"].as_str()?.parse().ok()?, row)))
+            .collect()
+    };
+    let mut rows: Vec<(Date, &Value)> = dated(posted)
+        .into_iter()
+        .filter(|(date, _)| business.is_some_and(|b| *date <= b))
         .collect();
     rows.extend(
-        projected
-            .iter()
-            .filter(|row| business.map_or(true, |b| date_of(row) > b)),
+        dated(projected)
+            .into_iter()
+            .filter(|(date, _)| business.is_none_or(|b| *date > b)),
     );
-    rows.sort_by_key(|row| date_of(row));
+    rows.sort_by_key(|(date, _)| *date);
 
-    let mut sums: BTreeMap<&str, Decimal> = chart
-        .areas
-        .iter()
-        .map(|a| (a.id.as_str(), Decimal::ZERO))
-        .collect();
+    let mut sums: Vec<Decimal> = vec![Decimal::ZERO; chart.areas.len()];
     let mut known: BTreeMap<String, Decimal> = BTreeMap::new();
     let mut next = 0;
     let mut out = Vec::new();
     for date in &dates {
-        while next < rows.len() && date_of(rows[next]) <= *date {
-            let row = rows[next];
+        while next < rows.len() && rows[next].0 <= *date {
+            let row = rows[next].1;
             let kind = row["type"].as_str().unwrap_or_default();
             let amount = decimal(&row["amount"]);
-            for area in &chart.areas {
+            for (area, sum) in chart.areas.iter().zip(sums.iter_mut()) {
                 if area.add.iter().any(|t| t == kind) {
-                    *sums.get_mut(area.id.as_str()).unwrap() += amount;
+                    *sum = sum.checked_add(amount).unwrap_or(*sum);
                 }
                 if area.subtract.iter().any(|t| t == kind) {
-                    *sums.get_mut(area.id.as_str()).unwrap() -= amount;
+                    *sum = sum.checked_sub(amount).unwrap_or(*sum);
                 }
             }
             for source in [&row["positions"], &row["reportedPositions"]] {
@@ -141,15 +136,14 @@ pub(crate) fn build(inputs: Inputs) -> Value {
             next += 1;
         }
         let mut values = Map::new();
-        for area in &chart.areas {
-            values.insert(area.id.clone(), text(sums[area.id.as_str()]).into());
+        for (area, sum) in chart.areas.iter().zip(&sums) {
+            values.insert(area.id.clone(), text(*sum).into());
         }
         for line in &chart.lines {
-            let total: Decimal = line
-                .positions
-                .iter()
-                .map(|p| known.get(p).copied().unwrap_or_default())
-                .sum();
+            let total = line.positions.iter().fold(Decimal::ZERO, |total, p| {
+                let value = known.get(p).copied().unwrap_or_default();
+                total.checked_add(value).unwrap_or(total)
+            });
             values.insert(line.id.clone(), text(total).into());
         }
         if let Some(limit) = &limit {
