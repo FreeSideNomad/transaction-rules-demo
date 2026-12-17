@@ -39,6 +39,20 @@ test('a transaction type is added with a rule and appears in the JSON and the su
   await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/Transactions: added bonus/);
 });
 
+test('valid JSON with the wrong shape is refused with a problem and the sections still show the draft', async ({ page }) => {
+  await openDraft(page, 'tiered-savings-v2', /^JSON/);
+  const config = page.getByRole('region', { name: 'Configuration JSON' });
+  await config.getByRole('button', { name: 'Edit JSON (advanced)' }).click();
+  const text = config.getByRole('textbox', { name: 'Configuration JSON text' });
+  const configuration = JSON.parse(await text.inputValue());
+  configuration.transaction_types = [{ name: 'a' }];
+  await text.fill(JSON.stringify(configuration));
+  await expect(config.getByRole('alert')).toContainText('transaction_types[0] has no rules list.');
+  await expect(config.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  await goTo(page, /Transactions & rules/);
+  await expect(page.getByRole('table', { name: 'Transaction types' })).toContainText('deposit');
+});
+
 test('the palette and validation show why the server rejected the names', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1');
   const broken = await applyConfiguration(page, c => { c.properties = [...c.properties, c.properties[0]]; });
@@ -153,6 +167,57 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   // The account opens and shows its solved schedule under the renamed position.
   await expect(page.getByRole('heading', { name: 'Instalment schedule' })).toBeVisible();
   await expect(page.getByText('USD 1,104.76').first()).toBeVisible();
+});
+
+test('a refused rename names the problem and leaves the draft unchanged', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1', /^JSON/);
+  const before = await jsonOf(page).innerText();
+  await goTo(page, /Overview/);
+  await page.getByRole('table', { name: 'Positions' }).getByRole('button', { name: 'Rename accrued' }).click();
+  const name = page.getByLabel('New name for accrued');
+  await name.fill('principal');
+  await name.press('Enter');
+  await expect(page.getByRole('alert').filter({ hasText: 'Another position is named principal.' })).toBeVisible();
+  await name.press('Escape');
+  await goTo(page, /^JSON/);
+  expect(await jsonOf(page).innerText()).toBe(before);
+});
+
+test('names, replay minimums and settings are edited in Overview', async ({ page }) => {
+  await openDraft(page, 'fixed-mortgage-v1');
+  const positions = page.getByRole('table', { name: 'Positions' });
+  await positions.getByRole('button', { name: 'Add position' }).or(page.getByRole('button', { name: 'Add position' })).click();
+  const minimum = positions.getByLabel('Replay minimum of position1');
+  await minimum.fill('0.01');
+  await minimum.press('Enter');
+  const days = page.getByLabel('Max back-value days');
+  await days.fill('30');
+  await days.press('Tab');
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).toContainText('"position1": "0.01"');
+  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
+  await goTo(page, /Overview/);
+  // Only whole numbers are accepted: a minus sign is refused where it was typed and the setting stays.
+  await days.fill('-5');
+  await days.press('Tab');
+  await expect(page.getByText('Enter a whole number.')).toBeVisible();
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).toContainText('"max_back_value_days": 30');
+  await goTo(page, /Overview/);
+  await days.fill('');
+  await days.press('Tab');
+  const version = page.getByLabel('Version', { exact: true });
+  await version.fill('2');
+  await version.press('Tab');
+  await version.fill('');
+  await version.press('Tab');
+  await positions.getByRole('row').filter({ has: page.getByRole('button', { name: 'Rename position1' }) }).getByRole('button', { name: /More for row/ }).click();
+  await page.getByRole('menuitem', { name: /Delete/ }).click();
+  await expect(page.getByRole('button', { name: 'Rename position1' })).toHaveCount(0);
+  await goTo(page, /^JSON/);
+  await expect(jsonOf(page)).not.toContainText('max_back_value_days');
+  await expect(jsonOf(page)).not.toContainText('"version"');
+  await expect(jsonOf(page)).not.toContainText('position1');
 });
 
 test('a name the engine refuses is counted on Overview and listed in the problems', async ({ page }) => {

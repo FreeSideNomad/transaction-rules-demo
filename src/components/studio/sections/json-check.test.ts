@@ -25,7 +25,7 @@ test('the name of an edit draft cannot be changed from the JSON', () => {
   expect(check({ ...clone(), name: 'another_name' })).toBe('The name is the lineage and cannot change on an edit draft.');
 });
 
-test('a new draft cannot take a name only another new draft uses, but keeps its own', () => {
+test('a new draft cannot take a name only another new draft uses, and waits for the published names', () => {
   const other = { ...draft('new', 'd2'), configuration: { ...configuration, name: 'only_in_a_draft' } } as Draft;
   const over = { draft: draft('new'), lineages: ['tiered_savings'], drafts: () => [draft('new'), other] };
   expect(check({ ...clone(), name: 'only_in_a_draft' }, over)).toBe('An Account Type called only_in_a_draft already exists.');

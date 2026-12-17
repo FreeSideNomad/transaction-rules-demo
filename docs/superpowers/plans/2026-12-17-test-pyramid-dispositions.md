@@ -180,23 +180,23 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 
 ## e2e/studio-json.spec.ts (task 6a)
 - JSON is read-only until advanced editing is switched on, and bad text cannot be applied → left for component test (its logic: src/components/studio/sections/json-check.test.ts::text started before the draft changed cannot be applied over the change, src/components/studio/publish-gate.test.ts::one check serves the bar and the dialog)
-- text typed just before a reload is still there afterwards → merged into "unapplied text survives a change of section and a reload, and holds Publish back until it is reverted"
-- a presentation the sections could not show is refused → moved to src/components/studio/sections/json-check.test.ts::a presentation the sections could not show is refused (shapes also in src/lib/presentation-shape.test.ts::rows that are not objects are refused, naming where they are and ::text the workspace renders directly must be text)
+- text typed just before a reload is still there afterwards → merged into "unapplied text survives a change of section and a reload, holds Publish back until it is reverted, and cannot be applied over a later change"
+- a presentation the sections could not show is refused → left for component test (the pane's alert, Apply disabled and the heading still rendering; the check itself: src/components/studio/sections/json-check.test.ts::a presentation the sections could not show is refused)
 - applying valid JSON edits the draft → merged into "applying valid JSON edits the draft: the presentation reaches the heading and the configuration the stored draft"
 - the read-only revision view shows JSON without an Edit button → left for component test
 - a valid configuration applies and lands in the draft → merged into "applying valid JSON edits the draft: the presentation reaches the heading and the configuration the stored draft"
 - the name of an edit draft cannot be changed from the JSON → moved to src/components/studio/sections/json-check.test.ts::the name of an edit draft cannot be changed from the JSON
 - pasted calendars that differ from the chosen ones are refused → moved to src/components/studio/sections/json-check.test.ts::pasted calendars that differ from the chosen ones are refused, the same ones pass
-- unapplied text survives a change of section and still holds Publish back → merged into "unapplied text survives a change of section and a reload, and holds Publish back until it is reverted"
+- unapplied text survives a change of section and still holds Publish back → merged into "unapplied text survives a change of section and a reload, holds Publish back until it is reverted, and cannot be applied over a later change"
 - a revision shows its calendars in the configuration JSON → left for component test
 - a configuration without its name is refused → moved to src/components/studio/sections/json-check.test.ts::a configuration without its name is refused
-- text started before the draft changed cannot be applied over the change → moved to src/components/studio/sections/json-check.test.ts::text started before the draft changed cannot be applied over the change
+- text started before the draft changed cannot be applied over the change → merged into "unapplied text survives a change of section and a reload, holds Publish back until it is reverted, and cannot be applied over a later change" (the live staleness guard; the rule also in src/components/studio/sections/json-check.test.ts::text started before the draft changed cannot be applied over the change)
 
 ## e2e/studio-workspace.spec.ts (task 6a)
 - the legacy edit route opens a draft that survives reload → kept
 - validation counts problems per section → merged into "validation counts problems per section, shows them at their field, and holds Publish back"
 - a position that rules use cannot be deleted, and the menu says why → left for component test (its logic: src/lib/configuration-rename.test.ts::usesOf lists what mentions a position, through rules and expressions, once each)
-- a problem the engine reports is counted on its section and shown at its field → merged into "validation counts problems per section, shows them at their field, and holds Publish back"
+- a problem the engine reports is counted on its section and shown at its field → merged (the bar problem button, "1 problem" on the Overview nav, the field error and a visible Problems list are asserted; the bar count itself is not, as it stays at "1 problem" with a second problem) into "validation counts problems per section, shows them at their field, and holds Publish back"
 
 ## e2e/studio-publish.spec.ts (task 6a)
 - publishing an edit lands on the new revision and removes the draft → kept
@@ -215,13 +215,13 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 
 ## e2e/configuration-editor.spec.ts (task 6a)
 - a transaction type is added with a rule and appears in the JSON and the suggested note → left for component test (its logic: src/lib/configuration-note.test.ts::configuration note added, removed and changed, matched by name; src/lib/configuration-edit.test.ts::configuration edits addItem appends blank items and keeps unknown members)
-- valid JSON with the wrong shape is refused with a problem and the sections still show the draft → moved to src/components/studio/sections/json-check.test.ts::valid JSON with the wrong shape is refused before anything else is checked (shape: src/lib/configuration-doc.test.ts::configurationProblem reports a type without rules)
+- valid JSON with the wrong shape is refused with a problem and the sections still show the draft → left for component test (the sections still showing the draft while bad text is pending; the check: src/components/studio/sections/json-check.test.ts::valid JSON with the wrong shape is refused before anything else is checked, src/lib/configuration-doc.test.ts::configurationProblem reports a type without rules)
 - an expression is built from the Insert menu, validated, then broken → merged into "an unreachable server is named as such, the palette can be retried, and then an expression is built from the Insert menu, validated and broken"
 - the palette and validation show why the server rejected the names → kept (a 422 with diagnostics mapped through the worker)
 - an unreachable server is named as such, and the palette can be retried → merged into "an unreachable server is named as such, the palette can be retried, and then an expression is built from the Insert menu, validated and broken"
 - renaming a position follows its rules, expressions and labels, publishes and opens an account → kept
-- a refused rename names the problem and leaves the draft unchanged → deleted, covered by src/lib/configuration-rename.test.ts::rename refusals leave the documents alone
-- names, replay minimums and settings are edited in Overview → moved to src/components/studio/sections/overview-values.test.ts::a whole-number setting takes digits, is removed when cleared, and refuses a minus sign or a fraction; the edits covered by src/lib/configuration-edit.test.ts::configuration edits replay minimums: set, delete, empty map removed, ::settings: set, null deletes, absent keeps and ::names: add takes the first unused number, remove drops by index
+- a refused rename names the problem and leaves the draft unchanged → left for component test (alert, Escape cancels, JSON unchanged; the rule: src/lib/configuration-rename.test.ts::rename refusals leave the documents alone)
+- names, replay minimums and settings are edited in Overview → left for component test (the commits from the cells, "Enter a whole number." and the row-menu Delete; the parsing: src/components/studio/sections/overview-values.test.ts::a whole-number setting takes digits, is removed when cleared, and refuses a minus sign or a fraction; the edits: src/lib/configuration-edit.test.ts::configuration edits replay minimums: set, delete, empty map removed and ::settings: set, null deletes, absent keeps)
 - a property rename reaches the presentation labels → moved to src/lib/configuration-rename.test.ts::rename property renames its presentation label
 - a name the engine refuses is counted on Overview and listed in the problems → left for component test (engine: engine/src/tests/service.rs::a_duplicate_name_is_reported_and_expressions_are_skipped)
 - a month-end interest schedule and a savings constraint publish and read back → kept
@@ -229,3 +229,4 @@ Review follow-up: one journey is restored. It is the only e2e that builds an ins
 - renaming a transaction type follows the instalment and the presentation label without JSON → deleted, covered by src/lib/configuration-rename.test.ts::rename transaction type
 - a trigger cycle, and a type that is frozen and internal, are counted and marked where they are fixed → left for component test (engine: engine/src/tests/service.rs::schedules_kinds_and_cycles_are_checked)
 - the header badge keeps the page-chrome style, not the Terms badge style → left for component test
+- studio-publish "Publish waits while the draft has problems and says why" (extended on main with the page reason text and accessible description) → merged into studio-workspace "validation counts problems per section…", which now asserts both

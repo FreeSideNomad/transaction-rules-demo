@@ -4,7 +4,7 @@ import { presentationShapeProblem } from '../../../lib/presentation-shape';
 import { unfinishedTableProblem } from '../../../lib/rate-tables';
 import { duplicateNameProblem, namesInUse, type Draft, type JsonPending } from '../../../lib/studio-drafts';
 
-export const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 export type Parsed = { value: Record<string, unknown> } | { problem: string };
 export type Check = (value: Record<string, unknown>) => string | undefined;

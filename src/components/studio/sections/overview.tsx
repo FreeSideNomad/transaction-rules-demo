@@ -21,7 +21,6 @@ const dropLabel = (p: Presentation | undefined, kind: LabelKind, name: string): 
   return prune({ ...p, [kind]: rest });
 };
 
-
 function Field({ title, problem, children }: { title: string; problem?: string; children: ReactNode }) {
   return <div className="studio-field"><span className="studio-field-label">{title}</span>{children}
     {problem && <small className="field-error" role="alert">{problem}</small>}</div>;

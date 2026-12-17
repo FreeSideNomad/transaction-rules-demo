@@ -38,9 +38,28 @@ test('validation counts problems per section, shows them at their field, and hol
   await page.getByLabel('New name for balance').fill('balance2');
   await page.getByLabel('New name for balance').press('Enter');
   const state = page.locator('[data-tour="studio:draft-state"]');
-  await page.getByRole('button', { name: 'Validate' }).click();
+  const bar = page.getByRole('region', { name: 'Draft actions' });
+  await bar.getByRole('button', { name: 'Validate' }).click();
   await expect(state).toHaveText('Valid');
   await expect(page.locator('[data-tour="studio:nav:rules"]')).not.toContainText('problem');
+  await expect(bar.getByRole('button', { name: /problem/ })).toHaveCount(0);
+  // A problem in Overview is counted on its section and shown at its field, while the draft is otherwise valid.
+  const overview = page.locator('[data-tour="studio:nav:overview"]');
+  const positions = page.getByRole('table', { name: 'Positions' });
+  const minimum = positions.getByLabel('Replay minimum of balance2');
+  await minimum.fill('not a number');
+  await minimum.press('Enter');
+  await expect(bar.getByRole('button', { name: /problem/ })).toBeVisible();
+  await expect(overview).toContainText('1 problem');
+  await expect(positions.locator('.field-error')).toBeVisible();
+  await bar.getByRole('button', { name: 'Validate' }).click();
+  await expect(page.getByRole('region', { name: 'Problems' }).or(page.getByLabel('Problems'))).toBeVisible();
+  await page.keyboard.press('Escape');
+  await minimum.fill('');
+  await minimum.press('Enter');
+  await expect(overview).not.toContainText('problem');
+  await bar.getByRole('button', { name: 'Validate' }).click();
+  await expect(state).toHaveText('Valid');
   // A wrong amount in a rule is a problem the engine reports, counted on that section.
   await page.getByRole('link', { name: /Transactions & rules/ }).click();
   await page.locator('[data-tour="rule:interest"]').click();
@@ -48,7 +67,7 @@ test('validation counts problems per section, shows them at their field, and hol
   await amount.getByRole('button', { name: 'Show as text' }).click();
   await amount.getByRole('textbox').fill('account.nothing * 2');
   await amount.getByRole('textbox').press('Enter');
-  await page.getByRole('button', { name: 'Validate' }).click();
+  await bar.getByRole('button', { name: 'Validate' }).click();
   await expect(page.locator('[data-tour="studio:nav:rules"]')).toContainText('problem');
   await expect(state).not.toHaveText('Valid');
   // Publish waits while the draft has problems, and says why.
@@ -57,16 +76,4 @@ test('validation counts problems per section, shows them at their field, and hol
   // A disabled button takes no focus: the reason is in the page too, and names the button (added on main).
   await expect(page.locator('.studio-publish-reason')).toHaveText(/Fix the problems/);
   await expect(publish).toHaveAccessibleDescription(/Fix the problems/);
-  // A problem in Overview is counted on its section and shown at its field.
-  await page.getByRole('link', { name: /Overview/ }).click();
-  const positions = page.getByRole('table', { name: 'Positions' });
-  const minimum = positions.getByLabel('Replay minimum of balance2');
-  await minimum.fill('not a number');
-  await minimum.press('Enter');
-  const bar = page.getByRole('region', { name: 'Draft actions' });
-  await expect(bar.getByRole('button', { name: /problem/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Overview/ })).toContainText('1 problem');
-  await expect(positions.locator('.field-error')).toBeVisible();
-  await bar.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.getByRole('region', { name: 'Problems' }).or(page.getByLabel('Problems'))).toBeVisible();
 });
