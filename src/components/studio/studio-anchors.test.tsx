@@ -81,6 +81,10 @@ test('an edit draft of a seeded type carries the row, panel and menu anchors', a
   renderStudio('#/studio/account-types/tiered-savings-v2/edit', api);
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/studio\/drafts\/[0-9a-f]+$/));
   expect(await at('studio:draft-state')).toBeVisible();
+  // Validate describes the draft at once, instead of waiting out the 800 ms the draft rests before it does.
+  await user.click(await at('studio:validate'));
+  await screen.findByText('Valid');
+  await user.keyboard('{Escape}');
   await user.click(await at('studio:nav:rules'));
   await user.click(await at('rule:interest'));
   for (const key of ['schedule', 'timing', 'posts', 'name', 'amount']) expect(await at(`rule:interest:${key}`)).toBeVisible();

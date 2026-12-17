@@ -2,12 +2,14 @@ import { expect, test } from 'bun:test';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderStudio } from '../../test/render';
+import { pending } from '../../test/fake-api';
 import { fill } from '../../test/fill';
 import { studioApi } from '../../test/studio-api';
 
 test('a new draft named like a published type cannot be published', async () => {
   const user = userEvent.setup({ delay: null });
-  renderStudio('#/studio/account-types/new', studioApi());
+  // A new draft is not a seeded configuration: its validation (800 ms after the last change) never answers here.
+  renderStudio('#/studio/account-types/new', studioApi({ 'POST /account-type-validations': () => pending() }));
   const name = await screen.findByLabelText('Name', { exact: true });
   expect(window.location.hash).toMatch(/^#\/studio\/drafts\/[0-9a-f]+$/);
   await user.click(name);

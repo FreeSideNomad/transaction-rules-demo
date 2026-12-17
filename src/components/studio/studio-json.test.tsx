@@ -18,6 +18,7 @@ test('JSON is read-only until advanced editing is switched on, and bad text cann
   expect(config.queryByRole('textbox')).not.toBeInTheDocument();
   expect(await configRegion()).toHaveTextContent('"tiered_savings"');
   // The baseline: the draft is valid and Publish is ready before any JSON is typed.
+  await user.click(screen.getByRole('button', { name: 'Validate' }));
   await screen.findByText('Valid');
   expect(publish()).toBeEnabled();
   await user.click(config.getByRole('button', { name: 'Edit JSON (advanced)' }));

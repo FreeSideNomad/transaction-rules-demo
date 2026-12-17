@@ -166,6 +166,24 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
     let bare = send(app, "POST", "/api/v1/account-type-validations", &[], Some(bare), 422);
     assert_eq!(bare, refused);
 
+    // The savings type with a transaction type `bonus` and one rule, as the Studio sends it once a person has added them.
+    let mut bonus = savings["configuration"].clone();
+    bonus["transaction_types"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({ "name": "bonus", "rules": [["Credit", "balance"]], "maximum_precision": false }));
+    keep(
+        "describe-tiered-savings-v2-with-bonus.json",
+        send(
+            app,
+            "POST",
+            "/api/v1/account-type-validations",
+            &[],
+            Some(json!({ "configuration": bonus, "presentation": savings["presentation"] })),
+            200,
+        ),
+    );
+
     // Opening a live account of that type, with the form the open account page sends for these entries.
     let form = json!({
         "mode": "live", "opened_on": "2026-12-01", "currency": "USD",

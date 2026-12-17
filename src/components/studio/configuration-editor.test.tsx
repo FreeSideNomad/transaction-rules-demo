@@ -2,11 +2,12 @@ import { expect, test } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { problem } from '../../test/fake-api';
+import { fixture, pending, problem } from '../../test/fake-api';
 import { fill } from '../../test/fill';
 import { renderStudio } from '../../test/render';
-import { revisions, studioApi } from '../../test/studio-api';
+import { revisions, studioApi, validatingEdit } from '../../test/studio-api';
 import repeatedPosition from '../../test/fixtures/validation-repeated-position-refused.json';
+import withBonus from '../../test/fixtures/describe-tiered-savings-v2-with-bonus.json';
 import triggerCycle from '../../test/fixtures/validation-trigger-cycle-refused.json';
 
 type Config = Record<string, any>;
@@ -14,8 +15,8 @@ const user = () => userEvent.setup({ delay: null });
 const sections = () => screen.getByRole('navigation', { name: 'Draft sections' });
 const goTo = (u: ReturnType<typeof user>, name: RegExp) => u.click(within(sections()).getByRole('link', { name }));
 const jsonOf = async () => (await screen.findByRole('region', { name: 'Configuration JSON' })).querySelector('pre')!;
-const draftOf = async (revision: keyof typeof revisions, section?: RegExp, u = user()) => {
-  renderStudio(`#/studio/account-types/${revision}/edit`, studioApi());
+const draftOf = async (revision: keyof typeof revisions, section?: RegExp, routes: Parameters<typeof studioApi>[0] = {}, u = user()) => {
+  renderStudio(`#/studio/account-types/${revision}/edit`, studioApi(routes));
   await screen.findByTestId('studio:draft-state');
   if (section) await goTo(u, section);
   return u;
@@ -35,18 +36,11 @@ async function applyConfiguration(u: ReturnType<typeof user>, change: (configura
   return configuration;
 }
 
-/** The studio's validation of an edited configuration answers with the engine's refusal read from a fixture. */
-const refusing = (expected: Config, refusal: Parameters<typeof problem>[1], presentation: object) => ({
-  'POST /account-type-validations': ({ body }: { body: { configuration: unknown; presentation?: unknown } }) => {
-    expect(body.configuration).toEqual(expected);
-    // After a refusal the Studio asks again without the presentation, to learn the names (the same refusal).
-    if (body.presentation !== undefined) expect(body.presentation).toEqual(presentation);
-    return problem(422, refusal);
-  },
-}) as const;
-
 test('a transaction type is added with a rule and appears in the JSON and the suggested note', async () => {
-  const u = await draftOf('tiered-savings-v2', /Transactions & rules/);
+  const savings = revisions['tiered-savings-v2'];
+  const edited = structuredClone(savings.configuration) as Config;
+  edited.transaction_types.push({ name: 'bonus', rules: [['Credit', 'balance']], maximum_precision: false });
+  const u = await draftOf('tiered-savings-v2', /Transactions & rules/, validatingEdit(edited, () => fixture(withBonus)));
   await u.click(await screen.findByRole('button', { name: 'Add transaction type' }));
   await u.click(await screen.findByRole('button', { name: 'Rename transaction1' }));
   const name = screen.getByLabelText('New name for transaction1');
@@ -58,6 +52,7 @@ test('a transaction type is added with a rule and appears in the JSON and the su
   await u.selectOptions(panel.getByLabelText('Position of rule 1'), 'balance');
   await goTo(u, /^JSON/);
   expect(await jsonOf()).toHaveTextContent('"bonus"');
+  await u.click(screen.getByRole('button', { name: 'Validate' }));
   await screen.findByText('Valid');
   await u.click(screen.getByTestId('studio:publish'));
   expect((within(await screen.findByRole('dialog')).getByLabelText('Note') as HTMLTextAreaElement).value).toMatch(/Transactions: added bonus/);
@@ -87,6 +82,7 @@ test('a refused rename names the problem and leaves the draft unchanged', async 
   await u.type(name, '{Enter}');
   const alerts = screen.getAllByRole('alert').filter(alert => alert.textContent?.includes('Another position is named principal.'));
   expect(alerts.length).toBeGreaterThan(0);
+  for (const alert of alerts) expect(alert).toBeVisible();
   await u.type(name, '{Escape}');
   await goTo(u, /^JSON/);
   expect((await jsonOf()).textContent).toBe(before);
@@ -142,7 +138,7 @@ test('a name the engine refuses is counted on Overview and listed in the problem
   const expected = structuredClone(mortgage.configuration) as Config;
   expected.positions[1] = expected.positions[0];
   renderStudio('#/studio/account-types/fixed-mortgage-v1/edit', studioApi(
-    refusing(expected, repeatedPosition as Parameters<typeof problem>[1], mortgage.presentation)));
+    validatingEdit(expected, () => problem(422, repeatedPosition as Parameters<typeof problem>[1]))));
   const u = user();
   await screen.findByTestId('studio:draft-state');
   const broken = await applyConfiguration(u, c => { c.positions[1] = c.positions[0]; });
@@ -158,13 +154,14 @@ test('a name the engine refuses is counted on Overview and listed in the problem
   const text = message.textContent!;
   expect(text).toContain(`Another position is named ${broken.positions[0]}.`);
   await u.click(within(row).getByRole('button', { name: `Rename ${broken.positions[1]}` }));
-  expect(row.querySelector('.field-error')).toHaveTextContent(text);
+  expect(within(await screen.findByRole('table', { name: 'Positions' })).getAllByRole('row')[2].querySelector('.field-error')!.textContent).toBe(text);
   expect(screen.getByTestId('studio:publish')).toBeDisabled();
 });
 
 test('a new Account Type is named in Overview and an existing one cannot be renamed', async () => {
   const u = user();
-  renderStudio('#/studio/account-types/new', studioApi());
+  // A new draft is not a seeded configuration: its validation (800 ms after the last change) never answers here.
+  renderStudio('#/studio/account-types/new', studioApi({ 'POST /account-type-validations': () => pending() }));
   const name = await screen.findByLabelText('Name', { exact: true });
   expect(window.location.hash).toMatch(/^#\/studio\/drafts\/[0-9a-f]+$/);
   await u.click(name);
@@ -190,7 +187,7 @@ test('a trigger cycle, and a type that is frozen and internal, are counted and m
     { name: 'loopB', trigger: two, generated: one, amount_expression: '1' },
   ];
   renderStudio('#/studio/account-types/tiered-savings-v2/edit', studioApi(
-    refusing(expected, triggerCycle as Parameters<typeof problem>[1], savings.presentation)));
+    validatingEdit(expected, () => problem(422, triggerCycle as Parameters<typeof problem>[1]))));
   const u = user();
   await screen.findByTestId('studio:draft-state');
   await applyConfiguration(u, c => {
@@ -202,7 +199,7 @@ test('a trigger cycle, and a type that is frozen and internal, are counted and m
   await goTo(u, /Transactions & rules/);
   await u.click(await screen.findByRole('button', { name: `Details of ${one}` }));
   const panel = within(await screen.findByRole('complementary', { name: `Transaction type ${one}` }));
-  expect(panel.getByLabelText('Internal')).toHaveAttribute('aria-invalid', 'true');
+  expect(panel.getByLabelText('Internal').getAttribute('aria-invalid')).toBe('true');
   expect(panel.getByText('cannot be both frozen and internal', { exact: false })).toBeVisible();
   await u.click(panel.getByRole('button', { name: /Close/ }));
   await u.click(await screen.findByTestId('rule:loopA'));
