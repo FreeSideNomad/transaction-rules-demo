@@ -1,0 +1,4954 @@
+{
+  "product": {
+    "base_revision": null,
+    "calendars": [
+      {
+        "name": "US",
+        "number": 2,
+        "revision": "00000000000000000000000000000005"
+      },
+      {
+        "name": "IL",
+        "number": 1,
+        "revision": "00000000000000000000000000000009"
+      }
+    ],
+    "configuration": {
+      "calendars": [
+        {
+          "holidays": [
+            {
+              "description": "New Year's Day",
+              "value": "2025-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2025-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2025-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2025-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2025-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2025-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2025-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2025-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2025-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2025-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2025-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2026-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2026-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2026-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2026-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2026-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2026-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2026-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2026-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2026-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2026-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2026-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2027-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2027-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2027-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2027-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2027-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2027-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2027-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2027-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2027-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2027-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2027-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2027-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2028-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2028-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2028-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2028-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2028-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2028-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2028-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2028-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2028-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2028-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2028-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2029-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2029-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2029-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2029-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2029-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2029-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2029-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2029-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2029-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2029-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2029-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2029-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2030-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2030-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2030-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2030-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2030-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2030-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2030-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2030-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2030-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2030-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2030-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2031-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2031-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2031-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2031-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2031-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2031-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2031-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2031-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2031-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2031-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2031-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2032-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2032-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2032-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2032-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2032-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2032-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2032-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2032-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2032-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2032-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2032-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2032-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2033-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2033-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2033-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2033-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2033-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2033-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2033-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2033-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2033-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2033-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2033-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2033-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2033-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2034-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2034-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2034-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2034-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2034-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2034-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2034-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2034-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2034-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2034-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2034-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2034-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2035-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2035-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2035-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2035-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2035-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2035-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2035-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2035-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2035-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2035-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2035-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2035-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2036-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2036-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2036-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2036-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2036-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2036-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2036-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2036-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2036-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2036-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2036-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2037-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2037-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2037-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2037-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2037-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2037-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2037-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2037-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2037-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2037-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2037-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2038-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2038-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2038-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2038-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2038-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2038-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2038-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2038-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2038-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2038-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2038-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2038-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2039-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2039-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2039-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2039-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2039-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2039-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2039-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2039-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2039-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2039-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2039-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2039-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2039-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2040-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2040-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2040-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2040-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2040-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2040-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2040-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2040-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2040-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2040-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2040-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2040-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2040-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2041-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2041-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2041-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2041-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2041-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2041-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2041-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2041-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2041-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2041-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2041-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2042-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2042-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2042-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2042-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2042-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2042-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2042-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2042-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2042-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2042-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2042-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2043-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2043-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2043-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2043-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2043-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2043-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2043-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2043-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2043-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2043-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2043-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2044-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2044-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2044-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2044-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2044-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2044-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2044-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2044-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2044-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2044-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2044-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2044-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2044-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2045-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2045-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2045-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2045-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2045-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2045-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2045-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2045-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2045-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2045-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2045-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2045-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2046-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2046-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2046-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2046-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2046-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2046-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2046-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2046-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2046-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2046-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2046-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2046-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2047-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2047-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2047-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2047-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2047-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2047-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2047-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2047-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2047-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2047-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2047-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2048-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2048-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2048-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2048-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2048-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2048-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2048-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2048-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2048-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2048-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2048-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2049-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2049-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2049-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2049-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2049-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2049-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2049-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2049-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2049-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2049-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2049-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2049-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2050-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2050-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2050-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2050-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2050-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2050-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2050-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2050-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2050-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2050-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2050-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2050-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2050-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2051-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2051-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2051-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2051-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2051-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2051-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2051-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2051-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2051-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2051-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2051-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2051-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2052-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2052-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2052-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2052-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2052-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2052-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2052-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2052-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2052-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2052-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2052-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2053-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2053-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2053-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2053-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2053-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2053-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2053-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2053-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2053-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2053-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2053-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2054-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2054-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2054-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2054-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2054-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2054-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2054-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2054-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2054-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2054-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2054-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2055-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2055-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2055-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2055-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2055-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2055-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2055-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2055-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2055-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2055-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2055-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2055-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2056-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2056-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2056-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2056-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2056-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2056-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2056-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2056-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2056-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2056-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2056-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2057-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2057-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2057-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2057-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2057-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2057-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2057-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2057-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2057-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2057-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2057-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2057-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2058-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2058-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2058-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2058-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2058-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2058-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2058-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2058-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2058-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2058-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2058-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2059-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2059-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2059-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2059-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2059-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2059-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2059-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2059-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2059-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2059-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2059-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2060-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2060-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2060-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2060-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2060-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2060-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2060-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2060-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2060-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2060-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2060-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2060-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2061-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2061-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2061-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2061-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2061-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2061-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2061-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2061-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2061-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2061-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2061-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2061-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2061-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2062-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2062-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2062-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2062-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2062-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2062-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2062-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2062-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2062-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2062-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2062-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2062-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2063-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2063-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2063-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2063-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2063-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2063-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2063-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2063-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2063-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2063-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2063-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2063-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2064-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2064-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2064-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2064-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2064-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2064-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2064-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2064-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2064-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2064-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2064-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2065-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2065-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2065-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2065-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2065-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2065-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2065-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2065-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2065-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2065-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2065-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2066-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2066-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2066-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2066-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2066-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2066-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2066-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2066-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2066-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2066-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2066-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2066-12-25"
+            }
+          ],
+          "is_default": false,
+          "name": "US"
+        },
+        {
+          "holidays": [
+            {
+              "description": "Purim",
+              "value": "2025-03-14"
+            },
+            {
+              "description": "Pesach",
+              "value": "2025-04-13"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2025-04-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2025-05-01"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2025-06-02"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2025-08-03"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2025-09-23"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2025-09-24"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2025-10-01"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2025-10-02"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2025-10-07"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2025-10-14"
+            },
+            {
+              "description": "Purim",
+              "value": "2026-03-03"
+            },
+            {
+              "description": "Pesach",
+              "value": "2026-04-02"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2026-04-08"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2026-04-22"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2026-05-22"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2026-07-23"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2026-09-12"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2026-09-13"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2026-09-20"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2026-09-21"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2026-09-26"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2026-10-03"
+            },
+            {
+              "description": "Purim",
+              "value": "2027-03-23"
+            },
+            {
+              "description": "Pesach",
+              "value": "2027-04-22"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2027-04-28"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2027-05-12"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2027-06-11"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2027-08-12"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2027-10-02"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2027-10-03"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2027-10-10"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2027-10-11"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2027-10-16"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2027-10-23"
+            },
+            {
+              "description": "Purim",
+              "value": "2028-03-12"
+            },
+            {
+              "description": "Pesach",
+              "value": "2028-04-11"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2028-04-17"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2028-05-02"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2028-05-31"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2028-08-01"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2028-09-21"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2028-09-22"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2028-09-29"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2028-09-30"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2028-10-05"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2028-10-12"
+            },
+            {
+              "description": "Purim",
+              "value": "2029-03-01"
+            },
+            {
+              "description": "Pesach",
+              "value": "2029-03-31"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2029-04-06"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2029-04-19"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2029-05-20"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2029-07-22"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2029-09-10"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2029-09-11"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2029-09-18"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2029-09-19"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2029-09-24"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2029-10-01"
+            },
+            {
+              "description": "Purim",
+              "value": "2030-03-19"
+            },
+            {
+              "description": "Pesach",
+              "value": "2030-04-18"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2030-04-24"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2030-05-08"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2030-06-07"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2030-08-08"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2030-09-28"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2030-09-29"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2030-10-06"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2030-10-07"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2030-10-12"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2030-10-19"
+            },
+            {
+              "description": "Purim",
+              "value": "2031-03-09"
+            },
+            {
+              "description": "Pesach",
+              "value": "2031-04-08"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2031-04-14"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2031-04-29"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2031-05-28"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2031-07-29"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2031-09-18"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2031-09-19"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2031-09-26"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2031-09-27"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2031-10-02"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2031-10-09"
+            },
+            {
+              "description": "Purim",
+              "value": "2032-02-26"
+            },
+            {
+              "description": "Pesach",
+              "value": "2032-03-27"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2032-04-02"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2032-04-15"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2032-05-16"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2032-07-18"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2032-09-06"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2032-09-07"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2032-09-14"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2032-09-15"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2032-09-20"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2032-09-27"
+            },
+            {
+              "description": "Purim",
+              "value": "2033-03-15"
+            },
+            {
+              "description": "Pesach",
+              "value": "2033-04-14"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2033-04-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2033-05-04"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2033-06-03"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2033-08-04"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2033-09-24"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2033-09-25"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2033-10-02"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2033-10-03"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2033-10-08"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2033-10-15"
+            },
+            {
+              "description": "Purim",
+              "value": "2034-03-05"
+            },
+            {
+              "description": "Pesach",
+              "value": "2034-04-04"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2034-04-10"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2034-04-25"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2034-05-24"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2034-07-25"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2034-09-14"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2034-09-15"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2034-09-22"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2034-09-23"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2034-09-28"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2034-10-05"
+            },
+            {
+              "description": "Purim",
+              "value": "2035-03-25"
+            },
+            {
+              "description": "Pesach",
+              "value": "2035-04-24"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2035-04-30"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2035-05-15"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2035-06-13"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2035-08-14"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2035-10-04"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2035-10-05"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2035-10-12"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2035-10-13"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2035-10-18"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2035-10-25"
+            },
+            {
+              "description": "Purim",
+              "value": "2036-03-13"
+            },
+            {
+              "description": "Pesach",
+              "value": "2036-04-12"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2036-04-18"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2036-05-01"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2036-06-01"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2036-08-03"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2036-09-22"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2036-09-23"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2036-09-30"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2036-10-01"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2036-10-06"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2036-10-13"
+            },
+            {
+              "description": "Purim",
+              "value": "2037-03-01"
+            },
+            {
+              "description": "Pesach",
+              "value": "2037-03-31"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2037-04-06"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2037-04-21"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2037-05-20"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2037-07-21"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2037-09-10"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2037-09-11"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2037-09-18"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2037-09-19"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2037-09-24"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2037-10-01"
+            },
+            {
+              "description": "Purim",
+              "value": "2038-03-21"
+            },
+            {
+              "description": "Pesach",
+              "value": "2038-04-20"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2038-04-26"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2038-05-11"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2038-06-09"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2038-08-10"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2038-09-30"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2038-10-01"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2038-10-08"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2038-10-09"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2038-10-14"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2038-10-21"
+            },
+            {
+              "description": "Purim",
+              "value": "2039-03-10"
+            },
+            {
+              "description": "Pesach",
+              "value": "2039-04-09"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2039-04-15"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2039-04-28"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2039-05-29"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2039-07-31"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2039-09-19"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2039-09-20"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2039-09-27"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2039-09-28"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2039-10-03"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2039-10-10"
+            },
+            {
+              "description": "Purim",
+              "value": "2040-02-28"
+            },
+            {
+              "description": "Pesach",
+              "value": "2040-03-29"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2040-04-04"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2040-04-18"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2040-05-18"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2040-07-19"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2040-09-08"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2040-09-09"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2040-09-16"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2040-09-17"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2040-09-22"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2040-09-29"
+            },
+            {
+              "description": "Purim",
+              "value": "2041-03-17"
+            },
+            {
+              "description": "Pesach",
+              "value": "2041-04-16"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2041-04-22"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2041-05-07"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2041-06-05"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2041-08-06"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2041-09-26"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2041-09-27"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2041-10-04"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2041-10-05"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2041-10-10"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2041-10-17"
+            },
+            {
+              "description": "Purim",
+              "value": "2042-03-06"
+            },
+            {
+              "description": "Pesach",
+              "value": "2042-04-05"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2042-04-11"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2042-04-24"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2042-05-25"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2042-07-27"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2042-09-15"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2042-09-16"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2042-09-23"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2042-09-24"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2042-09-29"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2042-10-06"
+            },
+            {
+              "description": "Purim",
+              "value": "2043-03-26"
+            },
+            {
+              "description": "Pesach",
+              "value": "2043-04-25"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2043-05-01"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2043-05-14"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2043-06-14"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2043-08-16"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2043-10-05"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2043-10-06"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2043-10-13"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2043-10-14"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2043-10-19"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2043-10-26"
+            },
+            {
+              "description": "Purim",
+              "value": "2044-03-13"
+            },
+            {
+              "description": "Pesach",
+              "value": "2044-04-12"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2044-04-18"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2044-05-03"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2044-06-01"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2044-08-02"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2044-09-22"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2044-09-23"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2044-09-30"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2044-10-01"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2044-10-06"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2044-10-13"
+            },
+            {
+              "description": "Purim",
+              "value": "2045-03-03"
+            },
+            {
+              "description": "Pesach",
+              "value": "2045-04-02"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2045-04-08"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2045-04-20"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2045-05-22"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2045-07-23"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2045-09-12"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2045-09-13"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2045-09-20"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2045-09-21"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2045-09-26"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2045-10-03"
+            },
+            {
+              "description": "Purim",
+              "value": "2046-03-22"
+            },
+            {
+              "description": "Pesach",
+              "value": "2046-04-21"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2046-04-27"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2046-05-10"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2046-06-10"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2046-08-12"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2046-10-01"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2046-10-02"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2046-10-09"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2046-10-10"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2046-10-15"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2046-10-22"
+            },
+            {
+              "description": "Purim",
+              "value": "2047-03-12"
+            },
+            {
+              "description": "Pesach",
+              "value": "2047-04-11"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2047-04-17"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2047-05-01"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2047-05-31"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2047-08-01"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2047-09-21"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2047-09-22"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2047-09-29"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2047-09-30"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2047-10-05"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2047-10-12"
+            },
+            {
+              "description": "Purim",
+              "value": "2048-02-28"
+            },
+            {
+              "description": "Pesach",
+              "value": "2048-03-29"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2048-04-04"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2048-04-16"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2048-05-18"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2048-07-19"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2048-09-08"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2048-09-09"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2048-09-16"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2048-09-17"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2048-09-22"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2048-09-29"
+            },
+            {
+              "description": "Purim",
+              "value": "2049-03-18"
+            },
+            {
+              "description": "Pesach",
+              "value": "2049-04-17"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2049-04-23"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2049-05-06"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2049-06-06"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2049-08-08"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2049-09-27"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2049-09-28"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2049-10-05"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2049-10-06"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2049-10-11"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2049-10-18"
+            },
+            {
+              "description": "Purim",
+              "value": "2050-03-08"
+            },
+            {
+              "description": "Pesach",
+              "value": "2050-04-07"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2050-04-13"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2050-04-27"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2050-05-27"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2050-07-28"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2050-09-17"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2050-09-18"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2050-09-25"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2050-09-26"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2050-10-01"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2050-10-08"
+            },
+            {
+              "description": "Purim",
+              "value": "2051-02-26"
+            },
+            {
+              "description": "Pesach",
+              "value": "2051-03-28"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2051-04-03"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2051-04-18"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2051-05-17"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2051-07-18"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2051-09-07"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2051-09-08"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2051-09-15"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2051-09-16"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2051-09-21"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2051-09-28"
+            },
+            {
+              "description": "Purim",
+              "value": "2052-03-15"
+            },
+            {
+              "description": "Pesach",
+              "value": "2052-04-14"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2052-04-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2052-05-02"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2052-06-03"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2052-08-04"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2052-09-24"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2052-09-25"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2052-10-02"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2052-10-03"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2052-10-08"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2052-10-15"
+            },
+            {
+              "description": "Purim",
+              "value": "2053-03-04"
+            },
+            {
+              "description": "Pesach",
+              "value": "2053-04-03"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2053-04-09"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2053-04-23"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2053-05-23"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2053-07-24"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2053-09-13"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2053-09-14"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2053-09-21"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2053-09-22"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2053-09-27"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2053-10-04"
+            },
+            {
+              "description": "Purim",
+              "value": "2054-03-24"
+            },
+            {
+              "description": "Pesach",
+              "value": "2054-04-23"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2054-04-29"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2054-05-13"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2054-06-12"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2054-08-13"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2054-10-03"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2054-10-04"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2054-10-11"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2054-10-12"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2054-10-17"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2054-10-24"
+            },
+            {
+              "description": "Purim",
+              "value": "2055-03-14"
+            },
+            {
+              "description": "Pesach",
+              "value": "2055-04-13"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2055-04-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2055-05-04"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2055-06-02"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2055-08-03"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2055-09-23"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2055-09-24"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2055-10-01"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2055-10-02"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2055-10-07"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2055-10-14"
+            },
+            {
+              "description": "Purim",
+              "value": "2056-03-02"
+            },
+            {
+              "description": "Pesach",
+              "value": "2056-04-01"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2056-04-07"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2056-04-20"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2056-05-21"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2056-07-23"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2056-09-11"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2056-09-12"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2056-09-19"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2056-09-20"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2056-09-25"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2056-10-02"
+            },
+            {
+              "description": "Purim",
+              "value": "2057-03-20"
+            },
+            {
+              "description": "Pesach",
+              "value": "2057-04-19"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2057-04-25"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2057-05-09"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2057-06-08"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2057-08-09"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2057-09-29"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2057-09-30"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2057-10-07"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2057-10-08"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2057-10-13"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2057-10-20"
+            },
+            {
+              "description": "Purim",
+              "value": "2058-03-10"
+            },
+            {
+              "description": "Pesach",
+              "value": "2058-04-09"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2058-04-15"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2058-04-30"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2058-05-29"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2058-07-30"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2058-09-19"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2058-09-20"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2058-09-27"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2058-09-28"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2058-10-03"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2058-10-10"
+            },
+            {
+              "description": "Purim",
+              "value": "2059-02-27"
+            },
+            {
+              "description": "Pesach",
+              "value": "2059-03-29"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2059-04-04"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2059-04-17"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2059-05-18"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2059-07-20"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2059-09-08"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2059-09-09"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2059-09-16"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2059-09-17"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2059-09-22"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2059-09-29"
+            },
+            {
+              "description": "Purim",
+              "value": "2060-03-16"
+            },
+            {
+              "description": "Pesach",
+              "value": "2060-04-15"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2060-04-21"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2060-05-05"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2060-06-04"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2060-08-05"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2060-09-25"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2060-09-26"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2060-10-03"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2060-10-04"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2060-10-09"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2060-10-16"
+            },
+            {
+              "description": "Purim",
+              "value": "2061-03-06"
+            },
+            {
+              "description": "Pesach",
+              "value": "2061-04-05"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2061-04-11"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2061-04-26"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2061-05-25"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2061-07-26"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2061-09-15"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2061-09-16"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2061-09-23"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2061-09-24"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2061-09-29"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2061-10-06"
+            },
+            {
+              "description": "Purim",
+              "value": "2062-03-26"
+            },
+            {
+              "description": "Pesach",
+              "value": "2062-04-25"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2062-05-01"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2062-05-16"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2062-06-14"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2062-08-15"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2062-10-05"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2062-10-06"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2062-10-13"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2062-10-14"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2062-10-19"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2062-10-26"
+            },
+            {
+              "description": "Purim",
+              "value": "2063-03-15"
+            },
+            {
+              "description": "Pesach",
+              "value": "2063-04-14"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2063-04-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2063-05-03"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2063-06-03"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2063-08-05"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2063-09-24"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2063-09-25"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2063-10-02"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2063-10-03"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2063-10-08"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2063-10-15"
+            },
+            {
+              "description": "Purim",
+              "value": "2064-03-02"
+            },
+            {
+              "description": "Pesach",
+              "value": "2064-04-01"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2064-04-07"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2064-04-22"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2064-05-21"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2064-07-22"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2064-09-11"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2064-09-12"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2064-09-19"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2064-09-20"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2064-09-25"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2064-10-02"
+            },
+            {
+              "description": "Purim",
+              "value": "2065-03-22"
+            },
+            {
+              "description": "Pesach",
+              "value": "2065-04-21"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2065-04-27"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2065-05-12"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2065-06-10"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2065-08-11"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2065-10-01"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2065-10-02"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2065-10-09"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2065-10-10"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2065-10-15"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2065-10-22"
+            },
+            {
+              "description": "Purim",
+              "value": "2066-03-11"
+            },
+            {
+              "description": "Pesach",
+              "value": "2066-04-10"
+            },
+            {
+              "description": "Last day of Pesach",
+              "value": "2066-04-16"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2066-04-29"
+            },
+            {
+              "description": "Shavuot",
+              "value": "2066-05-30"
+            },
+            {
+              "description": "Ninth of Av",
+              "value": "2066-08-01"
+            },
+            {
+              "description": "Rosh Hashanah",
+              "value": "2066-09-20"
+            },
+            {
+              "description": "Rosh Hashanah (second day)",
+              "value": "2066-09-21"
+            },
+            {
+              "description": "Eve of Yom Kippur",
+              "value": "2066-09-28"
+            },
+            {
+              "description": "Yom Kippur",
+              "value": "2066-09-29"
+            },
+            {
+              "description": "Sukkot",
+              "value": "2066-10-04"
+            },
+            {
+              "description": "Simchat Torah",
+              "value": "2066-10-11"
+            }
+          ],
+          "is_default": false,
+          "name": "IL",
+          "weekends": 48
+        }
+      ],
+      "compatible_versions": [],
+      "constraints": [],
+      "dates": [
+        "settlement_date"
+      ],
+      "instalment": null,
+      "max_back_value_days": 0,
+      "name": "invoice_factoring",
+      "positions": [
+        "advance",
+        "reserve",
+        "reserve_released",
+        "commission_earned",
+        "discount_accrued"
+      ],
+      "properties": [
+        "advance_rate",
+        "commission_rate"
+      ],
+      "rates": [
+        {
+          "name": "discount_rate",
+          "tiers": {
+            "2026-01-01": [
+              {
+                "from": "0",
+                "rate": "0.073",
+                "to": "10000000"
+              }
+            ]
+          }
+        }
+      ],
+      "schedule_types": [
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "daily",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        },
+        {
+          "business_day_adjustment": "NextBusinessDay",
+          "calendar_names": [
+            "US",
+            "IL"
+          ],
+          "end_date_expression": "account.settlement_date",
+          "end_type": "EndDate",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "settlement",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.settlement_date"
+        }
+      ],
+      "scheduled_transactions": [
+        {
+          "amount_expression": "max(0, account.advance) * accountType.discount_rate.get_rate(value_date, account.advance) / 365",
+          "name": "discount",
+          "schedule": "daily",
+          "timing": "EndOfDay",
+          "transaction_type": "discount_accrual"
+        },
+        {
+          "amount_expression": "account.reserve",
+          "name": "release",
+          "schedule": "settlement",
+          "timing": "StartOfDay",
+          "transaction_type": "release_reserve"
+        }
+      ],
+      "transaction_types": [
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "fund_invoice",
+          "rules": [
+            [
+              "Credit",
+              "advance"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "hold_reserve",
+          "rules": [
+            [
+              "Credit",
+              "reserve"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "commission",
+          "rules": [
+            [
+              "Debit",
+              "reserve"
+            ],
+            [
+              "Credit",
+              "commission_earned"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": true,
+          "name": "discount_accrual",
+          "rules": [
+            [
+              "Credit",
+              "discount_accrued"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "settle_invoice",
+          "rules": [
+            [
+              "Debit",
+              "advance"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "release_reserve",
+          "rules": [
+            [
+              "Debit",
+              "reserve"
+            ],
+            [
+              "Credit",
+              "reserve_released"
+            ]
+          ],
+          "validations": []
+        }
+      ],
+      "triggered_transactions": [
+        {
+          "amount_expression": "transaction.amount * (1 - account.advance_rate) / account.advance_rate",
+          "generated": "hold_reserve",
+          "name": "reserve_trig",
+          "trigger": "fund_invoice"
+        },
+        {
+          "amount_expression": "(transaction.amount / account.advance_rate) * account.commission_rate",
+          "generated": "commission",
+          "name": "comm_trig",
+          "trigger": "fund_invoice"
+        }
+      ],
+      "version": 0
+    },
+    "descriptor": {
+      "calendars": [
+        "IL",
+        "US"
+      ],
+      "capabilities": {
+        "backValuationDays": 0,
+        "instalments": false
+      },
+      "dates": [
+        "settlement_date"
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "name": "invoice_factoring",
+      "positions": [
+        "advance",
+        "reserve",
+        "reserve_released",
+        "commission_earned",
+        "discount_accrued"
+      ],
+      "properties": [
+        "advance_rate",
+        "commission_rate"
+      ],
+      "transactionTypes": [
+        "fund_invoice",
+        "settle_invoice"
+      ]
+    },
+    "display": {
+      "account_type": {
+        "description": "A cross-border US/Israel invoice factoring facility that advances working capital against assigned receivables, holds back a reserve, charges a factoring commission on every funded invoice, accrues a daily discount fee on the outstanding advance, and releases the net reserve on the next joint US and Israel business day (a Monday to Thursday week).",
+        "label": "Invoice factoring",
+        "name": "invoice_factoring"
+      },
+      "actions": [
+        {
+          "id": "fund",
+          "inputs": {},
+          "kind": "post",
+          "label": "Fund an invoice",
+          "modes": [
+            "live"
+          ],
+          "placement": "header",
+          "transaction_type": "fund_invoice"
+        },
+        {
+          "id": "settle",
+          "inputs": {},
+          "kind": "post",
+          "label": "Record buyer settlement",
+          "modes": [
+            "live"
+          ],
+          "placement": "header",
+          "transaction_type": "settle_invoice"
+        },
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends",
+          "modes": [
+            "live"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "advance_rate",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New advance rate",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change the advance rate",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms",
+          "property": "advance_rate"
+        },
+        {
+          "id": "commission_rate",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New commission rate",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change the commission rate",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms",
+          "property": "commission_rate"
+        },
+        {
+          "date": "settlement_date",
+          "id": "settlement_date",
+          "inputs": {},
+          "kind": "date",
+          "label": "Move the settlement date",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms"
+        },
+        {
+          "id": "override",
+          "inputs": {},
+          "kind": "override",
+          "label": "Account override",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms"
+        }
+      ],
+      "dates": [
+        {
+          "label": "Buyer settlement date",
+          "name": "settlement_date"
+        }
+      ],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:advance"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "calendars": {
+          "available": [
+            {
+              "label": "IL",
+              "name": "IL"
+            },
+            {
+              "label": "US",
+              "name": "US"
+            }
+          ],
+          "default": []
+        },
+        "currency_default": "USD",
+        "dates": {
+          "settlement_date": {
+            "field": "settlement_date",
+            "source": "field"
+          }
+        },
+        "fields": [
+          {
+            "help": "Funded on the opening date against the assigned invoice.",
+            "id": "funded_advance",
+            "label": "Advance funded",
+            "min": "1",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "80",
+            "help": "Share of the invoice face value that is advanced, in percent.",
+            "id": "advance_rate_percent",
+            "label": "Advance rate",
+            "modes": [
+              "live"
+            ],
+            "type": "decimal",
+            "unit": "percent"
+          },
+          {
+            "default": "1.5",
+            "help": "Charged on the invoice face value, in percent.",
+            "id": "commission_rate_percent",
+            "label": "Commission rate",
+            "modes": [
+              "live"
+            ],
+            "type": "decimal",
+            "unit": "percent"
+          },
+          {
+            "help": "The reserve is released on the next joint US and Israel business day on or after this date.",
+            "id": "settlement_date",
+            "label": "Settlement date",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "date"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "funded_advance",
+              "advance_rate_percent",
+              "commission_rate_percent",
+              "settlement_date"
+            ]
+          }
+        ],
+        "modes": [
+          "live"
+        ],
+        "opening_transaction": {
+          "amount": {
+            "field": "funded_advance",
+            "source": "field"
+          },
+          "transaction_type": "fund_invoice"
+        },
+        "properties": {
+          "advance_rate": {
+            "of": {
+              "field": "advance_rate_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          },
+          "commission_rate": {
+            "of": {
+              "field": "commission_rate_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          }
+        },
+        "steps": []
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "commission",
+                "discount_accrual"
+              ],
+              "id": "earned",
+              "label": "Commission and discount earned"
+            }
+          ],
+          "future": {
+            "until": "settlement_date"
+          },
+          "lines": [
+            {
+              "id": "advance",
+              "label": "Advance",
+              "positions": [
+                "advance"
+              ]
+            },
+            {
+              "id": "reserve",
+              "label": "Reserve",
+              "positions": [
+                "reserve"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "advance",
+          "reserve",
+          "reserve_released",
+          "commission_earned",
+          "discount_accrued"
+        ],
+        "summary_position": "reserve_released"
+      },
+      "positions": [
+        {
+          "label": "Advance outstanding",
+          "name": "advance",
+          "unit": "currency"
+        },
+        {
+          "label": "Reserve held",
+          "name": "reserve",
+          "unit": "currency"
+        },
+        {
+          "label": "Reserve released",
+          "name": "reserve_released",
+          "unit": "currency"
+        },
+        {
+          "label": "Commission earned",
+          "name": "commission_earned",
+          "unit": "currency"
+        },
+        {
+          "label": "Discount fee accrued",
+          "name": "discount_accrued",
+          "unit": "currency"
+        }
+      ],
+      "properties": [
+        {
+          "label": "Advance rate",
+          "name": "advance_rate",
+          "unit": "rate"
+        },
+        {
+          "label": "Commission rate",
+          "name": "commission_rate",
+          "unit": "rate"
+        }
+      ],
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": false
+      },
+      "transaction_types": [
+        {
+          "accrual": false,
+          "external": true,
+          "label": "Fund an invoice",
+          "name": "fund_invoice"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Reserve held back",
+          "name": "hold_reserve"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Factoring commission",
+          "name": "commission"
+        },
+        {
+          "accrual": true,
+          "external": false,
+          "label": "Daily discount fee",
+          "name": "discount_accrual"
+        },
+        {
+          "accrual": false,
+          "external": true,
+          "label": "Buyer settlement",
+          "name": "settle_invoice"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Reserve released",
+          "name": "release_reserve"
+        }
+      ]
+    },
+    "lineage": "invoice_factoring",
+    "note": null,
+    "number": 1,
+    "presentation": {
+      "account_type": {
+        "description": "A cross-border US/Israel invoice factoring facility that advances working capital against assigned receivables, holds back a reserve, charges a factoring commission on every funded invoice, accrues a daily discount fee on the outstanding advance, and releases the net reserve on the next joint US and Israel business day (a Monday to Thursday week).",
+        "label": "Invoice factoring"
+      },
+      "actions": [
+        {
+          "id": "fund",
+          "kind": "post",
+          "label": "Fund an invoice",
+          "transaction_type": "fund_invoice"
+        },
+        {
+          "id": "settle",
+          "kind": "post",
+          "label": "Record buyer settlement",
+          "transaction_type": "settle_invoice"
+        },
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends"
+        },
+        {
+          "id": "advance_rate",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New advance rate",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change the advance rate",
+          "placement": "terms",
+          "property": "advance_rate"
+        },
+        {
+          "id": "commission_rate",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New commission rate",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change the commission rate",
+          "placement": "terms",
+          "property": "commission_rate"
+        },
+        {
+          "date": "settlement_date",
+          "id": "settlement_date",
+          "kind": "date",
+          "label": "Move the settlement date"
+        },
+        {
+          "id": "override",
+          "kind": "override",
+          "label": "Account override",
+          "placement": "terms"
+        }
+      ],
+      "dates": {
+        "settlement_date": {
+          "label": "Buyer settlement date"
+        }
+      },
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:advance"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "dates": {
+          "settlement_date": {
+            "field": "settlement_date",
+            "source": "field"
+          }
+        },
+        "fields": [
+          {
+            "help": "Funded on the opening date against the assigned invoice.",
+            "id": "funded_advance",
+            "label": "Advance funded",
+            "min": "1",
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "80",
+            "help": "Share of the invoice face value that is advanced, in percent.",
+            "id": "advance_rate_percent",
+            "label": "Advance rate",
+            "type": "decimal",
+            "unit": "percent"
+          },
+          {
+            "default": "1.5",
+            "help": "Charged on the invoice face value, in percent.",
+            "id": "commission_rate_percent",
+            "label": "Commission rate",
+            "type": "decimal",
+            "unit": "percent"
+          },
+          {
+            "help": "The reserve is released on the next joint US and Israel business day on or after this date.",
+            "id": "settlement_date",
+            "label": "Settlement date",
+            "required": true,
+            "type": "date"
+          }
+        ],
+        "modes": [
+          "live"
+        ],
+        "opening_transaction": {
+          "amount": {
+            "field": "funded_advance",
+            "source": "field"
+          },
+          "transaction_type": "fund_invoice"
+        },
+        "properties": {
+          "advance_rate": {
+            "of": {
+              "field": "advance_rate_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          },
+          "commission_rate": {
+            "of": {
+              "field": "commission_rate_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          }
+        }
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "commission",
+                "discount_accrual"
+              ],
+              "id": "earned",
+              "label": "Commission and discount earned"
+            }
+          ],
+          "future": {
+            "until": "settlement_date"
+          },
+          "lines": [
+            {
+              "id": "advance",
+              "label": "Advance",
+              "positions": [
+                "advance"
+              ]
+            },
+            {
+              "id": "reserve",
+              "label": "Reserve",
+              "positions": [
+                "reserve"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "advance",
+          "reserve",
+          "reserve_released",
+          "commission_earned",
+          "discount_accrued"
+        ],
+        "summary_position": "reserve_released"
+      },
+      "positions": {
+        "advance": {
+          "label": "Advance outstanding",
+          "unit": "currency"
+        },
+        "commission_earned": {
+          "label": "Commission earned",
+          "unit": "currency"
+        },
+        "discount_accrued": {
+          "label": "Discount fee accrued",
+          "unit": "currency"
+        },
+        "reserve": {
+          "label": "Reserve held",
+          "unit": "currency"
+        },
+        "reserve_released": {
+          "label": "Reserve released",
+          "unit": "currency"
+        }
+      },
+      "presentation_version": 1,
+      "properties": {
+        "advance_rate": {
+          "label": "Advance rate",
+          "unit": "rate"
+        },
+        "commission_rate": {
+          "label": "Commission rate",
+          "unit": "rate"
+        }
+      },
+      "transaction_types": {
+        "commission": {
+          "label": "Factoring commission"
+        },
+        "discount_accrual": {
+          "accrual": true,
+          "label": "Daily discount fee"
+        },
+        "fund_invoice": {
+          "label": "Fund an invoice"
+        },
+        "hold_reserve": {
+          "label": "Reserve held back"
+        },
+        "release_reserve": {
+          "label": "Reserve released"
+        },
+        "settle_invoice": {
+          "label": "Buyer settlement"
+        }
+      }
+    },
+    "product_revision": "invoice-factoring-v1"
+  },
+  "record": {
+    "id": "0000000000000000000000000000001d",
+    "label": "invoice-factoring",
+    "revision": 1,
+    "snapshot": {
+      "businessDate": "2026-02-02",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2026-02-02",
+      "operations": [],
+      "positions": [
+        {
+          "amount": "80000",
+          "fullPrecision": false,
+          "name": "advance"
+        },
+        {
+          "amount": "18500.00",
+          "fullPrecision": false,
+          "name": "reserve"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": false,
+          "name": "reserve_released"
+        },
+        {
+          "amount": "1500.00",
+          "fullPrecision": false,
+          "name": "commission_earned"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": true,
+          "name": "discount_accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-02-02",
+          "adjustment": false,
+          "amount": "80000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "advance": "80000",
+            "commission_earned": "0",
+            "discount_accrued": "0",
+            "reserve": "0",
+            "reserve_released": "0"
+          },
+          "reportedPositions": {
+            "advance": "80000"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "fund_invoice",
+          "valueDate": "2026-02-02"
+        },
+        {
+          "actionDate": "2026-02-02",
+          "adjustment": false,
+          "amount": "20000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": "0",
+          "positions": {
+            "advance": "80000",
+            "commission_earned": "0",
+            "discount_accrued": "0",
+            "reserve": "20000",
+            "reserve_released": "0"
+          },
+          "reportedPositions": {
+            "reserve": "20000"
+          },
+          "sequence": "1",
+          "systemGenerated": true,
+          "type": "hold_reserve",
+          "valueDate": "2026-02-02"
+        },
+        {
+          "actionDate": "2026-02-02",
+          "adjustment": false,
+          "amount": "1500.00",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": "0",
+          "positions": {
+            "advance": "80000",
+            "commission_earned": "1500.00",
+            "discount_accrued": "0",
+            "reserve": "18500.00",
+            "reserve_released": "0"
+          },
+          "reportedPositions": {
+            "commission_earned": "1500.00",
+            "reserve": "18500.00"
+          },
+          "sequence": "2",
+          "systemGenerated": true,
+          "type": "commission",
+          "valueDate": "2026-02-02"
+        }
+      ],
+      "productRevision": "invoice-factoring-v1"
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "accrual",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "interest",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "redemption",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "advance",
+        "scheduleSelection": [],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "interest",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.0525",
+          "to": "1000000"
+        },
+        {
+          "from": "1000000",
+          "rate": "0.05",
+          "to": "1000000000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-15",
+  "overrideOptions": {
+    "calendars": [],
+    "rates": [
+      {
+        "name": "interest",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.0525",
+            "to": "1000000"
+          },
+          {
+            "from": "1000000",
+            "rate": "0.05",
+            "to": "1000000000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "accrual"
+      },
+      {
+        "kind": "Schedule",
+        "name": "interest"
+      },
+      {
+        "kind": "Schedule",
+        "name": "redemption"
+      },
+      {
+        "kind": "Schedule",
+        "name": "advance"
+      },
+      {
+        "amountExpression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "interestAccrued"
+      },
+      {
+        "amountExpression": "account.accrued",
+        "kind": "ScheduledTransaction",
+        "name": "interestCapitalized"
+      },
+      {
+        "amountExpression": "account.advance",
+        "kind": "ScheduledTransaction",
+        "name": "advance"
+      }
+    ],
+    "schedules": [
+      "accrual",
+      "interest",
+      "redemption",
+      "advance"
+    ],
+    "transactionTypes": [
+      "interestAccrued",
+      "interestCapitalized",
+      "redemption",
+      "advance"
+    ]
+  },
+  "overrides": [],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-15",
+        "value": "500000"
+      },
+      "name": "advance",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-15",
+          "value": "500000"
+        }
+      ]
+    },
+    {
+      "active": {
+        "effectiveFrom": "2026-01-15",
+        "value": "0"
+      },
+      "name": "payment",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-15",
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "accrual",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "interest",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "redemption",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "advance",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "advance",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "interestAccrued",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "interestCapitalized",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "interest",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

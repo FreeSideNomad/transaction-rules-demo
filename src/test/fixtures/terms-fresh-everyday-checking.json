@@ -1,0 +1,153 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 490,
+        "name": "US",
+        "to": "2066-12-25"
+      }
+    ],
+    "runtimeDefault": [
+      "US"
+    ],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "PreviousBusinessDay",
+        "effective": [
+          "US"
+        ],
+        "name": "month_end",
+        "scheduleSelection": [],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "credit_interest",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.0073",
+          "to": "5000"
+        },
+        {
+          "from": "5000",
+          "rate": "0.0146",
+          "to": "1000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-01",
+  "overrideOptions": {
+    "calendars": [
+      "US"
+    ],
+    "rates": [
+      {
+        "name": "credit_interest",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.0073",
+            "to": "5000"
+          },
+          {
+            "from": "5000",
+            "rate": "0.0146",
+            "to": "1000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "month_end"
+      },
+      {
+        "amountExpression": "round(accountType.credit_interest.get_fee(value_date, 0, max(0, account.balance)) / 365, 10)",
+        "kind": "ScheduledTransaction",
+        "name": "accrual"
+      },
+      {
+        "amountExpression": "account.accrued",
+        "kind": "ScheduledTransaction",
+        "name": "capitalise"
+      },
+      {
+        "amountExpression": "5",
+        "kind": "ScheduledTransaction",
+        "name": "monthly_fee"
+      }
+    ],
+    "schedules": [
+      "daily",
+      "month_end"
+    ],
+    "transactionTypes": [
+      "deposit",
+      "withdrawal",
+      "accrual",
+      "capitalise",
+      "monthly_fee",
+      "standing_order_out"
+    ]
+  },
+  "overrides": [],
+  "properties": [],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "month_end",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrual",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "capitalise",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "monthly_fee",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "credit_interest",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

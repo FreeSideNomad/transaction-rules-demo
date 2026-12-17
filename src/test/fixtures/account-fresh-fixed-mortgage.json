@@ -1,0 +1,3233 @@
+{
+  "product": {
+    "base_revision": null,
+    "calendars": [],
+    "configuration": {
+      "dates": [
+        "end_date"
+      ],
+      "instalment": {
+        "schedule": "redemption",
+        "solve_for_date": "end_date",
+        "solve_for_zero_position": "principal",
+        "timing": "StartOfDay",
+        "transaction_type": "redemption"
+      },
+      "name": "mortgage",
+      "positions": [
+        "principal",
+        "accrued",
+        "interest_capitalized"
+      ],
+      "properties": [
+        "advance",
+        "payment"
+      ],
+      "rates": [
+        {
+          "name": "interest",
+          "tiers": {
+            "2000-01-01": [
+              {
+                "from": "0",
+                "rate": "0.0525",
+                "to": "1000000"
+              },
+              {
+                "from": "1000000",
+                "rate": "0.05",
+                "to": "1000000000000"
+              }
+            ]
+          }
+        }
+      ],
+      "schedule_types": [
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "accrual",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.end_date",
+          "end_type": "EndDate",
+          "frequency": "Monthly",
+          "interval_expression": "1",
+          "name": "interest",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date + months(1)"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.end_date",
+          "end_type": "EndDate",
+          "frequency": "Monthly",
+          "interval_expression": "1",
+          "name": "redemption",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date + months(1)"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.start_date",
+          "end_type": "EndDate",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "advance",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        }
+      ],
+      "scheduled_transactions": [
+        {
+          "amount_expression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+          "name": "interestAccrued",
+          "schedule": "accrual",
+          "timing": "EndOfDay",
+          "transaction_type": "interestAccrued"
+        },
+        {
+          "amount_expression": "account.accrued",
+          "name": "interestCapitalized",
+          "schedule": "interest",
+          "timing": "EndOfDay",
+          "transaction_type": "interestCapitalized"
+        },
+        {
+          "amount_expression": "account.advance",
+          "name": "advance",
+          "schedule": "advance",
+          "timing": "StartOfDay",
+          "transaction_type": "advance"
+        }
+      ],
+      "transaction_types": [
+        {
+          "maximum_precision": true,
+          "name": "interestAccrued",
+          "rules": [
+            [
+              "Credit",
+              "accrued"
+            ]
+          ]
+        },
+        {
+          "maximum_precision": false,
+          "name": "interestCapitalized",
+          "rules": [
+            [
+              "Credit",
+              "interest_capitalized"
+            ],
+            [
+              "Debit",
+              "accrued"
+            ],
+            [
+              "Credit",
+              "principal"
+            ]
+          ]
+        },
+        {
+          "maximum_precision": false,
+          "name": "redemption",
+          "rules": [
+            [
+              "Debit",
+              "principal"
+            ]
+          ]
+        },
+        {
+          "maximum_precision": false,
+          "name": "advance",
+          "rules": [
+            [
+              "Credit",
+              "principal"
+            ]
+          ]
+        }
+      ],
+      "triggered_transactions": []
+    },
+    "descriptor": {
+      "calendars": [],
+      "capabilities": {
+        "backValuationDays": 0,
+        "instalments": true
+      },
+      "dates": [
+        "end_date"
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "name": "mortgage",
+      "positions": [
+        "principal",
+        "accrued",
+        "interest_capitalized"
+      ],
+      "properties": [
+        "advance",
+        "payment"
+      ],
+      "transactionTypes": []
+    },
+    "display": {
+      "account_type": {
+        "description": "Repayment mortgage with a level monthly instalment.",
+        "label": "Fixed-rate mortgage",
+        "name": "mortgage"
+      },
+      "actions": [
+        {
+          "id": "advance",
+          "inputs": {},
+          "kind": "advance",
+          "label": "Run day ends",
+          "modes": [
+            "live"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "forecast",
+          "inputs": {},
+          "kind": "forecast",
+          "label": "Run forecast",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "solve",
+          "inputs": {},
+          "kind": "solve",
+          "label": "Re-solve instalments",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "override",
+          "inputs": {},
+          "kind": "override",
+          "label": "Account override",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "terms"
+        }
+      ],
+      "dates": [
+        {
+          "label": "Maturity date",
+          "name": "end_date"
+        }
+      ],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": true
+        }
+      },
+      "opening": {
+        "calendars": {
+          "available": [],
+          "default": []
+        },
+        "currency_default": "USD",
+        "dates": {
+          "end_date": {
+            "from": {
+              "source": "opened_on"
+            },
+            "source": "date_offset",
+            "years": {
+              "field": "term_years",
+              "source": "field"
+            }
+          }
+        },
+        "fields": [
+          {
+            "help": "Advanced to the borrower on the opening date.",
+            "id": "loan_amount",
+            "label": "Loan amount",
+            "min": "1",
+            "modes": [
+              "live",
+              "forecast"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "30",
+            "id": "term_years",
+            "label": "Term",
+            "max": "40",
+            "min": "1",
+            "modes": [
+              "live",
+              "forecast"
+            ],
+            "type": "integer",
+            "unit": "years"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "loan_amount",
+              "term_years"
+            ],
+            "title": "Loan"
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "properties": {
+          "advance": {
+            "field": "loan_amount",
+            "source": "field"
+          },
+          "payment": {
+            "source": "fixed",
+            "value": "0"
+          }
+        },
+        "steps": [
+          {
+            "adjust_final": true,
+            "from": {
+              "source": "opened_on"
+            },
+            "kind": "solve"
+          }
+        ]
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "redemption"
+              ],
+              "id": "principal",
+              "label": "Principal repaid",
+              "subtract": [
+                "interestCapitalized"
+              ]
+            },
+            {
+              "add": [
+                "interestCapitalized"
+              ],
+              "id": "interest",
+              "label": "Interest paid"
+            }
+          ],
+          "future": {
+            "until": "end_date"
+          },
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "principal"
+              ]
+            }
+          ],
+          "scales": "shared"
+        },
+        "featured_positions": [
+          "principal",
+          "interest_capitalized"
+        ],
+        "summary_instalment": {
+          "label": "Monthly payment"
+        },
+        "summary_position": "principal"
+      },
+      "positions": [
+        {
+          "label": "Outstanding principal",
+          "name": "principal",
+          "unit": "currency"
+        },
+        {
+          "label": "Accrued interest",
+          "name": "accrued",
+          "unit": "currency"
+        },
+        {
+          "label": "Interest charged",
+          "name": "interest_capitalized",
+          "unit": "currency"
+        }
+      ],
+      "properties": [
+        {
+          "label": "Loan amount",
+          "name": "advance",
+          "unit": "currency"
+        },
+        {
+          "label": "Regular payment",
+          "name": "payment",
+          "unit": "currency"
+        }
+      ],
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": true
+      },
+      "transaction_types": [
+        {
+          "accrual": true,
+          "external": false,
+          "label": "Interest accrued",
+          "name": "interestAccrued"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Interest charged",
+          "name": "interestCapitalized"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Repayment",
+          "name": "redemption"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Loan advance",
+          "name": "advance"
+        }
+      ]
+    },
+    "lineage": "mortgage",
+    "note": null,
+    "number": 1,
+    "presentation": {
+      "account_type": {
+        "description": "Repayment mortgage with a level monthly instalment.",
+        "label": "Fixed-rate mortgage"
+      },
+      "actions": [
+        {
+          "id": "advance",
+          "kind": "advance",
+          "label": "Run day ends"
+        },
+        {
+          "id": "forecast",
+          "kind": "forecast",
+          "label": "Run forecast"
+        },
+        {
+          "id": "solve",
+          "kind": "solve",
+          "label": "Re-solve instalments"
+        },
+        {
+          "id": "override",
+          "kind": "override",
+          "label": "Account override",
+          "placement": "terms"
+        }
+      ],
+      "dates": {
+        "end_date": {
+          "label": "Maturity date"
+        }
+      },
+      "opening": {
+        "currency": {
+          "default": "USD"
+        },
+        "dates": {
+          "end_date": {
+            "from": {
+              "source": "opened_on"
+            },
+            "source": "date_offset",
+            "years": {
+              "field": "term_years",
+              "source": "field"
+            }
+          }
+        },
+        "fields": [
+          {
+            "help": "Advanced to the borrower on the opening date.",
+            "id": "loan_amount",
+            "label": "Loan amount",
+            "min": "1",
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "30",
+            "id": "term_years",
+            "label": "Term",
+            "max": "40",
+            "min": "1",
+            "type": "integer",
+            "unit": "years"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "loan_amount",
+              "term_years"
+            ],
+            "title": "Loan"
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "properties": {
+          "advance": {
+            "field": "loan_amount",
+            "source": "field"
+          },
+          "payment": {
+            "source": "fixed",
+            "value": "0"
+          }
+        },
+        "steps": [
+          {
+            "adjust_final": true,
+            "from": {
+              "source": "opened_on"
+            },
+            "kind": "solve"
+          }
+        ]
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "redemption"
+              ],
+              "id": "principal",
+              "label": "Principal repaid",
+              "subtract": [
+                "interestCapitalized"
+              ]
+            },
+            {
+              "add": [
+                "interestCapitalized"
+              ],
+              "id": "interest",
+              "label": "Interest paid"
+            }
+          ],
+          "future": {
+            "until": "end_date"
+          },
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "principal"
+              ]
+            }
+          ],
+          "scales": "shared"
+        },
+        "featured_positions": [
+          "principal",
+          "interest_capitalized"
+        ],
+        "summary_instalment": {
+          "label": "Monthly payment"
+        },
+        "summary_position": "principal"
+      },
+      "positions": {
+        "accrued": {
+          "label": "Accrued interest",
+          "unit": "currency"
+        },
+        "interest_capitalized": {
+          "label": "Interest charged",
+          "unit": "currency"
+        },
+        "principal": {
+          "label": "Outstanding principal",
+          "unit": "currency"
+        }
+      },
+      "presentation_version": 1,
+      "properties": {
+        "advance": {
+          "label": "Loan amount",
+          "unit": "currency"
+        },
+        "payment": {
+          "label": "Regular payment",
+          "unit": "currency"
+        }
+      },
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": true
+      },
+      "transaction_types": {
+        "advance": {
+          "label": "Loan advance"
+        },
+        "interestAccrued": {
+          "accrual": true,
+          "label": "Interest accrued"
+        },
+        "interestCapitalized": {
+          "label": "Interest charged"
+        },
+        "redemption": {
+          "label": "Repayment"
+        }
+      }
+    },
+    "product_revision": "fixed-mortgage-v1"
+  },
+  "record": {
+    "id": "00000000000000000000000000000011",
+    "label": "fixed-mortgage",
+    "revision": 1,
+    "snapshot": {
+      "businessDate": "2026-01-15",
+      "currency": "USD",
+      "instalments": [
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2026-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2027-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2028-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2029-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2030-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2031-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2032-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2033-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2034-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2035-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2036-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2037-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2038-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2039-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2040-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2041-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2042-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2043-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2044-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2045-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2046-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2047-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2048-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2049-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2050-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2051-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2052-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2053-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2054-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "2761.79",
+          "date": "2055-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": true,
+          "amount": "2754.30",
+          "date": "2056-01-15",
+          "fixed": false,
+          "posted": false
+        }
+      ],
+      "mode": "live",
+      "openedOn": "2026-01-15",
+      "operations": [
+        {
+          "actionDate": "2026-01-15",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "solve",
+          "postings": [],
+          "valueDate": "2026-01-15"
+        }
+      ],
+      "positions": [
+        {
+          "amount": "500000",
+          "fullPrecision": false,
+          "name": "principal"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": true,
+          "name": "accrued"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": false,
+          "name": "interest_capitalized"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-01-15",
+          "adjustment": false,
+          "amount": "500000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "principal": "500000"
+          },
+          "sequence": "0",
+          "systemGenerated": true,
+          "type": "advance",
+          "valueDate": "2026-01-15"
+        }
+      ],
+      "productRevision": "fixed-mortgage-v1"
+    }
+  }
+}

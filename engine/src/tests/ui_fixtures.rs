@@ -46,6 +46,40 @@ fn get(app: &Router, uri: &str) -> Value {
     send(app, "GET", uri, &[], None, 200)
 }
 
+fn savings_form() -> crate::presentation::recipe::OpeningForm {
+    serde_json::from_value(json!({ "mode": "live", "opened_on": "2026-01-02", "currency": "USD",
+        "values": { "initial_deposit": "10000", "margin_percent": "0" } })).unwrap()
+}
+
+/// Opens an account with the form the way the open page does and reads it back, with the names of its two fixture files.
+fn open_fresh(
+    app: &Router,
+    id: &str,
+    revision: &str,
+    form: &crate::presentation::recipe::OpeningForm,
+) -> (Value, &'static str, &'static str) {
+    let preview = send(app, "POST", "/api/v1/account-opening-previews", &[],
+        Some(json!({ "productRevision": revision, "form": form })), 201);
+    let opened = send(app, "POST", "/api/v1/accounts", &[],
+        Some(json!({ "label": id, "previewId": preview["id"] })), 201);
+    let account = get(app, &format!("/api/v1/accounts/{}", opened["id"].as_str().unwrap()));
+    // File names are leaked once per run: they must outlive the list `fixtures` returns.
+    let account_file: &'static str = Box::leak(format!("account-fresh-{id}.json").into_boxed_str());
+    let terms_file: &'static str = Box::leak(format!("terms-fresh-{id}.json").into_boxed_str());
+    (account, account_file, terms_file)
+}
+
+/// Previews and applies one action on an account, with the revision it has now; answers the account read back.
+fn act(app: &Router, id: &str, action: Value) -> Value {
+    let current = get(app, &format!("/api/v1/accounts/{id}"));
+    let revision = format!("\"{}\"", current["record"]["revision"]);
+    let preview = send(app, "POST", &format!("/api/v1/accounts/{id}/previews"),
+        &[("if-match", &revision)], Some(json!({ "action": action })), 201);
+    send(app, "POST", &format!("/api/v1/accounts/{id}/previews/{}/apply", preview["id"].as_str().unwrap()),
+        &[("if-match", &revision)], None, 200);
+    get(app, &format!("/api/v1/accounts/{id}"))
+}
+
 /// Each fixture's file name and body, in request order. Later requests are built from earlier replies.
 fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
     let mut out = Vec::new();
@@ -248,6 +282,57 @@ fn fixtures(app: &Router) -> Vec<(&'static str, Value)> {
         "account-tour-calendar-mortgage-future.json",
         get(app, &format!("/api/v1/accounts/{}", tour_account["id"].as_str().unwrap())),
     );
+
+    // Every account action opens a dialog on every kind of account: a fresh live or forecast account of each
+    // demo type (as the seed opens it, before its history), and its Terms tab.
+    // One account of each distinct set of actions: the dialogs follow the Account Type's presentation and the mode.
+    let mut opened_kinds = std::collections::HashSet::new();
+    for bundle in crate::seed::BUNDLES {
+        for seed in bundle.seeds().unwrap() {
+            let (account, file_account, file_terms) = open_fresh(app, &seed.id, &seed.product_revision, &seed.form);
+            let kind = (account["record"]["snapshot"]["mode"].to_string(), account["product"]["display"]["actions"].to_string());
+            if !opened_kinds.insert(kind) {
+                continue;
+            }
+            keep(file_account, account.clone());
+            let id = account["record"]["id"].as_str().unwrap();
+            let date = &seed.form.opened_on;
+            keep(file_terms, get(app, &format!("/api/v1/accounts/{id}/terms?asOf={date}")));
+        }
+    }
+
+    // The savings account the ledger tests read: accruals, a deposit, then more accruals.
+    let (fresh, _, _) = open_fresh(app, "savings-history", "tiered-savings-monthly-v1", &savings_form());
+    let id = fresh["record"]["id"].as_str().unwrap().to_string();
+    act(app, &id, json!({ "kind": "advance", "to": "2026-01-05" }));
+    act(app, &id, json!({ "kind": "post", "transaction_type": "deposit", "amount": "500", "value_date": "2026-01-05" }));
+    keep("account-savings-history.json", act(app, &id, json!({ "kind": "advance", "to": "2026-01-12" })));
+    keep("terms-savings-history.json", get(app, &format!("/api/v1/accounts/{id}/terms?asOf=2026-01-12")));
+
+    // A live mortgage on its business date, with the instalments still to come.
+    let mortgage_form = json!({ "mode": "live", "opened_on": "2026-11-15", "currency": "USD",
+        "values": { "loan_amount": "500000", "term_years": "2" } });
+    let live = send(app, "POST", "/api/v1/account-opening-previews", &[],
+        Some(json!({ "productRevision": "fixed-mortgage-v1", "form": mortgage_form })), 201);
+    let live = send(app, "POST", "/api/v1/accounts", &[], Some(json!({ "label": "Live mortgage", "previewId": live["id"] })), 201);
+    let live_id = live["id"].as_str().unwrap().to_string();
+    keep("account-live-mortgage.json", act(app, &live_id, json!({ "kind": "advance", "to": "2026-12-31" })));
+
+    // A forecast of a mortgage type published with instalment fixing off.
+    let mut unfixable = mortgage["configuration"].clone();
+    unfixable["name"] = json!("mortgage_without_fixing");
+    let mut unfixable_presentation = mortgage["presentation"].clone();
+    unfixable_presentation["schedule"] = json!({ "fixable": false });
+    let published = send(app, "POST", "/api/v1/account-type-revisions", &[],
+        Some(json!({ "configuration": unfixable, "presentation": unfixable_presentation })), 201);
+    let form = json!({ "mode": "forecast", "opened_on": "2027-03-15", "currency": "USD",
+        "values": { "loan_amount": "300000", "term_years": "2" } });
+    let preview = send(app, "POST", "/api/v1/account-opening-previews", &[],
+        Some(json!({ "productRevision": published["product_revision"], "form": form })), 201);
+    let forecast = send(app, "POST", "/api/v1/accounts", &[],
+        Some(json!({ "label": "Unfixable mortgage", "previewId": preview["id"] })), 201);
+    keep("account-unfixable-mortgage.json",
+        get(app, &format!("/api/v1/accounts/{}", forecast["id"].as_str().unwrap())));
     out
 }
 

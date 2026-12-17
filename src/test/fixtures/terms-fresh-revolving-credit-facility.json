@@ -1,0 +1,230 @@
+{
+  "calendars": {
+    "accountSelection": [
+      "GB",
+      "US"
+    ],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 372,
+        "name": "GB",
+        "to": "2066-12-28"
+      },
+      {
+        "from": "2025-01-01",
+        "holidays": 490,
+        "name": "US",
+        "to": "2066-12-25"
+      }
+    ],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDayThisMonthOrPrevious",
+        "effective": [
+          "GB",
+          "US"
+        ],
+        "name": "quarterly_bill",
+        "scheduleSelection": [],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "drawn_rate",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.073",
+          "to": "100000000"
+        }
+      ]
+    },
+    {
+      "name": "commitment_rate",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.0073",
+          "to": "100000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-02",
+  "overrideOptions": {
+    "calendars": [
+      "GB",
+      "US"
+    ],
+    "rates": [
+      {
+        "name": "drawn_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.073",
+            "to": "100000000"
+          }
+        ]
+      },
+      {
+        "name": "commitment_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.0073",
+            "to": "100000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "quarterly_bill"
+      },
+      {
+        "amountExpression": "account.drawn * accountType.drawn_rate.get_rate(value_date, account.drawn) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "drawn_int"
+      },
+      {
+        "amountExpression": "max(0, account.facility_limit - account.drawn) * accountType.commitment_rate.get_rate(value_date, account.facility_limit) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "undrawn_comm"
+      },
+      {
+        "amountExpression": "account.accrued_interest",
+        "kind": "ScheduledTransaction",
+        "name": "bill_int"
+      },
+      {
+        "amountExpression": "account.accrued_commitment",
+        "kind": "ScheduledTransaction",
+        "name": "bill_comm"
+      }
+    ],
+    "schedules": [
+      "daily",
+      "quarterly_bill"
+    ],
+    "transactionTypes": [
+      "draw",
+      "repay",
+      "accrue_int",
+      "accrue_comm",
+      "bill_int",
+      "bill_comm"
+    ]
+  },
+  "overrides": [
+    {
+      "active": false,
+      "from": "2026-01-03",
+      "id": "neg-drawn",
+      "kind": "Rate",
+      "name": "drawn_rate",
+      "to": null
+    },
+    {
+      "active": false,
+      "from": "2026-01-03",
+      "id": "util-tbl",
+      "kind": "Rate",
+      "name": "util_fee",
+      "to": null
+    },
+    {
+      "active": false,
+      "from": "2026-01-03",
+      "id": "util-tx",
+      "kind": "ScheduledTransaction",
+      "name": "util_surcharge",
+      "to": null
+    }
+  ],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-02",
+        "value": "1000000"
+      },
+      "name": "facility_limit",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-02",
+          "value": "1000000"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "quarterly_bill",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "bill_int",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "bill_comm",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "drawn_int",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "undrawn_comm",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "drawn_rate",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "commitment_rate",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

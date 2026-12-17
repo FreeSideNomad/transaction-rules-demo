@@ -1,0 +1,4895 @@
+{
+  "product": {
+    "base_revision": null,
+    "calendars": [
+      {
+        "name": "US",
+        "number": 2,
+        "revision": "00000000000000000000000000000005"
+      },
+      {
+        "name": "CA",
+        "number": 1,
+        "revision": "00000000000000000000000000000007"
+      }
+    ],
+    "configuration": {
+      "calendars": [
+        {
+          "holidays": [
+            {
+              "description": "New Year's Day",
+              "value": "2025-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2025-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2025-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2025-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2025-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2025-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2025-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2025-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2025-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2025-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2025-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2026-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2026-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2026-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2026-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2026-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2026-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2026-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2026-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2026-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2026-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2026-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2027-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2027-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2027-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2027-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2027-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2027-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2027-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2027-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2027-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2027-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2027-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2027-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2028-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2028-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2028-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2028-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2028-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2028-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2028-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2028-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2028-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2028-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2028-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2029-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2029-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2029-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2029-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2029-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2029-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2029-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2029-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2029-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2029-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2029-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2029-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2030-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2030-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2030-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2030-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2030-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2030-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2030-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2030-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2030-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2030-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2030-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2031-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2031-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2031-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2031-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2031-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2031-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2031-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2031-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2031-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2031-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2031-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2032-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2032-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2032-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2032-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2032-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2032-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2032-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2032-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2032-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2032-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2032-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2032-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2033-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2033-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2033-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2033-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2033-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2033-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2033-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2033-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2033-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2033-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2033-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2033-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2033-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2034-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2034-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2034-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2034-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2034-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2034-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2034-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2034-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2034-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2034-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2034-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2034-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2035-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2035-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2035-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2035-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2035-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2035-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2035-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2035-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2035-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2035-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2035-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2035-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2036-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2036-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2036-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2036-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2036-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2036-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2036-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2036-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2036-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2036-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2036-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2037-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2037-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2037-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2037-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2037-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2037-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2037-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2037-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2037-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2037-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2037-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2038-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2038-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2038-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2038-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2038-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2038-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2038-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2038-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2038-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2038-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2038-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2038-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2039-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2039-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2039-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2039-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2039-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2039-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2039-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2039-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2039-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2039-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2039-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2039-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2039-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2040-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2040-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2040-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2040-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2040-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2040-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2040-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2040-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2040-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2040-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2040-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2040-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2040-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2041-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2041-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2041-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2041-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2041-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2041-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2041-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2041-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2041-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2041-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2041-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2042-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2042-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2042-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2042-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2042-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2042-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2042-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2042-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2042-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2042-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2042-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2043-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2043-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2043-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2043-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2043-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2043-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2043-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2043-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2043-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2043-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2043-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2044-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2044-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2044-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2044-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2044-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2044-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2044-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2044-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2044-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2044-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2044-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2044-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2044-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2045-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2045-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2045-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2045-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2045-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2045-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2045-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2045-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2045-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2045-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2045-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2045-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2046-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2046-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2046-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2046-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2046-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2046-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2046-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2046-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2046-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2046-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2046-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2046-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2047-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2047-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2047-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2047-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2047-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2047-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2047-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2047-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2047-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2047-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2047-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2048-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2048-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2048-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2048-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2048-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2048-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2048-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2048-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2048-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2048-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2048-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2049-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2049-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2049-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2049-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2049-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2049-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2049-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2049-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2049-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2049-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2049-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2049-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2050-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2050-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2050-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2050-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2050-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2050-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2050-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2050-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2050-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2050-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2050-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2050-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2050-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2051-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2051-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2051-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2051-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2051-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2051-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2051-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2051-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2051-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2051-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2051-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2051-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2052-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2052-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2052-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2052-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2052-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2052-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2052-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2052-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2052-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2052-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2052-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2053-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2053-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2053-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2053-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2053-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2053-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2053-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2053-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2053-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2053-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2053-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2054-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2054-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2054-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2054-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2054-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2054-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2054-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2054-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2054-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2054-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2054-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2055-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2055-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2055-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2055-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2055-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2055-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2055-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2055-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2055-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2055-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2055-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2055-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2056-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2056-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2056-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2056-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2056-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2056-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2056-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2056-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2056-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2056-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2056-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2057-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2057-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2057-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2057-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2057-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2057-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2057-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2057-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2057-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2057-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2057-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2057-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2058-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2058-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2058-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2058-05-27"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2058-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2058-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2058-09-02"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2058-10-14"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2058-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2058-11-28"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2058-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2059-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2059-01-20"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2059-02-17"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2059-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2059-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2059-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2059-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2059-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2059-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2059-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2059-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2060-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2060-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2060-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2060-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2060-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2060-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2060-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2060-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2060-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2060-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2060-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2060-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2061-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2061-01-17"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2061-02-21"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2061-05-30"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2061-06-19"
+            },
+            {
+              "description": "Juneteenth National Independence Day (observed)",
+              "value": "2061-06-20"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2061-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2061-09-05"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2061-10-10"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2061-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2061-11-24"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2061-12-25"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2061-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2062-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2062-01-02"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2062-01-16"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2062-02-20"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2062-05-29"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2062-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2062-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2062-09-04"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2062-10-09"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2062-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2062-11-23"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2062-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2063-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2063-01-15"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2063-02-19"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2063-05-28"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2063-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2063-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2063-09-03"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2063-10-08"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2063-11-11"
+            },
+            {
+              "description": "Veterans Day (observed)",
+              "value": "2063-11-12"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2063-11-22"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2063-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2064-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2064-01-21"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2064-02-18"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2064-05-26"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2064-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2064-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2064-09-01"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2064-10-13"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2064-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2064-11-27"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2064-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2065-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2065-01-19"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2065-02-16"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2065-05-25"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2065-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2065-07-04"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2065-09-07"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2065-10-12"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2065-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2065-11-26"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2065-12-25"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2066-01-01"
+            },
+            {
+              "description": "Martin Luther King Jr. Day",
+              "value": "2066-01-18"
+            },
+            {
+              "description": "Washington's Birthday",
+              "value": "2066-02-15"
+            },
+            {
+              "description": "Memorial Day",
+              "value": "2066-05-31"
+            },
+            {
+              "description": "Juneteenth National Independence Day",
+              "value": "2066-06-19"
+            },
+            {
+              "description": "Independence Day",
+              "value": "2066-07-04"
+            },
+            {
+              "description": "Independence Day (observed)",
+              "value": "2066-07-05"
+            },
+            {
+              "description": "Labor Day",
+              "value": "2066-09-06"
+            },
+            {
+              "description": "Columbus Day",
+              "value": "2066-10-11"
+            },
+            {
+              "description": "Veterans Day",
+              "value": "2066-11-11"
+            },
+            {
+              "description": "Thanksgiving Day",
+              "value": "2066-11-25"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2066-12-25"
+            }
+          ],
+          "is_default": false,
+          "name": "US"
+        },
+        {
+          "holidays": [
+            {
+              "description": "New Year's Day",
+              "value": "2025-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2025-02-17"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2025-04-18"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2025-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2025-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2025-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2025-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2025-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2025-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2025-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2025-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2026-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2026-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2026-04-03"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2026-05-18"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2026-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2026-09-07"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2026-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2026-10-12"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2026-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2026-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2026-12-26"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2026-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2027-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2027-02-15"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2027-03-26"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2027-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2027-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2027-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2027-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2027-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2027-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2027-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2027-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2027-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2027-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2028-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2028-01-03"
+            },
+            {
+              "description": "Family Day",
+              "value": "2028-02-21"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2028-04-14"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2028-05-22"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2028-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2028-07-03"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2028-09-04"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2028-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2028-10-02"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2028-10-09"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2028-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2028-11-13"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2028-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2028-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2029-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2029-02-19"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2029-03-30"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2029-05-21"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2029-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2029-07-02"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2029-09-03"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2029-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2029-10-01"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2029-10-08"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2029-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2029-11-12"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2029-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2029-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2030-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2030-02-18"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2030-04-19"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2030-05-20"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2030-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2030-09-02"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2030-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2030-10-14"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2030-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2030-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2030-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2031-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2031-02-17"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2031-04-11"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2031-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2031-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2031-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2031-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2031-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2031-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2031-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2031-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2032-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2032-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2032-03-26"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2032-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2032-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2032-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2032-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2032-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2032-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2032-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2032-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2032-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2032-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2033-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2033-01-03"
+            },
+            {
+              "description": "Family Day",
+              "value": "2033-02-21"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2033-04-15"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2033-05-23"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2033-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2033-09-05"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2033-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2033-10-10"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2033-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2033-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2033-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2033-12-27"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2034-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2034-01-02"
+            },
+            {
+              "description": "Family Day",
+              "value": "2034-02-20"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2034-04-07"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2034-05-22"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2034-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2034-07-03"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2034-09-04"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2034-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2034-10-02"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2034-10-09"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2034-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2034-11-13"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2034-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2034-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2035-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2035-02-19"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2035-03-23"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2035-05-21"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2035-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2035-07-02"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2035-09-03"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2035-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2035-10-01"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2035-10-08"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2035-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2035-11-12"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2035-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2035-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2036-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2036-02-18"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2036-04-11"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2036-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2036-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2036-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2036-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2036-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2036-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2036-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2036-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2037-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2037-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2037-04-03"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2037-05-18"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2037-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2037-09-07"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2037-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2037-10-12"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2037-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2037-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2037-12-26"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2037-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2038-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2038-02-15"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2038-04-23"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2038-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2038-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2038-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2038-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2038-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2038-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2038-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2038-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2038-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2038-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2039-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2039-01-03"
+            },
+            {
+              "description": "Family Day",
+              "value": "2039-02-21"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2039-04-08"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2039-05-23"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2039-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2039-09-05"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2039-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2039-10-10"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2039-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2039-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2039-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2039-12-27"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2040-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2040-01-02"
+            },
+            {
+              "description": "Family Day",
+              "value": "2040-02-20"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2040-03-30"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2040-05-21"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2040-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2040-07-02"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2040-09-03"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2040-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2040-10-01"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2040-10-08"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2040-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2040-11-12"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2040-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2040-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2041-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2041-02-18"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2041-04-19"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2041-05-20"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2041-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2041-09-02"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2041-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2041-10-14"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2041-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2041-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2041-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2042-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2042-02-17"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2042-04-04"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2042-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2042-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2042-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2042-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2042-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2042-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2042-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2042-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2043-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2043-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2043-03-27"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2043-05-18"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2043-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2043-09-07"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2043-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2043-10-12"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2043-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2043-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2043-12-26"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2043-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2044-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2044-02-15"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2044-04-15"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2044-05-23"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2044-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2044-09-05"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2044-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2044-10-10"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2044-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2044-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2044-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2044-12-27"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2045-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2045-01-02"
+            },
+            {
+              "description": "Family Day",
+              "value": "2045-02-20"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2045-04-07"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2045-05-22"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2045-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2045-07-03"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2045-09-04"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2045-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2045-10-02"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2045-10-09"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2045-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2045-11-13"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2045-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2045-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2046-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2046-02-19"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2046-03-23"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2046-05-21"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2046-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2046-07-02"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2046-09-03"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2046-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2046-10-01"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2046-10-08"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2046-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2046-11-12"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2046-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2046-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2047-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2047-02-18"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2047-04-12"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2047-05-20"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2047-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2047-09-02"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2047-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2047-10-14"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2047-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2047-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2047-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2048-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2048-02-17"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2048-04-03"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2048-05-18"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2048-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2048-09-07"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2048-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2048-10-12"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2048-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2048-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2048-12-26"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2048-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2049-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2049-02-15"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2049-04-16"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2049-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2049-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2049-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2049-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2049-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2049-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2049-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2049-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2049-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2049-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2050-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2050-01-03"
+            },
+            {
+              "description": "Family Day",
+              "value": "2050-02-21"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2050-04-08"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2050-05-23"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2050-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2050-09-05"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2050-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2050-10-10"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2050-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2050-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2050-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2050-12-27"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2051-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2051-01-02"
+            },
+            {
+              "description": "Family Day",
+              "value": "2051-02-20"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2051-03-31"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2051-05-22"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2051-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2051-07-03"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2051-09-04"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2051-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2051-10-02"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2051-10-09"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2051-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2051-11-13"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2051-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2051-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2052-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2052-02-19"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2052-04-19"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2052-05-20"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2052-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2052-09-02"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2052-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2052-10-14"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2052-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2052-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2052-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2053-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2053-02-17"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2053-04-04"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2053-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2053-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2053-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2053-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2053-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2053-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2053-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2053-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2054-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2054-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2054-03-27"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2054-05-18"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2054-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2054-09-07"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2054-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2054-10-12"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2054-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2054-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2054-12-26"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2054-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2055-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2055-02-15"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2055-04-16"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2055-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2055-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2055-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2055-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2055-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2055-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2055-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2055-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2055-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2055-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2056-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2056-01-03"
+            },
+            {
+              "description": "Family Day",
+              "value": "2056-02-21"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2056-03-31"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2056-05-22"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2056-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2056-07-03"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2056-09-04"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2056-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2056-10-02"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2056-10-09"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2056-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2056-11-13"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2056-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2056-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2057-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2057-02-19"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2057-04-20"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2057-05-21"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2057-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2057-07-02"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2057-09-03"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2057-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2057-10-01"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2057-10-08"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2057-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2057-11-12"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2057-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2057-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2058-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2058-02-18"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2058-04-12"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2058-05-20"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2058-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2058-09-02"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2058-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2058-10-14"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2058-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2058-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2058-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2059-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2059-02-17"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2059-03-28"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2059-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2059-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2059-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2059-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2059-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2059-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2059-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2059-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2060-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2060-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2060-04-16"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2060-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2060-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2060-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2060-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2060-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2060-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2060-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2060-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2060-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2060-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2061-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2061-01-03"
+            },
+            {
+              "description": "Family Day",
+              "value": "2061-02-21"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2061-04-08"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2061-05-23"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2061-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2061-09-05"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2061-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2061-10-10"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2061-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2061-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2061-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2061-12-27"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2062-01-01"
+            },
+            {
+              "description": "New Year's Day (observed)",
+              "value": "2062-01-02"
+            },
+            {
+              "description": "Family Day",
+              "value": "2062-02-20"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2062-03-24"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2062-05-22"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2062-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2062-07-03"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2062-09-04"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2062-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2062-10-02"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2062-10-09"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2062-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2062-11-13"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2062-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2062-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2063-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2063-02-19"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2063-04-13"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2063-05-21"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2063-07-01"
+            },
+            {
+              "description": "Canada Day (observed)",
+              "value": "2063-07-02"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2063-09-03"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2063-09-30"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation (observed)",
+              "value": "2063-10-01"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2063-10-08"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2063-11-11"
+            },
+            {
+              "description": "Remembrance Day (observed)",
+              "value": "2063-11-12"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2063-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2063-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2064-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2064-02-18"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2064-04-04"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2064-05-19"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2064-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2064-09-01"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2064-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2064-10-13"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2064-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2064-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2064-12-26"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2065-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2065-02-16"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2065-03-27"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2065-05-18"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2065-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2065-09-07"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2065-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2065-10-12"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2065-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2065-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2065-12-26"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2065-12-28"
+            },
+            {
+              "description": "New Year's Day",
+              "value": "2066-01-01"
+            },
+            {
+              "description": "Family Day",
+              "value": "2066-02-15"
+            },
+            {
+              "description": "Good Friday",
+              "value": "2066-04-09"
+            },
+            {
+              "description": "Victoria Day",
+              "value": "2066-05-24"
+            },
+            {
+              "description": "Canada Day",
+              "value": "2066-07-01"
+            },
+            {
+              "description": "Labour Day",
+              "value": "2066-09-06"
+            },
+            {
+              "description": "National Day for Truth and Reconciliation",
+              "value": "2066-09-30"
+            },
+            {
+              "description": "Thanksgiving",
+              "value": "2066-10-11"
+            },
+            {
+              "description": "Remembrance Day",
+              "value": "2066-11-11"
+            },
+            {
+              "description": "Christmas Day",
+              "value": "2066-12-25"
+            },
+            {
+              "description": "Boxing Day",
+              "value": "2066-12-26"
+            },
+            {
+              "description": "Christmas Day (observed)",
+              "value": "2066-12-27"
+            },
+            {
+              "description": "Boxing Day (observed)",
+              "value": "2066-12-28"
+            }
+          ],
+          "is_default": false,
+          "name": "CA"
+        }
+      ],
+      "compatible_versions": [],
+      "constraints": [],
+      "dates": [
+        "maturity"
+      ],
+      "instalment": null,
+      "max_back_value_days": 0,
+      "name": "treasury_bond",
+      "positions": [
+        "face_value",
+        "accrued_coupon",
+        "coupons_paid",
+        "redemption_paid"
+      ],
+      "properties": [
+        "par",
+        "coupon_rate"
+      ],
+      "rates": [],
+      "schedule_types": [
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.start_date",
+          "end_type": "EndDate",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "issue",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "daily",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        },
+        {
+          "business_day_adjustment": "NextBusinessDayThisMonthOrPrevious",
+          "end_date_expression": "account.maturity",
+          "end_type": "EndDate",
+          "frequency": "Monthly",
+          "interval_expression": "6",
+          "name": "coupon_dates",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date + months(6)"
+        },
+        {
+          "business_day_adjustment": "NextBusinessDay",
+          "end_date_expression": "account.maturity",
+          "end_type": "EndDate",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "maturity",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.maturity"
+        }
+      ],
+      "scheduled_transactions": [
+        {
+          "amount_expression": "account.par",
+          "name": "issue",
+          "schedule": "issue",
+          "timing": "StartOfDay",
+          "transaction_type": "issue"
+        },
+        {
+          "amount_expression": "account.face_value * account.coupon_rate / 365",
+          "name": "accrual",
+          "schedule": "daily",
+          "timing": "StartOfDay",
+          "transaction_type": "accrual"
+        },
+        {
+          "amount_expression": "round(account.face_value * account.coupon_rate / 2, 2)",
+          "name": "coupon",
+          "schedule": "coupon_dates",
+          "timing": "EndOfDay",
+          "transaction_type": "coupon_payout"
+        },
+        {
+          "amount_expression": "0",
+          "name": "reset_coupon",
+          "schedule": "coupon_dates",
+          "timing": "EndOfDay",
+          "transaction_type": "reset_coupon"
+        },
+        {
+          "amount_expression": "account.face_value",
+          "name": "redeem",
+          "schedule": "maturity",
+          "timing": "EndOfDay",
+          "transaction_type": "redeem"
+        }
+      ],
+      "transaction_types": [
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "issue",
+          "rules": [
+            [
+              "Credit",
+              "face_value"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": true,
+          "name": "accrual",
+          "rules": [
+            [
+              "Credit",
+              "accrued_coupon"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "coupon_payout",
+          "rules": [
+            [
+              "Credit",
+              "coupons_paid"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": true,
+          "maximum_precision": true,
+          "name": "reset_coupon",
+          "rules": [
+            [
+              "Set",
+              "accrued_coupon"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "redeem",
+          "rules": [
+            [
+              "Debit",
+              "face_value"
+            ],
+            [
+              "Credit",
+              "redemption_paid"
+            ]
+          ],
+          "validations": []
+        }
+      ],
+      "triggered_transactions": [],
+      "version": 0
+    },
+    "descriptor": {
+      "calendars": [
+        "CA",
+        "US"
+      ],
+      "capabilities": {
+        "backValuationDays": 0,
+        "instalments": false
+      },
+      "dates": [
+        "maturity"
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "name": "treasury_bond",
+      "positions": [
+        "face_value",
+        "accrued_coupon",
+        "coupons_paid",
+        "redemption_paid"
+      ],
+      "properties": [
+        "par",
+        "coupon_rate"
+      ],
+      "transactionTypes": []
+    },
+    "display": {
+      "account_type": {
+        "description": "A fixed-coupon Treasury bond that accrues its coupon daily, pays it every six months and repays par at maturity, each moved to the next US and Canadian business day, with a maturity that can be rolled over.",
+        "label": "Treasury bond",
+        "name": "treasury_bond"
+      },
+      "actions": [
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends",
+          "modes": [
+            "live"
+          ],
+          "placement": "header"
+        },
+        {
+          "date": "maturity",
+          "id": "rollover",
+          "inputs": {},
+          "kind": "date",
+          "label": "Roll over maturity",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms"
+        },
+        {
+          "id": "coupon_rate",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New coupon rate",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change coupon rate",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms",
+          "property": "coupon_rate"
+        },
+        {
+          "id": "override",
+          "inputs": {},
+          "kind": "override",
+          "label": "Account override",
+          "modes": [
+            "live"
+          ],
+          "placement": "terms"
+        }
+      ],
+      "dates": [
+        {
+          "label": "Maturity date",
+          "name": "maturity"
+        }
+      ],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:coupons_paid"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "calendars": {
+          "available": [
+            {
+              "label": "CA",
+              "name": "CA"
+            },
+            {
+              "label": "US",
+              "name": "US"
+            }
+          ],
+          "default": [
+            "US",
+            "CA"
+          ]
+        },
+        "currency_default": "USD",
+        "dates": {
+          "maturity": {
+            "field": "maturity_date",
+            "source": "field"
+          }
+        },
+        "fields": [
+          {
+            "id": "par_value",
+            "label": "Par value",
+            "min": "0.01",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "help": "Annual rate, accrued daily and paid every six months.",
+            "id": "coupon_percent",
+            "label": "Coupon rate",
+            "min": "0",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "percent"
+          },
+          {
+            "help": "Par is repaid on this date, or the next US and Canadian business day.",
+            "id": "maturity_date",
+            "label": "Maturity date",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "date"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "par_value",
+              "coupon_percent",
+              "maturity_date"
+            ]
+          }
+        ],
+        "modes": [
+          "live"
+        ],
+        "properties": {
+          "coupon_rate": {
+            "of": {
+              "field": "coupon_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          },
+          "par": {
+            "field": "par_value",
+            "source": "field"
+          }
+        },
+        "steps": []
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "coupon_payout"
+              ],
+              "id": "coupons",
+              "label": "Coupons paid"
+            }
+          ],
+          "future": {
+            "until": "maturity"
+          },
+          "lines": [
+            {
+              "id": "face_value",
+              "label": "Face value",
+              "positions": [
+                "face_value"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "face_value",
+          "accrued_coupon",
+          "coupons_paid",
+          "redemption_paid"
+        ],
+        "summary_position": "redemption_paid"
+      },
+      "positions": [
+        {
+          "label": "Face value",
+          "name": "face_value",
+          "unit": "currency"
+        },
+        {
+          "label": "Accrued coupon",
+          "name": "accrued_coupon",
+          "unit": "currency"
+        },
+        {
+          "label": "Coupons paid",
+          "name": "coupons_paid",
+          "unit": "currency"
+        },
+        {
+          "label": "Redeemed at maturity",
+          "name": "redemption_paid",
+          "unit": "currency"
+        }
+      ],
+      "properties": [
+        {
+          "label": "Par value",
+          "name": "par",
+          "unit": "currency"
+        },
+        {
+          "label": "Coupon rate",
+          "name": "coupon_rate",
+          "unit": "percent"
+        }
+      ],
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": false
+      },
+      "transaction_types": [
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Bond issued",
+          "name": "issue"
+        },
+        {
+          "accrual": true,
+          "external": false,
+          "label": "Daily coupon accrual",
+          "name": "accrual"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Coupon paid",
+          "name": "coupon_payout"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Accrued coupon reset",
+          "name": "reset_coupon"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Redeemed at par",
+          "name": "redeem"
+        }
+      ]
+    },
+    "lineage": "treasury_bond",
+    "note": null,
+    "number": 1,
+    "presentation": {
+      "account_type": {
+        "description": "A fixed-coupon Treasury bond that accrues its coupon daily, pays it every six months and repays par at maturity, each moved to the next US and Canadian business day, with a maturity that can be rolled over.",
+        "label": "Treasury bond"
+      },
+      "actions": [
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends"
+        },
+        {
+          "date": "maturity",
+          "id": "rollover",
+          "kind": "date",
+          "label": "Roll over maturity"
+        },
+        {
+          "id": "coupon_rate",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New coupon rate",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change coupon rate",
+          "placement": "terms",
+          "property": "coupon_rate"
+        },
+        {
+          "id": "override",
+          "kind": "override",
+          "label": "Account override",
+          "placement": "terms"
+        }
+      ],
+      "dates": {
+        "maturity": {
+          "label": "Maturity date"
+        }
+      },
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:coupons_paid"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "calendars": {
+          "default": [
+            "US",
+            "CA"
+          ]
+        },
+        "dates": {
+          "maturity": {
+            "field": "maturity_date",
+            "source": "field"
+          }
+        },
+        "fields": [
+          {
+            "id": "par_value",
+            "label": "Par value",
+            "min": "0.01",
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "help": "Annual rate, accrued daily and paid every six months.",
+            "id": "coupon_percent",
+            "label": "Coupon rate",
+            "min": "0",
+            "required": true,
+            "type": "decimal",
+            "unit": "percent"
+          },
+          {
+            "help": "Par is repaid on this date, or the next US and Canadian business day.",
+            "id": "maturity_date",
+            "label": "Maturity date",
+            "required": true,
+            "type": "date"
+          }
+        ],
+        "modes": [
+          "live"
+        ],
+        "properties": {
+          "coupon_rate": {
+            "of": {
+              "field": "coupon_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          },
+          "par": {
+            "field": "par_value",
+            "source": "field"
+          }
+        }
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "coupon_payout"
+              ],
+              "id": "coupons",
+              "label": "Coupons paid"
+            }
+          ],
+          "future": {
+            "until": "maturity"
+          },
+          "lines": [
+            {
+              "id": "face_value",
+              "label": "Face value",
+              "positions": [
+                "face_value"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "face_value",
+          "accrued_coupon",
+          "coupons_paid",
+          "redemption_paid"
+        ],
+        "summary_position": "redemption_paid"
+      },
+      "positions": {
+        "accrued_coupon": {
+          "label": "Accrued coupon",
+          "unit": "currency"
+        },
+        "coupons_paid": {
+          "label": "Coupons paid",
+          "unit": "currency"
+        },
+        "face_value": {
+          "label": "Face value",
+          "unit": "currency"
+        },
+        "redemption_paid": {
+          "label": "Redeemed at maturity",
+          "unit": "currency"
+        }
+      },
+      "presentation_version": 1,
+      "properties": {
+        "coupon_rate": {
+          "label": "Coupon rate",
+          "unit": "percent"
+        },
+        "par": {
+          "label": "Par value",
+          "unit": "currency"
+        }
+      },
+      "transaction_types": {
+        "accrual": {
+          "accrual": true,
+          "label": "Daily coupon accrual"
+        },
+        "coupon_payout": {
+          "label": "Coupon paid"
+        },
+        "issue": {
+          "label": "Bond issued"
+        },
+        "redeem": {
+          "label": "Redeemed at par"
+        },
+        "reset_coupon": {
+          "label": "Accrued coupon reset"
+        }
+      }
+    },
+    "product_revision": "treasury-bond-v1"
+  },
+  "record": {
+    "id": "0000000000000000000000000000001f",
+    "label": "treasury-bond",
+    "revision": 1,
+    "snapshot": {
+      "businessDate": "2026-01-15",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2026-01-15",
+      "operations": [],
+      "positions": [
+        {
+          "amount": "100000",
+          "fullPrecision": false,
+          "name": "face_value"
+        },
+        {
+          "amount": "13.698630136986301369863013699",
+          "fullPrecision": true,
+          "name": "accrued_coupon"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": false,
+          "name": "coupons_paid"
+        },
+        {
+          "amount": "0",
+          "fullPrecision": false,
+          "name": "redemption_paid"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-01-15",
+          "adjustment": false,
+          "amount": "100000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "coupons_paid": "0",
+            "face_value": "100000",
+            "redemption_paid": "0"
+          },
+          "reportedPositions": {
+            "face_value": "100000"
+          },
+          "sequence": "0",
+          "systemGenerated": true,
+          "type": "issue",
+          "valueDate": "2026-01-15"
+        },
+        {
+          "actionDate": "2026-01-15",
+          "adjustment": false,
+          "amount": "13.698630136986301369863013699",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "coupons_paid": "0",
+            "face_value": "100000",
+            "redemption_paid": "0"
+          },
+          "reportedPositions": {
+            "accrued_coupon": "13.698630136986301369863013699"
+          },
+          "sequence": "1",
+          "systemGenerated": true,
+          "type": "accrual",
+          "valueDate": "2026-01-15"
+        }
+      ],
+      "productRevision": "treasury-bond-v1"
+    }
+  }
+}

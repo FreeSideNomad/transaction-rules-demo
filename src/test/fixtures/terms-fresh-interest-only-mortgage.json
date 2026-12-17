@@ -1,0 +1,221 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 534,
+        "name": "CA",
+        "to": "2066-12-28"
+      }
+    ],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "advance",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDay",
+        "effective": [
+          "CA"
+        ],
+        "name": "io_sched",
+        "scheduleSelection": [
+          "CA"
+        ],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDay",
+        "effective": [
+          "CA"
+        ],
+        "name": "amort_sched",
+        "scheduleSelection": [
+          "CA"
+        ],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "interest",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.05",
+          "to": "79228162514264337593543950335"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-15",
+  "overrideOptions": {
+    "calendars": [
+      "CA"
+    ],
+    "rates": [
+      {
+        "name": "interest",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.05",
+            "to": "79228162514264337593543950335"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "advance"
+      },
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "io_sched"
+      },
+      {
+        "kind": "Schedule",
+        "name": "amort_sched"
+      },
+      {
+        "kind": "Schedule",
+        "name": "redemption"
+      },
+      {
+        "amountExpression": "account.advance",
+        "kind": "ScheduledTransaction",
+        "name": "advance"
+      },
+      {
+        "amountExpression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "accrual"
+      },
+      {
+        "amountExpression": "account.accrued",
+        "kind": "ScheduledTransaction",
+        "name": "io_payout"
+      },
+      {
+        "amountExpression": "account.accrued",
+        "kind": "ScheduledTransaction",
+        "name": "cap"
+      }
+    ],
+    "schedules": [
+      "advance",
+      "daily",
+      "io_sched",
+      "amort_sched",
+      "redemption"
+    ],
+    "transactionTypes": [
+      "advance",
+      "accrual",
+      "io_payout",
+      "cap",
+      "redemption"
+    ]
+  },
+  "overrides": [
+    {
+      "active": true,
+      "from": "2026-01-15",
+      "id": "io-phase",
+      "kind": "Schedule",
+      "name": "redemption",
+      "to": "2026-07-16"
+    }
+  ],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-15",
+        "value": "300000"
+      },
+      "name": "advance",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-15",
+          "value": "300000"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "advance",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "io_sched",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "amort_sched",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "advance",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrual",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "io_payout",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "cap",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "interest",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

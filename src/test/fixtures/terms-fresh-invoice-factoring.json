@@ -1,0 +1,190 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [
+      {
+        "from": "2025-03-14",
+        "holidays": 504,
+        "name": "IL",
+        "to": "2066-10-11"
+      },
+      {
+        "from": "2025-01-01",
+        "holidays": 490,
+        "name": "US",
+        "to": "2066-12-25"
+      }
+    ],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDay",
+        "effective": [
+          "IL",
+          "US"
+        ],
+        "name": "settlement",
+        "scheduleSelection": [
+          "US",
+          "IL"
+        ],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "discount_rate",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.073",
+          "to": "10000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-02-02",
+  "overrideOptions": {
+    "calendars": [
+      "IL",
+      "US"
+    ],
+    "rates": [
+      {
+        "name": "discount_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.073",
+            "to": "10000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "settlement"
+      },
+      {
+        "amountExpression": "max(0, account.advance) * accountType.discount_rate.get_rate(value_date, account.advance) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "discount"
+      },
+      {
+        "amountExpression": "account.reserve",
+        "kind": "ScheduledTransaction",
+        "name": "release"
+      },
+      {
+        "amountExpression": "transaction.amount * (1 - account.advance_rate) / account.advance_rate",
+        "kind": "Trigger",
+        "name": "reserve_trig"
+      },
+      {
+        "amountExpression": "(transaction.amount / account.advance_rate) * account.commission_rate",
+        "kind": "Trigger",
+        "name": "comm_trig"
+      }
+    ],
+    "schedules": [
+      "daily",
+      "settlement"
+    ],
+    "transactionTypes": [
+      "fund_invoice",
+      "hold_reserve",
+      "commission",
+      "discount_accrual",
+      "settle_invoice",
+      "release_reserve"
+    ]
+  },
+  "overrides": [],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-02-02",
+        "value": "0.8"
+      },
+      "name": "advance_rate",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-02-02",
+          "value": "0.8"
+        }
+      ]
+    },
+    {
+      "active": {
+        "effectiveFrom": "2026-02-02",
+        "value": "0.015"
+      },
+      "name": "commission_rate",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-02-02",
+          "value": "0.015"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "settlement",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "release",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "discount",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "reserve_trig",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "comm_trig",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "discount_rate",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

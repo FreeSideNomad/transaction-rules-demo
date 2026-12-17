@@ -1,0 +1,987 @@
+{
+  "product": {
+    "base_revision": null,
+    "calendars": [],
+    "configuration": {
+      "compatible_versions": [
+        0
+      ],
+      "constraints": [
+        {
+          "expression": "account.balance >= 0",
+          "name": "savings_balance",
+          "reason": "Insufficient funds."
+        }
+      ],
+      "dates": [],
+      "instalment": null,
+      "max_back_value_days": 60,
+      "name": "tiered_savings_monthly",
+      "positions": [
+        "balance",
+        "accrued"
+      ],
+      "properties": [
+        "margin"
+      ],
+      "rates": [
+        {
+          "name": "interest",
+          "tiers": {
+            "2026-01-01": [
+              {
+                "from": "0",
+                "rate": "0.01825",
+                "to": "10000"
+              },
+              {
+                "from": "10000",
+                "rate": "0.0365",
+                "to": "1000000"
+              }
+            ]
+          }
+        }
+      ],
+      "replay_minimums": {
+        "balance": "0"
+      },
+      "schedule_types": [
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "daily",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "MonthEnd",
+          "interval_expression": "1",
+          "name": "month_end",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        }
+      ],
+      "scheduled_transactions": [
+        {
+          "amount_expression": "round((accountType.interest.get_fee(value_date, 0, account.balance) + account.balance * account.margin) / 365, 10)",
+          "name": "interest",
+          "schedule": "daily",
+          "timing": "EndOfDay",
+          "transaction_type": "daily_interest"
+        },
+        {
+          "amount_expression": "account.accrued",
+          "name": "capitalise",
+          "schedule": "month_end",
+          "timing": "EndOfDay",
+          "transaction_type": "capitalise"
+        }
+      ],
+      "transaction_types": [
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "deposit",
+          "rules": [
+            [
+              "Credit",
+              "balance"
+            ]
+          ],
+          "validations": [
+            {
+              "expression": "transaction.amount > 0",
+              "name": "transaction.amount > 0",
+              "reason": "Deposit amount must be positive."
+            }
+          ]
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": true,
+          "name": "daily_interest",
+          "rules": [
+            [
+              "Credit",
+              "accrued"
+            ]
+          ],
+          "validations": []
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "withdrawal",
+          "rules": [
+            [
+              "Debit",
+              "balance"
+            ]
+          ],
+          "validations": [
+            {
+              "expression": "transaction.amount > 0",
+              "name": "transaction.amount > 0",
+              "reason": "Withdrawal amount must be positive."
+            },
+            {
+              "expression": "transaction.amount <= account.balance",
+              "name": "transaction.amount <= account.balance",
+              "reason": "Insufficient funds on the value date."
+            }
+          ]
+        },
+        {
+          "frozen": false,
+          "internal": false,
+          "maximum_precision": false,
+          "name": "capitalise",
+          "rules": [
+            [
+              "Debit",
+              "accrued"
+            ],
+            [
+              "Credit",
+              "balance"
+            ]
+          ],
+          "validations": []
+        }
+      ],
+      "triggered_transactions": [],
+      "version": 1
+    },
+    "descriptor": {
+      "calendars": [],
+      "capabilities": {
+        "backValuationDays": 60,
+        "instalments": false
+      },
+      "dates": [],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "name": "tiered_savings_monthly",
+      "positions": [
+        "balance",
+        "accrued"
+      ],
+      "properties": [
+        "margin"
+      ],
+      "transactionTypes": [
+        "deposit",
+        "withdrawal"
+      ]
+    },
+    "display": {
+      "account_type": {
+        "label": "Monthly tiered savings",
+        "name": "tiered_savings_monthly"
+      },
+      "actions": [
+        {
+          "id": "deposit",
+          "inputs": {},
+          "kind": "post",
+          "label": "Deposit",
+          "modes": [
+            "live"
+          ],
+          "placement": "header",
+          "transaction_type": "deposit"
+        },
+        {
+          "id": "withdraw",
+          "inputs": {},
+          "kind": "post",
+          "label": "Withdraw",
+          "modes": [
+            "live"
+          ],
+          "placement": "header",
+          "transaction_type": "withdrawal"
+        },
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends",
+          "modes": [
+            "live"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "margin",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New margin",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change margin",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "terms",
+          "property": "margin"
+        },
+        {
+          "id": "override",
+          "inputs": {},
+          "kind": "override",
+          "label": "Account override",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "terms"
+        }
+      ],
+      "dates": [],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:balance"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "calendars": {
+          "available": [],
+          "default": []
+        },
+        "currency_default": "USD",
+        "dates": {},
+        "fields": [
+          {
+            "id": "initial_deposit",
+            "label": "Initial deposit",
+            "min": "0.01",
+            "modes": [
+              "live"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "0",
+            "help": "Added to the tiered rate, in percent per year.",
+            "id": "margin_percent",
+            "label": "Bonus margin",
+            "modes": [
+              "live",
+              "forecast"
+            ],
+            "type": "decimal",
+            "unit": "percent"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "initial_deposit",
+              "margin_percent"
+            ]
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "opening_transaction": {
+          "amount": {
+            "field": "initial_deposit",
+            "source": "field"
+          },
+          "transaction_type": "deposit"
+        },
+        "properties": {
+          "margin": {
+            "of": {
+              "field": "margin_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          }
+        },
+        "steps": []
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "daily_interest"
+              ],
+              "id": "interest",
+              "label": "Interest earned"
+            }
+          ],
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "balance"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "balance",
+          "accrued"
+        ],
+        "summary_position": "balance"
+      },
+      "positions": [
+        {
+          "label": "Balance",
+          "name": "balance",
+          "unit": "currency"
+        },
+        {
+          "label": "Interest earned",
+          "name": "accrued",
+          "unit": "currency"
+        }
+      ],
+      "properties": [
+        {
+          "label": "Bonus margin",
+          "name": "margin",
+          "unit": "rate"
+        }
+      ],
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": false
+      },
+      "transaction_types": [
+        {
+          "accrual": false,
+          "external": true,
+          "label": "Deposit",
+          "name": "deposit"
+        },
+        {
+          "accrual": true,
+          "external": false,
+          "label": "Daily interest",
+          "name": "daily_interest"
+        },
+        {
+          "accrual": false,
+          "external": true,
+          "label": "Withdrawal",
+          "name": "withdrawal"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Interest paid",
+          "name": "capitalise"
+        }
+      ]
+    },
+    "lineage": "tiered_savings_monthly",
+    "note": null,
+    "number": 1,
+    "presentation": {
+      "account_type": {
+        "label": "Monthly tiered savings"
+      },
+      "actions": [
+        {
+          "id": "deposit",
+          "kind": "post",
+          "label": "Deposit",
+          "transaction_type": "deposit"
+        },
+        {
+          "id": "withdraw",
+          "kind": "post",
+          "label": "Withdraw",
+          "transaction_type": "withdrawal"
+        },
+        {
+          "id": "day_end",
+          "inputs": {
+            "to": {
+              "label": "Run through"
+            }
+          },
+          "kind": "advance",
+          "label": "Run day ends"
+        },
+        {
+          "id": "margin",
+          "inputs": {
+            "value": {
+              "convert": "percent",
+              "label": "New margin",
+              "type": "decimal",
+              "unit": "percent"
+            }
+          },
+          "kind": "property",
+          "label": "Change margin",
+          "placement": "terms",
+          "property": "margin"
+        },
+        {
+          "id": "override",
+          "kind": "override",
+          "label": "Account override",
+          "placement": "terms"
+        }
+      ],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount",
+          "running:balance"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": false
+        }
+      },
+      "opening": {
+        "fields": [
+          {
+            "id": "initial_deposit",
+            "label": "Initial deposit",
+            "min": "0.01",
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "0",
+            "help": "Added to the tiered rate, in percent per year.",
+            "id": "margin_percent",
+            "label": "Bonus margin",
+            "type": "decimal",
+            "unit": "percent"
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "opening_transaction": {
+          "amount": {
+            "field": "initial_deposit",
+            "source": "field"
+          },
+          "transaction_type": "deposit"
+        },
+        "properties": {
+          "margin": {
+            "of": {
+              "field": "margin_percent",
+              "source": "field"
+            },
+            "source": "percent"
+          }
+        }
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "daily_interest"
+              ],
+              "id": "interest",
+              "label": "Interest earned"
+            }
+          ],
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "balance"
+              ]
+            }
+          ],
+          "scales": "separate"
+        },
+        "featured_positions": [
+          "balance",
+          "accrued"
+        ],
+        "summary_position": "balance"
+      },
+      "positions": {
+        "accrued": {
+          "label": "Interest earned",
+          "unit": "currency"
+        },
+        "balance": {
+          "label": "Balance",
+          "unit": "currency"
+        }
+      },
+      "presentation_version": 1,
+      "properties": {
+        "margin": {
+          "label": "Bonus margin",
+          "unit": "rate"
+        }
+      },
+      "transaction_types": {
+        "capitalise": {
+          "label": "Interest paid"
+        },
+        "daily_interest": {
+          "accrual": true,
+          "label": "Daily interest"
+        },
+        "deposit": {
+          "label": "Deposit"
+        },
+        "withdrawal": {
+          "label": "Withdrawal"
+        }
+      }
+    },
+    "product_revision": "tiered-savings-monthly-v1"
+  },
+  "record": {
+    "id": "00000000000000000000000000000022",
+    "label": "savings-history",
+    "revision": 4,
+    "snapshot": {
+      "businessDate": "2026-01-12",
+      "currency": "USD",
+      "mode": "live",
+      "openedOn": "2026-01-02",
+      "operations": [
+        {
+          "actionDate": "2026-01-02",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "1"
+          ],
+          "valueDate": "2026-01-02"
+        },
+        {
+          "actionDate": "2026-01-03",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "2"
+          ],
+          "valueDate": "2026-01-03"
+        },
+        {
+          "actionDate": "2026-01-04",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "3"
+          ],
+          "valueDate": "2026-01-04"
+        },
+        {
+          "actionDate": "2026-01-05",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": "500",
+          "kind": "deposit",
+          "postings": [
+            "4"
+          ],
+          "valueDate": "2026-01-05"
+        },
+        {
+          "actionDate": "2026-01-05",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "5"
+          ],
+          "valueDate": "2026-01-05"
+        },
+        {
+          "actionDate": "2026-01-06",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "6"
+          ],
+          "valueDate": "2026-01-06"
+        },
+        {
+          "actionDate": "2026-01-07",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "7"
+          ],
+          "valueDate": "2026-01-07"
+        },
+        {
+          "actionDate": "2026-01-08",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "8"
+          ],
+          "valueDate": "2026-01-08"
+        },
+        {
+          "actionDate": "2026-01-09",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "9"
+          ],
+          "valueDate": "2026-01-09"
+        },
+        {
+          "actionDate": "2026-01-10",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "10"
+          ],
+          "valueDate": "2026-01-10"
+        },
+        {
+          "actionDate": "2026-01-11",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "11"
+          ],
+          "valueDate": "2026-01-11"
+        }
+      ],
+      "positions": [
+        {
+          "amount": "10500",
+          "fullPrecision": false,
+          "name": "balance"
+        },
+        {
+          "amount": "5.35000",
+          "fullPrecision": true,
+          "name": "accrued"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-01-02",
+          "adjustment": false,
+          "amount": "10000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "balance": "10000"
+          },
+          "reportedPositions": {
+            "balance": "10000"
+          },
+          "sequence": "0",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2026-01-02"
+        },
+        {
+          "actionDate": "2026-01-02",
+          "adjustment": false,
+          "amount": "0.50000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0.50000",
+            "balance": "10000"
+          },
+          "reportedPositions": {
+            "accrued": "0.50000"
+          },
+          "sequence": "1",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-02"
+        },
+        {
+          "actionDate": "2026-01-03",
+          "adjustment": false,
+          "amount": "0.50000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1.00000",
+            "balance": "10000"
+          },
+          "reportedPositions": {
+            "accrued": "1.00000"
+          },
+          "sequence": "2",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-03"
+        },
+        {
+          "actionDate": "2026-01-04",
+          "adjustment": false,
+          "amount": "0.50000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1.50000",
+            "balance": "10000"
+          },
+          "reportedPositions": {
+            "accrued": "1.50000"
+          },
+          "sequence": "3",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-04"
+        },
+        {
+          "actionDate": "2026-01-05",
+          "adjustment": false,
+          "amount": "500",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1.50000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "balance": "10500"
+          },
+          "sequence": "4",
+          "systemGenerated": false,
+          "type": "deposit",
+          "valueDate": "2026-01-05"
+        },
+        {
+          "actionDate": "2026-01-05",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2.05000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "2.05000"
+          },
+          "sequence": "5",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-05"
+        },
+        {
+          "actionDate": "2026-01-06",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2.60000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "2.60000"
+          },
+          "sequence": "6",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-06"
+        },
+        {
+          "actionDate": "2026-01-07",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "3.15000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "3.15000"
+          },
+          "sequence": "7",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-07"
+        },
+        {
+          "actionDate": "2026-01-08",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "3.70000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "3.70000"
+          },
+          "sequence": "8",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-08"
+        },
+        {
+          "actionDate": "2026-01-09",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "4.25000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "4.25000"
+          },
+          "sequence": "9",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-09"
+        },
+        {
+          "actionDate": "2026-01-10",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "4.80000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "4.80000"
+          },
+          "sequence": "10",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-10"
+        },
+        {
+          "actionDate": "2026-01-11",
+          "adjustment": false,
+          "amount": "0.55000",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "5.35000",
+            "balance": "10500"
+          },
+          "reportedPositions": {
+            "accrued": "5.35000"
+          },
+          "sequence": "11",
+          "systemGenerated": true,
+          "type": "daily_interest",
+          "valueDate": "2026-01-11"
+        }
+      ],
+      "productRevision": "tiered-savings-monthly-v1"
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "interest",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.01825",
+          "to": "10000"
+        },
+        {
+          "from": "10000",
+          "rate": "0.0365",
+          "to": "1000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-02",
+  "overrideOptions": {
+    "calendars": [],
+    "rates": [
+      {
+        "name": "interest",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.01825",
+            "to": "10000"
+          },
+          {
+            "from": "10000",
+            "rate": "0.0365",
+            "to": "1000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "amountExpression": "round((accountType.interest.get_fee(value_date, 0, account.balance) + account.balance * account.margin) / 365, 10)",
+        "kind": "ScheduledTransaction",
+        "name": "interest"
+      }
+    ],
+    "schedules": [
+      "daily"
+    ],
+    "transactionTypes": [
+      "deposit",
+      "daily_interest",
+      "withdrawal"
+    ]
+  },
+  "overrides": [],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-02",
+        "value": "0"
+      },
+      "name": "margin",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-02",
+          "value": "0"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "interest",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "interest",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

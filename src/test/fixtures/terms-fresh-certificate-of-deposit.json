@@ -1,0 +1,182 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 490,
+        "name": "US",
+        "to": "2066-12-25"
+      }
+    ],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDay",
+        "effective": [
+          "US"
+        ],
+        "name": "maturity_sched",
+        "scheduleSelection": [
+          "US"
+        ],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "cd_rate",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.0365",
+          "to": "10000000"
+        }
+      ]
+    },
+    {
+      "name": "early_penalty",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.02",
+          "to": "10000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-02",
+  "overrideOptions": {
+    "calendars": [
+      "US"
+    ],
+    "rates": [
+      {
+        "name": "cd_rate",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.0365",
+            "to": "10000000"
+          }
+        ]
+      },
+      {
+        "name": "early_penalty",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.02",
+            "to": "10000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "maturity_sched"
+      },
+      {
+        "amountExpression": "account.principal * accountType.cd_rate.get_rate(value_date, account.principal) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "accrual"
+      },
+      {
+        "amountExpression": "account.principal",
+        "kind": "ScheduledTransaction",
+        "name": "maturity_principal"
+      },
+      {
+        "amountExpression": "round(account.accrued, 2)",
+        "kind": "ScheduledTransaction",
+        "name": "maturity_interest"
+      },
+      {
+        "amountExpression": "accountType.early_penalty.get_fee(value_date, 0, transaction.amount)",
+        "kind": "Trigger",
+        "name": "early_pen"
+      }
+    ],
+    "schedules": [
+      "daily",
+      "maturity_sched"
+    ],
+    "transactionTypes": [
+      "fund",
+      "early_withdrawal",
+      "penalty",
+      "accrual",
+      "maturity_principal",
+      "maturity_interest"
+    ]
+  },
+  "overrides": [],
+  "properties": [],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "maturity_sched",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrual",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "maturity_principal",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "maturity_interest",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "early_pen",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "cd_rate",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "early_penalty",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

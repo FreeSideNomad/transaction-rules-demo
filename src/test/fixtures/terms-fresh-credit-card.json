@@ -1,0 +1,429 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 490,
+        "name": "US",
+        "to": "2066-12-25"
+      }
+    ],
+    "runtimeDefault": [
+      "US"
+    ],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "cycle_cut",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDay",
+        "effective": [
+          "US"
+        ],
+        "name": "due_date",
+        "scheduleSelection": [],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "purchase_apr",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.1825",
+          "to": "1000000"
+        }
+      ]
+    },
+    {
+      "name": "cash_apr",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.2555",
+          "to": "1000000"
+        }
+      ]
+    },
+    {
+      "name": "bt_apr",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.1460",
+          "to": "1000000"
+        }
+      ]
+    },
+    {
+      "name": "cash_advance_fee",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.03",
+          "to": "1000000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-01",
+  "overrideOptions": {
+    "calendars": [
+      "US"
+    ],
+    "rates": [
+      {
+        "name": "purchase_apr",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.1825",
+            "to": "1000000"
+          }
+        ]
+      },
+      {
+        "name": "cash_apr",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.2555",
+            "to": "1000000"
+          }
+        ]
+      },
+      {
+        "name": "bt_apr",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.1460",
+            "to": "1000000"
+          }
+        ]
+      },
+      {
+        "name": "cash_advance_fee",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.03",
+            "to": "1000000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "cycle_cut"
+      },
+      {
+        "kind": "Schedule",
+        "name": "due_date"
+      },
+      {
+        "amountExpression": "account.purchases * accountType.purchase_apr.get_rate(value_date, account.purchases) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "accrue_purch"
+      },
+      {
+        "amountExpression": "account.cash_advances * accountType.cash_apr.get_rate(value_date, account.cash_advances) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "accrue_cash"
+      },
+      {
+        "amountExpression": "account.balance_transfers * accountType.bt_apr.get_rate(value_date, account.balance_transfers) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "accrue_bt"
+      },
+      {
+        "amountExpression": "account.cycle_payments < account.statement_balance ? account.accrued_purchase_interest : 0",
+        "kind": "ScheduledTransaction",
+        "name": "cap_purch"
+      },
+      {
+        "amountExpression": "account.cycle_payments >= account.statement_balance ? account.accrued_purchase_interest : 0",
+        "kind": "ScheduledTransaction",
+        "name": "waive_purch"
+      },
+      {
+        "amountExpression": "account.accrued_cash_interest",
+        "kind": "ScheduledTransaction",
+        "name": "cap_cash"
+      },
+      {
+        "amountExpression": "account.accrued_bt_interest",
+        "kind": "ScheduledTransaction",
+        "name": "cap_bt"
+      },
+      {
+        "amountExpression": "account.purchases + account.cash_advances + account.balance_transfers + account.fees + account.billed_interest",
+        "kind": "ScheduledTransaction",
+        "name": "snap_stmt"
+      },
+      {
+        "amountExpression": "0",
+        "kind": "ScheduledTransaction",
+        "name": "reset_pmt"
+      },
+      {
+        "amountExpression": "account.statement_balance > 0 && account.cycle_payments < min(account.statement_balance, max(account.min_due_floor, round(account.statement_balance * 0.03, 2))) ? 35 : 0",
+        "kind": "ScheduledTransaction",
+        "name": "late_fee"
+      },
+      {
+        "amountExpression": "max(10, accountType.cash_advance_fee.get_fee(value_date, 0, transaction.amount))",
+        "kind": "Trigger",
+        "name": "cash_fee"
+      },
+      {
+        "amountExpression": "min(account.payment_clearing, max(0, account.billed_interest))",
+        "kind": "Trigger",
+        "name": "alloc_1_int"
+      },
+      {
+        "amountExpression": "min(account.payment_clearing, max(0, account.fees))",
+        "kind": "Trigger",
+        "name": "alloc_2_fee"
+      },
+      {
+        "amountExpression": "min(account.payment_clearing, max(0, account.cash_advances))",
+        "kind": "Trigger",
+        "name": "alloc_3_cash"
+      },
+      {
+        "amountExpression": "min(account.payment_clearing, max(0, account.purchases))",
+        "kind": "Trigger",
+        "name": "alloc_4_purch"
+      },
+      {
+        "amountExpression": "min(account.payment_clearing, max(0, account.balance_transfers))",
+        "kind": "Trigger",
+        "name": "alloc_5_bt"
+      }
+    ],
+    "schedules": [
+      "daily",
+      "cycle_cut",
+      "due_date"
+    ],
+    "transactionTypes": [
+      "purchase",
+      "cash_advance",
+      "balance_transfer",
+      "cash_adv_fee",
+      "late_fee",
+      "payment",
+      "pay_billed_interest",
+      "pay_fees",
+      "pay_cash",
+      "pay_purchases",
+      "pay_bt",
+      "accrue_purch",
+      "accrue_cash",
+      "accrue_bt",
+      "cap_purch_int",
+      "waive_purch_int",
+      "cap_cash_int",
+      "cap_bt_int",
+      "snapshot_stmt",
+      "reset_cycle_pmt"
+    ]
+  },
+  "overrides": [],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-01",
+        "value": "5000"
+      },
+      "name": "credit_limit",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-01",
+          "value": "5000"
+        }
+      ]
+    },
+    {
+      "active": {
+        "effectiveFrom": "2026-01-01",
+        "value": "25"
+      },
+      "name": "min_due_floor",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-01",
+          "value": "25"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "cycle_cut",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "due_date",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrue_purch",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrue_cash",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrue_bt",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "cap_purch",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "waive_purch",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "cap_cash",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "cap_bt",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "snap_stmt",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "reset_pmt",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "late_fee",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "cash_fee",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "alloc_1_int",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "alloc_2_fee",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "alloc_3_cash",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "alloc_4_purch",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "alloc_5_bt",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "purchase_apr",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "cash_apr",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "bt_apr",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "cash_advance_fee",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

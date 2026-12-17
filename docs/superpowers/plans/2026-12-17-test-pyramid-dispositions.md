@@ -256,12 +256,12 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a mortgage opens from its loan amount and term with its labels and schedule → merged into MJ (first: the list search must find this account alone)
 - a live mortgage opens with its solved schedule under the Schedule section → merged into MJ
 - catalog openings prefill their negotiated defaults → merged into MJ
-- savings shows its actions, ledger columns and filters without changing the totals → left for component test (filter logic: src/lib/ledger-view.test.ts)
-- tracing a position shows the accruals that move it → left for component test
+- savings shows its actions, ledger columns and filters without changing the totals → component tests src/components/account-ledger.test.tsx::savings shows its actions, ledger columns and filters without changing the totals (header actions, six column headers, Deposit and Daily interest cells, Show accruals and origin filters, totals unchanged, the empty message; filter logic stays in src/lib/ledger-view.test.ts) and ::the Terms tab of savings has its own and the account override actions (the Terms-tab buttons, split off); the accounts list row leading with `Balance` (src/main.tsx, no component test renders it) moved to the first step of SJ
+- tracing a position shows the accruals that move it → component test src/components/account-ledger.test.tsx::tracing a position shows the accruals that move it (all assertions)
 - a deposit posts through its own action and survives a reload → merged into SJ
 - a percentage is sent as a fraction and a changed as-of date drops the preview → merged into SJ
 - selects keep what is chosen at the keyboard while a preview is open → merged: the savings override half into SJ, the Fixed Mortgage re-solve half into MJ (opened by URL instead of from the list; Escape then closes the dialog); the selectOption comment is kept at both
-- a type without instalment fixing re-solves without the fixes an account already has → moved to engine/src/tests/router.rs::a_type_without_instalment_fixing_still_takes_a_fix_and_a_solve_without_one_releases_it (publishing with `schedule.fixable: false` gives a display with fixing off; a fix through the API with If-Match; a solve with no fixes releases it; 201/200 statuses) and src/lib/instalments.test.ts::instalments > the fixes a Re-solve dialog starts with > * (`initialFixes`, extracted unchanged from account-action-dialog.tsx: such a type's dialog starts with no fixes); the dialog hiding its "Fix an instalment" button for such a type → left for component test, and until then checked by the trimmed e2e "a type without instalment fixing offers no fixing when it re-solves" (separate: needs a type published with fixing off, a starting state no journey reaches)
+- a type without instalment fixing re-solves without the fixes an account already has → moved to engine/src/tests/router.rs::a_type_without_instalment_fixing_still_takes_a_fix_and_a_solve_without_one_releases_it (publishing with `schedule.fixable: false` gives a display with fixing off; a fix through the API with If-Match; a solve with no fixes releases it; 201/200 statuses) and src/lib/instalments.test.ts::instalments > the fixes a Re-solve dialog starts with > * (`initialFixes`, extracted unchanged from account-action-dialog.tsx: such a type's dialog starts with no fixes); the dialog hiding its "Fix an instalment" button for such a type → component test src/components/account-dialogs.test.tsx::a type without instalment fixing offers no fixing when it re-solves (on an engine fixture of a forecast of a type published with fixing off, engine/src/tests/ui_fixtures.rs); the e2e test is deleted
 - an unknown position is rejected with its path → deleted, covered by engine/src/tests/router.rs::a_document_with_problems_is_refused_with_diagnostics (POST /account-type-revisions with an unknown position: 422 `presentation_invalid`, diagnostics[0].path `/positions/nope`) and engine/src/presentation/tests.rs (`pair("/positions/balanse", "unknown_position")`); the worker's error mapping stays in e2e through CJ's refused payment and studio-publish
 - an Account Type without a document opens and works with engine names → kept, separate: it needs an Account Type published without a presentation document, which no journey reaches
 
@@ -278,11 +278,11 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 
 ### e2e/action-dialog.spec.ts (6 → 2)
 - a payment posts through a dialog that traps focus and hands it back → merged into CJ (the payment there is previewed before Post)
-- the summary reads the prefilled inputs before anything is typed → left for component test (strings: src/lib/action-summary.test.ts)
+- the summary reads the prefilled inputs before anything is typed → component test src/components/account-dialogs.test.tsx::the summary reads the prefilled inputs before anything is typed (all five assertions, on the seeded card's fixture; strings: src/lib/action-summary.test.ts); e2e deleted
 - a rejected post shows its error inside the dialog → merged into CJ
 - run day ends goes through a dialog that says what it will run → merged into CJ (Run without a preview)
 - a deposit previews inside the dialog and an edit drops the preview → deleted, covered by SJ (same Deposit dialog: Preview shows the Deposit row, an amount edit drops the preview heading and its table, then Post closes it) and CJ (a primary button without a preview: Run day ends)
-- every account action opens a dialog → left for component test (the costliest test of the group, 16 to 30 s in Chromium)
+- every account action opens a dialog → component test src/components/account-dialogs.test.tsx::every account action opens a dialog (one fresh account of each distinct set of actions, header and Terms tab, each button opens its dialog and Escape closes it; the focus handed back stays e2e: CJ already checks it for Payment, and a step in CJ now checks it for Run day ends). The e2e file is deleted
 
 ### e2e/currency-display.spec.ts (5 → 0, file deleted)
 - credit-card overview tiles show ISO-code amounts on one right-aligned line → merged into CJ
@@ -297,10 +297,10 @@ Earlier citations of "a live mortgage opens with its solved schedule under the S
 - a late-fee waiver on one card shows up when it is compared with its twin → kept, separate: CJ pays the card and runs its day ends, which would change the January statement this compares with the untouched twin
 
 ### e2e/live-instalments.spec.ts (4 → 3)
-- re-solving a live mortgage offers only future instalments → left for component test (the option list; its rows are src/lib/instalments.test.ts::instalments > the Fix an instalment choices leave out every posted row, fixed or not)
+- re-solving a live mortgage offers only future instalments → component test src/components/account-dialogs.test.tsx::re-solving a live mortgage offers only future instalments (a live mortgage fixture with a posted instalment on 2026-12-15; its rows are also src/lib/instalments.test.ts::instalments > the Fix an instalment choices leave out every posted row, fixed or not)
 - a forecast on a live account compares today with the projection and changes nothing → merged into MJ
-- the schedule address of an account without a schedule shows its default section → left for component test
-- a live forecast cannot end on or before the business date → left for component test (the input's `min`)
+- the schedule address of an account without a schedule shows its default section → component test src/components/account-dialogs.test.tsx::the schedule address of an account without a schedule shows its default section (fresh Everyday Checking fixture)
+- a live forecast cannot end on or before the business date → component test src/components/account-dialogs.test.tsx::a live forecast cannot end on or before the business date (the input's `min`; the engine's refusal itself is a router test)
 
 ## e2e/studio.spec.ts (10 -> 4)
 
@@ -428,3 +428,5 @@ The Rates, Opening and Rules journeys now run as steps of the savings journey, o
 - studio-calendars "a calendar revision that does not exist is reported in words, not as an error object" (added on main) → folded as the last step of "a calendar revision shows a read-only…"
 - studio "a draft leaves calendars to Schedules: its JSON shows them but they are chosen there" → left for component test (the check: src/components/studio/sections/json-check.test.ts::pasted calendars that differ from the chosen ones are refused; the note text, the pane alert and Apply disabled stay e2e until ported)
 - studio-play "on a narrow screen a section change plays on the section picker the screen shows" (added on main with the docked tour panel) → kept as a separate test: it needs a narrow screen from the draft's start
+
+The Terms tab entry ("the Terms tab has headed sections and rules grouped by kind with counts") was ported earlier to src/components/terms.test.tsx; no e2e test of that name remains.

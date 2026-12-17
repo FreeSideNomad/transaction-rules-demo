@@ -1,0 +1,194 @@
+{
+  "calendars": {
+    "accountSelection": [],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 372,
+        "name": "GB",
+        "to": "2066-12-28"
+      }
+    ],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "PreviousBusinessDay",
+        "effective": [
+          "GB"
+        ],
+        "name": "month_end",
+        "scheduleSelection": [
+          "GB"
+        ],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [
+    {
+      "name": "overdraft_apr",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0.146",
+          "to": "1000000"
+        }
+      ]
+    },
+    {
+      "name": "usage_fee",
+      "ruleId": null,
+      "source": "product",
+      "tiers": [
+        {
+          "from": "0",
+          "rate": "0",
+          "to": "500"
+        },
+        {
+          "from": "500",
+          "rate": "0.01",
+          "to": "50000"
+        }
+      ]
+    }
+  ],
+  "openedOn": "2026-01-02",
+  "overrideOptions": {
+    "calendars": [
+      "GB"
+    ],
+    "rates": [
+      {
+        "name": "overdraft_apr",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0.146",
+            "to": "1000000"
+          }
+        ]
+      },
+      {
+        "name": "usage_fee",
+        "tiers": [
+          {
+            "from": "0",
+            "rate": "0",
+            "to": "500"
+          },
+          {
+            "from": "500",
+            "rate": "0.01",
+            "to": "50000"
+          }
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "month_end"
+      },
+      {
+        "amountExpression": "max(0, -account.balance) * accountType.overdraft_apr.get_rate(value_date, max(0, -account.balance)) / 365",
+        "kind": "ScheduledTransaction",
+        "name": "od_accrual"
+      },
+      {
+        "amountExpression": "account.debit_interest",
+        "kind": "ScheduledTransaction",
+        "name": "cap_od"
+      },
+      {
+        "amountExpression": "accountType.usage_fee.get_fee(value_date, 0, transaction.amount)",
+        "kind": "Trigger",
+        "name": "usage_fee_trig"
+      }
+    ],
+    "schedules": [
+      "daily",
+      "month_end"
+    ],
+    "transactionTypes": [
+      "deposit",
+      "withdrawal",
+      "od_interest",
+      "cap_od_interest",
+      "draw_fee"
+    ]
+  },
+  "overrides": [],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-02",
+        "value": "1000"
+      },
+      "name": "overdraft_limit",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-02",
+          "value": "1000"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "month_end",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "od_accrual",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "cap_od",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "trigger",
+      "name": "usage_fee_trig",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "overdraft_apr",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "rate",
+      "name": "usage_fee",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

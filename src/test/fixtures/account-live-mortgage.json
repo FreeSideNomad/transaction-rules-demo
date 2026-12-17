@@ -1,0 +1,2399 @@
+{
+  "product": {
+    "base_revision": null,
+    "calendars": [],
+    "configuration": {
+      "dates": [
+        "end_date"
+      ],
+      "instalment": {
+        "schedule": "redemption",
+        "solve_for_date": "end_date",
+        "solve_for_zero_position": "principal",
+        "timing": "StartOfDay",
+        "transaction_type": "redemption"
+      },
+      "name": "mortgage",
+      "positions": [
+        "principal",
+        "accrued",
+        "interest_capitalized"
+      ],
+      "properties": [
+        "advance",
+        "payment"
+      ],
+      "rates": [
+        {
+          "name": "interest",
+          "tiers": {
+            "2000-01-01": [
+              {
+                "from": "0",
+                "rate": "0.0525",
+                "to": "1000000"
+              },
+              {
+                "from": "1000000",
+                "rate": "0.05",
+                "to": "1000000000000"
+              }
+            ]
+          }
+        }
+      ],
+      "schedule_types": [
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": null,
+          "end_type": "NoEnd",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "accrual",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.end_date",
+          "end_type": "EndDate",
+          "frequency": "Monthly",
+          "interval_expression": "1",
+          "name": "interest",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date + months(1)"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.end_date",
+          "end_type": "EndDate",
+          "frequency": "Monthly",
+          "interval_expression": "1",
+          "name": "redemption",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date + months(1)"
+        },
+        {
+          "business_day_adjustment": "AnyDay",
+          "end_date_expression": "account.start_date",
+          "end_type": "EndDate",
+          "frequency": "Daily",
+          "interval_expression": "1",
+          "name": "advance",
+          "number_of_repeats_expression": null,
+          "start_date_expression": "account.start_date"
+        }
+      ],
+      "scheduled_transactions": [
+        {
+          "amount_expression": "account.principal * accountType.interest.get_rate(value_date, account.principal) / 365",
+          "name": "interestAccrued",
+          "schedule": "accrual",
+          "timing": "EndOfDay",
+          "transaction_type": "interestAccrued"
+        },
+        {
+          "amount_expression": "account.accrued",
+          "name": "interestCapitalized",
+          "schedule": "interest",
+          "timing": "EndOfDay",
+          "transaction_type": "interestCapitalized"
+        },
+        {
+          "amount_expression": "account.advance",
+          "name": "advance",
+          "schedule": "advance",
+          "timing": "StartOfDay",
+          "transaction_type": "advance"
+        }
+      ],
+      "transaction_types": [
+        {
+          "maximum_precision": true,
+          "name": "interestAccrued",
+          "rules": [
+            [
+              "Credit",
+              "accrued"
+            ]
+          ]
+        },
+        {
+          "maximum_precision": false,
+          "name": "interestCapitalized",
+          "rules": [
+            [
+              "Credit",
+              "interest_capitalized"
+            ],
+            [
+              "Debit",
+              "accrued"
+            ],
+            [
+              "Credit",
+              "principal"
+            ]
+          ]
+        },
+        {
+          "maximum_precision": false,
+          "name": "redemption",
+          "rules": [
+            [
+              "Debit",
+              "principal"
+            ]
+          ]
+        },
+        {
+          "maximum_precision": false,
+          "name": "advance",
+          "rules": [
+            [
+              "Credit",
+              "principal"
+            ]
+          ]
+        }
+      ],
+      "triggered_transactions": []
+    },
+    "descriptor": {
+      "calendars": [],
+      "capabilities": {
+        "backValuationDays": 0,
+        "instalments": true
+      },
+      "dates": [
+        "end_date"
+      ],
+      "modes": [
+        "live",
+        "forecast"
+      ],
+      "name": "mortgage",
+      "positions": [
+        "principal",
+        "accrued",
+        "interest_capitalized"
+      ],
+      "properties": [
+        "advance",
+        "payment"
+      ],
+      "transactionTypes": []
+    },
+    "display": {
+      "account_type": {
+        "description": "Repayment mortgage with a level monthly instalment.",
+        "label": "Fixed-rate mortgage",
+        "name": "mortgage"
+      },
+      "actions": [
+        {
+          "id": "advance",
+          "inputs": {},
+          "kind": "advance",
+          "label": "Run day ends",
+          "modes": [
+            "live"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "forecast",
+          "inputs": {},
+          "kind": "forecast",
+          "label": "Run forecast",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "solve",
+          "inputs": {},
+          "kind": "solve",
+          "label": "Re-solve instalments",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "header"
+        },
+        {
+          "id": "override",
+          "inputs": {},
+          "kind": "override",
+          "label": "Account override",
+          "modes": [
+            "live",
+            "forecast"
+          ],
+          "placement": "terms"
+        }
+      ],
+      "dates": [
+        {
+          "label": "Maturity date",
+          "name": "end_date"
+        }
+      ],
+      "ledger": {
+        "columns": [
+          "value_date",
+          "action_date",
+          "transaction_type",
+          "origin",
+          "amount"
+        ],
+        "default_filters": {
+          "origins": [
+            "external",
+            "engine",
+            "adjustment"
+          ],
+          "show_accruals": true
+        }
+      },
+      "opening": {
+        "calendars": {
+          "available": [],
+          "default": []
+        },
+        "currency_default": "USD",
+        "dates": {
+          "end_date": {
+            "from": {
+              "source": "opened_on"
+            },
+            "source": "date_offset",
+            "years": {
+              "field": "term_years",
+              "source": "field"
+            }
+          }
+        },
+        "fields": [
+          {
+            "help": "Advanced to the borrower on the opening date.",
+            "id": "loan_amount",
+            "label": "Loan amount",
+            "min": "1",
+            "modes": [
+              "live",
+              "forecast"
+            ],
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "30",
+            "id": "term_years",
+            "label": "Term",
+            "max": "40",
+            "min": "1",
+            "modes": [
+              "live",
+              "forecast"
+            ],
+            "type": "integer",
+            "unit": "years"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "loan_amount",
+              "term_years"
+            ],
+            "title": "Loan"
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "properties": {
+          "advance": {
+            "field": "loan_amount",
+            "source": "field"
+          },
+          "payment": {
+            "source": "fixed",
+            "value": "0"
+          }
+        },
+        "steps": [
+          {
+            "adjust_final": true,
+            "from": {
+              "source": "opened_on"
+            },
+            "kind": "solve"
+          }
+        ]
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "redemption"
+              ],
+              "id": "principal",
+              "label": "Principal repaid",
+              "subtract": [
+                "interestCapitalized"
+              ]
+            },
+            {
+              "add": [
+                "interestCapitalized"
+              ],
+              "id": "interest",
+              "label": "Interest paid"
+            }
+          ],
+          "future": {
+            "until": "end_date"
+          },
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "principal"
+              ]
+            }
+          ],
+          "scales": "shared"
+        },
+        "featured_positions": [
+          "principal",
+          "interest_capitalized"
+        ],
+        "summary_instalment": {
+          "label": "Monthly payment"
+        },
+        "summary_position": "principal"
+      },
+      "positions": [
+        {
+          "label": "Outstanding principal",
+          "name": "principal",
+          "unit": "currency"
+        },
+        {
+          "label": "Accrued interest",
+          "name": "accrued",
+          "unit": "currency"
+        },
+        {
+          "label": "Interest charged",
+          "name": "interest_capitalized",
+          "unit": "currency"
+        }
+      ],
+      "properties": [
+        {
+          "label": "Loan amount",
+          "name": "advance",
+          "unit": "currency"
+        },
+        {
+          "label": "Regular payment",
+          "name": "payment",
+          "unit": "currency"
+        }
+      ],
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": true
+      },
+      "transaction_types": [
+        {
+          "accrual": true,
+          "external": false,
+          "label": "Interest accrued",
+          "name": "interestAccrued"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Interest charged",
+          "name": "interestCapitalized"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Repayment",
+          "name": "redemption"
+        },
+        {
+          "accrual": false,
+          "external": false,
+          "label": "Loan advance",
+          "name": "advance"
+        }
+      ]
+    },
+    "lineage": "mortgage",
+    "note": null,
+    "number": 1,
+    "presentation": {
+      "account_type": {
+        "description": "Repayment mortgage with a level monthly instalment.",
+        "label": "Fixed-rate mortgage"
+      },
+      "actions": [
+        {
+          "id": "advance",
+          "kind": "advance",
+          "label": "Run day ends"
+        },
+        {
+          "id": "forecast",
+          "kind": "forecast",
+          "label": "Run forecast"
+        },
+        {
+          "id": "solve",
+          "kind": "solve",
+          "label": "Re-solve instalments"
+        },
+        {
+          "id": "override",
+          "kind": "override",
+          "label": "Account override",
+          "placement": "terms"
+        }
+      ],
+      "dates": {
+        "end_date": {
+          "label": "Maturity date"
+        }
+      },
+      "opening": {
+        "currency": {
+          "default": "USD"
+        },
+        "dates": {
+          "end_date": {
+            "from": {
+              "source": "opened_on"
+            },
+            "source": "date_offset",
+            "years": {
+              "field": "term_years",
+              "source": "field"
+            }
+          }
+        },
+        "fields": [
+          {
+            "help": "Advanced to the borrower on the opening date.",
+            "id": "loan_amount",
+            "label": "Loan amount",
+            "min": "1",
+            "required": true,
+            "type": "decimal",
+            "unit": "currency"
+          },
+          {
+            "default": "30",
+            "id": "term_years",
+            "label": "Term",
+            "max": "40",
+            "min": "1",
+            "type": "integer",
+            "unit": "years"
+          }
+        ],
+        "layout": [
+          {
+            "fields": [
+              "loan_amount",
+              "term_years"
+            ],
+            "title": "Loan"
+          }
+        ],
+        "modes": [
+          "live",
+          "forecast"
+        ],
+        "properties": {
+          "advance": {
+            "field": "loan_amount",
+            "source": "field"
+          },
+          "payment": {
+            "source": "fixed",
+            "value": "0"
+          }
+        },
+        "steps": [
+          {
+            "adjust_final": true,
+            "from": {
+              "source": "opened_on"
+            },
+            "kind": "solve"
+          }
+        ]
+      },
+      "overview": {
+        "chart": {
+          "areas": [
+            {
+              "add": [
+                "redemption"
+              ],
+              "id": "principal",
+              "label": "Principal repaid",
+              "subtract": [
+                "interestCapitalized"
+              ]
+            },
+            {
+              "add": [
+                "interestCapitalized"
+              ],
+              "id": "interest",
+              "label": "Interest paid"
+            }
+          ],
+          "future": {
+            "until": "end_date"
+          },
+          "lines": [
+            {
+              "id": "balance",
+              "label": "Balance",
+              "positions": [
+                "principal"
+              ]
+            }
+          ],
+          "scales": "shared"
+        },
+        "featured_positions": [
+          "principal",
+          "interest_capitalized"
+        ],
+        "summary_instalment": {
+          "label": "Monthly payment"
+        },
+        "summary_position": "principal"
+      },
+      "positions": {
+        "accrued": {
+          "label": "Accrued interest",
+          "unit": "currency"
+        },
+        "interest_capitalized": {
+          "label": "Interest charged",
+          "unit": "currency"
+        },
+        "principal": {
+          "label": "Outstanding principal",
+          "unit": "currency"
+        }
+      },
+      "presentation_version": 1,
+      "properties": {
+        "advance": {
+          "label": "Loan amount",
+          "unit": "currency"
+        },
+        "payment": {
+          "label": "Regular payment",
+          "unit": "currency"
+        }
+      },
+      "schedule": {
+        "columns": [
+          "due_date",
+          "status",
+          "amount"
+        ],
+        "fixable": true
+      },
+      "transaction_types": {
+        "advance": {
+          "label": "Loan advance"
+        },
+        "interestAccrued": {
+          "accrual": true,
+          "label": "Interest accrued"
+        },
+        "interestCapitalized": {
+          "label": "Interest charged"
+        },
+        "redemption": {
+          "label": "Repayment"
+        }
+      }
+    },
+    "product_revision": "fixed-mortgage-v1"
+  },
+  "record": {
+    "id": "00000000000000000000000000000023",
+    "label": "Live mortgage",
+    "revision": 2,
+    "snapshot": {
+      "businessDate": "2026-12-31",
+      "currency": "USD",
+      "instalments": [
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2026-12-15",
+          "fixed": false,
+          "posted": true
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-11-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2027-12-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-01-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-02-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-03-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-04-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-05-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-06-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-07-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-08-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-09-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": false,
+          "amount": "21987.13",
+          "date": "2028-10-15",
+          "fixed": false,
+          "posted": false
+        },
+        {
+          "adjusted": true,
+          "amount": "21986.95",
+          "date": "2028-11-15",
+          "fixed": false,
+          "posted": false
+        }
+      ],
+      "mode": "live",
+      "openedOn": "2026-11-15",
+      "operations": [
+        {
+          "actionDate": "2026-11-15",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "solve",
+          "postings": [],
+          "valueDate": "2026-11-15"
+        },
+        {
+          "actionDate": "2026-11-15",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "1"
+          ],
+          "valueDate": "2026-11-15"
+        },
+        {
+          "actionDate": "2026-11-16",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "2"
+          ],
+          "valueDate": "2026-11-16"
+        },
+        {
+          "actionDate": "2026-11-17",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "3"
+          ],
+          "valueDate": "2026-11-17"
+        },
+        {
+          "actionDate": "2026-11-18",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "4"
+          ],
+          "valueDate": "2026-11-18"
+        },
+        {
+          "actionDate": "2026-11-19",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "5"
+          ],
+          "valueDate": "2026-11-19"
+        },
+        {
+          "actionDate": "2026-11-20",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "6"
+          ],
+          "valueDate": "2026-11-20"
+        },
+        {
+          "actionDate": "2026-11-21",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "7"
+          ],
+          "valueDate": "2026-11-21"
+        },
+        {
+          "actionDate": "2026-11-22",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "8"
+          ],
+          "valueDate": "2026-11-22"
+        },
+        {
+          "actionDate": "2026-11-23",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "9"
+          ],
+          "valueDate": "2026-11-23"
+        },
+        {
+          "actionDate": "2026-11-24",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "10"
+          ],
+          "valueDate": "2026-11-24"
+        },
+        {
+          "actionDate": "2026-11-25",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "11"
+          ],
+          "valueDate": "2026-11-25"
+        },
+        {
+          "actionDate": "2026-11-26",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "12"
+          ],
+          "valueDate": "2026-11-26"
+        },
+        {
+          "actionDate": "2026-11-27",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "13"
+          ],
+          "valueDate": "2026-11-27"
+        },
+        {
+          "actionDate": "2026-11-28",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "14"
+          ],
+          "valueDate": "2026-11-28"
+        },
+        {
+          "actionDate": "2026-11-29",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "15"
+          ],
+          "valueDate": "2026-11-29"
+        },
+        {
+          "actionDate": "2026-11-30",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "16"
+          ],
+          "valueDate": "2026-11-30"
+        },
+        {
+          "actionDate": "2026-12-01",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "17"
+          ],
+          "valueDate": "2026-12-01"
+        },
+        {
+          "actionDate": "2026-12-02",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "18"
+          ],
+          "valueDate": "2026-12-02"
+        },
+        {
+          "actionDate": "2026-12-03",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "19"
+          ],
+          "valueDate": "2026-12-03"
+        },
+        {
+          "actionDate": "2026-12-04",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "20"
+          ],
+          "valueDate": "2026-12-04"
+        },
+        {
+          "actionDate": "2026-12-05",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "21"
+          ],
+          "valueDate": "2026-12-05"
+        },
+        {
+          "actionDate": "2026-12-06",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "22"
+          ],
+          "valueDate": "2026-12-06"
+        },
+        {
+          "actionDate": "2026-12-07",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "23"
+          ],
+          "valueDate": "2026-12-07"
+        },
+        {
+          "actionDate": "2026-12-08",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "24"
+          ],
+          "valueDate": "2026-12-08"
+        },
+        {
+          "actionDate": "2026-12-09",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "25"
+          ],
+          "valueDate": "2026-12-09"
+        },
+        {
+          "actionDate": "2026-12-10",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "26"
+          ],
+          "valueDate": "2026-12-10"
+        },
+        {
+          "actionDate": "2026-12-11",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "27"
+          ],
+          "valueDate": "2026-12-11"
+        },
+        {
+          "actionDate": "2026-12-12",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "28"
+          ],
+          "valueDate": "2026-12-12"
+        },
+        {
+          "actionDate": "2026-12-13",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "29"
+          ],
+          "valueDate": "2026-12-13"
+        },
+        {
+          "actionDate": "2026-12-14",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "30",
+            "31"
+          ],
+          "valueDate": "2026-12-14"
+        },
+        {
+          "actionDate": "2026-12-15",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "32",
+            "33"
+          ],
+          "valueDate": "2026-12-15"
+        },
+        {
+          "actionDate": "2026-12-16",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "34"
+          ],
+          "valueDate": "2026-12-16"
+        },
+        {
+          "actionDate": "2026-12-17",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "35"
+          ],
+          "valueDate": "2026-12-17"
+        },
+        {
+          "actionDate": "2026-12-18",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "36"
+          ],
+          "valueDate": "2026-12-18"
+        },
+        {
+          "actionDate": "2026-12-19",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "37"
+          ],
+          "valueDate": "2026-12-19"
+        },
+        {
+          "actionDate": "2026-12-20",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "38"
+          ],
+          "valueDate": "2026-12-20"
+        },
+        {
+          "actionDate": "2026-12-21",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "39"
+          ],
+          "valueDate": "2026-12-21"
+        },
+        {
+          "actionDate": "2026-12-22",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "40"
+          ],
+          "valueDate": "2026-12-22"
+        },
+        {
+          "actionDate": "2026-12-23",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "41"
+          ],
+          "valueDate": "2026-12-23"
+        },
+        {
+          "actionDate": "2026-12-24",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "42"
+          ],
+          "valueDate": "2026-12-24"
+        },
+        {
+          "actionDate": "2026-12-25",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "43"
+          ],
+          "valueDate": "2026-12-25"
+        },
+        {
+          "actionDate": "2026-12-26",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "44"
+          ],
+          "valueDate": "2026-12-26"
+        },
+        {
+          "actionDate": "2026-12-27",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "45"
+          ],
+          "valueDate": "2026-12-27"
+        },
+        {
+          "actionDate": "2026-12-28",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "46"
+          ],
+          "valueDate": "2026-12-28"
+        },
+        {
+          "actionDate": "2026-12-29",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "47"
+          ],
+          "valueDate": "2026-12-29"
+        },
+        {
+          "actionDate": "2026-12-30",
+          "adjustments": {},
+          "frozenPostings": [],
+          "input": null,
+          "kind": "day_end",
+          "postings": [
+            "48"
+          ],
+          "valueDate": "2026-12-30"
+        }
+      ],
+      "positions": [
+        {
+          "amount": "480239.16",
+          "fullPrecision": false,
+          "name": "principal"
+        },
+        {
+          "amount": "1036.1319566438356164383561639",
+          "fullPrecision": true,
+          "name": "accrued"
+        },
+        {
+          "amount": "2226.29",
+          "fullPrecision": false,
+          "name": "interest_capitalized"
+        }
+      ],
+      "postings": [
+        {
+          "actionDate": "2026-11-15",
+          "adjustment": false,
+          "amount": "500000",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "0",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "principal": "500000"
+          },
+          "sequence": "0",
+          "systemGenerated": true,
+          "type": "advance",
+          "valueDate": "2026-11-15"
+        },
+        {
+          "actionDate": "2026-11-15",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "71.917808219178082191780821918",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "71.917808219178082191780821918"
+          },
+          "sequence": "1",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-15"
+        },
+        {
+          "actionDate": "2026-11-16",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "143.83561643835616438356164384",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "143.83561643835616438356164384"
+          },
+          "sequence": "2",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-16"
+        },
+        {
+          "actionDate": "2026-11-17",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "215.75342465753424657534246576",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "215.75342465753424657534246576"
+          },
+          "sequence": "3",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-17"
+        },
+        {
+          "actionDate": "2026-11-18",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "287.67123287671232876712328768",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "287.67123287671232876712328768"
+          },
+          "sequence": "4",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-18"
+        },
+        {
+          "actionDate": "2026-11-19",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "359.58904109589041095890410960",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "359.58904109589041095890410960"
+          },
+          "sequence": "5",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-19"
+        },
+        {
+          "actionDate": "2026-11-20",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "431.50684931506849315068493152",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "431.50684931506849315068493152"
+          },
+          "sequence": "6",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-20"
+        },
+        {
+          "actionDate": "2026-11-21",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "503.42465753424657534246575344",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "503.42465753424657534246575344"
+          },
+          "sequence": "7",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-21"
+        },
+        {
+          "actionDate": "2026-11-22",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "575.34246575342465753424657536",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "575.34246575342465753424657536"
+          },
+          "sequence": "8",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-22"
+        },
+        {
+          "actionDate": "2026-11-23",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "647.26027397260273972602739728",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "647.26027397260273972602739728"
+          },
+          "sequence": "9",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-23"
+        },
+        {
+          "actionDate": "2026-11-24",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "719.17808219178082191780821920",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "719.17808219178082191780821920"
+          },
+          "sequence": "10",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-24"
+        },
+        {
+          "actionDate": "2026-11-25",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "791.09589041095890410958904112",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "791.09589041095890410958904112"
+          },
+          "sequence": "11",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-25"
+        },
+        {
+          "actionDate": "2026-11-26",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "863.0136986301369863013698630",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "863.0136986301369863013698630"
+          },
+          "sequence": "12",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-26"
+        },
+        {
+          "actionDate": "2026-11-27",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "934.9315068493150684931506849",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "934.9315068493150684931506849"
+          },
+          "sequence": "13",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-27"
+        },
+        {
+          "actionDate": "2026-11-28",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1006.8493150684931506849315068",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1006.8493150684931506849315068"
+          },
+          "sequence": "14",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-28"
+        },
+        {
+          "actionDate": "2026-11-29",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1078.7671232876712328767123287",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1078.7671232876712328767123287"
+          },
+          "sequence": "15",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-29"
+        },
+        {
+          "actionDate": "2026-11-30",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1150.6849315068493150684931506",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1150.6849315068493150684931506"
+          },
+          "sequence": "16",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-11-30"
+        },
+        {
+          "actionDate": "2026-12-01",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1222.6027397260273972602739725",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1222.6027397260273972602739725"
+          },
+          "sequence": "17",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-01"
+        },
+        {
+          "actionDate": "2026-12-02",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1294.5205479452054794520547944",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1294.5205479452054794520547944"
+          },
+          "sequence": "18",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-02"
+        },
+        {
+          "actionDate": "2026-12-03",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1366.4383561643835616438356163",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1366.4383561643835616438356163"
+          },
+          "sequence": "19",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-03"
+        },
+        {
+          "actionDate": "2026-12-04",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1438.3561643835616438356164382",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1438.3561643835616438356164382"
+          },
+          "sequence": "20",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-04"
+        },
+        {
+          "actionDate": "2026-12-05",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1510.2739726027397260273972601",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1510.2739726027397260273972601"
+          },
+          "sequence": "21",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-05"
+        },
+        {
+          "actionDate": "2026-12-06",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1582.1917808219178082191780820",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1582.1917808219178082191780820"
+          },
+          "sequence": "22",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-06"
+        },
+        {
+          "actionDate": "2026-12-07",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1654.1095890410958904109589039",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1654.1095890410958904109589039"
+          },
+          "sequence": "23",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-07"
+        },
+        {
+          "actionDate": "2026-12-08",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1726.0273972602739726027397258",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1726.0273972602739726027397258"
+          },
+          "sequence": "24",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-08"
+        },
+        {
+          "actionDate": "2026-12-09",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1797.9452054794520547945205477",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1797.9452054794520547945205477"
+          },
+          "sequence": "25",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-09"
+        },
+        {
+          "actionDate": "2026-12-10",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1869.8630136986301369863013696",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1869.8630136986301369863013696"
+          },
+          "sequence": "26",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-10"
+        },
+        {
+          "actionDate": "2026-12-11",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1941.7808219178082191780821915",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "1941.7808219178082191780821915"
+          },
+          "sequence": "27",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-11"
+        },
+        {
+          "actionDate": "2026-12-12",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2013.6986301369863013698630134",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "2013.6986301369863013698630134"
+          },
+          "sequence": "28",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-12"
+        },
+        {
+          "actionDate": "2026-12-13",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2085.6164383561643835616438353",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "2085.6164383561643835616438353"
+          },
+          "sequence": "29",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-13"
+        },
+        {
+          "actionDate": "2026-12-14",
+          "adjustment": false,
+          "amount": "71.917808219178082191780821918",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2157.5342465753424657534246572",
+            "interest_capitalized": "0",
+            "principal": "500000"
+          },
+          "reportedPositions": {
+            "accrued": "2157.5342465753424657534246572"
+          },
+          "sequence": "30",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-14"
+        },
+        {
+          "actionDate": "2026-12-14",
+          "adjustment": false,
+          "amount": "21987.13",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2157.5342465753424657534246572",
+            "interest_capitalized": "0",
+            "principal": "478012.87"
+          },
+          "reportedPositions": {
+            "principal": "478012.87"
+          },
+          "sequence": "31",
+          "systemGenerated": true,
+          "type": "redemption",
+          "valueDate": "2026-12-15"
+        },
+        {
+          "actionDate": "2026-12-15",
+          "adjustment": false,
+          "amount": "68.755275821917808219178082192",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "2226.2895223972602739726027394",
+            "interest_capitalized": "0",
+            "principal": "478012.87"
+          },
+          "reportedPositions": {
+            "accrued": "2226.2895223972602739726027394"
+          },
+          "sequence": "32",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-15"
+        },
+        {
+          "actionDate": "2026-12-15",
+          "adjustment": false,
+          "amount": "2226.29",
+          "frozen": false,
+          "fullPrecision": false,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "-0.0004776027397260273972606",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "-0.0004776027397260273972606",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "sequence": "33",
+          "systemGenerated": true,
+          "type": "interestCapitalized",
+          "valueDate": "2026-12-15"
+        },
+        {
+          "actionDate": "2026-12-16",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "69.075018013698630136986301044",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "69.075018013698630136986301044"
+          },
+          "sequence": "34",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-16"
+        },
+        {
+          "actionDate": "2026-12-17",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "138.15051363013698630136986269",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "138.15051363013698630136986269"
+          },
+          "sequence": "35",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-17"
+        },
+        {
+          "actionDate": "2026-12-18",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "207.22600924657534246575342433",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "207.22600924657534246575342433"
+          },
+          "sequence": "36",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-18"
+        },
+        {
+          "actionDate": "2026-12-19",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "276.30150486301369863013698597",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "276.30150486301369863013698597"
+          },
+          "sequence": "37",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-19"
+        },
+        {
+          "actionDate": "2026-12-20",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "345.37700047945205479452054761",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "345.37700047945205479452054761"
+          },
+          "sequence": "38",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-20"
+        },
+        {
+          "actionDate": "2026-12-21",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "414.45249609589041095890410925",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "414.45249609589041095890410925"
+          },
+          "sequence": "39",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-21"
+        },
+        {
+          "actionDate": "2026-12-22",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "483.52799171232876712328767089",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "483.52799171232876712328767089"
+          },
+          "sequence": "40",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-22"
+        },
+        {
+          "actionDate": "2026-12-23",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "552.60348732876712328767123253",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "552.60348732876712328767123253"
+          },
+          "sequence": "41",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-23"
+        },
+        {
+          "actionDate": "2026-12-24",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "621.67898294520547945205479417",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "621.67898294520547945205479417"
+          },
+          "sequence": "42",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-24"
+        },
+        {
+          "actionDate": "2026-12-25",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "690.75447856164383561643835581",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "690.75447856164383561643835581"
+          },
+          "sequence": "43",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-25"
+        },
+        {
+          "actionDate": "2026-12-26",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "759.82997417808219178082191745",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "759.82997417808219178082191745"
+          },
+          "sequence": "44",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-26"
+        },
+        {
+          "actionDate": "2026-12-27",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "828.9054697945205479452054791",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "828.9054697945205479452054791"
+          },
+          "sequence": "45",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-27"
+        },
+        {
+          "actionDate": "2026-12-28",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "897.9809654109589041095890407",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "897.9809654109589041095890407"
+          },
+          "sequence": "46",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-28"
+        },
+        {
+          "actionDate": "2026-12-29",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "967.0564610273972602739726023",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "967.0564610273972602739726023"
+          },
+          "sequence": "47",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-29"
+        },
+        {
+          "actionDate": "2026-12-30",
+          "adjustment": false,
+          "amount": "69.075495616438356164383561644",
+          "frozen": false,
+          "fullPrecision": true,
+          "legacyAdjustment": null,
+          "parent": null,
+          "positions": {
+            "accrued": "1036.1319566438356164383561639",
+            "interest_capitalized": "2226.29",
+            "principal": "480239.16"
+          },
+          "reportedPositions": {
+            "accrued": "1036.1319566438356164383561639"
+          },
+          "sequence": "48",
+          "systemGenerated": true,
+          "type": "interestAccrued",
+          "valueDate": "2026-12-30"
+        }
+      ],
+      "productRevision": "fixed-mortgage-v1"
+    }
+  }
+}

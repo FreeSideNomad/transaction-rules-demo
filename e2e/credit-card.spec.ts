@@ -75,6 +75,13 @@ test('the revolving card shows its figures as right-aligned ISO-code amounts, ta
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
+  // A header action of another kind hands focus back the same way (the component test only checks that each action opens).
+  const dayEnds = page.getByRole('button', { name: 'Run day ends', exact: true });
+  await dayEnds.click();
+  await expect(actionDialog(page, 'Run day ends')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(actionDialog(page, 'Run day ends')).toHaveCount(0);
+  await expect(dayEnds).toBeFocused();
 
   // A post the server refuses shows its error inside the dialog, which stays open.
   await opener.click();

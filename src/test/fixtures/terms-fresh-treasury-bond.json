@@ -1,0 +1,209 @@
+{
+  "calendars": {
+    "accountSelection": [
+      "CA",
+      "US"
+    ],
+    "registered": [
+      {
+        "from": "2025-01-01",
+        "holidays": 534,
+        "name": "CA",
+        "to": "2066-12-28"
+      },
+      {
+        "from": "2025-01-01",
+        "holidays": 490,
+        "name": "US",
+        "to": "2066-12-25"
+      }
+    ],
+    "runtimeDefault": [],
+    "schedules": [
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "issue",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "AnyDay",
+        "effective": null,
+        "name": "daily",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDayThisMonthOrPrevious",
+        "effective": [
+          "CA",
+          "US"
+        ],
+        "name": "coupon_dates",
+        "scheduleSelection": [],
+        "source": "product"
+      },
+      {
+        "adjustment": "NextBusinessDay",
+        "effective": [
+          "CA",
+          "US"
+        ],
+        "name": "maturity",
+        "scheduleSelection": [],
+        "source": "product"
+      }
+    ]
+  },
+  "effectiveRates": [],
+  "openedOn": "2026-01-15",
+  "overrideOptions": {
+    "calendars": [
+      "CA",
+      "US"
+    ],
+    "rates": [],
+    "rules": [
+      {
+        "kind": "Schedule",
+        "name": "issue"
+      },
+      {
+        "kind": "Schedule",
+        "name": "daily"
+      },
+      {
+        "kind": "Schedule",
+        "name": "coupon_dates"
+      },
+      {
+        "kind": "Schedule",
+        "name": "maturity"
+      },
+      {
+        "amountExpression": "account.par",
+        "kind": "ScheduledTransaction",
+        "name": "issue"
+      },
+      {
+        "amountExpression": "account.face_value * account.coupon_rate / 365",
+        "kind": "ScheduledTransaction",
+        "name": "accrual"
+      },
+      {
+        "amountExpression": "round(account.face_value * account.coupon_rate / 2, 2)",
+        "kind": "ScheduledTransaction",
+        "name": "coupon"
+      },
+      {
+        "amountExpression": "0",
+        "kind": "ScheduledTransaction",
+        "name": "reset_coupon"
+      },
+      {
+        "amountExpression": "account.face_value",
+        "kind": "ScheduledTransaction",
+        "name": "redeem"
+      }
+    ],
+    "schedules": [
+      "issue",
+      "daily",
+      "coupon_dates",
+      "maturity"
+    ],
+    "transactionTypes": [
+      "issue",
+      "accrual",
+      "coupon_payout",
+      "reset_coupon",
+      "redeem"
+    ]
+  },
+  "overrides": [],
+  "properties": [
+    {
+      "active": {
+        "effectiveFrom": "2026-01-15",
+        "value": "100000"
+      },
+      "name": "par",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-15",
+          "value": "100000"
+        }
+      ]
+    },
+    {
+      "active": {
+        "effectiveFrom": "2026-01-15",
+        "value": "0.05"
+      },
+      "name": "coupon_rate",
+      "timeline": [
+        {
+          "effectiveFrom": "2026-01-15",
+          "value": "0.05"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "kind": "schedule",
+      "name": "issue",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "daily",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "coupon_dates",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "schedule",
+      "name": "maturity",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "issue",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "accrual",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "coupon",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "reset_coupon",
+      "ruleId": null,
+      "source": "product"
+    },
+    {
+      "kind": "scheduled_transaction",
+      "name": "redeem",
+      "ruleId": null,
+      "source": "product"
+    }
+  ]
+}

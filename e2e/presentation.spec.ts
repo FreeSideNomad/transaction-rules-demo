@@ -1,5 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
 import { confirmOpening, actionDialog, expect, panel, publishDraft, resetWorkspace, runInDialog, savingsLink, test } from './fixtures';
 
 test.beforeEach(({ page }) => resetWorkspace(page));
@@ -17,20 +16,12 @@ const reserve = {
   instalment: null,
 };
 
-const bundled = (name: string) => JSON.parse(readFileSync('engine/fixtures/' + name, 'utf8')) as Record<string, unknown>;
-
 const headerButtons = (page: Page) => page.locator('header.page-title').getByRole('button');
 const history = (page: Page) => panel(page, 'Posting history');
 
 async function openSavings(page: Page) {
   await savingsLink(page).click();
   await expect(page.getByRole('heading', { name: 'Tiered Savings', level: 1 })).toBeVisible();
-}
-
-/** The text of every cell of the rows that are not accruals. */
-async function ordinaryRows(table: Locator) {
-  const rows = await table.getByRole('row').allInnerTexts();
-  return rows.slice(1).filter(row => !row.includes('Daily interest'));
 }
 
 // The journey through the account opening form and the live mortgage screens.
@@ -178,64 +169,9 @@ test('mortgages open from their forms in forecast and live mode with their sched
   }
 });
 
-test('savings shows its actions, ledger columns and filters without changing the totals', async ({ page }) => {
-  await expect(page.getByRole('row').filter({ has: savingsLink(page) })).toContainText('Balance');
-  await openSavings(page);
-  await expect(headerButtons(page)).toHaveText(['Deposit', 'Withdraw', 'Run day ends']);
-  const ledger = history(page);
-  await expect(ledger.getByRole('columnheader')).toHaveText(
-    ['Value date', 'Action date', 'Posting', 'Origin', 'Amount (USD)', 'Running Balance']);
-  const interest = ledger.getByRole('cell', { name: 'Daily interest' });
-  await expect(ledger.getByRole('cell', { name: 'Deposit', exact: true }).first()).toBeVisible();
-  await expect(interest).toHaveCount(0);
-
-  const metrics = page.locator('.metrics').first();
-  const totals = await metrics.innerText();
-  const rows = await ordinaryRows(ledger);
-  await ledger.getByLabel('Show accruals').check();
-  await expect(interest.first()).toBeVisible();
-  // A year of accruals spreads over many pages, so the first page no longer holds every ordinary row.
-  await ledger.getByLabel('External').uncheck();
-  await expect(ledger.getByRole('cell', { name: 'Deposit', exact: true })).toHaveCount(0);
-  await expect(metrics).toHaveText(totals, { useInnerText: true });
-  await ledger.getByLabel('External').check();
-  await ledger.getByLabel('Show accruals').uncheck();
-  expect(await ordinaryRows(ledger)).toEqual(rows);
-  for (const origin of ['External', 'Engine', 'Adjustment']) await ledger.getByLabel(origin).uncheck();
-  await expect(ledger.getByText('No postings match the filters.')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Terms', exact: true }).click();
-  await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))
-    .toHaveText(['Change margin', 'Account override']);
-});
-
-test('tracing a position shows the accruals that move it', async ({ page }) => {
-  await openSavings(page);
-  const ledger = history(page);
-  const interest = ledger.getByRole('cell', { name: 'Daily interest' });
-  await expect(ledger.getByLabel('Show accruals')).not.toBeChecked();
-  await expect(interest).toHaveCount(0);
-
-  const trace = async (position: string) => {
-    await ledger.getByRole('button', { name: /^Trace positions/ }).click();
-    await page.getByRole('menuitemcheckbox', { name: position }).click();
-    await page.keyboard.press('Escape');
-  };
-  await trace('Interest earned');
-  await expect(ledger.getByRole('columnheader', { name: 'Running Interest earned' })).toBeVisible();
-  await expect(interest.first()).toBeVisible();
-  // Only the rows the trace needs: the toggle still says off.
-  await expect(ledger.getByLabel('Show accruals')).not.toBeChecked();
-  // The origin filter still decides about them.
-  await ledger.getByLabel('Engine').uncheck();
-  await expect(interest).toHaveCount(0);
-  await ledger.getByLabel('Engine').check();
-
-  await trace('Interest earned');
-  await expect(interest).toHaveCount(0);
-});
-
 test('savings posts a deposit that survives a reload, sends a margin percentage as a fraction, a changed as-of date drops the preview, and an override type chosen at the keyboard drops it too', async ({ page }) => {
+  // The accounts list (src/main.tsx, which no component test renders) leads the savings row with its balance.
+  await expect(page.getByRole('row').filter({ has: savingsLink(page) })).toContainText('Balance');
   await openSavings(page);
   await runInDialog(page, 'Deposit', 'Post', async dialog => {
     await expect(dialog.getByLabel('Transaction type')).toHaveCount(0);
@@ -306,28 +242,6 @@ test('savings posts a deposit that survives a reload, sends a margin percentage 
   await expect(overridePreview).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(override).toHaveCount(0);
-});
-
-// Separate: needs a type published with fixing off, a starting state no journey reaches.
-// The release of the account's fixes is engine/src/tests/router.rs and src/lib/instalments.test.ts (initialFixes).
-test('a type without instalment fixing offers no fixing when it re-solves', async ({ page }) => {
-  const published = await page.evaluate(body => window.__postApi!('account-type-revisions', body), {
-    configuration: { ...bundled('mortgage.json'), name: 'mortgage_without_fixing' },
-    presentation: { ...bundled('mortgage.presentation.json'), schedule: { fixable: false } },
-  });
-  expect(published.status).toBe(201);
-  await page.goto('#/accounts/new/' + (published.body as { product_revision: string }).product_revision);
-  await page.getByLabel('Account mode').selectOption('forecast');
-  await page.getByLabel('Account name').fill('Unfixable mortgage');
-  await page.getByLabel('Opening date').fill('2027-03-15');
-  await page.getByLabel('Loan amount').fill('300000');
-  await page.getByRole('button', { name: 'Review opening' }).click();
-  await confirmOpening(page);
-  await expect(page.getByRole('heading', { name: 'Unfixable mortgage', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Re-solve instalments' }).click();
-  const dialog = actionDialog(page, 'Re-solve instalments');
-  await expect(dialog.getByRole('button', { name: 'Preview', exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Fix an instalment' })).toHaveCount(0);
 });
 
 // Separate: it needs an Account Type published without a presentation document, a state no other journey reaches.
