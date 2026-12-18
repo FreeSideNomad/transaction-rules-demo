@@ -136,7 +136,20 @@ export function same(a: unknown, b: unknown): boolean {
  * upgrades a stored one the same way (`upgraded_presentation`): each series item becomes a line over
  * its position, labelled as it was or by the position, the first of a repeated id kept, on a shared
  * scale. A chart left with no line is dropped. */
-export function upgradedPresentation(document: Presentation): Presentation {
+/** A position is always an amount in the account's currency. A unit saved on one, when a position could carry
+ * one, is dropped as the engine drops it; a document without any is returned as it is. */
+function withoutPositionUnits(document: Presentation): Presentation {
+  const positions = document.positions as Record<string, Record<string, unknown>> | undefined;
+  if (!positions || !Object.values(positions).some(label => label && typeof label === 'object' && 'unit' in label)) return document;
+  return { ...document, positions: Object.fromEntries(Object.entries(positions).map(([name, label]) => {
+    if (!label || typeof label !== 'object') return [name, label];
+    const { unit: _dropped, ...rest } = label;
+    return [name, rest];
+  })) as Presentation['positions'] };
+}
+
+export function upgradedPresentation(stored: Presentation): Presentation {
+  const document = withoutPositionUnits(stored);
   const overview = document.overview as Record<string, unknown> | undefined;
   const chart = overview?.chart as Record<string, unknown> | undefined;
   if (!overview || !chart || !Array.isArray(chart.series)) return document;

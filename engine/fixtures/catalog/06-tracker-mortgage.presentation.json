@@ -5,9 +5,9 @@
     "description": "A UK tracker mortgage whose daily rate is the benchmark rate plus a margin that can be reset from a future date, with repayments on the last UK working day of each month."
   },
   "positions": {
-    "principal": { "label": "Outstanding principal", "unit": "currency" },
-    "accrued": { "label": "Accrued interest", "unit": "currency" },
-    "interest_capitalized": { "label": "Interest charged", "unit": "currency" }
+    "principal": { "label": "Outstanding principal" },
+    "accrued": { "label": "Accrued interest" },
+    "interest_capitalized": { "label": "Interest charged" }
   },
   "properties": {
     "advance": { "label": "Loan amount", "unit": "currency" },

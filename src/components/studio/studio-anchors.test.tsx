@@ -31,7 +31,12 @@ test('a blank draft carries the anchors the tours build with', async () => {
   await user.click(within(name).getByRole('button', { name: 'Rename position1' }));
   await user.clear(within(name).getByRole('textbox'));
   await user.type(within(name).getByRole('textbox'), 'balance{Enter}');
-  for (const key of ['position:balance:label', 'position:balance:unit', 'position:balance:replay-minimum']) expect(await at(key)).toBeVisible();
+  for (const key of ['position:balance:label', 'position:balance:replay-minimum']) expect(await at(key)).toBeVisible();
+  // A position is always a currency amount: only a property has a unit to choose.
+  expect(screen.queryByTestId('position:balance:unit')).toBeNull();
+  expect(within(screen.getByRole('table', { name: 'Positions' })).queryByRole('columnheader', { name: 'Unit' })).toBeNull();
+  await user.click(await at('studio:properties:add'));
+  expect(await at('property:property1:unit')).toBeVisible();
   const expectAnchors = async (section: string, keys: string[]) => {
     await user.click(await at(`studio:nav:${section}`));
     for (const key of keys) expect(await at(key)).toBeVisible();

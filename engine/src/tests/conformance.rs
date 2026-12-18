@@ -1066,7 +1066,7 @@ fn every_member() -> Value {
     json!({
         "presentation_version": 1,
         "account_type": text("Savings"),
-        "positions": { "balance": text("Balance") },
+        "positions": { "balance": { "label": "Balance", "description": "About it." } },
         "properties": { "margin": text("Margin") },
         "dates": { "review_date": text("Review") },
         "transaction_types": {

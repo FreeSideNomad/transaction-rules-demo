@@ -5,10 +5,10 @@
     "description": "Canadian mortgage that pays only interest during an initial interest-only phase, then amortises to zero at maturity; when the account opens, the amortising repayments are suppressed for the interest-only phase and solved from its end."
   },
   "positions": {
-    "principal": { "label": "Outstanding principal", "unit": "currency" },
-    "accrued": { "label": "Accrued interest", "unit": "currency" },
-    "io_paid": { "label": "Interest paid in the interest-only phase", "unit": "currency" },
-    "interest_capitalized": { "label": "Interest charged", "unit": "currency" }
+    "principal": { "label": "Outstanding principal" },
+    "accrued": { "label": "Accrued interest" },
+    "io_paid": { "label": "Interest paid in the interest-only phase" },
+    "interest_capitalized": { "label": "Interest charged" }
   },
   "properties": {
     "advance": { "label": "Loan amount", "unit": "currency" }

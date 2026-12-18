@@ -3,17 +3,17 @@
   "account_type": { "label": "Revolving credit card",
     "description": "Card with separate purchase, cash advance and balance transfer plans. Payments are allocated in one fixed order: billed interest, fees, cash advances, purchases, balance transfers." },
   "positions": {
-    "purchases": { "label": "Purchases", "unit": "currency" },
-    "cash_advances": { "label": "Cash advances", "unit": "currency" },
-    "balance_transfers": { "label": "Balance transfers", "unit": "currency" },
-    "billed_interest": { "label": "Billed interest", "unit": "currency" },
-    "fees": { "label": "Fees", "unit": "currency" },
-    "payment_clearing": { "label": "Payment to allocate", "unit": "currency" },
-    "accrued_purchase_interest": { "label": "Purchase interest accrued", "unit": "currency" },
-    "accrued_cash_interest": { "label": "Cash interest accrued", "unit": "currency" },
-    "accrued_bt_interest": { "label": "Balance transfer interest accrued", "unit": "currency" },
-    "statement_balance": { "label": "Statement balance", "unit": "currency" },
-    "cycle_payments": { "label": "Paid this cycle", "unit": "currency" }
+    "purchases": { "label": "Purchases" },
+    "cash_advances": { "label": "Cash advances" },
+    "balance_transfers": { "label": "Balance transfers" },
+    "billed_interest": { "label": "Billed interest" },
+    "fees": { "label": "Fees" },
+    "payment_clearing": { "label": "Payment to allocate" },
+    "accrued_purchase_interest": { "label": "Purchase interest accrued" },
+    "accrued_cash_interest": { "label": "Cash interest accrued" },
+    "accrued_bt_interest": { "label": "Balance transfer interest accrued" },
+    "statement_balance": { "label": "Statement balance" },
+    "cycle_payments": { "label": "Paid this cycle" }
   },
   "properties": {
     "credit_limit": { "label": "Credit limit", "unit": "currency" },

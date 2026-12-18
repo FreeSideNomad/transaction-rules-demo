@@ -78,11 +78,20 @@ fn descriptor_of(kind: &AccountTypeRecord) -> ApiResult<Value> {
     describe(&kind.configuration).map_err(|_| ApiError::internal())
 }
 
+/// A document stored when a position could carry a unit has it dropped on reading.
 /// A document stored before charts became lines and areas still carries
 /// `overview.chart.series`. Reading upgrades it to one line per series item, and a
 /// series with no positions to no chart; publishing a document in that shape is
 /// still refused.
 pub(crate) fn upgraded_presentation(mut document: Value) -> Value {
+    // A position is always an amount in the account's currency: a unit stored on one is dropped.
+    if let Some(positions) = document.get_mut("positions").and_then(Value::as_object_mut) {
+        for label in positions.values_mut() {
+            if let Some(label) = label.as_object_mut() {
+                label.remove("unit");
+            }
+        }
+    }
     let Some(series) = document
         .pointer("/overview/chart/series")
         .and_then(Value::as_array)

@@ -4532,23 +4532,19 @@
       "positions": [
         {
           "label": "Face value",
-          "name": "face_value",
-          "unit": "currency"
+          "name": "face_value"
         },
         {
           "label": "Accrued coupon",
-          "name": "accrued_coupon",
-          "unit": "currency"
+          "name": "accrued_coupon"
         },
         {
           "label": "Coupons paid",
-          "name": "coupons_paid",
-          "unit": "currency"
+          "name": "coupons_paid"
         },
         {
           "label": "Redeemed at maturity",
-          "name": "redemption_paid",
-          "unit": "currency"
+          "name": "redemption_paid"
         }
       ],
       "properties": [
@@ -4765,20 +4761,16 @@
       },
       "positions": {
         "accrued_coupon": {
-          "label": "Accrued coupon",
-          "unit": "currency"
+          "label": "Accrued coupon"
         },
         "coupons_paid": {
-          "label": "Coupons paid",
-          "unit": "currency"
+          "label": "Coupons paid"
         },
         "face_value": {
-          "label": "Face value",
-          "unit": "currency"
+          "label": "Face value"
         },
         "redemption_paid": {
-          "label": "Redeemed at maturity",
-          "unit": "currency"
+          "label": "Redeemed at maturity"
         }
       },
       "presentation_version": 1,

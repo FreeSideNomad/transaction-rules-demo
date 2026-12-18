@@ -4472,7 +4472,7 @@
           "positions": {
             "type": "object",
             "additionalProperties": {
-              "$ref": "#/components/schemas/Label"
+              "$ref": "#/components/schemas/PositionLabel"
             }
           },
           "properties": {
@@ -4510,6 +4510,24 @@
           },
           "schedule": {
             "$ref": "#/components/schemas/SchedulePresentation"
+          }
+        }
+      },
+      "PositionLabel": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The label of a position. A position is always an amount in the account's currency, so it has no unit.",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unit": {
+            "deprecated": true,
+            "writeOnly": true,
+            "description": "Accepted so that documents saved when a position could carry a unit still load. It is ignored, whatever it says, and never returned."
           }
         }
       },

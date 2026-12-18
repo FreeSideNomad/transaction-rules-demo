@@ -1,12 +1,8 @@
-import { formatDecimal, formatMoney } from './account-money';
-import { isPositiveAmount } from './comparison';
+import { formatMoney } from './account-money';
 import type { Display } from './presentation';
 
-/** One position amount as the account overview shows it: money, unless an unrounded position has a unit other than currency. */
-export function formatPositionAmount(display: Display, name: string, amount: string, currency: string, fullPrecision: boolean, signed = false) {
-  if (!fullPrecision) return formatMoney(amount, currency, { signed });
-  const unit = display.positions.find(known => known.name === name)?.unit;
-  return !unit || unit === 'currency'
-    ? formatMoney(amount, currency, { precision: 'full', signed })
-    : (signed && isPositiveAmount(amount) ? '+' : '') + formatDecimal(amount);
+/** One position amount as the account overview shows it. A position is always an amount in the account's currency:
+ *  rounded to cents, or in full when the position is not rounded. */
+export function formatPositionAmount(_display: Display, _name: string, amount: string, currency: string, fullPrecision: boolean, signed = false) {
+  return formatMoney(amount, currency, { precision: fullPrecision ? 'full' : 'standard', signed });
 }

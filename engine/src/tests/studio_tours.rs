@@ -165,7 +165,7 @@ fn folding_builds_the_configuration_and_presentation_step_by_step() {
     let last = &built[2];
     assert_eq!(last.configuration["positions"], json!(["balance", "accrued_interest"]));
     assert_eq!(last.configuration["replay_minimums"], json!({ "balance": "0" }));
-    assert_eq!(last.presentation["positions"]["balance"], json!({ "label": "Balance", "unit": "currency" }));
+    assert_eq!(last.presentation["positions"]["balance"], json!({ "label": "Balance" }));
     assert_eq!(
         last.presentation["account_type"]["description"],
         "A simple savings account that pays tiered interest at each month end."

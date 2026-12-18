@@ -5,9 +5,9 @@
     "description": "Commercial mortgage with level monthly instalments and a large final balloon payment on maturity, which falls on the last working day on or before month end in both the US and the UK. The balloon is an opening field (150,000 in the catalog example), fixed as the final instalment on the adjusted maturity date."
   },
   "positions": {
-    "principal": { "label": "Outstanding principal", "unit": "currency" },
-    "accrued": { "label": "Accrued interest", "unit": "currency" },
-    "interest_capitalized": { "label": "Interest charged", "unit": "currency" }
+    "principal": { "label": "Outstanding principal" },
+    "accrued": { "label": "Accrued interest" },
+    "interest_capitalized": { "label": "Interest charged" }
   },
   "properties": {
     "advance": { "label": "Loan amount", "unit": "currency" },

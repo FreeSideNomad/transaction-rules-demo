@@ -3,10 +3,10 @@
   "account_type": { "label": "Certificate of deposit",
     "description": "A fixed-term deposit that earns daily interest until maturity, charges a percentage penalty on early withdrawals, pays out on the next US business day after maturity, and can be rolled over to a later maturity date." },
   "positions": {
-    "principal": { "label": "Principal", "unit": "currency" },
-    "accrued": { "label": "Interest earned", "unit": "currency" },
-    "payouts": { "label": "Paid out at maturity", "unit": "currency" },
-    "penalties": { "label": "Early withdrawal penalties", "unit": "currency" }
+    "principal": { "label": "Principal" },
+    "accrued": { "label": "Interest earned" },
+    "payouts": { "label": "Paid out at maturity" },
+    "penalties": { "label": "Early withdrawal penalties" }
   },
   "dates": { "maturity": { "label": "Maturity date" } },
   "transaction_types": {

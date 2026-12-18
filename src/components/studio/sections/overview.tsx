@@ -14,7 +14,7 @@ const LISTS: Record<Kind, { list: NameListKey; labels: LabelKind; title: string;
   date: { list: 'dates', labels: 'dates', title: 'Dates', add: 'Add date' },
 };
 
-const labelOf = (p: Presentation | undefined, kind: LabelKind, name: string): Label | undefined => p?.[kind]?.[name];
+const labelOf = (p: Presentation | undefined, kind: LabelKind, name: string): Label | undefined => p?.[kind]?.[name] as Label | undefined;
 const dropLabel = (p: Presentation | undefined, kind: LabelKind, name: string): Presentation | undefined => {
   if (!p?.[kind]) return p;
   const { [name]: _gone, ...rest } = p[kind];
@@ -88,6 +88,7 @@ function NamesTable({ kind, units, replayMinimum, props }: { kind: Kind; units: 
       <InlineName label={name} value={name} tour={`${kind}:${name}:name`} readOnly={readOnly} onRename={onRename(name)} />
       <DiagnosticBadge pointer={`/configuration/${list}/${index}`} />
     </> },
+    // Only a property has a unit: a position is always an amount in the account's currency, and a date is a date.
     { key: 'label', header: 'Label', width: '30%', cell: name =>
       <TextCell label={'Label of ' + name} tour={`${kind}:${name}:label`} value={labelOf(p, labels, name)?.label ?? ''} readOnly={readOnly}
         pointer={`/${labels}/${name}/label`} onCommit={value => patchLabel(name, { label: value || undefined })} /> },
@@ -116,7 +117,7 @@ function NamesTable({ kind, units, replayMinimum, props }: { kind: Kind; units: 
 export function OverviewSection(props: SectionProps) {
   return <>
     <Identity {...props} />
-    <NamesTable kind="position" units replayMinimum props={props} />
+    <NamesTable kind="position" units={false} replayMinimum props={props} />
     <NamesTable kind="property" units props={props} />
     <NamesTable kind="date" units={false} props={props} />
   </>;

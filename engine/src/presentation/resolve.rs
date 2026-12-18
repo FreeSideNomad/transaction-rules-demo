@@ -8,7 +8,22 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Resolves a validated document, or none, against the engine's names.
 pub fn resolve(presentation: Option<&Presentation>, names: &EngineNames) -> Display {
     let p = presentation.cloned().unwrap_or_default();
-    let positions = labels(&names.positions, &p.positions);
+    let positions = names
+        .positions
+        .iter()
+        .map(|name| {
+            let authored = p.positions.get(name);
+            NamedLabel {
+                name: name.clone(),
+                label: authored
+                    .and_then(|a| a.label.clone())
+                    .unwrap_or_else(|| display_name(name)),
+                description: authored.and_then(|a| a.description.clone()),
+                // A position is always an amount in the account's currency.
+                unit: None,
+            }
+        })
+        .collect::<Vec<_>>();
     let properties = labels(&names.properties, &p.properties);
     let dates = labels(&names.dates, &p.dates);
     let transaction_types = transaction_types(&p, names);

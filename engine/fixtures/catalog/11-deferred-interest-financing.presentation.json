@@ -5,10 +5,10 @@
     "description": "Retail promotional financing where interest accrues daily during the promotional window and is waived if the purchase is repaid in full by the promotion end, or charged to the balance if anything remains. The catalog example follows the waived path: the first six instalments are fixed at 200, set by the promotional instalment fields."
   },
   "positions": {
-    "principal": { "label": "Outstanding principal", "unit": "currency" },
-    "deferred_interest": { "label": "Deferred interest", "unit": "currency" },
-    "interest_charged": { "label": "Interest charged", "unit": "currency" },
-    "interest_waived": { "label": "Interest waived", "unit": "currency" }
+    "principal": { "label": "Outstanding principal" },
+    "deferred_interest": { "label": "Deferred interest" },
+    "interest_charged": { "label": "Interest charged" },
+    "interest_waived": { "label": "Interest waived" }
   },
   "properties": {
     "purchase_amount": { "label": "Purchase amount", "unit": "currency" }

@@ -2752,6 +2752,18 @@ fn the_old_chart_series_upgrade_keeps_the_first_of_a_repeated_position() {
 }
 
 #[test]
+fn a_stored_unit_on_a_position_is_dropped_when_the_document_is_read() {
+    let old = json!({ "positions": {
+        "balance": { "label": "Balance", "unit": "currency" }, "flag": { "unit": "number" }
+    }, "properties": { "margin": { "unit": "percent" } } });
+    assert_eq!(
+        crate::service::upgraded_presentation(old),
+        json!({ "positions": { "balance": { "label": "Balance" }, "flag": {} },
+            "properties": { "margin": { "unit": "percent" } } })
+    );
+}
+
+#[test]
 fn an_empty_old_chart_series_upgrades_to_no_chart() {
     for series in [json!([]), json!([{ "label": "No position" }])] {
         let old = json!({ "overview": { "summary_position": "a", "chart": { "series": series } } });

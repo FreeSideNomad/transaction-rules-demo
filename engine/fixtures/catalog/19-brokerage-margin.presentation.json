@@ -3,12 +3,12 @@
   "account_type": { "label": "Brokerage margin",
     "description": "A securities margin account that tracks cash and a margin loan, accrues daily margin interest and a tiered custody fee on the value-dated custody units, and settles both monthly on the closest business day shared by the US and Japan; the negotiated margin rebate is an opening field (3.65% in the catalog example) accrued daily on the margin loan, and a back-dated change to custody units replays the fees." },
   "positions": {
-    "cash": { "label": "Cash", "unit": "currency" },
-    "margin_loan": { "label": "Margin loan", "unit": "currency" },
-    "accrued_margin_interest": { "label": "Margin interest accrued", "unit": "currency" },
-    "accrued_custody_fee": { "label": "Custody fee accrued", "unit": "currency" },
-    "settled_margin_interest": { "label": "Margin interest settled", "unit": "currency" },
-    "settled_custody_fee": { "label": "Custody fee settled", "unit": "currency" }
+    "cash": { "label": "Cash" },
+    "margin_loan": { "label": "Margin loan" },
+    "accrued_margin_interest": { "label": "Margin interest accrued" },
+    "accrued_custody_fee": { "label": "Custody fee accrued" },
+    "settled_margin_interest": { "label": "Margin interest settled" },
+    "settled_custody_fee": { "label": "Custody fee settled" }
   },
   "properties": { "custody_units": { "label": "Custody units", "unit": "number" } },
   "transaction_types": {

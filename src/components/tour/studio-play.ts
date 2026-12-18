@@ -192,7 +192,6 @@ async function playPiece(piece: Piece, x: Ctx) {
     case 'position':
       await addRow('studio:positions:add', 'position', piece.name, x);
       await put(`position:${piece.name}:label`, piece.label, x);
-      await put(`position:${piece.name}:unit`, piece.unit, x);
       if (piece.replay_minimum !== undefined) await put(`position:${piece.name}:replay-minimum`, piece.replay_minimum, x);
       return;
     case 'property':

@@ -5,9 +5,9 @@
     "description": "An unsecured consumer instalment loan that charges a percentage origination fee added to the principal when the advance is paid out, repays monthly on the next US business day, and can grant a payment holiday. The seeded account has a two-month payment holiday applied as a schedule override; a newly opened account can add the same override in Terms."
   },
   "positions": {
-    "principal": { "label": "Outstanding principal", "unit": "currency" },
-    "accrued": { "label": "Accrued interest", "unit": "currency" },
-    "origination_fees": { "label": "Origination fees charged", "unit": "currency" }
+    "principal": { "label": "Outstanding principal" },
+    "accrued": { "label": "Accrued interest" },
+    "origination_fees": { "label": "Origination fees charged" }
   },
   "properties": {
     "advance": { "label": "Loan amount", "unit": "currency" },

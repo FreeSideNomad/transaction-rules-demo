@@ -15,9 +15,9 @@
       "text": "Three running totals: what is still owed, the interest building up since the last payment, and the fees charged.",
       "why": "Keeping fees in their own position lets the account screen show them apart, even though the fee is also added to what is owed.",
       "build": [
-        { "kind": "position", "name": "principal", "label": "Outstanding principal", "unit": "currency" },
-        { "kind": "position", "name": "accrued_interest", "label": "Accrued interest", "unit": "currency" },
-        { "kind": "position", "name": "fees", "label": "Fees charged", "unit": "currency" }
+        { "kind": "position", "name": "principal", "label": "Outstanding principal" },
+        { "kind": "position", "name": "accrued_interest", "label": "Accrued interest" },
+        { "kind": "position", "name": "fees", "label": "Fees charged" }
       ] },
 
     { "id": "terms", "screen": "studio:overview", "anchor": "studio:properties", "title": "The loan's own numbers",

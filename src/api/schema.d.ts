@@ -1338,7 +1338,7 @@ export interface components {
             presentation_version: 1;
             account_type?: components["schemas"]["Label"];
             positions?: {
-                [key: string]: components["schemas"]["Label"];
+                [key: string]: components["schemas"]["PositionLabel"];
             };
             properties?: {
                 [key: string]: components["schemas"]["Label"];
@@ -1354,6 +1354,16 @@ export interface components {
             actions?: components["schemas"]["PresentationAction"][];
             ledger?: components["schemas"]["LedgerPresentation"];
             schedule?: components["schemas"]["SchedulePresentation"];
+        };
+        /** @description The label of a position. A position is always an amount in the account's currency, so it has no unit. */
+        PositionLabel: {
+            label?: string;
+            description?: string;
+            /**
+             * @deprecated
+             * @description Accepted so that documents saved when a position could carry a unit still load. It is ignored, whatever it says, and never returned.
+             */
+            unit?: unknown;
         };
         Label: {
             label?: string;

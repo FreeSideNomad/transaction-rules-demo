@@ -209,13 +209,11 @@
     "positions": [
       {
         "label": "Balance",
-        "name": "balance",
-        "unit": "currency"
+        "name": "balance"
       },
       {
         "label": "Interest earned",
-        "name": "accrued",
-        "unit": "currency"
+        "name": "accrued"
       }
     ],
     "properties": [

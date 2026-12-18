@@ -3,11 +3,11 @@
   "account_type": { "label": "Revolving credit facility",
     "description": "A corporate revolving credit facility where the borrower draws and repays up to a limit, paying drawn interest plus an undrawn commitment fee, both accrued daily and billed quarterly on joint US and UK business days. Opening sets a negotiated drawn rate and an account-local utilisation fee, both opening fields (3.65% and 0.365% in the catalog example), applying from the day after opening." },
   "positions": {
-    "drawn": { "label": "Drawn balance", "unit": "currency" },
-    "accrued_interest": { "label": "Interest accrued", "unit": "currency" },
-    "accrued_commitment": { "label": "Commitment fee accrued", "unit": "currency" },
-    "billed_interest": { "label": "Interest billed", "unit": "currency" },
-    "billed_commitment": { "label": "Commitment fee billed", "unit": "currency" }
+    "drawn": { "label": "Drawn balance" },
+    "accrued_interest": { "label": "Interest accrued" },
+    "accrued_commitment": { "label": "Commitment fee accrued" },
+    "billed_interest": { "label": "Interest billed" },
+    "billed_commitment": { "label": "Commitment fee billed" }
   },
   "properties": {
     "facility_limit": { "label": "Facility limit", "unit": "currency" }

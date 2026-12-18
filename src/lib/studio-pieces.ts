@@ -4,7 +4,7 @@ import { compareDecimal, shiftDecimal } from './rate-tables';
 type Source = Record<string, unknown>;
 export type Piece =
   | { kind: 'identity'; description: string }
-  | { kind: 'position'; name: string; label: string; unit: string; replay_minimum?: string }
+  | { kind: 'position'; name: string; label: string; replay_minimum?: string }
   | { kind: 'property'; name: string; label: string; unit: string }
   | { kind: 'date'; name: string; label: string }
   | { kind: 'rate'; name: string; effective: string; tiers: { from: string; to: string; rate: string }[] }
@@ -54,7 +54,7 @@ export function pieceHeld(piece: Piece, draft: DraftLike): boolean {
   switch (piece.kind) {
     case 'identity': return sameText(p.account_type?.description, piece.description);
     case 'position': return c.positions.includes(piece.name)
-      && sameText(p.positions?.[piece.name]?.label, piece.label) && p.positions?.[piece.name]?.unit === piece.unit
+      && sameText(p.positions?.[piece.name]?.label, piece.label)
       && (piece.replay_minimum === undefined || sameDecimal(c.replay_minimums?.[piece.name], piece.replay_minimum));
     case 'property': return c.properties.includes(piece.name)
       && sameText(p.properties?.[piece.name]?.label, piece.label) && p.properties?.[piece.name]?.unit === piece.unit;
@@ -143,7 +143,7 @@ const sourceText = (value: Source): string => {
 export function pieceLabel(piece: Piece): string {
   switch (piece.kind) {
     case 'identity': return 'Description: ' + piece.description;
-    case 'position': return [piece.name, piece.label, piece.unit, piece.replay_minimum !== undefined ? 'replay minimum ' + piece.replay_minimum : ''].filter(Boolean).join(' · ');
+    case 'position': return [piece.name, piece.label, piece.replay_minimum !== undefined ? 'replay minimum ' + piece.replay_minimum : ''].filter(Boolean).join(' · ');
     case 'property': return [piece.name, piece.label, piece.unit].join(' · ');
     case 'date': return [piece.name, piece.label].join(' · ');
     case 'rate': return `${piece.name} from ${piece.effective}: ` + piece.tiers.map(t => `${t.from}–${t.to} at ${t.rate}%`).join(', ');

@@ -26,6 +26,30 @@ fn bundled_documents_serialize_as_authored() {
 }
 
 #[test]
+fn a_unit_on_a_position_is_read_and_dropped() {
+    // Positions are always amounts in the account's currency. A document saved when a position
+    // could carry a unit still reads; the unit is not kept, written or shown.
+    let doc = json!({ "presentation_version": 1, "positions": {
+        "principal": { "label": "Balance", "unit": "currency" },
+        "flag": { "label": "Flag", "unit": "number" },
+        "odd": { "unit": "furlongs" }
+    }, "properties": { "margin": { "unit": "percent" } } });
+    let parsed: Presentation = serde_json::from_value(doc).unwrap();
+    assert_eq!(
+        serde_json::to_value(&parsed).unwrap(),
+        json!({ "presentation_version": 1, "positions": {
+            "principal": { "label": "Balance" }, "flag": { "label": "Flag" }, "odd": {}
+        }, "properties": { "margin": { "unit": "percent" } } })
+    );
+    let display = resolve(Some(&parsed), &mortgage_names());
+    assert!(display.positions.iter().all(|position| position.unit.is_none()));
+    // A property keeps its unit, and a misspelt key on a position is still refused.
+    assert!(serde_json::from_value::<Presentation>(
+        json!({ "presentation_version": 1, "properties": { "margin": { "unit": "furlongs" } } })
+    ).is_err());
+}
+
+#[test]
 fn unknown_keys_are_rejected() {
     let doc =
         json!({ "presentation_version": 1, "positions": { "balance": { "lable": "Balance" } } });

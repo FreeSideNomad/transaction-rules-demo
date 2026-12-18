@@ -5,12 +5,12 @@ import { actionIds, checklist, constraintReason, featuredPlan, nextRunNumber, pi
 const draft = (configuration: Record<string, unknown>, presentation: Record<string, unknown> = {}, bindings: DraftLike['bindings'] = []): DraftLike =>
   ({ configuration: asConfiguration({ name: 'x_1', ...configuration }), presentation: { presentation_version: 1, ...presentation } as DraftLike['presentation'], bindings });
 
-const balance: Piece = { kind: 'position', name: 'balance', label: 'Balance', unit: 'currency', replay_minimum: '0' };
+const balance: Piece = { kind: 'position', name: 'balance', label: 'Balance', replay_minimum: '0' };
 
-test('a position is held when its name, label, unit and replay minimum match', () => {
-  const ok = draft({ positions: ['balance'], replay_minimums: { balance: '0.00' } }, { positions: { balance: { label: ' Balance ', unit: 'currency' } } });
+test('a position is held when its name, label and replay minimum match', () => {
+  const ok = draft({ positions: ['balance'], replay_minimums: { balance: '0.00' } }, { positions: { balance: { label: ' Balance ' } } });
   expect(pieceHeld(balance, ok)).toBe(true);
-  const wrongLabel = draft({ positions: ['balance'], replay_minimums: { balance: '0' } }, { positions: { balance: { label: 'Bal', unit: 'currency' } } });
+  const wrongLabel = draft({ positions: ['balance'], replay_minimums: { balance: '0' } }, { positions: { balance: { label: 'Bal' } } });
   expect(pieceHeld(balance, wrongLabel)).toBe(false);
   expect(pieceHeld(balance, draft({}))).toBe(false);
 });
@@ -45,11 +45,11 @@ test('a calendar is held when the draft binds it; sources and actions match thei
 });
 
 test('the checklist ticks each piece and treats a missing draft as nothing held', () => {
-  const pieces: Piece[] = [balance, { kind: 'position', name: 'accrued_interest', label: 'Accrued interest', unit: 'currency' }];
-  const stored = draft({ positions: ['balance'], replay_minimums: { balance: '0' } }, { positions: { balance: { label: 'Balance', unit: 'currency' } } });
+  const pieces: Piece[] = [balance, { kind: 'position', name: 'accrued_interest', label: 'Accrued interest' }];
+  const stored = draft({ positions: ['balance'], replay_minimums: { balance: '0' } }, { positions: { balance: { label: 'Balance' } } });
   expect(checklist(pieces, stored).map(item => item.held)).toEqual([true, false]);
   expect(checklist(pieces, undefined).map(item => item.held)).toEqual([false, false]);
-  expect(pieceLabel(balance)).toBe('balance · Balance · currency · replay minimum 0');
+  expect(pieceLabel(balance)).toBe('balance · Balance · replay minimum 0');
 });
 
 test('the next run number follows the highest in use', () => {

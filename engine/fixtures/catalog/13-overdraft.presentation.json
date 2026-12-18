@@ -3,9 +3,9 @@
   "account_type": { "label": "Overdraft facility",
     "description": "A UK current account with an authorised overdraft limit that rejects any withdrawal, fee included, taking it past the limit, accruing daily debit interest, charging a tiered usage fee on each draw and settling interest on the previous UK business day of each month." },
   "positions": {
-    "balance": { "label": "Balance", "unit": "currency" },
-    "debit_interest": { "label": "Debit interest accrued", "unit": "currency" },
-    "fees": { "label": "Usage fees", "unit": "currency" }
+    "balance": { "label": "Balance" },
+    "debit_interest": { "label": "Debit interest accrued" },
+    "fees": { "label": "Usage fees" }
   },
   "properties": { "overdraft_limit": { "label": "Overdraft limit", "unit": "currency" } },
   "transaction_types": {

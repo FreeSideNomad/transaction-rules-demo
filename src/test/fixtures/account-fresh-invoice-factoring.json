@@ -4492,28 +4492,23 @@
       "positions": [
         {
           "label": "Advance outstanding",
-          "name": "advance",
-          "unit": "currency"
+          "name": "advance"
         },
         {
           "label": "Reserve held",
-          "name": "reserve",
-          "unit": "currency"
+          "name": "reserve"
         },
         {
           "label": "Reserve released",
-          "name": "reserve_released",
-          "unit": "currency"
+          "name": "reserve_released"
         },
         {
           "label": "Commission earned",
-          "name": "commission_earned",
-          "unit": "currency"
+          "name": "commission_earned"
         },
         {
           "label": "Discount fee accrued",
-          "name": "discount_accrued",
-          "unit": "currency"
+          "name": "discount_accrued"
         }
       ],
       "properties": [
@@ -4784,24 +4779,19 @@
       },
       "positions": {
         "advance": {
-          "label": "Advance outstanding",
-          "unit": "currency"
+          "label": "Advance outstanding"
         },
         "commission_earned": {
-          "label": "Commission earned",
-          "unit": "currency"
+          "label": "Commission earned"
         },
         "discount_accrued": {
-          "label": "Discount fee accrued",
-          "unit": "currency"
+          "label": "Discount fee accrued"
         },
         "reserve": {
-          "label": "Reserve held",
-          "unit": "currency"
+          "label": "Reserve held"
         },
         "reserve_released": {
-          "label": "Reserve released",
-          "unit": "currency"
+          "label": "Reserve released"
         }
       },
       "presentation_version": 1,

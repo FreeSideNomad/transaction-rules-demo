@@ -1,7 +1,7 @@
 {
   "presentation_version": 1,
   "account_type": { "label": "Tiered savings" },
-  "positions": { "balance": { "label": "Balance", "unit": "currency" }, "accrued": { "label": "Interest earned", "unit": "currency" } },
+  "positions": { "balance": { "label": "Balance" }, "accrued": { "label": "Interest earned" } },
   "properties": { "margin": { "label": "Bonus margin", "unit": "rate" } },
   "transaction_types": {
     "deposit": { "label": "Deposit" }, "withdrawal": { "label": "Withdrawal" },

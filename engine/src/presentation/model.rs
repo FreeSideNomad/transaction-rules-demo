@@ -87,7 +87,7 @@ pub struct Presentation {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_type: Option<Label>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub positions: BTreeMap<String, Label>,
+    pub positions: BTreeMap<String, PositionLabel>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub properties: BTreeMap<String, Label>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -115,6 +115,24 @@ pub struct Label {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<Unit>,
+}
+
+/// A position is always an amount in the account's currency, so its label has no unit.
+/// Documents saved when a position could carry one still read: the unit is taken and
+/// dropped, whatever it says, and is never written back.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PositionLabel {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, rename = "unit", skip_serializing, deserialize_with = "dropped")]
+    retired_unit: (),
+}
+
+fn dropped<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<(), D::Error> {
+    serde::de::IgnoredAny::deserialize(deserializer).map(|_| ())
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

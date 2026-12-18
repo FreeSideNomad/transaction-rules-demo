@@ -2849,58 +2849,47 @@
       "positions": [
         {
           "label": "Purchases",
-          "name": "purchases",
-          "unit": "currency"
+          "name": "purchases"
         },
         {
           "label": "Cash advances",
-          "name": "cash_advances",
-          "unit": "currency"
+          "name": "cash_advances"
         },
         {
           "label": "Balance transfers",
-          "name": "balance_transfers",
-          "unit": "currency"
+          "name": "balance_transfers"
         },
         {
           "label": "Billed interest",
-          "name": "billed_interest",
-          "unit": "currency"
+          "name": "billed_interest"
         },
         {
           "label": "Fees",
-          "name": "fees",
-          "unit": "currency"
+          "name": "fees"
         },
         {
           "label": "Payment to allocate",
-          "name": "payment_clearing",
-          "unit": "currency"
+          "name": "payment_clearing"
         },
         {
           "label": "Purchase interest accrued",
-          "name": "accrued_purchase_interest",
-          "unit": "currency"
+          "name": "accrued_purchase_interest"
         },
         {
           "label": "Cash interest accrued",
-          "name": "accrued_cash_interest",
-          "unit": "currency"
+          "name": "accrued_cash_interest"
         },
         {
           "label": "Balance transfer interest accrued",
-          "name": "accrued_bt_interest",
-          "unit": "currency"
+          "name": "accrued_bt_interest"
         },
         {
           "label": "Statement balance",
-          "name": "statement_balance",
-          "unit": "currency"
+          "name": "statement_balance"
         },
         {
           "label": "Paid this cycle",
-          "name": "cycle_payments",
-          "unit": "currency"
+          "name": "cycle_payments"
         }
       ],
       "properties": [
@@ -3234,48 +3223,37 @@
       },
       "positions": {
         "accrued_bt_interest": {
-          "label": "Balance transfer interest accrued",
-          "unit": "currency"
+          "label": "Balance transfer interest accrued"
         },
         "accrued_cash_interest": {
-          "label": "Cash interest accrued",
-          "unit": "currency"
+          "label": "Cash interest accrued"
         },
         "accrued_purchase_interest": {
-          "label": "Purchase interest accrued",
-          "unit": "currency"
+          "label": "Purchase interest accrued"
         },
         "balance_transfers": {
-          "label": "Balance transfers",
-          "unit": "currency"
+          "label": "Balance transfers"
         },
         "billed_interest": {
-          "label": "Billed interest",
-          "unit": "currency"
+          "label": "Billed interest"
         },
         "cash_advances": {
-          "label": "Cash advances",
-          "unit": "currency"
+          "label": "Cash advances"
         },
         "cycle_payments": {
-          "label": "Paid this cycle",
-          "unit": "currency"
+          "label": "Paid this cycle"
         },
         "fees": {
-          "label": "Fees",
-          "unit": "currency"
+          "label": "Fees"
         },
         "payment_clearing": {
-          "label": "Payment to allocate",
-          "unit": "currency"
+          "label": "Payment to allocate"
         },
         "purchases": {
-          "label": "Purchases",
-          "unit": "currency"
+          "label": "Purchases"
         },
         "statement_balance": {
-          "label": "Statement balance",
-          "unit": "currency"
+          "label": "Statement balance"
         }
       },
       "presentation_version": 1,

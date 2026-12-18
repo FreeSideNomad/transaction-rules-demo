@@ -5,9 +5,9 @@
     "description": "An education loan that accrues interest daily during an in-school grace period, capitalises that interest once when repayment starts, then amortises to maturity; the grace period can be extended."
   },
   "positions": {
-    "principal": { "label": "Outstanding principal", "unit": "currency" },
-    "accrued": { "label": "Accrued interest", "unit": "currency" },
-    "capitalised": { "label": "Interest capitalised", "unit": "currency" }
+    "principal": { "label": "Outstanding principal" },
+    "accrued": { "label": "Accrued interest" },
+    "capitalised": { "label": "Interest capitalised" }
   },
   "properties": {
     "advance": { "label": "Loan amount", "unit": "currency" }

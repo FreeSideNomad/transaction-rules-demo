@@ -16,8 +16,8 @@ describe('formatPositionAmount', () => {
     expect(formatPositionAmount(display, 'interest', '12.34567891', 'USD', true)).toBe(`USD${nb}12.345679`));
   test('shows a non-currency unit as money when rounded', () =>
     expect(formatPositionAmount(display, 'rate', '0.045', 'USD', false)).toBe(`USD${nb}0.05`));
-  test('shows an unrounded non-currency position as a capped decimal', () =>
-    expect(formatPositionAmount(display, 'rate', '0.045123456', 'USD', true)).toBe('0.045123'));
+  test('shows an unrounded position as money whatever unit an old document gave it: a position is always a currency amount', () =>
+    expect(formatPositionAmount(display, 'rate', '0.045123456', 'USD', true)).toBe(`USD${nb}0.045123`));
   test('shows an unknown or unit-less position as money', () => {
     expect(formatPositionAmount(display, 'plain', '5', 'USD', false)).toBe(`USD${nb}5.00`);
     expect(formatPositionAmount(display, 'plain', '5.123456', 'USD', true)).toBe(`USD${nb}5.123456`);

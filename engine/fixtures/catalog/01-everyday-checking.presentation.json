@@ -2,7 +2,7 @@
   "presentation_version": 1,
   "account_type": { "label": "Everyday interest-bearing checking account",
     "description": "An everyday consumer checking account earning tiered daily interest, paid on the last US business day of each month, with a monthly maintenance fee and standing orders capped at available funds." },
-  "positions": { "balance": { "label": "Balance", "unit": "currency" }, "accrued": { "label": "Interest earned", "unit": "currency" } },
+  "positions": { "balance": { "label": "Balance" }, "accrued": { "label": "Interest earned" } },
   "transaction_types": {
     "deposit": { "label": "Deposit" }, "withdrawal": { "label": "Withdrawal" },
     "standing_order_out": { "label": "Standing order" },

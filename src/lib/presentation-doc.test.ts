@@ -1,3 +1,4 @@
+import { upgradedPresentation as upgradedPresentationForTest } from './presentation-doc';
 import { describe, expect, test } from 'bun:test';
 import { draftNames, engineNamesOf, jsonPointer, prune, same } from './presentation-doc';
 
@@ -41,4 +42,13 @@ describe('presentation document helpers', () => {
     });
     expect(draftNames({ positions: 'no' })).toMatchObject({ name: '', positions: [], modes: ['live', 'forecast'], instalments: false });
   });
+});
+
+test('a unit saved on a position is dropped when a draft is read, and a property keeps its own', () => {
+  const stored = { presentation_version: 1, positions: { balance: { label: 'Balance', unit: 'currency' }, flag: { unit: 'number' } },
+    properties: { margin: { unit: 'percent' } } } as unknown as Parameters<typeof upgradedPresentationForTest>[0];
+  expect(upgradedPresentationForTest(stored) as unknown).toEqual({ presentation_version: 1,
+    positions: { balance: { label: 'Balance' }, flag: {} }, properties: { margin: { unit: 'percent' } } });
+  const clean = { presentation_version: 1, positions: { balance: { label: 'Balance' } } } as const;
+  expect(upgradedPresentationForTest(clean)).toBe(clean);
 });

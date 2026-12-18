@@ -15,8 +15,8 @@
       "text": "A position is a running total the engine keeps for each account. This product needs two.",
       "why": "Interest builds up in accrued_interest every day and moves into balance at month end, so the balance the customer sees only changes when interest is paid.",
       "build": [
-        { "kind": "position", "name": "balance", "label": "Balance", "unit": "currency", "replay_minimum": "0" },
-        { "kind": "position", "name": "accrued_interest", "label": "Accrued interest", "unit": "currency" }
+        { "kind": "position", "name": "balance", "label": "Balance", "replay_minimum": "0" },
+        { "kind": "position", "name": "accrued_interest", "label": "Accrued interest" }
       ] },
 
     { "id": "money", "screen": "studio:rules", "anchor": "transaction-types", "title": "Money in and out",

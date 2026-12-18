@@ -68,8 +68,9 @@ pub struct Tier {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Piece {
     Identity { description: String },
+    /// A position is always an amount in the account's currency: it has no unit.
     Position {
-        name: String, label: String, unit: String,
+        name: String, label: String,
         #[serde(default, skip_serializing_if = "Option::is_none")] replay_minimum: Option<String>,
     },
     Property { name: String, label: String, unit: String },
@@ -778,9 +779,9 @@ fn fraction(percent: &str) -> String {
 fn apply(piece: &Piece, c: &mut Value, p: &mut Value, calendars: &mut Vec<String>) {
     match piece {
         Piece::Identity { description } => p["account_type"]["description"] = json!(description),
-        Piece::Position { name, label, unit, replay_minimum } => {
+        Piece::Position { name, label, replay_minimum } => {
             push(c, "positions", json!(name));
-            p["positions"][name] = json!({ "label": label, "unit": unit });
+            p["positions"][name] = json!({ "label": label });
             if let Some(minimum) = replay_minimum {
                 c["replay_minimums"][name] = json!(minimum);
             }

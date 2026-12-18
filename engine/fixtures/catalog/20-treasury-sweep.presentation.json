@@ -3,9 +3,9 @@
   "account_type": { "label": "Treasury sweep",
     "description": "A corporate cash-management account that sweeps cash above a target balance into a yield-bearing reserve at the end of each shared US and German business day, pulls funds back when operating cash falls short, and accrues reserve yield every calendar day with a negotiated bonus rate added per account, an opening field (3.65% in the catalog example; 0 adds nothing)." },
   "positions": {
-    "operating": { "label": "Operating balance", "unit": "currency" },
-    "sweep_reserve": { "label": "Sweep reserve", "unit": "currency" },
-    "accrued": { "label": "Reserve yield accrued", "unit": "currency" }
+    "operating": { "label": "Operating balance" },
+    "sweep_reserve": { "label": "Sweep reserve" },
+    "accrued": { "label": "Reserve yield accrued" }
   },
   "properties": { "target_balance": { "label": "Target balance", "unit": "currency" } },
   "transaction_types": {

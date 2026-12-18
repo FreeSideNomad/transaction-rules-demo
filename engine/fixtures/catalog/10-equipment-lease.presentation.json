@@ -5,9 +5,9 @@
     "description": "German closed-end vehicle or equipment finance lease funded at cost less down payment, with daily lease interest, a monthly servicing fee added to the rental and a guaranteed residual buyout on the adjusted maturity business day. The residual is an opening field (15,000 in the catalog example), fixed as the final instalment on that date."
   },
   "positions": {
-    "lease_receivable": { "label": "Lease balance", "unit": "currency" },
-    "accrued": { "label": "Accrued lease interest", "unit": "currency" },
-    "fees_billed": { "label": "Servicing fees billed", "unit": "currency" }
+    "lease_receivable": { "label": "Lease balance" },
+    "accrued": { "label": "Accrued lease interest" },
+    "fees_billed": { "label": "Servicing fees billed" }
   },
   "properties": {
     "capex": { "label": "Equipment cost", "unit": "currency" },

@@ -2390,23 +2390,19 @@
       "positions": [
         {
           "label": "Principal",
-          "name": "principal",
-          "unit": "currency"
+          "name": "principal"
         },
         {
           "label": "Interest earned",
-          "name": "accrued",
-          "unit": "currency"
+          "name": "accrued"
         },
         {
           "label": "Paid out at maturity",
-          "name": "payouts",
-          "unit": "currency"
+          "name": "payouts"
         },
         {
           "label": "Early withdrawal penalties",
-          "name": "penalties",
-          "unit": "currency"
+          "name": "penalties"
         }
       ],
       "properties": [],
@@ -2596,20 +2592,16 @@
       },
       "positions": {
         "accrued": {
-          "label": "Interest earned",
-          "unit": "currency"
+          "label": "Interest earned"
         },
         "payouts": {
-          "label": "Paid out at maturity",
-          "unit": "currency"
+          "label": "Paid out at maturity"
         },
         "penalties": {
-          "label": "Early withdrawal penalties",
-          "unit": "currency"
+          "label": "Early withdrawal penalties"
         },
         "principal": {
-          "label": "Principal",
-          "unit": "currency"
+          "label": "Principal"
         }
       },
       "presentation_version": 1,

@@ -1952,18 +1952,15 @@
       "positions": [
         {
           "label": "Outstanding principal",
-          "name": "principal",
-          "unit": "currency"
+          "name": "principal"
         },
         {
           "label": "Accrued interest",
-          "name": "accrued",
-          "unit": "currency"
+          "name": "accrued"
         },
         {
           "label": "Interest charged",
-          "name": "interest_capitalized",
-          "unit": "currency"
+          "name": "interest_capitalized"
         }
       ],
       "properties": [
@@ -2205,16 +2202,13 @@
       },
       "positions": {
         "accrued": {
-          "label": "Accrued interest",
-          "unit": "currency"
+          "label": "Accrued interest"
         },
         "interest_capitalized": {
-          "label": "Interest charged",
-          "unit": "currency"
+          "label": "Interest charged"
         },
         "principal": {
-          "label": "Outstanding principal",
-          "unit": "currency"
+          "label": "Outstanding principal"
         }
       },
       "presentation_version": 1,

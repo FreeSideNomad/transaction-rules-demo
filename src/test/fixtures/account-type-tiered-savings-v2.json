@@ -336,13 +336,11 @@
     "positions": [
       {
         "label": "Balance",
-        "name": "balance",
-        "unit": "currency"
+        "name": "balance"
       },
       {
         "label": "Interest earned",
-        "name": "accrued",
-        "unit": "currency"
+        "name": "accrued"
       }
     ],
     "properties": [
@@ -521,12 +519,10 @@
     },
     "positions": {
       "accrued": {
-        "label": "Interest earned",
-        "unit": "currency"
+        "label": "Interest earned"
       },
       "balance": {
-        "label": "Balance",
-        "unit": "currency"
+        "label": "Balance"
       }
     },
     "presentation_version": 1,
