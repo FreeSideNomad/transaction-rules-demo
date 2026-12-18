@@ -69,8 +69,8 @@ export function RulesSection(props: SectionProps) {
     { key: 'label', header: 'Label', width: '28%', cell: t => <TextCell label={'Label of ' + t.name} tour={`transaction-type:${t.name}:label`} readOnly={readOnly}
       value={p?.transaction_types?.[t.name]?.label ?? ''} pointer={`/transaction_types/${t.name}/label`}
       onCommit={value => patchLabel(t.name, { label: value || undefined })} /> },
-    { key: 'accrual', header: 'Accrual', width: '12%', cell: t => <input type="checkbox" aria-label={'Accrual of ' + t.name} data-tour={`transaction-type:${t.name}:accrual`} disabled={readOnly}
-      checked={Boolean(p?.transaction_types?.[t.name]?.accrual)} onChange={event => patchLabel(t.name, { accrual: event.target.checked || undefined })} /> },
+    { key: 'accrual', header: 'Accrual', width: '12%', cell: t => <label className="studio-check-cell"><input type="checkbox" aria-label={'Accrual of ' + t.name} data-tour={`transaction-type:${t.name}:accrual`} disabled={readOnly}
+      checked={Boolean(p?.transaction_types?.[t.name]?.accrual)} onChange={event => patchLabel(t.name, { accrual: event.target.checked || undefined })} /></label> },
     { key: 'outside', header: 'Posted from outside', width: '20%', cell: t => <span>{names ? (names.externalTypes.includes(t.name) ? 'Yes' : 'No') : ''}</span> },
     { key: 'details', header: 'Details', width: '12%', cell: t => <Button type="button" variant="outline" size="sm" aria-label={'Details of ' + t.name} data-tour={`transaction-type:${t.name}:details`}
       onClick={() => setPanel({ kind: 'type', name: t.name })}>Details</Button> },

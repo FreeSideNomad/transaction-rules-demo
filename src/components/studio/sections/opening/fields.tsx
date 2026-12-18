@@ -29,8 +29,8 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
     { key: 'unit', header: 'Unit', width: '11%', cell: (f, i) => <select aria-label={'Unit of ' + f.id} data-tour={`opening-field:${f.id}:unit`} value={f.unit ?? ''} disabled={readOnly}
       onChange={event => patch(i, { unit: (event.target.value || undefined) as Field['unit'] })}>
       <option value="">None</option>{UNITS.map(unit => <option key={unit} value={unit}>{unit}</option>)}</select> },
-    { key: 'required', header: 'Required', width: '8%', cell: (f, i) => <input type="checkbox" aria-label={'Required for ' + f.id} data-tour={`opening-field:${f.id}:required`} disabled={readOnly}
-      checked={Boolean(f.required)} onChange={event => patch(i, { required: event.target.checked || undefined })} /> },
+    { key: 'required', header: 'Required', width: '8%', cell: (f, i) => <label className="studio-check-cell"><input type="checkbox" aria-label={'Required for ' + f.id} data-tour={`opening-field:${f.id}:required`} disabled={readOnly}
+      checked={Boolean(f.required)} onChange={event => patch(i, { required: event.target.checked || undefined })} /></label> },
     { key: 'limits', header: 'Limits', width: '16%', cell: (f, i) => <span className="studio-limits">
       <TextCell label={'Minimum of ' + f.id} tour={`opening-field:${f.id}:min`} value={f.min ?? ''} readOnly={readOnly} inputMode="decimal" pointer={`/opening/fields/${i}/min`} onCommit={min => patch(i, { min })} />
       <TextCell label={'Maximum of ' + f.id} value={f.max ?? ''} readOnly={readOnly} inputMode="decimal" pointer={`/opening/fields/${i}/max`} onCommit={max => patch(i, { max })} />
