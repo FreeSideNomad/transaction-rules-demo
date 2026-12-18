@@ -13,6 +13,7 @@
 .studio-table th { color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; background: var(--surface); border-bottom: 1px solid var(--line); padding: 7px 10px; }
 .studio-table td { padding: 4px 6px; border-bottom: 1px solid #e1e9f1; vertical-align: top; }
 .studio-table .numeric { text-align: right; }
+.studio-table td.numeric, .studio-table th.numeric { white-space: nowrap; }
 /* Not a checkbox: its one size is set in styles.css. */
 .studio-table input:not([type="checkbox"]), .studio-table select { border-color: transparent; background: transparent; min-height: 32px; }
 .studio-table input:hover, .studio-table select:hover { border-color: var(--line); }
@@ -98,7 +99,7 @@
 .studio-rate-preview p { margin: 0; }
 .studio-muted { color: var(--muted); }
 .studio-cals { display: flex; flex-wrap: wrap; gap: 4px 10px; }
-.studio-cals label { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
+.studio-cals label, .studio-panel-fields .studio-cals label { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
 .studio-cal-default { display: flex; align-items: center; gap: 8px; padding: 10px 16px 0; font-size: 13px; }
 .studio-preview-row { padding: 10px 16px 14px; display: grid; gap: 6px; border-top: 1px solid var(--line); }
 .studio-preview-row h3 { margin: 0; font-size: 13px; }
@@ -130,7 +131,10 @@
 .expression-tools { display: flex; flex-wrap: wrap; gap: 4px; }
 /* A formula in a table row: read-only chips that wrap inside the cell, with nothing to press. */
 .expression-summary { min-height: 0; padding: 4px 0; }
-.studio-table td { overflow-wrap: anywhere; }
+/* Text in a cell wraps at word ends rather than running into the next column (the app's tables do not wrap). */
+.studio-table th, .studio-table td { white-space: normal; overflow-wrap: break-word; }
+/* A table of read-only summaries keeps readable columns and scrolls sideways on a narrow screen. */
+.studio-table-wide { min-width: 760px; }
 .studio-expression-valid { color: #1d6a35; font-size: 12px; }
 .expression-menu { max-height: 320px; overflow: auto; }
 .expression-menu-title { padding: 6px 10px 2px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }

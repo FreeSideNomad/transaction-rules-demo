@@ -25,9 +25,11 @@ function RowMenu({ label, items, tour }: { label: string; items: MenuItem[]; tou
   </DropdownMenu.Root>;
 }
 
-export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, rowMenuTour, onAdd, addLabel = 'Add', addTour, rowMenu, readOnly, empty }:
+export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, rowMenuTour, onAdd, addLabel = 'Add', addTour, rowMenu, readOnly, empty, wide }:
   { label: string; columns: Column<Row>[]; rows: Row[]; rowKey: (row: Row, i: number) => string; rowTour?: (row: Row) => string; rowMenuTour?: (row: Row) => string;
-    onAdd?: () => void; addLabel?: string; addTour?: string; rowMenu?: (row: Row, i: number) => MenuItem[]; readOnly?: boolean; empty?: ReactNode }) {
+    onAdd?: () => void; addLabel?: string; addTour?: string; rowMenu?: (row: Row, i: number) => MenuItem[]; readOnly?: boolean; empty?: ReactNode;
+    /** Read-only summaries that need room: the table keeps a minimum width and scrolls sideways when the screen is narrower. */
+    wide?: boolean }) {
   const onKeyDown = (event: KeyboardEvent<HTMLTableSectionElement>) => {
     const input = event.target as HTMLElement;
     if (!(input instanceof HTMLInputElement || input instanceof HTMLSelectElement)) return;
@@ -43,7 +45,7 @@ export function EditableTable<Row>({ label, columns, rows, rowKey, rowTour, rowM
   };
   const add = onAdd && !readOnly && <Button type="button" variant="outline" onClick={onAdd} data-tour={addTour}><Plus />{addLabel}</Button>;
   if (!rows.length && empty) return <div className="studio-empty">{empty}{add}</div>;
-  return <div className="table-scroll"><table className="studio-table" aria-label={label}>
+  return <div className="table-scroll"><table className={wide ? 'studio-table studio-table-wide' : 'studio-table'} aria-label={label}>
     <thead><tr>{columns.map(c => <th key={c.key} scope="col" style={{ width: c.width }} className={c.numeric ? 'numeric' : undefined}>{c.header}</th>)}
       {rowMenu && !readOnly && <th scope="col" style={{ width: '48px' }}><span className="sr-only">Actions</span></th>}</tr></thead>
     <tbody onKeyDown={onKeyDown}>{rows.map((row, i) => <tr key={rowKey(row, i)} data-tour={rowTour?.(row)}>

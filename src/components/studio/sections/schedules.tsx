@@ -271,7 +271,7 @@ export function SchedulesSection(props: SectionProps) {
   return <>
     <SectionCard title="Schedule types" tour="schedules"
       summary="When recurring dates fall, and which calendars move them off non-business days.">
-      <EditableTable label="Schedule types" columns={columns} rows={c.schedule_types} rowKey={(_, i) => String(i)}
+      <EditableTable label="Schedule types" wide columns={columns} rows={c.schedule_types} rowKey={(_, i) => String(i)}
         rowTour={s => 'schedule:' + s.name} readOnly={readOnly} empty="No schedules yet." addLabel="Add schedule" addTour="schedules:add"
         onAdd={() => edit(cc => ({ configuration: addSchedule(cc) }))}
         rowMenu={(s, i) => [{ label: 'Delete', disabled: usedBy(s.name).length > 0, reason: 'Used by ' + usedBy(s.name).join(', '),

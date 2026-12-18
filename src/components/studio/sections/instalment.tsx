@@ -73,7 +73,7 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
         </div>}
     </SectionCard>
     <SectionCard title="Constraints" tour="constraints" summary="What must hold for every posting. The message is shown when a rule fails.">
-      <EditableTable label="Constraints" columns={columns} rows={constraints} rowKey={(_, i) => String(i)} readOnly={readOnly}
+      <EditableTable label="Constraints" wide columns={columns} rows={constraints} rowKey={(_, i) => String(i)} readOnly={readOnly}
         rowTour={r => `constraint:${r.name}`} empty="No constraints yet." addLabel="Add constraint" addTour="constraints:add"
         onAdd={() => edit(cc => ({ configuration: setConstraints(cc, [...(cc.constraints ?? []), { name: 'constraint' + ((cc.constraints?.length ?? 0) + 1), expression: 'true', reason: '' }]) }))}
         rowMenu={(_, i) => [{ label: 'Delete', onSelect: () => edit(cc => ({ configuration: setConstraints(cc, (cc.constraints ?? []).filter((_, at) => at !== i)) })) }]} />

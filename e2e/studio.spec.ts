@@ -225,6 +225,22 @@ async function chooseYear(page: Page, year: number) {
 test('a holiday and a new default made in a draft publish as calendar revisions with the Account Type, and the seeded account stays', async ({ page }) => {
   // One publish carries the calendar edits of what were two journeys (the new calendar now publishes with the savings journey).
   await openDraft(page, 'calendar-mortgage-v1', /Schedules/);
+  // The Schedule types summary keeps every cell's text inside its own column, at desktop width and scrolled sideways at 375 px.
+  const spills = () => page.getByRole('table', { name: 'Schedule types' }).locator('td, th').evaluateAll(cells =>
+    cells.filter(cell => cell.scrollWidth > cell.clientWidth + 1).map(cell => cell.textContent));
+  await expect(page.getByRole('table', { name: 'Schedule types' })).toContainText('Next Business Day This Month Or Previous');
+  expect(await spills()).toEqual([]);
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await spills()).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // In the details modal a calendar's checkbox sits beside its name, not above it.
+  await page.locator('[data-tour="schedule:interest:details"]').click();
+  const tick = page.locator('[data-tour="schedule:interest:calendar:bank_fixture"]');
+  const [tickBox, tickLabel] = [(await tick.boundingBox())!, (await tick.locator('xpath=..').boundingBox())!];
+  expect(tickLabel.height).toBeLessThan(30);
+  expect(tickBox.width).toBe(16);
+  await page.locator('[data-tour="studio:panel:close"]').click();
+  await page.setViewportSize({ width: 1280, height: 720 });
   const card = page.locator('[data-tour="calendar:bank_fixture"]');
   await expect(card).toContainText('Bound: revision 1');
   await card.locator('[data-tour="calendar:bank_fixture:edit"]').click();
