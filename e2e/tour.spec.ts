@@ -237,7 +237,7 @@ test('the card tour plays with Next and prefills the late-fee waiver', async ({ 
       await expect(card).toContainText('2 of 7');
     }
     // After the day ends the waiver has lapsed: the 15 February fee is on the card.
-    if (i === 5) await expect(page.locator('[data-tour="position:fees"] strong')).toHaveText(/^USD\s35\.00$/);
+    if (i === 5) await expect(page.locator('[data-tour="position:fees"] strong')).toHaveText(/^35\.00$/);
     // The waterfall step: the payment is the newest row. Page to it and open its postings in the order the text names.
     if (i === 6) {
       const pager = page.locator('.panel-footer').filter({ hasText: /Page \d+ of \d+/ });
@@ -245,8 +245,8 @@ test('the card tour plays with Next and prefills the late-fee waiver', async ({ 
       const row = page.locator('[data-tour="ledger"] tr').filter({ hasText: 'Triggered postings (5)' });
       await row.locator('summary').filter({ hasText: 'Triggered postings' }).click();
       await expect(row.locator('li')).toHaveText([
-        /^Payment to billed interest USD\s24\.98/, /^Payment to fees USD\s35\.00/, /^Payment to cash advances USD\s0\.00/,
-        /^Payment to purchases USD\s440\.02/, /^Payment to balance transfers USD\s0\.00/,
+        /^Payment to billed interest 24\.98/, /^Payment to fees 35\.00/, /^Payment to cash advances 0\.00/,
+        /^Payment to purchases 440\.02/, /^Payment to balance transfers 0\.00/,
       ]);
     }
     await press(card, 'Next');

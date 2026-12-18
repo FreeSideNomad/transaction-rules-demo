@@ -185,6 +185,8 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     primary={action.kind === 'forecast' && preview ? undefined
       : { label: primaryLabels[action.kind as keyof typeof primaryLabels], form: formId }}
     secondary={action.kind === 'forecast' ? undefined : { label: 'Preview', onClick: () => void previewOnly() }}>
+    {/* Named before anything is submitted: the dialog hides the account's header, and a post needs no preview. */}
+    <AmountsIn currency={currency} />
     {/* onChange, not onInput: re-rendering between the two would put a select back to its old value. */}
     {action.kind === 'override' && overrideOptions ? <AccountOverrideForm options={overrideOptions} openedOn={snapshot.openedOn}
       effectiveDate={asOf ?? snapshot.openedOn} formId={formId} formRef={formRef} build={builder} initial={initial}
@@ -214,7 +216,6 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     </form>}
     {result && <section className="dialog-preview" data-tour="dialog:preview-result">
       <div className="dialog-preview-head"><h3>Preview</h3>{result.mode === 'live' && <span className="date-text">{result.businessDate}</span>}</div>
-      <AmountsIn currency={currency} />
       {forecast && snapshot.mode === 'live' ? <>
         <h4>Today</h4>
         <PositionSummary positions={result.positions} display={display} />

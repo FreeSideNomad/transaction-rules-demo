@@ -51,13 +51,16 @@ export function DetailsModal({ title, open, onClose, children }: { title: string
     return () => { opener.current?.focus(); };
   }, [open]);
   if (!open) return null;
-  return <Dialog.Root open onOpenChange={next => { if (!next) onClose(); }}>
+  // A press outside or Escape unmounts the dialog without blurring the field being typed in, and a field commits
+  // on blur: blur it first, so an edit in progress is kept however the modal is closed.
+  const close = () => { const active = document.activeElement; if (active instanceof HTMLElement && active.closest('.studio-modal')) active.blur(); onClose(); };
+  return <Dialog.Root open onOpenChange={next => { if (!next) close(); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="studio-modal-overlay" />
       <Dialog.Content className="studio-modal" aria-describedby={undefined} onOpenAutoFocus={event => { event.preventDefault(); closeButton.current?.focus(); }}
         onCloseAutoFocus={event => event.preventDefault()}>
         <div className="studio-panel-head"><Dialog.Title asChild><h2>{title}</h2></Dialog.Title>
-          <Button ref={closeButton} type="button" variant="ghost" size="icon-sm" aria-label={'Close ' + title} data-tour="studio:panel:close" onClick={onClose}><X /></Button></div>
+          <Button ref={closeButton} type="button" variant="ghost" size="icon-sm" aria-label={'Close ' + title} data-tour="studio:panel:close" onClick={close}><X /></Button></div>
         <div className="studio-modal-body">{children}</div>
       </Dialog.Content>
     </Dialog.Portal>

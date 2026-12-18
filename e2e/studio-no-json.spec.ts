@@ -22,7 +22,6 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   await page.getByLabel('New name for position1').fill('balance');
   await page.getByLabel('New name for position1').press('Enter');
   await commit(positions.getByLabel('Label of balance'), 'Balance');
-  await positions.getByLabel('Unit of balance').selectOption('currency');
 
   // Rates: a table with one effective date and one tier, 0 to 1,000,000 at 2%.
   await nav.getByRole('link', { name: 'Rates' }).click();

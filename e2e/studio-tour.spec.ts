@@ -47,7 +47,6 @@ test('a visitor builds the first steps by hand and from the keyboard, a reload r
   await expect(card).toContainText('0 of 2 done');
   await page.locator('[data-tour="position:balance:label"]').fill('Balance');
   await page.locator('[data-tour="position:balance:label"]').press('Enter');
-  await page.locator('[data-tour="position:balance:unit"]').selectOption('currency');
   await page.locator('[data-tour="position:balance:replay-minimum"]').fill('0');
   await page.locator('[data-tour="position:balance:replay-minimum"]').press('Enter');
   await expect(card).toContainText('1 of 2 done');

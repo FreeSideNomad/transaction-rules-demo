@@ -32,6 +32,23 @@ test('a schedule row is read-only, and its details open in a modal with the edit
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
+test('a formula still being typed is kept when the modal is closed with Escape', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/tiered-savings-v2/edit', studioWith());
+  await screen.findByTestId('studio:draft-state');
+  await user.click(within(screen.getByRole('navigation', { name: 'Draft sections' })).getByRole('link', { name: /Schedules/ }));
+  const row = await screen.findByTestId('schedule:daily');
+  await user.click(within(row).getByRole('button', { name: 'Details of daily' }));
+  const interval = within(await screen.findByTestId('schedule:daily:interval'));
+  await user.click(interval.getByRole('button', { name: 'Show as text' }));
+  const input = interval.getByRole('textbox');
+  await user.clear(input);
+  await user.type(input, '3');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await waitFor(() => expect(within(screen.getByTestId('schedule:daily')).getByRole('group', { name: 'Every of daily' })).toHaveTextContent('3'));
+});
+
 test('a calendar\'s holidays open in the details modal', async () => {
   const user = userEvent.setup({ delay: null });
   renderStudio('#/studio/account-types/calendar-mortgage-v1?section=schedules', studioApi());
