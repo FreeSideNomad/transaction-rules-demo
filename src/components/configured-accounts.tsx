@@ -3,8 +3,8 @@ import { EffectiveTerms } from './effective-terms';
 import { Badge, TermGroup, TermList, TermRow, TermSection } from './term-list';
 import { DropdownMenu } from 'radix-ui';
 import { Check, ChevronDown } from 'lucide-react';
-import { formatMoney, normalizeDecimal } from '../lib/account-money';
-import { Money } from './money';
+import { formatAmount, normalizeDecimal } from '../lib/account-money';
+import { AmountsIn, Money } from './money';
 import {
   formatUnitValue, groupRules, isAccrual, labelOf, originLabels, originOf, positionLabel, propertyLabel, ruleKindLabel, ruleLabel, sourceLabel, transactionLabel,
   type Display, type Origin,
@@ -49,12 +49,13 @@ function summaryInstalment(display: Display, snapshot: AccountView) {
 }
 
 /** A unit value, with money wrapped so it stays on one line in tabular figures. */
-function UnitValue({ value, unit, currency }: { value: string; unit: string | undefined; currency: string }) {
-  return unit === 'currency' ? <Money amount={value} currency={currency} /> : <>{formatUnitValue(value, unit, currency)}</>;
+/** A value of the account in its unit. A currency value is the number alone: the screen names the currency once. */
+function UnitValue({ value, unit }: { value: string; unit: string | undefined }) {
+  return unit === 'currency' ? <Money amount={value} /> : <>{formatUnitValue(value, unit)}</>;
 }
 
-function DerivedTerms({ display, opening, currency }: {
-  display: Display; opening: NonNullable<PreviewResource['opening']>; currency: string;
+function DerivedTerms({ display, opening }: {
+  display: Display; opening: NonNullable<PreviewResource['opening']>;
 }) {
   const { inputs, steps } = opening;
   const solved = steps.some(step => step.kind === 'solve');
@@ -63,7 +64,7 @@ function DerivedTerms({ display, opening, currency }: {
       const value = inputs.properties?.[name];
       // A zero the recipe fixes ahead of a solve is a placeholder for the solved instalment, not a term.
       const placeholder = solved && display.opening.properties[name]?.source === 'fixed' && value !== undefined && /^0*(\.0*)?$/.test(value);
-      return value === undefined || placeholder ? [] : [{ label, value: <UnitValue value={value} unit={unit} currency={currency} /> }];
+      return value === undefined || placeholder ? [] : [{ label, value: <UnitValue value={value} unit={unit} /> }];
     }),
     ...display.dates.flatMap(({ name, label }) => {
       const value = inputs.dates?.[name];
@@ -72,7 +73,7 @@ function DerivedTerms({ display, opening, currency }: {
   ];
   const posting = inputs.opening_posting;
   if (posting) {
-    terms.push({ label: transactionLabel(display, posting.transaction_type), value: <Money amount={posting.amount} currency={currency} /> });
+    terms.push({ label: transactionLabel(display, posting.transaction_type), value: <Money amount={posting.amount} /> });
   }
   if (inputs.calendars?.length) {
     terms.push({ label: 'Account calendars', value: inputs.calendars.map(name => labelOf(display.opening.calendars.available, name)).join(', ') });
@@ -85,20 +86,20 @@ function DerivedTerms({ display, opening, currency }: {
 }
 
 /** What the opening's schedule looks like, before the account is opened. */
-function OpeningSchedule({ instalments, currency }: { instalments: Instalment[]; currency: string }) {
+function OpeningSchedule({ instalments }: { instalments: Instalment[] }) {
   if (!instalments.length) return null;
   const [first] = instalments;
   const last = instalments[instalments.length - 1];
   return <>
     <h3>Schedule preview</h3>
     <dl className="posting-facts">
-      <div><dt>First instalment</dt><dd><Money amount={first.amount} currency={currency} /></dd></div>
+      <div><dt>First instalment</dt><dd><Money amount={first.amount} /></dd></div>
       <div><dt>Instalments</dt><dd>{instalments.length}, from {first.date} to {last.date}</dd></div>
     </dl>
     <div className="table-scroll"><table>
       <thead><tr><th>Due date</th><th className="numeric">Amount</th></tr></thead>
       <tbody>{instalments.slice(0, 3).map(row => <tr key={row.date}>
-        <td className="date-text">{row.date}</td><td className="numeric">{formatMoney(row.amount, currency)}</td>
+        <td className="date-text">{row.date}</td><td className="numeric">{formatAmount(row.amount)}</td>
       </tr>)}</tbody>
     </table></div>
   </>;
@@ -171,13 +172,13 @@ export function OpenConfiguredAccount({ revision, api }: { revision: string; api
     {display && <OpeningForm display={display} busy={busy} errors={fieldErrors} onEdit={clear} submitTour="opening:review"
       onSubmit={(label, form) => void review(label, form)} />}
     {display && candidate && snapshot && <section className="panel">
-      <div className="panel-head"><h2>Opening preview</h2></div>
+      <div className="panel-head"><h2>Opening preview</h2><AmountsIn currency={snapshot.currency} /></div>
       <div className="panel-body">
-        <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} />
-        {candidate.preview.opening && <DerivedTerms display={display} opening={candidate.preview.opening} currency={snapshot.currency} />}
-        {hasSchedule(snapshot) && <OpeningSchedule instalments={instalmentsOf(snapshot)} currency={snapshot.currency} />}
+        <PositionSummary positions={snapshot.positions} display={display} />
+        {candidate.preview.opening && <DerivedTerms display={display} opening={candidate.preview.opening} />}
+        {hasSchedule(snapshot) && <OpeningSchedule instalments={instalmentsOf(snapshot)} />}
       </div>
-      {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} display={display} currency={snapshot.currency} />}
+      {snapshot.mode === 'live' && <PostingTable rows={snapshot.postings} display={display} />}
       <div className="panel-footer"><Button type="button" disabled={busy} data-tour="opening:confirm"
         onClick={event => { event.currentTarget.focus(); setConfirming(true); }}>Open account</Button></div>
     </section>}
@@ -287,16 +288,16 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
       {snapshot.mode === 'live' && hasSchedule(snapshot) && <a data-tour="nav:schedule" href={configuredAccountPath(id) + '/schedule'} aria-current={section === 'schedule' ? 'page' : undefined}>Schedule</a>}
     </nav>
     <AccountAlert error={error} />
-    <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured
+    <PositionSummary positions={snapshot.positions} display={display} featured
       instalment={summaryInstalment(display, snapshot)} />
     {!section && charts && (chart === undefined ? <div className="panel chart-skeleton" aria-hidden="true" />
       : chart === 'failed' ? <p className="panel panel-body chart-error">The chart could not be loaded. <button type="button" onClick={() => { setChart(undefined); setChartAttempt(n => n + 1); }}>Retry</button></p>
         : chart !== 'none' && <div className="panel account-chart-panel"><div className="panel-body">
-          <AccountChart id={id} chart={chart} currency={snapshot.currency}
+          <AccountChart id={id} chart={chart}
             live={snapshot.mode === 'live'} hasSchedule={snapshot.mode === 'live' && hasSchedule(snapshot)} onNavigate={() => setJumps(n => n + 1)} /></div></div>)}
     {section === 'compare' && snapshot.mode === 'live' && <div data-tour="comparison"><AccountComparisonSection id={id} revision={product.product_revision}
       display={display} currency={snapshot.currency} positions={snapshot.positions} other={other} api={api} /></div>}
-    {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable key={at} rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} at={at} />}
+    {section === 'schedule' && snapshot.mode === 'live' && hasSchedule(snapshot) && <ScheduleTable key={at} rows={instalmentsOf(snapshot)} display={display} at={at} />}
     {section === 'terms' && <section className="panel">
       <div className="panel-head"><h2>Account terms</h2>
         {/* The action dialogs take their dates from this one. */}
@@ -308,7 +309,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
         <TermSection title="Account properties">
           <div className="term-details">{terms.properties.map(property => {
             const unit = display.properties.find(item => item.name === property.name)?.unit;
-            const shown = (value: string) => <UnitValue value={value} unit={unit} currency={snapshot.currency} />;
+            const shown = (value: string) => <UnitValue value={value} unit={unit} />;
             return <details key={property.name} className="term-detail">
               <summary><span className="term-name">{propertyLabel(display, property.name)}</span>
                 <span className="term-value numeric">{property.active ? shown(property.active.value) : '—'}</span></summary>
@@ -331,7 +332,7 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
               name={ruleLabel(display, rule.name)} badges={<Badge>{sourceLabel(rule.source)}</Badge>} />)}</TermList>
           </TermGroup>)}
         </TermSection>
-        <EffectiveTerms terms={terms} display={display} currency={snapshot.currency} />
+        <EffectiveTerms terms={terms} display={display} />
       </div>}
     </section>}
     {editor && (!overriding || terms) && <AccountActionDialog key={editor.id} action={editor} account={loaded} api={api} asOf={termsDate}
@@ -349,9 +350,9 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
     {appliedOverride && <section className="panel">
       <div className="panel-head"><h2>Override applied</h2><span>{appliedOverride.period}</span></div>
       {snapshot.mode === 'live' && (appliedRows.length > 0
-        ? <PostingTable rows={appliedRows} allRows={snapshot.postings} display={display} currency={snapshot.currency} operations={snapshot.operations} />
+        ? <PostingTable rows={appliedRows} allRows={snapshot.postings} display={display} operations={snapshot.operations} />
         : <p className="panel-body">This effective period changed no posted transactions.</p>)}
-      {overrideComparison && <OverrideSchedule {...overrideComparison} currency={snapshot.currency} />}
+      {overrideComparison && <OverrideSchedule {...overrideComparison} />}
     </section>}
     {!section && (snapshot.mode === 'live' ? <section className="panel" data-tour="ledger">
       <div className="panel-head"><h2>Posting history</h2>
@@ -384,9 +385,9 @@ export function ConfiguredAccountDetail({ id, api, section: requested, other, pe
           Show accruals
         </label>}
       </div>
-      <PostingTable rows={visiblePostings} allRows={snapshot.postings} display={display} operations={snapshot.operations} traces={traces} currency={snapshot.currency}
+      <PostingTable rows={visiblePostings} allRows={snapshot.postings} display={display} operations={snapshot.operations} traces={traces}
         empty={snapshot.postings.length ? 'No postings match the filters.' : 'No postings.'} />
-    </section> : <ScheduleTable rows={instalmentsOf(snapshot)} display={display} currency={snapshot.currency} />)}
+    </section> : <ScheduleTable rows={instalmentsOf(snapshot)} display={display} />)}
   </>;
 }
 
@@ -403,7 +404,7 @@ function LedgerPeriod({ id, period, settled, jumps }: { id: string; period: { fr
 const scheduleHeadings: Record<string, string> = { due_date: 'Due date', status: 'Status', amount: 'Current' };
 
 /** The instalment schedule of an account with an instalment rule; posted rows are history. */
-function ScheduleTable({ rows, display, currency, at }: { rows: Instalment[]; display: Display; currency: string; at?: string }) {
+function ScheduleTable({ rows, display, at }: { rows: Instalment[]; display: Display; at?: string }) {
   const panel = useRef<HTMLElement>(null);
   // A jump from a projected chart point centres the first instalment of its period.
   useEffect(() => {
@@ -421,7 +422,7 @@ function ScheduleTable({ rows, display, currency, at }: { rows: Instalment[]; di
       {slot => <tr key={slot.date} data-date={slot.date} className={instalmentRowClass(slot)}>
         {display.schedule.columns.map(column => column === 'due_date' ? <td key={column} className="date-text">{slot.date}</td>
           : column === 'status' ? <td key={column}>{instalmentStatus(slot)}</td>
-            : <td key={column} className="numeric">{formatMoney(slot.amount, currency)}</td>)}
+            : <td key={column} className="numeric">{formatAmount(slot.amount)}</td>)}
       </tr>}
     </PagedRows>
   </section>;

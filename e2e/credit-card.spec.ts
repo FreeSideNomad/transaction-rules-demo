@@ -26,7 +26,7 @@ async function expectOneLineTile(page: Page, index: number) {
 
 const metric = (page: Page, name: string) => page.locator('.metrics section').filter({ hasText: name }).locator('strong');
 
-test('the revolving card shows its figures as right-aligned ISO-code amounts, takes a payment through a dialog that traps focus and shows a refusal, lists what the payment triggered, keeps it after a reload and runs day ends', async ({ page }) => {
+test('the revolving card names its currency once and shows its figures as right-aligned amounts, takes a payment through a dialog that traps focus and shows a refusal, lists what the payment triggered, keeps it after a reload and runs day ends', async ({ page }) => {
   // The accounts list right-aligns its amounts as tabular figures.
   await page.goto('#/accounts');
   const cell = page.locator('tr').filter({ hasText: 'Revolving card' }).first().locator('td.numeric').first();
@@ -39,17 +39,17 @@ test('the revolving card shows its figures as right-aligned ISO-code amounts, ta
   await page.goto('#/accounts/credit-card');
   await expect(page.getByRole('heading', { name: 'Revolving card', level: 1, exact: true })).toBeVisible();
   await expect(page.getByText('Revolving credit card · USD · Business date 2026-12-31')).toBeVisible();
-  await expect(metric(page, 'Purchases')).toHaveText('USD 842.46');
-  await expect(metric(page, 'Cash advances')).toHaveText('USD 0.00');
+  await expect(metric(page, 'Purchases')).toHaveText('842.46');
+  await expect(metric(page, 'Cash advances')).toHaveText('0.00');
   await expect(page.locator('header.page-title').getByRole('button')).toHaveText([
     'Purchase', 'Cash advance', 'Balance transfer', 'Payment', 'Run day ends',
   ]);
-  // The overview tiles show ISO-code amounts on one right-aligned line.
+  // The overview tiles show amounts without a code, on one right-aligned line: the header above names the currency once.
   const count = await tiles(page).count();
   expect(count).toBeGreaterThan(0);
   for (let i = 0; i < count; i += 1) {
     const text = ((await tiles(page).nth(i).textContent()) ?? '').replace(/ /g, ' ');
-    expect(text).toMatch(/^USD -?[\d,]+\.\d{2,6}$/);
+    expect(text).toMatch(/^-?[\d,]+\.\d{2,6}$/);
     await expectOneLineTile(page, i);
   }
   // The history right-aligns its amounts and shows no dollar sign.
@@ -99,7 +99,7 @@ test('the revolving card shows its figures as right-aligned ISO-code amounts, ta
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
   // The payment clears no interest, fees or cash advances, so all 100 goes to purchases.
-  await expect(metric(page, 'Purchases')).toHaveText('USD 742.46');
+  await expect(metric(page, 'Purchases')).toHaveText('742.46');
 
   // A year of history fills many pages: trace only the payment, so that the ledger lists payments and
   // what they triggered, and go to the last page, where the new payment is.
@@ -109,16 +109,16 @@ test('the revolving card shows its figures as right-aligned ISO-code amounts, ta
   await expect(payment).toContainText('2026-12-31');
   await payment.getByText('Triggered postings (5)').click();
   await expect(payment.locator('li')).toHaveText([
-    'Payment to billed interest USD 0.00',
-    'Payment to fees USD 0.00',
-    'Payment to cash advances USD 0.00',
-    'Payment to purchases USD 100.00 · Payment to allocate, Purchases',
-    'Payment to balance transfers USD 0.00',
+    'Payment to billed interest 0.00',
+    'Payment to fees 0.00',
+    'Payment to cash advances 0.00',
+    'Payment to purchases 100.00 · Payment to allocate, Purchases',
+    'Payment to balance transfers 0.00',
   ]);
   await expect(history.locator('tbody tr').filter({ hasText: 'Triggered by Payment' }).last()).toContainText('Payment to purchases');
 
   await page.reload();
-  await expect(metric(page, 'Purchases')).toHaveText('USD 742.46');
+  await expect(metric(page, 'Purchases')).toHaveText('742.46');
 
   // Run day ends goes through a dialog that says what it will run, and runs without a preview.
   await page.getByRole('button', { name: 'Run day ends', exact: true }).click();
@@ -229,7 +229,7 @@ test('a late-fee waiver on one card shows up when it is compared with its twin',
   await page.goto('#/accounts/credit-card');
   await expect(ledgerRow(page, /2027-01-15.*Late fee/)).toHaveCount(0);
   await page.goto('#/accounts/credit-card-twin');
-  await expect(await findRow(page, /2027-01-15.*Late fee/)).toContainText('USD 35.00');
+  await expect(await findRow(page, /2027-01-15.*Late fee/)).toContainText('35.00');
 
   // 3. Compare, from the card.
   await page.goto('#/accounts/credit-card');

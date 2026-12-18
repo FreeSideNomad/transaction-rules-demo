@@ -128,12 +128,12 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   await page.getByLabel('Loan amount').fill('200000');
   await page.getByRole('button', { name: 'Review opening' }).click();
   // The label stays attached to the renamed position: the opening preview shows it as a metric with the position's value.
-  await expect(page.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('USD 0.00');
+  await expect(page.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('0.00');
   await confirmOpening(page);
   await expect(page.getByText('Fixed-rate mortgage · revision 2')).toBeVisible();
   // The account opens and shows its solved schedule under the renamed position.
   await expect(page.getByRole('heading', { name: 'Instalment schedule' })).toBeVisible();
-  await expect(page.getByText('USD 1,104.76').first()).toBeVisible();
+  await expect(page.getByText('1,104.76', { exact: true }).first()).toBeVisible();
 });
 
 test('a month-end interest schedule and a savings constraint publish and read back', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { formatDecimal, formatMoney } from './account-money';
+import { formatAmount, formatDecimal, formatMoney } from './account-money';
 
 const nb = ' ';
 
@@ -39,4 +39,15 @@ describe('formatDecimal', () => {
   test('keeps short values as they are', () => expect(formatDecimal('5.25')).toBe('5.25'));
   test('honours a smaller cap', () => expect(formatDecimal('1.23456', 2)).toBe('1.23'));
   test('groups thousands', () => expect(formatDecimal('1234567.5')).toBe('1,234,567.5'));
+});
+
+describe('formatAmount', () => {
+  test('is the number alone, for a screen that names its one currency once', () => {
+    expect(formatAmount('1000')).toBe('1,000.00');
+    expect(formatAmount('-12.345')).toBe('-12.35');
+    expect(formatAmount('4.501200', { precision: 'full' })).toBe('4.5012');
+    expect(formatAmount('12.5', { signed: true })).toBe('+12.50');
+  });
+  test('is the number formatMoney puts after the code', () =>
+    expect(formatMoney('123456789012345.67', 'EUR')).toBe(`EUR${nb}${formatAmount('123456789012345.67')}`));
 });

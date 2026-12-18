@@ -95,6 +95,8 @@ h2 { font-size: 16px; font-weight: 730; letter-spacing: -.018em; }
 .search-field input { padding-left: 34px; }
 .select-field { min-width: 130px; }
 input, select, textarea { width: 100%; min-height: 37px; border: 1px solid #bacdde; border-radius: 6px; background: #fff; color: var(--ink); padding: 7px 9px; font-size: 13px; font-weight: 500; }
+/* Names the one currency of the amounts around it, where no account header does. */
+.amounts-in { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
 /* One small checkbox everywhere. The box stays small; its label (or its table cell) is what is easy to tap. */
 input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--primary); cursor: pointer; }
 input[type="checkbox"]:disabled, input[type="radio"]:disabled { cursor: not-allowed; }

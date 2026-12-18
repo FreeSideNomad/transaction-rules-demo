@@ -1,5 +1,5 @@
 import type { AccountMode, AccountPosting, AccountTypeDisplay } from '../account-api';
-import { formatDecimal, formatMoney, normalizeDecimal } from './account-money';
+import { formatAmount, formatDecimal, formatMoney, normalizeDecimal } from './account-money';
 import { displayModelName } from './model-name';
 
 export type Display = AccountTypeDisplay;
@@ -52,9 +52,11 @@ export function fromPercent(value: string) {
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 const decimalOrSame = (value: string) => DECIMAL.test(value) ? formatDecimal(value) : value;
 
-export function formatUnitValue(value: string, unit: string | undefined, currency: string): string {
+/** A value in its unit. A currency value carries its code only when `currency` is given: inside one account's
+ *  screens it is the number alone. */
+export function formatUnitValue(value: string, unit: string | undefined, currency?: string): string {
   switch (unit) {
-    case 'currency': return formatMoney(value, currency);
+    case 'currency': return currency ? formatMoney(value, currency) : formatAmount(value);
     case 'rate': {
       const percent = hundredfold(value);
       return percent === undefined ? decimalOrSame(value) : decimalOrSame(percent) + '%';

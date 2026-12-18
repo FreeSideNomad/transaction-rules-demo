@@ -25,14 +25,16 @@ test('lists the seeded demo accounts, each mortgage leading with its next paymen
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage', level: 1 })).toBeVisible();
   const first = page.locator('.metrics').first().locator('section').first();
   await expect(first).toContainText('Monthly payment');
-  await expect(first).toContainText('USD 2,761.79');
+  // Inside the account the amount carries no code: the header names the currency once.
+  await expect(first).toHaveText(/Monthly payment\s*2,761\.79$/);
+  await expect(page.locator('header.page-title')).toContainText('· USD ·');
   // And so does the forecast one's.
   await page.locator('a.back-link').click();
   await page.getByRole('link', { name: 'Open Fixed Mortgage · forecast', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Fixed Mortgage · forecast', level: 1 })).toBeVisible();
   const forecastFirst = page.locator('.metrics').first().locator('section').first();
   await expect(forecastFirst).toContainText('Monthly payment');
-  await expect(forecastFirst).toContainText('USD 2,761.79');
+  await expect(forecastFirst).toHaveText(/Monthly payment\s*2,761\.79$/);
 });
 
 test('a backdated deposit and a day end on savings survive a reload', { tag: '@cross' }, async ({ page }) => {
@@ -130,7 +132,7 @@ test('a saved mortgage scenario and an account override survive a reload', { tag
 
   await page.reload();
   await expect(fixedRow.getByRole('cell', { name: 'Fixed', exact: true })).toBeVisible();
-  await expect(fixedRow.getByRole('cell', { name: /USD 0\.00/ })).toBeVisible();
+  await expect(fixedRow.getByRole('cell', { name: '0.00', exact: true })).toBeVisible();
 
   // Override the interest rate table from the next year onward.
   await page.getByRole('link', { name: 'Terms', exact: true }).click();

@@ -68,6 +68,10 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
     await panel.getByRole('button', { name: 'Close' }).click();
   }
   await page.getByLabel('Accrual of interest').check();
+  // A checkbox is one small size everywhere (16 px), not the size of a text input; its cell is the easy target.
+  const accrual = page.getByLabel('Accrual of interest');
+  expect(await accrual.evaluate(box => [box.getBoundingClientRect().width, box.getBoundingClientRect().height])).toEqual([16, 16]);
+  expect(await accrual.evaluate(box => box.closest('label')!.getBoundingClientRect().height)).toBeGreaterThanOrEqual(32);
   await expect(page.locator('[data-tour="transaction-type:deposit"]')).toContainText('Yes');
   await page.getByRole('button', { name: 'Add rule' }).click();
   await page.getByRole('menuitem', { name: 'Scheduled' }).click();

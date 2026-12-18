@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import type { AccountChart as Chart } from '../account-api';
 import { areaStacks, businessIndex, chartSummary, clickTarget, compactTick, drawable, extent, nearestIndex, niceTicks } from '../lib/chart';
-import { formatMoney } from '../lib/account-money';
+import { formatAmount } from '../lib/account-money';
 
 // The plot is drawn in CSS pixels at its frame's width, so text keeps its size on a narrow screen.
 const WIDE = 720, NARROW = 480, LEFT = 48, TOP = 16;
@@ -60,10 +60,10 @@ function dateLabel(date: string, granularity: string) {
   return `${month} ${date.slice(2, 4)}`;
 }
 
-export function AccountChart({ id, chart, currency, live, hasSchedule, onNavigate }: {
+export function AccountChart({ id, chart, live, hasSchedule, onNavigate }: {
   /** Called on each jump, including one to the page's own address, where the hash does not change. */
   onNavigate?: () => void;
-  id: string; chart: Chart; currency: string;
+  id: string; chart: Chart;
   /** Only a live account's points lead to its ledger or schedule. */
   live: boolean; hasSchedule: boolean;
 }) {
@@ -185,7 +185,7 @@ export function AccountChart({ id, chart, currency, live, hasSchedule, onNavigat
     <div className="account-chart-card" data-testid="account-chart">
       <div className="account-chart-frame" ref={frameRef}>
         <svg ref={svgRef} className={navigable ? 'account-chart chart-navigable' : 'account-chart'} viewBox={`0 0 ${W} ${H}`} role="group" aria-roledescription="chart" tabIndex={0}
-          aria-label={chartSummary(chart, currency)}
+          aria-label={chartSummary(chart)}
           onPointerDown={move} onPointerMove={move} onPointerLeave={leave} onBlur={() => setActive(null)}
           onKeyDown={key} onClick={click}>
           <Defs prefix={prefix} count={Math.max(1, areas.length)} />
@@ -244,14 +244,14 @@ export function AccountChart({ id, chart, currency, live, hasSchedule, onNavigat
         </svg>
         {/* One persistent live region: it is announced reliably, unlike a node mounted per move. */}
         <div className="sr-only" role="status" aria-live="polite" data-testid="chart-live">
-          {point ? `${point.date}, ${point.projected ? 'Projected' : 'Posted'}. ${chart.series.map(series => `${series.label} ${formatMoney(point.values[series.id] ?? '0', currency)}`).join('; ')}` : ''}
+          {point ? `${point.date}, ${point.projected ? 'Projected' : 'Posted'}. ${chart.series.map(series => `${series.label} ${formatAmount(point.values[series.id] ?? '0')}`).join('; ')}` : ''}
         </div>
         {point && active !== null && (
           <div className="chart-tooltip" aria-hidden="true" ref={tipRef}>
             <strong>{point.date}</strong>
             <span>{point.projected ? 'Projected' : 'Posted'}</span>
             {chart.series.map(series => (
-              <div key={series.id}><span>{series.label}</span><span className="money">{formatMoney(point.values[series.id] ?? '0', currency)}</span></div>
+              <div key={series.id}><span>{series.label}</span><span className="money">{formatAmount(point.values[series.id] ?? '0')}</span></div>
             ))}
           </div>
         )}
@@ -287,7 +287,7 @@ export function AccountChart({ id, chart, currency, live, hasSchedule, onNavigat
               {chart.points.map(row => (
                 <tr key={row.date}>
                   <td>{row.date}</td>
-                  {chart.series.map(series => <td key={series.id} className="money">{formatMoney(row.values[series.id] ?? '0', currency)}</td>)}
+                  {chart.series.map(series => <td key={series.id} className="money">{formatAmount(row.values[series.id] ?? '0')}</td>)}
                   <td>{row.projected ? 'Projected' : 'Posted'}</td>
                 </tr>
               ))}

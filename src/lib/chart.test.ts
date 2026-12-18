@@ -69,19 +69,19 @@ test('the business-date index is the last posted point, or the opening for a for
 });
 
 test('the summary names each series at the business date and the projection end', () => {
-  expect(chartSummary(chart, 'USD')).toBe(
-    'Principal repaid USD 7,311.20, Payments USD 1,200.00, Balance USD 492,688.80 to 2026-12-31. Projected to 2027-12-31.');
+  expect(chartSummary(chart)).toBe(
+    'Principal repaid 7,311.20, Payments 1,200.00, Balance 492,688.80 to 2026-12-31. Projected to 2027-12-31.');
 });
 
 test('the summary stops after the business date without projected points', () => {
   const posted = { ...chart, points: chart.points.slice(0, 2) };
-  expect(chartSummary(posted, 'USD')).toBe(
-    'Principal repaid USD 7,311.20, Payments USD 1,200.00, Balance USD 492,688.80 to 2026-12-31.');
+  expect(chartSummary(posted)).toBe(
+    'Principal repaid 7,311.20, Payments 1,200.00, Balance 492,688.80 to 2026-12-31.');
 });
 
 test('the summary skips the limit series', () => {
   const limited = { ...chart, series: [...chart.series, { id: 'cap', label: 'Limit', kind: 'limit' as const }] };
-  expect(chartSummary(limited, 'USD')).not.toContain('Limit');
+  expect(chartSummary(limited)).not.toContain('Limit');
 });
 
 test('axis ticks are round numbers that cover the range', () => {

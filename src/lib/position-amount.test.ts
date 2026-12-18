@@ -18,6 +18,10 @@ describe('formatPositionAmount', () => {
     expect(formatPositionAmount(display, 'rate', '0.045', 'USD', false)).toBe(`USD${nb}0.05`));
   test('shows an unrounded position as money whatever unit an old document gave it: a position is always a currency amount', () =>
     expect(formatPositionAmount(display, 'rate', '0.045123456', 'USD', true)).toBe(`USD${nb}0.045123`));
+  test('is the number alone without a currency, for a screen that names the currency once', () => {
+    expect(formatPositionAmount(display, 'interest', '1234.5', undefined, false)).toBe('1,234.50');
+    expect(formatPositionAmount(display, 'interest', '12.34567891', undefined, true)).toBe('12.345679');
+  });
   test('shows an unknown or unit-less position as money', () => {
     expect(formatPositionAmount(display, 'plain', '5', 'USD', false)).toBe(`USD${nb}5.00`);
     expect(formatPositionAmount(display, 'plain', '5.123456', 'USD', true)).toBe(`USD${nb}5.123456`);

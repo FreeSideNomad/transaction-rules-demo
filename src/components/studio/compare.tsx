@@ -189,7 +189,7 @@ function SideCard({ which, side, state, other, result, bothLive }: {
         {side.error.diagnostics?.map((item, index) => <p key={index + item.path + item.code}><code>{item.path}</code> {item.message}</p>)}
       </div>}
       {snapshot && display && <>
-        <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} />
+        <PositionSummary positions={snapshot.positions} currency={currency} display={display} />
         {payments.length > 0 && <ul className="studio-payments" aria-label="Payments">
           {payments.map(item => <li key={item.key}><strong>{item.label}</strong> <span className="money">{item.text}</span></li>)}
         </ul>}
@@ -198,7 +198,7 @@ function SideCard({ which, side, state, other, result, bothLive }: {
         </ul>}
         {snapshot.mode === 'live'
           ? <>
-            <PostingTable rows={snapshot.postings.slice(0, SHOWN_POSTINGS)} allRows={snapshot.postings} display={display} currency={snapshot.currency}
+            <PostingTable rows={snapshot.postings.slice(0, SHOWN_POSTINGS)} allRows={snapshot.postings} display={display} currency={currency}
               traces={snapshot.positions.filter(position => display.ledger.columns.includes('running:' + position.name))} />
             {snapshot.postings.length > SHOWN_POSTINGS && <p className="studio-muted">Showing the first {SHOWN_POSTINGS} of {snapshot.postings.length} postings.</p>}
           </>

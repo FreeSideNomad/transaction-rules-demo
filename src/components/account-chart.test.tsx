@@ -36,7 +36,7 @@ test('a card chart ends today and has a limit', async () => {
 // points; the personal loan matures on 2027-01-15, after it.
 test('the table lists every point', async () => {
   const user = userEvent.setup({ delay: null });
-  render(<AccountChart id="personal-loan" chart={chartOf(loanChart)} currency="USD" live hasSchedule />);
+  render(<AccountChart id="personal-loan" chart={chartOf(loanChart)} live hasSchedule />);
   const chart = byId('account-chart');
   await user.click(within(chart).getByRole('button', { name: 'Show as table' }));
   const table = within(chart).getByRole('table');
@@ -49,7 +49,7 @@ test('a forecast chart shows values without jumping, and an open-ended forecast 
   const user = userEvent.setup({ delay: null });
   chartsOn();
   const before = window.location.href;
-  const { unmount } = render(<AccountChart id="fixed-mortgage-forecast" chart={chartOf(forecastChart)} currency="USD" live={false} hasSchedule={false} />);
+  const { unmount } = render(<AccountChart id="fixed-mortgage-forecast" chart={chartOf(forecastChart)} live={false} hasSchedule={false} />);
   const img = group();
   expect(img).toHaveAttribute('aria-label', expect.stringMatching(/Projected/));
   expect(img).not.toHaveClass('chart-navigable');
@@ -83,7 +83,7 @@ test('a forecast chart shows values without jumping, and an open-ended forecast 
 
 test('a live chart points at what it leads to', async () => {
   const user = userEvent.setup({ delay: null });
-  render(<AccountChart id="personal-loan" chart={chartOf(loanChart)} currency="USD" live hasSchedule />);
+  render(<AccountChart id="personal-loan" chart={chartOf(loanChart)} live hasSchedule />);
   const img = group();
   img.focus();
   await user.keyboard('{ArrowRight}');
@@ -92,7 +92,7 @@ test('a live chart points at what it leads to', async () => {
 
 test('the chart is one labelled group and announces the active point in a persistent live region', async () => {
   const user = userEvent.setup({ delay: null });
-  render(<AccountChart id="personal-loan" chart={chartOf(loanChart)} currency="USD" live hasSchedule />);
+  render(<AccountChart id="personal-loan" chart={chartOf(loanChart)} live hasSchedule />);
   const chart = byId('account-chart');
   expect(within(chart).getByRole('group')).toHaveAttribute('aria-roledescription', 'chart');
   const live = byId('chart-live');

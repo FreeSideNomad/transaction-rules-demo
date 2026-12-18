@@ -26,7 +26,7 @@ test('savings shows its actions, ledger columns and filters without changing the
   const header = within(container.querySelector('header.page-title')!);
   expect(header.getAllByRole('button').map(button => button.textContent)).toEqual(['Deposit', 'Withdraw', 'Run day ends']);
   expect(ledger.getAllByRole('columnheader').map(cell => cell.textContent))
-    .toEqual(['Value date', 'Action date', 'Posting', 'Origin', 'Amount (USD)', 'Running Balance']);
+    .toEqual(['Value date', 'Action date', 'Posting', 'Origin', 'Amount', 'Running Balance']);
   const interest = () => ledger.queryAllByRole('cell', { name: 'Daily interest' });
   expect(ledger.getAllByRole('cell', { name: 'Deposit' }).length).toBeGreaterThan(0);
   expect(interest().length).toBe(0);
@@ -79,4 +79,16 @@ test('tracing a position shows the accruals that move it', async () => {
 
   await trace('Interest earned');
   await waitFor(() => expect(interest().length).toBe(0));
+});
+
+test('an account names its currency once, in its header, and its amounts carry no code', async () => {
+  const { container } = render(<ConfiguredAccountDetail id={savings.record.id} api={api} />);
+  const ledger = await panel('Posting history');
+  expect(container.querySelector('header.page-title')).toHaveTextContent(savings.record.snapshot.currency);
+  const metrics = container.querySelector('.metrics')!;
+  expect(metrics.textContent).toMatch(/\d\.\d\d/);
+  expect(metrics.textContent).not.toContain(savings.record.snapshot.currency);
+  const cells = ledger.getAllByRole('cell').map(cell => cell.textContent ?? '');
+  expect(cells.some(text => /^-?[\d,]+\.\d\d/.test(text))).toBe(true);
+  expect(cells.filter(text => text.includes(savings.record.snapshot.currency))).toEqual([]);
 });

@@ -1,15 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import type { AccountOperation, AccountPosting, AccountView } from '../account-api';
-import { formatMoney, normalizeDecimal } from '../lib/account-money';
+import { formatAmount, normalizeDecimal } from '../lib/account-money';
 import { formatPositionAmount } from '../lib/position-amount';
 import { childrenBySequence, movedPositions, parentOf } from '../lib/posting-tree';
 import { originLabels, originOf, positionLabel, transactionLabel, type Display } from '../lib/presentation';
 import { Button } from './ui/button';
 import type { Instalment } from '../lib/instalments';
 
-/** `featured` keeps the overview to the positions the Account Type features. Previews show them all. */
+/** `featured` keeps the overview to the positions the Account Type features. Previews show them all.
+ *  Amounts carry no currency code, since the screen around them names the account's currency once. Give `currency`
+ *  only where two accounts sit side by side, and so may differ in currency. */
 export function PositionSummary({ positions, currency, display, featured = false, instalment }: {
-  positions: AccountView['positions']; currency: string; display: Display; featured?: boolean;
+  positions: AccountView['positions']; currency?: string; display: Display; featured?: boolean;
   /** Leads the overview with the Account Type's summary instalment, as the Accounts list does. */
   instalment?: { label: string; amount: string };
 }) {
@@ -19,7 +21,7 @@ export function PositionSummary({ positions, currency, display, featured = false
   const money = (position: AccountView['positions'][number]) =>
     formatPositionAmount(display, position.name, position.amount, currency, position.fullPrecision);
   return <div className="metrics" data-tour="positions">{instalment && <section>
-    <span>{instalment.label}</span><strong className="money">{formatMoney(instalment.amount, currency)}</strong>
+    <span>{instalment.label}</span><strong className="money">{formatAmount(instalment.amount)}</strong>
   </section>}{shown.map(position => <section key={position.name} data-tour={'position:' + position.name}>
     <span>{positionLabel(display, position.name)}</span><strong className="money">{money(position)}</strong>
   </section>)}</div>;
@@ -56,13 +58,14 @@ export function PagedRows<T>({ rows, columns, children, startAt }: {
 }
 
 const columnHeadings: Record<string, string> = {
-  value_date: 'Value date', action_date: 'Action date', transaction_type: 'Posting', origin: 'Origin',
+  value_date: 'Value date', action_date: 'Action date', transaction_type: 'Posting', origin: 'Origin', amount: 'Amount',
 };
 
 /** The ledger columns of the Account Type. A running column shows when its position is traced. */
 export function PostingTable({ rows, allRows = rows, display, operations = [], traces = [], currency, empty = 'No postings.' }: {
   rows: AccountPosting[]; allRows?: AccountPosting[]; display: Display; operations?: AccountOperation[]; traces?: AccountView['positions'];
-  currency: string; empty?: string;
+  /** Names the currency in the Amount heading, where two accounts sit side by side. The amounts never carry it. */
+  currency?: string; empty?: string;
 }) {
   if (!rows.length) return <p className="empty">{empty}</p>;
   const adjustments = Object.assign({}, ...operations.map(operation => operation.adjustments)) as AccountOperation['adjustments'];
@@ -77,7 +80,7 @@ export function PostingTable({ rows, allRows = rows, display, operations = [], t
   function heading(column: string) {
     const position = running(column);
     if (position) return 'Running ' + positionLabel(display, position.name);
-    return column === 'amount' ? 'Amount (' + currency + ')' : columnHeadings[column];
+    return column === 'amount' && currency ? `Amount (${currency})` : columnHeadings[column];
   }
 
   function cell(column: string, row: AccountPosting) {
@@ -85,7 +88,7 @@ export function PostingTable({ rows, allRows = rows, display, operations = [], t
     const position = running(column);
     if (position) {
       const amount = row.positions?.[position.name];
-      return amount === undefined ? '—' : formatPositionAmount(display, position.name, amount, currency, position.fullPrecision);
+      return amount === undefined ? '—' : formatPositionAmount(display, position.name, amount, undefined, position.fullPrecision);
     }
     switch (column) {
       case 'value_date': return row.valueDate;
@@ -95,17 +98,17 @@ export function PostingTable({ rows, allRows = rows, display, operations = [], t
         const parent = parentOf(allRows, row);
         return <>{transactionLabel(display, row.type)}{adjusted && <details>
           <summary>Adjustment details</summary>
-          Previously {formatMoney(adjusted.previousAmount, currency, { precision: row.fullPrecision ? 'full' : 'standard' })} · Recalculated {formatMoney(adjusted.recalculatedAmount, currency, { precision: row.fullPrecision ? 'full' : 'standard' })}
+          Previously {formatAmount(adjusted.previousAmount, { precision: row.fullPrecision ? 'full' : 'standard' })} · Recalculated {formatAmount(adjusted.recalculatedAmount, { precision: row.fullPrecision ? 'full' : 'standard' })}
         </details>}{triggered.length > 0 && <details>
           <summary>Triggered postings ({triggered.length})</summary>
           <ul>{triggered.map(child => <li key={child.sequence}>
-            {[transactionLabel(display, child.type) + ' ' + formatMoney(child.amount, currency, { precision: child.fullPrecision ? 'full' : 'standard' }),
+            {[transactionLabel(display, child.type) + ' ' + formatAmount(child.amount, { precision: child.fullPrecision ? 'full' : 'standard' }),
               movedPositions(allRows, child).map(name => positionLabel(display, name)).join(', ')].filter(Boolean).join(' · ')}
           </li>)}</ul>
         </details>}{parent && <span className="posting-parent">Triggered by {transactionLabel(display, parent.type)}</span>}</>;
       }
       case 'origin': return originLabels[originOf(row)];
-      default: return formatMoney(row.amount, currency, { precision: row.fullPrecision ? 'full' : 'standard' });
+      default: return formatAmount(row.amount, { precision: row.fullPrecision ? 'full' : 'standard' });
     }
   }
 
@@ -122,7 +125,7 @@ export function PostingTable({ rows, allRows = rows, display, operations = [], t
 
 export type { Instalment };
 
-export function OverrideSchedule({ before, after, currency }: { before: Instalment[]; after: Instalment[]; currency: string }) {
+export function OverrideSchedule({ before, after }: { before: Instalment[]; after: Instalment[] }) {
   const previous = new Map(before.map(row => [row.date, row.amount]));
   const revised = new Map(after.map(row => [row.date, row.amount]));
   const dates = [...new Set([...previous.keys(), ...revised.keys()])].sort()
@@ -139,7 +142,7 @@ export function OverrideSchedule({ before, after, currency }: { before: Instalme
       columns={<tr><th>Due date</th><th className="numeric">Previous</th><th className="numeric">Revised</th></tr>}>
       {date => <tr key={date}><td className="date-text">{date}</td>
         {[previous.get(date), revised.get(date)].map((amount, index) => <td key={index} className="numeric">
-          {amount === undefined ? '—' : formatMoney(amount, currency)}
+          {amount === undefined ? '—' : formatAmount(amount)}
         </td>)}
       </tr>}
     </PagedRows>}

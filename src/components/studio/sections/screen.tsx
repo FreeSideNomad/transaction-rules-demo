@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { assembleDraft } from '../../../lib/studio-assemble';
 import { Button } from '../../ui/button';
+import { AmountsIn } from '../../money';
 import { PositionSummary, PostingTable } from '../../posting-table';
 import { ledgerView } from '../../../lib/ledger-view';
 import type { Display } from '../../../lib/presentation';
@@ -15,7 +16,7 @@ const SHOWN_POSTINGS = 10;
 /** The first rows of the ledger as the real account screen filters them (the draft's default origins and accruals), with running totals from the full history. */
 function SamplePostings({ snapshot, display }: { snapshot: Extract<SampleSnapshot, { mode: 'live' }>; display: Display }) {
   const { rows, traces } = ledgerView(snapshot.postings, snapshot.positions, display);
-  return <PostingTable rows={rows.slice(0, SHOWN_POSTINGS)} allRows={snapshot.postings} display={display} currency={snapshot.currency}
+  return <PostingTable rows={rows.slice(0, SHOWN_POSTINGS)} allRows={snapshot.postings} display={display}
     traces={traces} empty="The sample account has no postings yet." />;
 }
 
@@ -45,7 +46,8 @@ function Preview({ display, previewState, showProblems, api, configuration, pres
         {sample.error && <p className="studio-empty" role="alert">The sample account could not be opened: {sample.error}</p>}
         {!sample.error && sample.running && <p className="studio-muted" role="status">{snapshot ? 'Updating the sample account…' : 'Opening a sample account…'}</p>}
         {!sample.error && snapshot && <>
-          <PositionSummary positions={snapshot.positions} currency={snapshot.currency} display={display} featured />
+          <AmountsIn currency={snapshot.currency} />
+          <PositionSummary positions={snapshot.positions} display={display} featured />
           {snapshot.mode === 'live'
             ? <SamplePostings snapshot={snapshot} display={display} />
             : <p className="studio-muted">A forecast account has no postings, only its projected positions.</p>}

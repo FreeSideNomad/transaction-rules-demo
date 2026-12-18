@@ -38,10 +38,10 @@ test('mortgages open from their forms in forecast and live mode with their sched
   await expect(opening.locator('dl div').filter({ hasText: 'Maturity date' }).locator('dd')).toHaveText('2052-03-15');
   // The solve replaces the recipe's placeholder payment, so the review shows the solved schedule instead.
   await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
-  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
+  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^[1-9][\d,]*\.\d\d$/);
   await expect(opening.locator('dl div').filter({ hasText: 'Instalments' }).locator('dd').last()).toHaveText('300, from 2027-04-15 to 2052-03-15');
   await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
-  await expect(opening.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('USD 0.00');
+  await expect(opening.locator('.metrics section').filter({ hasText: 'Accrued interest' }).locator('strong')).toHaveText('0.00');
   await confirmOpening(page);
 
   await expect(page.getByRole('heading', { name: 'Presented mortgage', level: 1 })).toBeVisible();
@@ -76,7 +76,7 @@ test('mortgages open from their forms in forecast and live mode with their sched
   await page.getByLabel('Term').fill('25');
   await page.getByRole('button', { name: 'Review opening' }).click();
   await expect(opening.locator('dl div').filter({ hasText: 'Regular payment' })).toHaveCount(0);
-  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^USD\s[1-9][\d,]*\.\d\d$/);
+  await expect(opening.locator('dl div').filter({ hasText: 'First instalment' }).locator('dd')).toHaveText(/^[1-9][\d,]*\.\d\d$/);
   await expect(opening.getByRole('cell', { name: '2027-04-15' })).toBeVisible();
   await confirmOpening(page);
 
@@ -189,7 +189,7 @@ test('savings posts a deposit that survives a reload, sends a margin percentage 
     await expect(preview).toBeVisible();
   });
 
-  const posted = history(page).getByRole('cell', { name: 'USD 1,234.56' });
+  const posted = history(page).getByRole('cell', { name: '1,234.56', exact: true });
   await expect(posted).toBeVisible();
   await page.reload();
   await expect(posted).toBeVisible();
@@ -282,7 +282,7 @@ test('an Account Type without a document opens and works with engine names', asy
   await expect(headerButtons(page)).toHaveText(['Post transaction', 'Run day ends', 'Run forecast']);
   const ledger = history(page);
   await expect(ledger.getByRole('columnheader')).toHaveText(
-    ['Value date', 'Action date', 'Posting', 'Origin', 'Amount (USD)', 'Running Cash on hand']);
+    ['Value date', 'Action date', 'Posting', 'Origin', 'Amount', 'Running Cash on hand']);
   await expect(ledger.getByRole('cell', { name: 'Receive grant' })).toBeVisible();
   await expect(ledger.getByLabel('Show accruals')).toHaveCount(0);
 
@@ -292,7 +292,7 @@ test('an Account Type without a document opens and works with engine names', asy
     await dialog.getByRole('button', { name: 'Preview', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Preview' })).toBeVisible();
   });
-  await expect(ledger.getByRole('cell', { name: 'USD 130.00' })).toBeVisible();
+  await expect(ledger.getByRole('cell', { name: '130.00', exact: true })).toBeVisible();
 
   await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await expect(panel(page, 'Account terms').locator('.panel-head').getByRole('button'))

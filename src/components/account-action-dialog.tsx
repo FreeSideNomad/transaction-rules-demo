@@ -3,14 +3,14 @@ import {
   AccountHttpError, AccountRevisionConflict, type AccountAction, type AccountApi, type AccountDetailResource, type AccountResource,
   type PreviewResource, type AccountTerms,
 } from '../account-api';
-import { formatMoney } from '../lib/account-money';
+import { formatAmount } from '../lib/account-money';
 import { hasSchedule, initialFixes, instalmentsOf, openInstalments } from '../lib/instalments';
 import { dateSummary, dayEndsSummary, forecastSummary, postSummary, propertySummary, solveSummary } from '../lib/action-summary';
 import { formatUnitValue, labelOf, propertyLabel, transactionLabel, type Display } from '../lib/presentation';
 import { ActionFields, buildAction } from './account-actions';
 import { AccountOverrideForm, type OverrideBuilder } from './account-override-form';
 import { ActionDialog } from './action-dialog';
-import { Money } from './money';
+import { AmountsIn, Money } from './money';
 import { OverrideSchedule, PositionSummary, PostingTable } from './posting-table';
 import { Button } from './ui/button';
 
@@ -20,8 +20,7 @@ const primaryLabels: Record<DialogAction['kind'], string> = {
   override: 'Apply', post: 'Post', advance: 'Run', property: 'Apply', date: 'Apply', solve: 'Solve', forecast: 'Forecast',
 };
 
-const amountText = (text: string, currency: string) =>
-  /^-?\d+(\.\d+)?$/.test(text) ? formatMoney(text, currency) : text;
+const amountText = (text: string) => /^-?\d+(\.\d+)?$/.test(text) ? formatAmount(text) : text;
 
 /** Every state-changing account action: its inputs, a line saying what it will do, a preview, and its apply. */
 export function AccountActionDialog({ action, account, api, asOf, overrideOptions, initial, onApplied, onRejected, onClose }: {
@@ -65,14 +64,14 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     switch (action.kind) {
       case 'post': {
         const type = action.transaction_type ?? read('type');
-        return postSummary(transactionLabel(display, type), amountText(read('amount'), snapshot.currency), read('value_date') || '…');
+        return postSummary(transactionLabel(display, type), amountText(read('amount')), read('value_date') || '…');
       }
       case 'property': {
         const name = action.property ?? read('property');
         const unit = display.properties.find(property => property.name === name)?.unit;
         const value = read('value');
         const text = action.inputs.value?.convert === 'percent' ? value + '%'
-          : value ? formatUnitValue(value, unit, snapshot.currency) : '…';
+          : value ? formatUnitValue(value, unit) : '…';
         return propertySummary(propertyLabel(display, name), text, read('from') || '…');
       }
       case 'date': {
@@ -215,20 +214,21 @@ export function AccountActionDialog({ action, account, api, asOf, overrideOption
     </form>}
     {result && <section className="dialog-preview" data-tour="dialog:preview-result">
       <div className="dialog-preview-head"><h3>Preview</h3>{result.mode === 'live' && <span className="date-text">{result.businessDate}</span>}</div>
+      <AmountsIn currency={currency} />
       {forecast && snapshot.mode === 'live' ? <>
         <h4>Today</h4>
-        <PositionSummary positions={result.positions} currency={currency} display={display} />
+        <PositionSummary positions={result.positions} display={display} />
         <h4>{'On ' + forecast.through}</h4>
-        <PositionSummary positions={forecast.positions} currency={currency} display={display} />
-      </> : <PositionSummary positions={forecast ? forecast.positions : result.positions} currency={currency} display={display} />}
-      {solved && <p>Regular payment <Money amount={solved.payment} currency={currency} /> · Final payment <Money amount={solved.finalPayment} currency={currency} /> · Ending position <Money amount={solved.endingPosition} currency={currency} /></p>}
-      {projected.length > 0 && <PostingTable rows={projected} allRows={projectedAll} display={display} currency={currency}
+        <PositionSummary positions={forecast.positions} display={display} />
+      </> : <PositionSummary positions={forecast ? forecast.positions : result.positions} display={display} />}
+      {solved && <p>Regular payment <Money amount={solved.payment} /> · Final payment <Money amount={solved.finalPayment} /> · Ending position <Money amount={solved.endingPosition} /></p>}
+      {projected.length > 0 && <PostingTable rows={projected} allRows={projectedAll} display={display}
         operations={result.mode === 'live' ? result.operations : []} />}
       {action.kind === 'override' && result.mode === 'live' && projected.length === 0 &&
         <p>This effective period changes no posted transactions.</p>}
       {(action.kind === 'solve' || action.kind === 'override' || action.kind === 'property' || action.kind === 'date') &&
         hasSchedule(snapshot) && hasSchedule(result) &&
-        <OverrideSchedule before={instalmentsOf(snapshot)} after={instalmentsOf(result)} currency={currency} />}
+        <OverrideSchedule before={instalmentsOf(snapshot)} after={instalmentsOf(result)} />}
     </section>}
   </ActionDialog>;
 }

@@ -1,6 +1,6 @@
 import type { AccountChart } from '../account-api';
 import { configuredAccountPath } from '../components/account-paths';
-import { formatMoney } from './account-money';
+import { formatAmount } from './account-money';
 
 const number = (value: string | undefined) => Number(value ?? 0);
 
@@ -92,11 +92,11 @@ export function clickTarget(accountId: string, chart: AccountChart, index: numbe
   return account.hasSchedule ? `${configuredAccountPath(accountId)}/schedule?at=${from}` : undefined;
 }
 
-export function chartSummary(chart: AccountChart, currency: string): string {
+export function chartSummary(chart: AccountChart): string {
   if (!chart.points.length) return 'No chart points.';
   const today = chart.points[businessIndex(chart)];
   const named = chart.series.filter(series => series.kind !== 'limit')
-    .map(series => `${series.label} ${formatMoney(today.values[series.id] ?? '0', currency)}`).join(', ');
+    .map(series => `${series.label} ${formatAmount(today.values[series.id] ?? '0')}`).join(', ');
   const last = chart.points[chart.points.length - 1];
   return `${named} to ${today.date}.` + (last.projected ? ` Projected to ${last.date}.` : '');
 }
