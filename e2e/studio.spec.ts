@@ -163,7 +163,7 @@ test('a savings draft is relabelled, re-rated, given a new calendar, compared an
     await page.getByRole('navigation', { name: 'Draft sections' }).getByRole('link', { name: /Transactions & rules/ }).click();
     await expect(page).toHaveURL(/drafts\/.+\/rules/);
     await page.locator('[data-tour="rule:interest"]').click();
-    const panel = page.getByRole('complementary', { name: /interest/i });
+    const panel = page.getByRole('dialog', { name: /interest/i });
     const amount = panel.locator('[data-tour="rule:interest:amount"]');
     await amount.getByRole('button', { name: 'Show as text' }).click();
     const box = amount.getByRole('textbox');

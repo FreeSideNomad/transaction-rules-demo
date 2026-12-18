@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { emptyDocument, UNITS, type Field, type Presentation } from '../../../../lib/presentation-doc';
 import { addField, moveField, newFieldId, placeField, removeField, updateField } from '../../../../lib/presentation-edit';
 import { DiagnosticText } from '../../diagnostics-context';
-import { EditableTable, InlineName, SectionCard, SidePanel, TextCell, type Column } from '../../ui';
+import { EditableTable, InlineName, SectionCard, DetailsModal, TextCell, type Column } from '../../ui';
 import type { SectionProps } from '../types';
 
 export const FIELD_TYPES: [Field['type'], string][] = [['decimal', 'Decimal number'], ['integer', 'Whole number'], ['date', 'Date'], ['choice', 'Choice']];
@@ -58,7 +58,7 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
         { label: 'Remove', onSelect: () => { if (detail === f.id) setDetail(undefined); apply(p => removeField(p, i)); } },
         { label: 'Details', tour: `opening-field:${f.id}:details`, onSelect: () => setDetail(f.id) },
       ]} />
-    <SidePanel title={detailIndex >= 0 ? 'Field ' + fields[detailIndex].id : 'Field'} open={detailIndex >= 0} onClose={() => setDetail(undefined)}>
+    <DetailsModal title={detailIndex >= 0 ? 'Field ' + fields[detailIndex].id : 'Field'} open={detailIndex >= 0} onClose={() => setDetail(undefined)}>
       {detailIndex >= 0 && <FieldPanel field={fields[detailIndex]} index={detailIndex} readOnly={readOnly} patch={change => patch(detailIndex, change)}
         rename={to => {
           if (!to.trim()) return 'A field needs an id.';
@@ -68,7 +68,7 @@ export function FieldsCard({ presentation, readOnly, edit }: SectionProps) {
           setDetail(current => current === from ? to : current);
           return undefined;
         }} />}
-    </SidePanel>
+    </DetailsModal>
   </SectionCard>;
 }
 

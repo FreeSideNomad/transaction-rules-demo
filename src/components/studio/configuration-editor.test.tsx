@@ -47,9 +47,10 @@ test('a transaction type is added with a rule and appears in the JSON and the su
   fill(name, 'bonus');
   await u.type(name, '{Enter}');
   await u.click(await screen.findByRole('button', { name: 'Details of bonus' }));
-  const panel = within(await screen.findByRole('complementary', { name: 'Transaction type bonus' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Transaction type bonus' }));
   await u.click(panel.getByRole('button', { name: 'Add position rule' }));
   await u.selectOptions(panel.getByLabelText('Position of rule 1'), 'balance');
+  await u.click(panel.getByRole('button', { name: /^Close/ }));
   await goTo(u, /^JSON/);
   expect(await jsonOf()).toHaveTextContent('"bonus"');
   await u.click(screen.getByRole('button', { name: 'Validate' }));
@@ -198,12 +199,12 @@ test('a trigger cycle, and a type that is frozen and internal, are counted and m
   await waitFor(() => expect(screen.getByTestId('studio:nav:rules')).toHaveTextContent('problem'));
   await goTo(u, /Transactions & rules/);
   await u.click(await screen.findByRole('button', { name: `Details of ${one}` }));
-  const panel = within(await screen.findByRole('complementary', { name: `Transaction type ${one}` }));
+  const panel = within(await screen.findByRole('dialog', { name: `Transaction type ${one}` }));
   expect(panel.getByLabelText('Internal').getAttribute('aria-invalid')).toBe('true');
   expect(panel.getByText('cannot be both frozen and internal', { exact: false })).toBeVisible();
   await u.click(panel.getByRole('button', { name: /Close/ }));
   await u.click(await screen.findByTestId('rule:loopA'));
-  const aside = await screen.findByRole('complementary', { name: 'Rule loopA' });
+  const aside = await screen.findByRole('dialog', { name: 'Rule loopA' });
   const rule = within(aside);
   expect(rule.getAllByText(/form a cycle/)[0]).toBeVisible();
   // The cycle is a problem of the rule itself, so it stands in the field of the trigger that starts it.

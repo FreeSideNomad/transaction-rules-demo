@@ -35,6 +35,13 @@ test('savings shows instalment off and a constraint can be added and edited', as
   expect(table.getAllByRole('row')).toHaveLength(2);
   await u.click(screen.getByRole('button', { name: 'Add constraint' }));
   expect(table.getAllByRole('row')).toHaveLength(3);
+  // The rule reads in its row and is edited at full width in the constraint's modal.
+  expect(table.queryByRole('button', { name: /Show as|Insert/ })).toBeNull();
+  expect(table.getByRole('group', { name: 'Rule of constraint 2' })).toHaveTextContent('true');
+  await u.click(table.getByRole('button', { name: 'Details of constraint 2' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Constraint constraint2' }));
+  expect(within(dialog.getByTestId('constraint:constraint2:expression')).getByRole('button', { name: 'Insert' })).toBeVisible();
+  await u.click(dialog.getByRole('button', { name: 'Close Constraint constraint2' }));
   const message = table.getByLabelText('Message of constraint 2');
   fill(message, 'Balance must stay positive');
   await u.type(message, '{Enter}');

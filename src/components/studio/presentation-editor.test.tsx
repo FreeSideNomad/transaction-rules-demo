@@ -46,7 +46,7 @@ test('a field id must be unique and not empty', async () => {
   const row = await screen.findByTestId('opening-field:term_years');
   await u.click(within(row).getByRole('button', { name: /More for row/ }));
   await u.click(await screen.findByRole('menuitem', { name: 'Details' }));
-  const panel = within(await screen.findByRole('complementary', { name: 'Field term_years' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Field term_years' }));
   await u.click(panel.getByRole('button', { name: 'Rename field term_years' }));
   const id = panel.getByLabelText('New name for field term_years');
   fill(id, 'loan_amount');
@@ -62,18 +62,21 @@ test('a field id must be unique and not empty', async () => {
 test('the mortgage configuration reads without JSON', async () => {
   const u = user();
   renderStudio('#/studio/account-types/fixed-mortgage-v1?section=schedules', studioWith());
-  expect(await screen.findByLabelText('Frequency of interest')).toHaveValue('Monthly');
-  expect(screen.getByLabelText('Business-day rule of interest')).toHaveValue('AnyDay');
+  const interest = await screen.findByTestId('schedule:interest');
+  expect(interest).toHaveTextContent('Monthly');
+  expect(interest).toHaveTextContent('No adjustment');
   expect(within(screen.getByRole('table', { name: 'Schedule types' })).getAllByRole('row', { name: /interest/ })[0]).toHaveTextContent('months');
   await u.click(screen.getByTestId('studio:nav:rules'));
   await u.click(await screen.findByTestId('rule:interestAccrued'));
   const amount = within(await screen.findByTestId('rule:interestAccrued:amount'));
   await u.click(amount.getByRole('button', { name: 'Show as text' }));
   expect(amount.getByRole('textbox')).toHaveValue('account.principal * accountType.interest.get_rate(value_date, account.principal) / 365');
+  await u.click(screen.getByTestId('studio:panel:close'));
   await u.click(screen.getByRole('button', { name: 'Details of interestCapitalized' }));
-  const panel = within(await screen.findByRole('complementary', { name: 'Transaction type interestCapitalized' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Transaction type interestCapitalized' }));
   expect(panel.getByLabelText('Operation of rule 2')).toHaveValue('Debit');
   expect(panel.getByLabelText('Position of rule 2')).toHaveValue('accrued');
+  await u.click(screen.getByTestId('studio:panel:close'));
   await u.click(screen.getByTestId('studio:nav:instalment'));
   expect(await screen.findByLabelText('Solve so this position reaches zero')).toHaveValue('principal');
 });
@@ -91,7 +94,7 @@ test('the balloon recipe edits its fixed instalment and an override step without
   balloon.opening.steps = steps.map((step, at) => at === 2 ? (({ id, ...rest }) => rest)(step) : step);
   await openDraft(u, 'balloon-mortgage-v1', /Opening form/, studioWith({
     edits: [{ of: 'balloon-mortgage-v1', presentation: balloon, answer: problem(422, overrideWithoutId as Parameters<typeof problem>[1]) }] }));
-  const panel = () => within(screen.getByRole('complementary', { name: /^Step / }));
+  const panel = () => within(screen.getByRole('dialog', { name: /^Step / }));
   await u.click(await screen.findByTestId('step:0'));
   await u.selectOptions(await screen.findByLabelText('Fixed instalment position 1 for step 1'), 'first');
   await u.selectOptions(screen.getByRole('combobox', { name: 'Amount for fixed instalment 1 of step 1' }), 'Fixed value');
@@ -116,6 +119,7 @@ test('the balloon recipe edits its fixed instalment and an override step without
   await u.selectOptions(screen.getByLabelText('Kind for step 3'), 'override');
   await u.selectOptions(screen.getByLabelText('Change type for step 3'), 'Suppress rule');
   expect(screen.getByLabelText('Id for step 3')).toHaveValue('override-2');
+  await u.click(panel().getByRole('button', { name: /Close/ }));
 
   // The JSON section reads the same draft.
   await goTo(u, /^JSON/);
@@ -131,9 +135,13 @@ test('the balloon recipe edits its fixed instalment and an override step without
   await goTo(u, /Opening form/);
   await u.click(await screen.findByTestId('step:2'));
   fill(await screen.findByLabelText('Id for step 3'), '');
+  // The modal has the screen: the draft is checked once it closes, and the step shows the problem when opened again.
+  await u.click(panel().getByRole('button', { name: /Close/ }));
   await u.click(screen.getByRole('button', { name: 'Validate' }));
+  await u.keyboard('{Escape}');
+  await u.click(await screen.findByTestId('step:2'));
   await waitFor(() => {
-    const errors = Array.from(screen.getByRole('complementary', { name: /^Step / }).querySelectorAll('.field-error')).filter(error => /id/i.test(error.textContent ?? ''));
+    const errors = Array.from(screen.getByRole('dialog', { name: /^Step / }).querySelectorAll('.field-error')).filter(error => /id/i.test(error.textContent ?? ''));
     expect(errors.length).toBeGreaterThan(0);
     expect(errors[0]).toBeVisible();
   });

@@ -43,9 +43,13 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   await page.getByRole('button', { name: 'Rename schedule1' }).click();
   await page.getByLabel('New name for schedule1').fill('daily');
   await page.getByLabel('New name for schedule1').press('Enter');
-  await page.getByLabel('Frequency of daily').selectOption('Daily');
+  // The row reads; the schedule is edited in its details modal.
   await expect(page.getByRole('group', { name: 'Every of daily' })).toContainText('1');
   await expect(page.getByRole('group', { name: 'Starts of daily' })).toContainText(/start/i);
+  await page.getByRole('button', { name: 'Details of daily' }).click();
+  const schedule = page.getByRole('dialog', { name: 'Schedule daily' });
+  await schedule.getByLabel('Frequency').selectOption('Daily');
+  await schedule.getByRole('button', { name: 'Close' }).click();
 
   // Rules: two transaction types and a scheduled rule.
   await nav.getByRole('link', { name: /Transactions & rules/ }).click();
@@ -57,7 +61,7 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
     await page.getByLabel('New name for ' + from).press('Enter');
     await commit(page.getByLabel('Label of ' + to), label);
     await page.getByRole('button', { name: 'Details of ' + to }).click();
-    const panel = page.getByRole('complementary', { name: 'Transaction type ' + to });
+    const panel = page.getByRole('dialog', { name: 'Transaction type ' + to });
     await panel.getByRole('button', { name: 'Add position rule' }).click();
     await expect(panel.getByLabel('Operation of rule 1')).toHaveValue('Credit');
     await expect(panel.getByLabel('Position of rule 1')).toHaveValue('balance');
@@ -67,7 +71,7 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   await expect(page.locator('[data-tour="transaction-type:deposit"]')).toContainText('Yes');
   await page.getByRole('button', { name: 'Add rule' }).click();
   await page.getByRole('menuitem', { name: 'Scheduled' }).click();
-  const rule = page.getByRole('complementary', { name: 'Rule scheduled1' });
+  const rule = page.getByRole('dialog', { name: 'Rule scheduled1' });
   await rule.getByLabel('Schedule', { exact: true }).selectOption('daily');
   await rule.getByLabel('Timing').selectOption('EndOfDay');
   await rule.getByLabel('Posts').selectOption('interest');

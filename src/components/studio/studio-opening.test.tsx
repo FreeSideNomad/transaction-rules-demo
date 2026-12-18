@@ -12,7 +12,7 @@ test('a step is a card whose panel edits it and keeps the change in the draft', 
   const card = await screen.findByTestId('step:0');
   expect(card).toBeVisible();
   await user.click(card);
-  const panel = within(await screen.findByRole('complementary', { name: /Step 1/ }));
+  const panel = within(await screen.findByRole('dialog', { name: /Step 1/ }));
   await user.click(panel.getByLabelText('Adjust final instalment for step 1'));
   expect(panel.getByLabelText('Adjust final instalment for step 1')).not.toBeChecked();
   await waitFor(() => expect(localStorage.getItem('studio.drafts.v1')).toContain('"adjust_final":false'));

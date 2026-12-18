@@ -10,7 +10,7 @@ import { moveItem, setTransactionLabel } from '../../../lib/presentation-edit';
 import { Button } from '../../ui/button';
 import { useDiagnostics } from '../diagnostics-context';
 import { ExpressionField } from '../expression-field';
-import { DiagnosticBadge, EditableTable, InlineName, SectionCard, SidePanel, TextCell, type Column } from '../ui';
+import { DiagnosticBadge, EditableTable, InlineName, SectionCard, DetailsModal, TextCell, type Column } from '../ui';
 import { settled, useDriver } from '../tour-drivers';
 import type { SectionProps } from './types';
 
@@ -178,7 +178,7 @@ export function RulesSection(props: SectionProps) {
             <strong className="mono">{card.name}</strong><span>{card.text}</span><small className="studio-muted">{card.kind === 'scheduled' ? 'Scheduled' : 'Triggered'}</small>
           </button></li>)}</ul>}
     </SectionCard>
-    <SidePanel title={title} open={Boolean(panel) && body() !== null} onClose={() => setPanel(undefined)}>{body()}</SidePanel>
+    <DetailsModal title={title} open={Boolean(panel) && body() !== null} onClose={() => setPanel(undefined)}>{body()}</DetailsModal>
   </>;
 }
 

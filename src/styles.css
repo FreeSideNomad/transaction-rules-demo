@@ -265,7 +265,7 @@ details.advanced > summary { cursor: pointer; padding: 12px 16px; font-weight: 6
 /* Its buttons stay in view when its text scrolls. */
 .tour-card .tour-buttons { position: sticky; bottom: 0; background: var(--surface); padding-block: 12px 16px; }
 /* An open dialog has the screen: the panel stays, under every modal backdrop (.sheet-overlay is 10, the Studio's
-   .studio-sheet-overlay 40, .dialog-overlay 50), so it never looks live while the dialog takes the pointer. */
+   .studio-modal-overlay 40, .dialog-overlay 50), so it never looks live while the dialog takes the pointer. */
 .tour-card[data-aside] { z-index: 9; }
 /* Menus and popovers open above the panel, so one that opens over it can still be read and used. */
 html[data-tour-panel] :is(.studio-menu, .studio-problems, .trace-menu) { z-index: 62; }
@@ -277,13 +277,16 @@ html[data-tour-panel] .shell { min-height: 100%; }
 @media (width >= 1200px) {
   html[data-tour-panel] body { width: calc(100% - var(--tour-panel-width)); }
   html[data-tour-panel] .dialog-content { left: calc(50% - var(--tour-panel-width) / 2); }
+  html[data-tour-panel] .studio-modal { left: calc(50% - var(--tour-panel-width) / 2); width: min(760px, calc(100vw - var(--tour-panel-width) - 32px)); }
 }
 @media (width < 1200px) {
   .tour-card { inset: auto 0 0 0; width: auto; max-height: min(45dvh, 360px); border-left: 0; border-top: 1px solid var(--line);
     border-radius: 12px 12px 0 0; padding: 12px 16px 0; box-shadow: 0 -8px 24px #172d4422; }
   html[data-tour-panel] body { height: calc(100dvh - var(--tour-dock, 0px)); }
-  /* The Studio's side sheet sits on the tour sheet, and is no taller than the room left above it. */
-  html[data-tour-panel] .studio-sheet { bottom: var(--tour-dock, 0px); max-height: calc(85dvh - var(--tour-dock, 0px)); }
+  /* The Studio's details modal keeps clear of the tour sheet: no taller than the room left above it, and as a
+     sheet (under 900px) it sits on the tour sheet. */
+  html[data-tour-panel] .studio-modal { max-height: calc(85dvh - var(--tour-dock, 0px)); top: calc((100dvh - var(--tour-dock, 0px)) / 2); }
+  @media (max-width: 900px) { html[data-tour-panel] .studio-modal { top: auto; bottom: var(--tour-dock, 0px); } }
   /* The Studio's action bar ends the draft rather than taking more of the little room left. */
   html[data-tour-panel] .studio-bar { position: static; }
 }

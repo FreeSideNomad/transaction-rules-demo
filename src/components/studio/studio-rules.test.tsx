@@ -36,7 +36,7 @@ test('a transaction type opens its details and a rule is added to it', async () 
   const u = user();
   await openRules(u, 'tiered-savings-v2');
   await u.click(within(await screen.findByTestId('transaction-type:deposit')).getByRole('button', { name: 'Details of deposit' }));
-  const panel = within(await screen.findByRole('complementary', { name: 'Transaction type deposit' }));
+  const panel = within(await screen.findByRole('dialog', { name: 'Transaction type deposit' }));
   await u.click(panel.getByRole('button', { name: 'Add position rule' }));
   expect(await panel.findByLabelText('Position of rule 2')).toBeVisible();
 });
@@ -46,8 +46,9 @@ test('a scheduled rule can be added and its schedule start is an expression fiel
   await openRules(u, 'tiered-savings-v2');
   await u.click(await screen.findByRole('button', { name: 'Add rule' }));
   await u.click(await screen.findByRole('menuitem', { name: 'Scheduled' }));
-  expect(await screen.findByRole('complementary', { name: /Rule scheduled1/ })).toBeVisible();
+  expect(await screen.findByRole('dialog', { name: /Rule scheduled1/ })).toBeVisible();
+  await u.click(screen.getByTestId('studio:panel:close'));
   await u.click(within(sections()).getByRole('link', { name: /Schedules/ }));
-  const daily = await screen.findByTestId('schedule:daily');
-  expect(within(daily).getAllByRole('button', { name: 'Show as text' })[0]).toBeVisible();
+  await u.click(await screen.findByRole('button', { name: 'Details of daily' }));
+  expect(within(await screen.findByTestId('schedule:daily:start')).getByRole('button', { name: 'Show as text' })).toBeVisible();
 });

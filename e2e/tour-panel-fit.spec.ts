@@ -32,13 +32,13 @@ test('at 375 px a Studio side sheet opened during a build tour fits between the 
   await page.locator('[data-tour="transaction-types:add"]').click();
   const details = page.locator('[data-tour^="transaction-type:"][data-tour$=":details"]').first();
   await details.click();
-  const sheet = page.locator('.studio-sheet');
+  const sheet = page.locator('.studio-modal');
   await expect(sheet).toBeVisible();
   // Enough posting rules to make the sheet taller than the room above the panel.
   const addRule = sheet.locator('[data-tour$=":add-rule"]');
   for (let i = 0; i < 12; i++) await addRule.click();
   await expect.poll(() => page.evaluate(() => {
-    const sheet = document.querySelector('.studio-sheet')!.getBoundingClientRect();
+    const sheet = document.querySelector('.studio-modal')!.getBoundingClientRect();
     const panel = document.querySelector('.tour-card')!.getBoundingClientRect();
     return { top: sheet.top >= 0, abovePanel: sheet.bottom <= panel.top + 0.5, sheetTop: sheet.top, sheetBottom: sheet.bottom, panelTop: panel.top };
   })).toMatchObject({ top: true, abovePanel: true });
@@ -48,7 +48,7 @@ test('at 375 px a Studio side sheet opened during a build tour fits between the 
   // The open sheet is modal: its backdrop covers the panel, which must not look live above it.
   const z = await page.evaluate(() => ({
     panel: Number(getComputedStyle(document.querySelector('.tour-card')!).zIndex),
-    overlay: Number(getComputedStyle(document.querySelector('.studio-sheet-overlay')!).zIndex),
+    overlay: Number(getComputedStyle(document.querySelector('.studio-modal-overlay')!).zIndex),
   }));
   expect(z.panel).toBeLessThan(z.overlay);
 });

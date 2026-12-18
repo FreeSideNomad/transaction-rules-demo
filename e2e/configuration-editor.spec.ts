@@ -138,11 +138,14 @@ test('renaming a position follows its rules, expressions and labels, publishes a
 
 test('a month-end interest schedule and a savings constraint publish and read back', async ({ page }) => {
   await openDraft(page, 'fixed-mortgage-v1', /Schedules/);
-  await page.getByLabel('Frequency of interest').selectOption({ label: 'Month end' });
+  await page.getByRole('button', { name: 'Details of interest' }).click();
+  const schedule = page.getByRole('dialog', { name: 'Schedule interest' });
+  await schedule.getByLabel('Frequency').selectOption({ label: 'Month end' });
+  await schedule.getByRole('button', { name: 'Close' }).click();
   await publishDraft(page);
   await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
   await page.locator('[data-tour="studio:nav:schedules"]').click();
-  await expect(page.getByLabel('Frequency of interest')).toHaveValue('MonthEnd');
+  await expect(page.locator('[data-tour="schedule:interest"]')).toContainText('Month end');
 
   await openDraft(page, 'tiered-savings-v2', /Instalment/);
   await page.getByRole('button', { name: 'Add constraint' }).click();
@@ -151,9 +154,12 @@ test('a month-end interest schedule and a savings constraint publish and read ba
   await table.getByLabel('Name of constraint 2').press('Enter');
   await table.getByLabel('Message of constraint 2').fill('No overdraft');
   await table.getByLabel('Message of constraint 2').press('Enter');
-  await table.getByRole('row').last().getByRole('button', { name: 'Show as text' }).click();
-  await table.getByLabel('Rule of constraint 2').fill('account.balance >= 0');
-  await table.getByLabel('Rule of constraint 2').press('Enter');
+  await table.getByRole('button', { name: 'Details of constraint 2' }).click();
+  const constraint = page.getByRole('dialog', { name: 'Constraint floor' });
+  await constraint.getByRole('button', { name: 'Show as text' }).click();
+  await constraint.getByLabel('Rule of constraint 2').fill('account.balance >= 0');
+  await constraint.getByLabel('Rule of constraint 2').press('Enter');
+  await constraint.getByRole('button', { name: 'Close' }).click();
   await publishDraft(page);
   await expect(page.getByText('Revision 2', { exact: true })).toBeVisible();
   await page.locator('[data-tour="studio:nav:instalment"]').click();

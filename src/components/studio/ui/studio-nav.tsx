@@ -1,5 +1,5 @@
 import { SECTIONS, type SectionId } from '../../../lib/studio-diagnostics';
-import { useNarrow } from './side-panel';
+import { useNarrow } from './details-modal';
 
 export function StudioNav({ current, href, counts }: { current: SectionId; href: (s: SectionId) => string; counts: Partial<Record<SectionId, number>> }) {
   // On a narrow screen the picker stands in for the list: it comes first and carries the current section's

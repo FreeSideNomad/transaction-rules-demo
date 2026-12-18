@@ -6,17 +6,42 @@ import { studioApi } from '../../test/studio-api';
 import { studioWith } from '../../test/studio-more';
 import { fill } from '../../test/fill';
 
-test('a schedule row opens its side panel and previews dates', async () => {
+test('a schedule row is read-only, and its details open in a modal with the editors and the date preview', async () => {
   const user = userEvent.setup({ delay: null });
   renderStudio('#/studio/account-types/tiered-savings-v2/edit', studioWith());
   await screen.findByTestId('studio:draft-state');
   expect(window.location.hash).toMatch(/drafts\/[0-9a-f]+$/);
   await user.click(within(screen.getByRole('navigation', { name: 'Draft sections' })).getByRole('link', { name: /Schedules/ }));
   await waitFor(() => expect(window.location.hash).toMatch(/drafts\/.+\/schedules/));
-  await user.click(within(await screen.findByTestId('schedule:daily')).getByRole('button', { name: 'Details of daily' }));
-  const panel = within(await screen.findByRole('complementary', { name: 'Schedule daily' }));
+  // No formula editor, choice or checkbox sits in a table cell: the row reads, the modal edits.
+  const row = await screen.findByTestId('schedule:daily');
+  expect(within(row).queryByRole('combobox')).toBeNull();
+  expect(within(row).queryByRole('checkbox')).toBeNull();
+  expect(within(row).queryByRole('button', { name: /Show as|Insert/ })).toBeNull();
+  expect(within(row).getByRole('group', { name: 'Every of daily' })).toHaveTextContent('1');
+  expect(row).toHaveTextContent('Daily');
+  expect(screen.queryByTestId('schedule:daily:preview')).toBeNull();
+  await user.click(within(row).getByRole('button', { name: 'Details of daily' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Schedule daily' });
+  const panel = within(dialog);
   expect(panel.getByLabelText('Frequency')).toHaveValue('Daily');
-  expect(screen.getByTestId('schedule:daily:preview')).toHaveTextContent(/\d{4}-\d{2}-\d{2}/);
+  expect(within(panel.getByTestId('schedule:daily:interval')).getByRole('button', { name: 'Insert' })).toBeVisible();
+  expect(panel.getByTestId('schedule:daily:start')).toBeVisible();
+  expect(panel.getByTestId('schedule:daily:preview')).toHaveTextContent(/\d{4}-\d{2}-\d{2}/);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+test('a calendar\'s holidays open in the details modal', async () => {
+  const user = userEvent.setup({ delay: null });
+  renderStudio('#/studio/account-types/calendar-mortgage-v1?section=schedules', studioApi());
+  const card = await screen.findByTestId('calendar:bank_fixture');
+  await waitFor(() => expect(within(card).getByRole('button', { name: 'View holidays' })).toBeEnabled());
+  expect(within(card).queryByLabelText('Month')).toBeNull();
+  await user.click(within(card).getByRole('button', { name: 'View holidays' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Holidays of bank_fixture' }));
+  expect(dialog.getByLabelText('Month')).toBeVisible();
+  expect(dialog.getByLabelText('Default calendar bank_fixture')).toBeDisabled();
 });
 
 test('a published revision shows its bound calendars and previews with them', async () => {
@@ -34,6 +59,7 @@ test('a published revision shows its bound calendars and previews with them', as
   expect(preview).not.toHaveTextContent('not moved off non-business days');
   // The redemption schedule names none, so the calendar accounts are opened with applies: the presentation preselects branch_fixture,
   // which is closed on 2025-02-17 (bank_fixture, the default, is not) and open on 2025-04-21 (bank_fixture is closed).
+  await user.click(await at('studio:panel:close'));
   await user.click(within(await at('schedule:redemption')).getByRole('button', { name: /Details/ }));
   const redemption = await at('schedule:redemption:preview');
   fill(within(redemption).getByLabelText('Preview from'), '2025-02-17');

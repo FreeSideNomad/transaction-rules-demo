@@ -39,10 +39,9 @@ test('a blank draft carries the anchors the tours build with', async () => {
   await expectAnchors('rates', ['studio:rates:add']);
   await expectAnchors('schedules', ['schedules:add', 'studio:add-calendar:choice', 'studio:add-calendar:bind']);
   await user.click(await at('schedules:add'));
-  for (const key of ['frequency', 'interval', 'start', 'adjustment', 'details']) expect(await at(`schedule:schedule1:${key}`)).toBeVisible();
-  // The end controls live in the schedule's side panel.
+  // A schedule's controls live in its details modal.
   await user.click(await at('schedule:schedule1:details'));
-  expect(await at('schedule:schedule1:end-type')).toBeVisible();
+  for (const key of ['frequency', 'interval', 'start', 'adjustment', 'end-type', 'preview']) expect(await at(`schedule:schedule1:${key}`)).toBeVisible();
   await user.click(await at('studio:panel:close'));
   await expectAnchors('rules', ['transaction-types:add', 'studio:add-rule']);
   await user.click(await at('transaction-types:add'));
@@ -51,6 +50,11 @@ test('a blank draft carries the anchors the tours build with', async () => {
   expect(await at('transaction-type:transaction1:maximum-precision')).toBeVisible();
   await user.click(await at('studio:panel:close'));
   await expectAnchors('instalment', ['studio:instalment:enabled', 'constraints:add']);
+  await user.click(await at('constraints:add'));
+  for (const key of ['name', 'reason', 'details']) expect(await at(`constraint:constraint1:${key}`)).toBeVisible();
+  await user.click(await at('constraint:constraint1:details'));
+  expect(await at('constraint:constraint1:expression')).toBeVisible();
+  await user.click(await at('studio:panel:close'));
   await expectAnchors('opening', ['opening-fields:add', 'studio:opening-transaction', 'studio:opening-steps:add']);
   await expectAnchors('screen', ['studio:overview:summary-position']);
 });

@@ -30,8 +30,15 @@
 .studio-panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
 .studio-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .studio-panel-head h2 { margin: 0; font-size: 15px; }
-.studio-sheet-overlay { position: fixed; inset: 0; background: #17304a55; z-index: 40; }
-.studio-sheet { position: fixed; inset: auto 0 0 0; max-height: 85vh; overflow: auto; z-index: 41; background: #fff; border-radius: 12px 12px 0 0; padding: 12px 16px; }
+/* The details modal (ui/details-modal.tsx): centred on a wide screen, a sheet from the bottom on a narrow one. */
+.studio-modal-overlay { position: fixed; inset: 0; background: #17304a55; z-index: 40; }
+.studio-modal { position: fixed; z-index: 41; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100vw - 32px));
+  max-height: 85dvh; overflow: auto; background: #fff; border-radius: 12px; box-shadow: 0 16px 48px #17304a33; }
+.studio-modal > .studio-panel-head { position: sticky; top: 0; z-index: 1; background: #fff; padding: 12px 18px; border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; }
+.studio-modal-body { padding: 6px 18px 18px; min-width: 0; }
+.studio-modal .studio-cal-default, .studio-modal .studio-cal-body, .studio-modal .studio-preview-row { padding-inline: 0; }
+.studio-modal .studio-preview-row { margin-top: 14px; padding-top: 12px; padding-bottom: 0; }
+.studio-modal select { width: 100%; }
 .studio-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 10px clamp(16px, 4vw, 32px); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 14px #17304a14; }
 .studio-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .studio-publish-reason { align-self: center; max-width: 34ch; font-size: 12px; color: var(--muted); }
@@ -42,12 +49,13 @@
 .studio-limits { display: flex; gap: 4px; }
 .studio-limits > input { min-width: 0; width: 50%; }
 .studio-empty { padding: 18px 16px; color: var(--muted); display: grid; gap: 10px; justify-items: start; }
-/* Keep in step with NARROW in ui/side-panel.tsx (useNarrow): below it the side panels are sheets and the section
+/* Keep in step with NARROW in ui/details-modal.tsx (useNarrow): below it the details modal is a sheet and the section
    picker carries the tour's anchor, so this switch to the picker must happen at the same width. */
 @media (max-width: 900px) {
   .studio-layout { grid-template-columns: minmax(0, 1fr); }
   .studio-nav { display: none; }
   .studio-nav-select { display: block; margin-bottom: 12px; }
+  .studio-modal { inset: auto 0 0 0; transform: none; width: auto; border-radius: 12px 12px 0 0; }
 }
 .studio-workspace { display: grid; gap: 14px; }
 .studio-header { display: grid; gap: 6px; }
@@ -120,7 +128,10 @@
 .expression-chip.rate { background: #ece6fa; color: #5a3aa6; border-color: #cfc3ee; }
 .expression-chip.property, .expression-chip.date, .expression-chip.variable { background: #e1f3e6; color: #1d6a35; border-color: #b9dfc4; }
 .expression-chip.function { background: #e0eefb; color: #1b5a92; border-color: #b6d4ee; }
-.expression-tools { display: flex; gap: 4px; }
+.expression-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+/* A formula in a table row: read-only chips that wrap inside the cell, with nothing to press. */
+.expression-summary { min-height: 0; padding: 4px 0; }
+.studio-table td { overflow-wrap: anywhere; }
 .studio-expression-valid { color: #1d6a35; font-size: 12px; }
 .expression-menu { max-height: 320px; overflow: auto; }
 .expression-menu-title { padding: 6px 10px 2px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }

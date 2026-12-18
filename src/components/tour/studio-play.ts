@@ -228,13 +228,13 @@ async function playPiece(piece: Piece, x: Ctx) {
     case 'schedule': {
       const s = `schedule:${piece.name}`;
       await addRow('schedules:add', 'schedule', piece.name, x);
+      // A schedule is edited in its details modal; its row only reads.
+      await press(`${s}:details`, x);
       await put(`${s}:frequency`, piece.frequency, x);
       await putExpression(`${s}:interval`, piece.interval, x);
       await putExpression(`${s}:start`, piece.start, x);
       await put(`${s}:adjustment`, piece.adjustment, x);
       if (piece.calendar) await tick(`${s}:calendar:${piece.calendar}`, true, x);
-      // The end type and its end exist only in the schedule's side panel.
-      await press(`${s}:details`, x);
       await put(`${s}:end-type`, piece.end_type, x);
       if (piece.end !== undefined) await putExpression(`${s}:end`, piece.end, x);
       return closePanel(x);
@@ -284,7 +284,10 @@ async function playPiece(piece: Piece, x: Ctx) {
         await put(`constraint:${old}:name`, piece.name, x);
         await anchored(c, x.signal);
       }
+      // The rule is edited in the constraint's details modal.
+      await press(`${c}:details`, x);
       await putExpression(`${c}:expression`, piece.expression, x);
+      await closePanel(x);
       return put(`${c}:reason`, piece.reason, x);
     }
     case 'instalment':

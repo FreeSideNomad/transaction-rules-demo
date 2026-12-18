@@ -62,7 +62,7 @@ test('the mortgage recipe is edited through its JSON and without it, holds Publi
   await page.getByRole('button', { name: 'Rename field field_1' }).click();
   await page.getByLabel('New name for field field_1').fill('extra_months');
   await page.getByLabel('New name for field field_1').press('Enter');
-  await page.getByRole('complementary', { name: 'Field extra_months' }).getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('dialog', { name: 'Field extra_months' }).getByRole('button', { name: 'Close' }).click();
   const label = fields.getByLabel('Label of extra_months');
   await label.fill('Extra months');
   await label.press('Enter');
@@ -81,7 +81,7 @@ test('the mortgage recipe is edited through its JSON and without it, holds Publi
   await page.keyboard.press('Escape');
   await fields.locator('[data-tour="opening-field:extra_months"]').getByRole('button', { name: /More for row/ }).click();
   await page.getByRole('menuitem', { name: 'Details' }).click();
-  const detail = page.getByRole('complementary', { name: 'Field extra_months' });
+  const detail = page.getByRole('dialog', { name: 'Field extra_months' });
   await expect(detail.locator('.field-error').filter({ hasText: 'No value' }))
     .toContainText('No value of the opening uses the field extra_months.');
   await detail.getByRole('button', { name: 'Close' }).click();

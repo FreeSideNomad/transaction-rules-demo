@@ -29,7 +29,34 @@ function groupsOf(vocabulary: ExpressionVocabulary, place: ExpressionPlace): { n
   ].filter(group => group.items.length > 0);
 }
 
-/** An expression shown as readable chips, or as editable text. A change is checked by the engine when it is committed. */
+type Labelled = { configuration: Configuration; presentation?: Presentation };
+
+function useSegments(value: string, { configuration, presentation }: Labelled) {
+  const names = useMemo(() => ({
+    positions: configuration.positions, properties: configuration.properties,
+    dates: configuration.dates,
+    rates: configuration.rates.map(rate => rate.name),
+  }), [configuration]);
+  return chipSegments(value, names, (kind, name) => presentation?.[kind === 'position' ? 'positions' : kind === 'property' ? 'properties' : 'dates']?.[name]?.label);
+}
+
+function Chips({ segments }: { segments: ReturnType<typeof chipSegments> }) {
+  return <>{segments.length === 0 ? <span className="studio-muted">Empty</span> : segments.map((part, i) => part.kind === 'text'
+    ? <span key={i} className="mono">{part.text}</span>
+    : <span key={i} className={'expression-chip ' + part.kind} title={part.text}>{part.label}</span>)}</>;
+}
+
+/** A formula as short read-only chips, for a table row: no editing buttons. It is edited in the row's details modal. */
+export function ExpressionSummary({ label, value, pointer, configuration, presentation }: Labelled & { label: string; value: string; pointer?: string }) {
+  const segments = useSegments(value, { configuration, presentation });
+  const { props } = useDiagnostics(pointer);
+  return <>
+    <div className="expression-chips expression-summary" role="group" aria-label={label} {...props}><Chips segments={segments} /></div>
+    {pointer && <DiagnosticBadge pointer={pointer} />}
+  </>;
+}
+
+/** An expression shown as readable chips, or as editable text. Give it room: a details modal or a card, never a table cell. A change is checked by the engine when it is committed. */
 export function ExpressionField({ label, value, onCommit, place, pointer, configuration, api, readOnly, tour, presentation }: {
   label: string; value: string; onCommit: (next: string) => void; place: ExpressionPlace; pointer: string;
   configuration: Configuration; api: AccountApi; readOnly?: boolean; tour?: string; presentation?: Presentation;
@@ -46,7 +73,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
   const checked = useRef<string | undefined>(undefined);
   const latest = useRef({ configuration, place });
   latest.current = { configuration, place };
-  const { props: invalid } = useDiagnostics(pointer);
+  const { props: invalid, messages } = useDiagnostics(pointer);
   const { vocabulary, failure } = useVocabulary(api, wanted ? configuration : undefined, 0);
 
   useEffect(() => {
@@ -76,12 +103,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
     validate(next);
   };
 
-  const names = useMemo(() => ({
-    positions: configuration.positions, properties: configuration.properties,
-    dates: configuration.dates,
-    rates: configuration.rates.map(rate => rate.name),
-  }), [configuration]);
-  const segments = chipSegments(value, names, (kind, name) => presentation?.[kind === 'position' ? 'positions' : kind === 'property' ? 'properties' : 'dates']?.[name]?.label);
+  const segments = useSegments(value, { configuration, presentation });
 
   const remember = () => {
     const element = input.current;
@@ -101,7 +123,9 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
     setRestore(result.selection);
   };
 
-  const status = outcome?.kind === 'valid' ? `Valid${outcome.type ? ' · ' + outcome.type : ''}`
+  // One error per field: once the draft's diagnostics name this field, they stand in for the field's own refusal.
+  const refused = outcome?.kind === 'invalid' && messages.length > 0;
+  const status = refused ? '' : outcome?.kind === 'valid' ? `Valid${outcome.type ? ' · ' + outcome.type : ''}`
     : outcome?.kind === 'invalid' ? outcome.message : outcome?.kind === 'failed' ? 'Could not validate the expression. ' + outcome.message : '';
   return <div className="expression-field" data-tour={tour}>
     {text
@@ -111,9 +135,7 @@ export function ExpressionField({ label, value, onCommit, place, pointer, config
         onKeyDown={event => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); commit(local); } }}
         onBlur={() => commit(local)} />
       : <div className="expression-chips" role="group" aria-label={label} {...invalid}>
-        {segments.length === 0 ? <span className="studio-muted">Empty</span> : segments.map((part, i) => part.kind === 'text'
-          ? <span key={i} className="mono">{part.text}</span>
-          : <span key={i} className={'expression-chip ' + part.kind} title={part.text}>{part.label}</span>)}
+        <Chips segments={segments} />
       </div>}
     <div className="expression-tools">
       <Button type="button" variant="ghost" size="xs" onClick={() => { if (text) commit(local); setText(!text); }}>{text ? 'Show as chips' : 'Show as text'}</Button>

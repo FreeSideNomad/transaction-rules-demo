@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Instalment, Rule, Timing } from '../../../lib/configuration-doc';
 import { defaultInstalment, setConstraints, setInstalment } from '../../../lib/configuration-edit';
 import { useDiagnostics } from '../diagnostics-context';
-import { ExpressionField } from '../expression-field';
-import { DiagnosticBadge, EditableTable, SectionCard, TextCell, type Column } from '../ui';
+import { Button } from '../../ui/button';
+import { ExpressionField, ExpressionSummary } from '../expression-field';
+import { DetailsModal, DiagnosticBadge, EditableTable, SectionCard, TextCell, type Column } from '../ui';
 import type { SectionProps } from './types';
 
 const TIMINGS: [Timing, string][] = [['StartOfDay', 'start of day'], ['EndOfDay', 'end of day']];
@@ -26,6 +27,8 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
 
 export function InstalmentSection({ configuration: c, presentation: p, readOnly, edit, api }: SectionProps) {
   const instalment = c.instalment ?? undefined;
+  // The constraint whose rule is open in the details modal.
+  const [open, setOpen] = useState<number>();
   const label = (kind: 'positions' | 'dates' | 'transaction_types', name: string) => p?.[kind]?.[name]?.label || name;
   const names = (list: string[], kind: 'positions' | 'dates'): [string, string][] => list.map(n => [n, label(kind, n)]);
   const patch = (change: Partial<Instalment>) => edit(cc => cc.instalment ? { configuration: setInstalment(cc, { ...cc.instalment, ...change }) } : { configuration: cc });
@@ -37,12 +40,14 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
   const columns: Column<Rule>[] = [
     { key: 'name', header: 'Name', width: '20%', cell: (r, i) => <TextCell label={`Name of constraint ${i + 1}`} tour={`constraint:${r.name}:name`} value={r.name} readOnly={readOnly}
       pointer={`/configuration/constraints/${i}/name`} onCommit={name => setRule(i, { name })} /> },
-    { key: 'expression', header: 'Rule', width: '45%', cell: (r, i) => <ExpressionField label={`Rule of constraint ${i + 1}`} value={r.expression} readOnly={readOnly}
-      place="constraint" tour={`constraint:${r.name}:expression`} pointer={`/configuration/constraints/${i}/expression`} configuration={c} presentation={p} api={api}
-      onCommit={expression => setRule(i, { expression })} /> },
-    { key: 'reason', header: 'Message', width: '35%', cell: (r, i) => <TextCell label={`Message of constraint ${i + 1}`} tour={`constraint:${r.name}:reason`} value={r.reason} readOnly={readOnly}
+    { key: 'expression', header: 'Rule', width: '38%', cell: (r, i) => <ExpressionSummary label={`Rule of constraint ${i + 1}`} value={r.expression}
+      pointer={`/configuration/constraints/${i}/expression`} configuration={c} presentation={p} /> },
+    { key: 'reason', header: 'Message', width: '30%', cell: (r, i) => <TextCell label={`Message of constraint ${i + 1}`} tour={`constraint:${r.name}:reason`} value={r.reason} readOnly={readOnly}
       pointer={`/configuration/constraints/${i}/reason`} onCommit={reason => setRule(i, { reason })} /> },
+    { key: 'details', header: 'Details', width: '12%', cell: (r, i) => <Button type="button" variant="outline" size="sm" aria-label={`Details of constraint ${i + 1}`}
+      data-tour={`constraint:${r.name}:details`} onClick={() => setOpen(i)}>{readOnly ? 'Details' : 'Edit'}</Button> },
   ];
+  const shown = open === undefined ? undefined : constraints[open];
   const base = '/configuration/instalment';
 
   return <>
@@ -73,5 +78,13 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
         onAdd={() => edit(cc => ({ configuration: setConstraints(cc, [...(cc.constraints ?? []), { name: 'constraint' + ((cc.constraints?.length ?? 0) + 1), expression: 'true', reason: '' }]) }))}
         rowMenu={(_, i) => [{ label: 'Delete', onSelect: () => edit(cc => ({ configuration: setConstraints(cc, (cc.constraints ?? []).filter((_, at) => at !== i)) })) }]} />
     </SectionCard>
+    <DetailsModal title={shown ? 'Constraint ' + shown.name : 'Constraint'} open={shown !== undefined} onClose={() => setOpen(undefined)}>
+      {shown && open !== undefined && <div className="studio-panel-fields">
+        <Field title="Rule"><ExpressionField label={`Rule of constraint ${open + 1}`} value={shown.expression} readOnly={readOnly}
+          place="constraint" tour={`constraint:${shown.name}:expression`} pointer={`/configuration/constraints/${open}/expression`} configuration={c} presentation={p} api={api}
+          onCommit={expression => setRule(open, { expression })} /></Field>
+        <Field title="Message"><span>{shown.reason || <span className="studio-muted">No message yet. Enter it in the table.</span>}</span></Field>
+      </div>}
+    </DetailsModal>
   </>;
 }

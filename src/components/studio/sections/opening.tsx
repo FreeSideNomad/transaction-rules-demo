@@ -11,7 +11,7 @@ import { OpeningForm } from '../../opening-form';
 import { Button } from '../../ui/button';
 import { DiagnosticText, useDiagnostics } from '../diagnostics-context';
 import { StepFields } from './opening/step-fields';
-import { EditableTable, SectionCard, SidePanel, TextCell, type Column } from '../ui';
+import { EditableTable, SectionCard, DetailsModal, TextCell, type Column } from '../ui';
 import { FieldsCard, useApply } from './opening/fields';
 import { SourcesCard } from './opening/sources';
 import type { SectionProps } from './types';
@@ -114,13 +114,13 @@ function StepsCard({ presentation, configuration, readOnly, edit }: SectionProps
           </DropdownMenu.Content></DropdownMenu.Portal>
         </DropdownMenu.Root>}
       </li>)}</ol>}
-    <SidePanel title={open === undefined ? 'Step' : 'Step ' + (open + 1)} open={open !== undefined && open < steps.length} onClose={() => setOpen(undefined)}>
+    <DetailsModal title={open === undefined ? 'Step' : 'Step ' + (open + 1)} open={open !== undefined && open < steps.length} onClose={() => setOpen(undefined)}>
       {open !== undefined && steps[open] && <div className="studio-panel-fields">
         <StepFields step={steps[open]} index={open} steps={steps} fields={fields} disabled={readOnly} names={names}
           replace={(index, step) => write(steps.map((item, i) => i === index ? step : item))}
           onRemove={() => { setOpen(undefined); write(steps.filter((_, i) => i !== open)); }} />
       </div>}
-    </SidePanel>
+    </DetailsModal>
   </SectionCard>;
 }
 
