@@ -130,8 +130,9 @@ test('leaving a draft by every route asks nothing and keeps its edits', async ({
   await sections().getByRole('link', { name: /Schedules/ }).click();
   const card = page.locator('[data-tour="calendar:bank_fixture"]');
   await card.locator('[data-tour="calendar:bank_fixture:edit"]').click();
-  await card.getByLabel('Month').selectOption('2026-06');
-  await card.locator('[data-tour="calendar:bank_fixture:day:2026-06-15"]').click();
+  await page.getByLabel('Month').selectOption('2026-06');
+  await page.locator('[data-tour="calendar:bank_fixture:day:2026-06-15"]').click();
+  await page.locator('[data-tour="studio:panel:close"]').click();
   await expect(card).toContainText('edited in this draft');
   await expect.poll(() => storedDrafts(page)).toContain('"calendar_edits":{"bank_fixture"');
   await nav(page, 'Account types').click();

@@ -116,6 +116,7 @@ test('renaming a position follows its rules, expressions and labels, publishes a
   const amount = page.locator('[data-tour="rule:interestCapitalized:amount"]');
   await amount.getByRole('button', { name: 'Show as text' }).click();
   await expect(amount.getByRole('textbox')).toHaveValue('account.accrued_interest');
+  await page.locator('[data-tour="studio:panel:close"]').click();
   await page.locator('[data-tour="studio:publish"]').click();
   await expect(page.getByRole('dialog').getByLabel('Note')).toHaveValue(/renamed position accrued to accrued_interest/);
   await page.getByRole('dialog').locator('[data-tour="studio:publish-confirm"]').click();

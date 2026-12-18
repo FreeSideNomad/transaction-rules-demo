@@ -73,6 +73,7 @@ test('a calendar changed elsewhere stops publishing and can be reloaded from its
   const date = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
   await page.getByLabel('Month').selectOption(date.slice(0, 7));
   await page.locator(`[data-tour="calendar:${name}:day:${date}"]`).click();
+  await page.locator('[data-tour="studio:panel:close"]').click();
   await expect(page.locator(`[data-tour="calendar:${name}"]`)).toContainText('edited in this draft');
   // Someone else publishes the same calendar first.
   const calendars = await page.evaluate(async () => (await window.__getApi!('calendar-revisions')).body as any[]);
@@ -164,6 +165,7 @@ test('a failed publish shows the draft the outcome left, without the calendar ed
   await page.locator(`[data-tour="calendar:${calendar}:edit"]`).click();
   await page.getByLabel('Month').selectOption({ index: 12 });
   await page.locator(`[data-tour^="calendar:${calendar}:day:"]`).nth(10).click();
+  await page.locator('[data-tour="studio:panel:close"]').click();
   await expect(page.locator(`[data-tour="calendar:${calendar}"]`)).toContainText('edited in this draft');
   await expect(page.locator('[data-tour="studio:publish"]')).toBeEnabled();
   // Another revision is published first, so this publish publishes the calendar and then conflicts on the type.

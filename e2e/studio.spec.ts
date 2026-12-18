@@ -228,12 +228,15 @@ test('a holiday and a new default made in a draft publish as calendar revisions 
   const card = page.locator('[data-tour="calendar:bank_fixture"]');
   await expect(card).toContainText('Bound: revision 1');
   await card.locator('[data-tour="calendar:bank_fixture:edit"]').click();
-  await card.getByLabel('Month').selectOption('2026-06');
-  await card.locator('[data-tour="calendar:bank_fixture:day:2026-06-15"]').click();
+  // The holidays open in the details modal, over the card.
+  const holidays = page.getByRole('dialog', { name: 'Holidays of bank_fixture' });
+  await holidays.getByLabel('Month').selectOption('2026-06');
+  await holidays.locator('[data-tour="calendar:bank_fixture:day:2026-06-15"]').click();
   await expect(card).toContainText('edited in this draft');
   await expect(card).toContainText('publishes as revision 2');
-  await card.getByLabel('Description of 2026-06-15').fill('Studio holiday');
-  await card.getByLabel('Description of 2026-06-15').press('Enter');
+  await holidays.getByLabel('Description of 2026-06-15').fill('Studio holiday');
+  await holidays.getByLabel('Description of 2026-06-15').press('Enter');
+  await holidays.getByRole('button', { name: 'Close' }).click();
 
   // The default flag is made in the calendar's edit panel; unticking it again is no change at all.
   const branch = page.locator('[data-tour="calendar:branch_fixture"]');
@@ -246,6 +249,7 @@ test('a holiday and a new default made in a draft publish as calendar revisions 
   await box.uncheck();
   await expect(branch).not.toContainText('edited in this draft');
   await box.check();
+  await page.locator('[data-tour="studio:panel:close"]').click();
 
   await page.locator('[data-tour="studio:publish"]').click();
   const dialog = page.getByRole('dialog');

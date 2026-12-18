@@ -21,6 +21,7 @@ test('Term Loan plays end to end with Next, its checkpoint waits for a valid dra
       // Break the draft first: an earlier rule's amount that is not an expression.
       await page.locator('[data-tour="studio:nav:rules"]').click();
       await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'nope'));
+      await page.locator('[data-tour="studio:panel:close"]').click();
       // Next plays every piece of the step, but the step stays while the draft is not valid.
       await card.getByRole('button', { name: 'Next' }).click();
       await expect(card).toContainText('Draft is not valid yet', { timeout: 60_000 });
@@ -30,6 +31,7 @@ test('Term Loan plays end to end with Next, its checkpoint waits for a valid dra
       // Mending the amount makes the draft valid, and the tour moves on by itself.
       await page.locator('[data-tour="studio:nav:rules"]').click();
       await page.evaluate(() => window.__studioDrivers!.setRuleAmount('charge_interest', 'account.accrued_interest'));
+      await page.locator('[data-tour="studio:panel:close"]').click();
       await expect(card).toContainText(`12 of ${STEPS}`, { timeout: 60_000 });
       // Back to the finished checkpoint stays there: every piece and the valid draft are ticked.
       await card.getByRole('button', { name: 'Back' }).click();

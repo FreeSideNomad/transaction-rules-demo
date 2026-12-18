@@ -13,6 +13,7 @@ async function breakRule(page: Page, rule: string) {
   await amount.getByRole('button', { name: 'Show as text' }).click();
   await amount.getByRole('textbox').fill('account.nothing * 2');
   await amount.getByRole('textbox').press('Enter');
+  await page.locator('[data-tour="studio:panel:close"]').click();
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(page.locator('[data-tour="studio:publish"]')).toBeDisabled();
 }

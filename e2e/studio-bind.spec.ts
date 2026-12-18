@@ -40,7 +40,7 @@ test('a newer calendar revision is bound in the type\'s one edit draft on reques
 
   // Edit a holiday, then ask to bind revision 1 again: declining keeps the edit, accepting drops it.
   await card.locator('[data-tour="calendar:bank_fixture:edit"]').click();
-  await card.locator('[data-tour^="calendar:bank_fixture:day:"]').first().click();
+  await page.getByRole('dialog', { name: 'Holidays of bank_fixture' }).locator('[data-tour^="calendar:bank_fixture:day:"]').first().click();
   await expect(card).toContainText('edited in this draft');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('studio.drafts.v1')?.includes('calendar_edits":{"bank_fixture"'))).toBe(true);
   page.once('dialog', dialog => { asked.push(dialog.message()); void dialog.dismiss(); });

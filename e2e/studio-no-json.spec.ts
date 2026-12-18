@@ -104,6 +104,7 @@ test('a new Account Type is built, published and opened without JSON', async ({ 
   await expect(page.locator('[data-tour="transaction-type:interest"]')).toContainText('No');
 
   // Opening form: one required currency field, and the opening transaction is a deposit of it.
+  await page.locator('[data-tour="studio:panel:close"]').click();
   await nav.getByRole('link', { name: 'Opening form' }).click();
   const sources = page.getByRole('region', { name: 'Where values come from' });
   await page.getByRole('button', { name: 'Add field' }).click();
