@@ -167,7 +167,7 @@ pub trait Previews: Send + Sync {
 /// The generation of the seeded demo data, stored as the `seeded` marker. Bump it when
 /// stored data from the previous release can no longer be read: a workspace marked with
 /// an older generation reads as not seeded and starts clean on the new demo data.
-pub(crate) const SEED_GENERATION: &str = "2";
+pub(crate) const SEED_GENERATION: &str = "3";
 
 #[async_trait]
 pub trait Workspace: Send + Sync {

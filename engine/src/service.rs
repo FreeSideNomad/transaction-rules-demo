@@ -927,7 +927,7 @@ impl Service {
             });
         if !current_generation {
             return Err(invalid(
-                "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.",
+                "This workspace was exported by an earlier version of the demo, and transaction-rules 0.6.0 cannot read it.",
             ));
         }
         // Every stored configuration must describe before the store is touched, so a bad

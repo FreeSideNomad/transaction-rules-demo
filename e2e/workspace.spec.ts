@@ -127,7 +127,7 @@ test('every state-changing workspace and opening action opens a dialog, and canc
   const dialog = actionDialog(page, 'Import workspace');
   await dialog.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText(
-    'This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.',
+    'This workspace was exported by an earlier version of the demo, and transaction-rules 0.6.0 cannot read it.',
   );
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('link', { name: 'All accounts' }).click();

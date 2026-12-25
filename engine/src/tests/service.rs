@@ -2250,6 +2250,32 @@ fn an_unknown_rule_position_is_reported_at_the_rule() {
 }
 
 #[test]
+fn a_day_of_month_must_be_a_whole_number() {
+    let mut configuration = mortgage_configuration();
+    configuration["schedule_types"][1]["day_of_month_expression"] = json!("31");
+    assert_eq!(found(&configuration), vec![]);
+    configuration["schedule_types"][1]["day_of_month_expression"] = json!("account.end_date");
+    let problems = found(&configuration);
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert_eq!(
+        problems[0].path,
+        "/configuration/schedule_types/1/day_of_month_expression"
+    );
+    assert_eq!(problems[0].code, "expression_type");
+}
+
+#[test]
+fn an_instalment_may_be_solved_for_a_named_formula() {
+    let mut configuration = mortgage_configuration();
+    configuration["named_formulas"] =
+        json!([{ "name": "owed", "expression": "account.principal + account.accrued" }]);
+    configuration["instalment"]["solve_for_zero"] = json!("owed");
+    assert_eq!(found(&configuration), vec![]);
+    configuration["instalment"]["solve_for_zero"] = json!("nope");
+    assert_eq!(found(&configuration)[0].code, "unknown_position");
+}
+
+#[test]
 fn a_duplicate_name_is_reported_and_expressions_are_skipped() {
     let mut configuration = mortgage_configuration();
     configuration["positions"] =
@@ -2589,8 +2615,9 @@ fn a_returning_workspace_gets_the_bundled_calendars_as_new_revisions_and_keeps_i
     assert_eq!(block_on(store.calendars()).unwrap().len(), count);
 }
 
-const OLD_WORKSPACE: &str = include_str!("fixtures/workspace-0.3.1.json");
-const OLD_EXPORT_DETAIL: &str = "This workspace was exported by an earlier version of the demo, and transaction-rules 0.4.0 cannot read it.";
+const WORKSPACE_0_3_1: &str = include_str!("fixtures/workspace-0.3.1.json");
+const WORKSPACE_0_4_0: &str = include_str!("fixtures/workspace-0.4.0.json");
+const OLD_EXPORT_DETAIL: &str = "This workspace was exported by an earlier version of the demo, and transaction-rules 0.6.0 cannot read it.";
 
 fn account_ids(accounts: &[Value]) -> Vec<String> {
     accounts
@@ -2601,12 +2628,34 @@ fn account_ids(accounts: &[Value]) -> Vec<String> {
 
 #[test]
 fn a_0_3_1_workspace_starts_clean() {
+    an_old_workspace_starts_clean(WORKSPACE_0_3_1);
+}
+
+#[test]
+fn a_0_4_0_workspace_starts_clean() {
+    an_old_workspace_starts_clean(WORKSPACE_0_4_0);
+}
+
+/// The generation is what protects a returning visitor: no live account of 0.4.0 opens now.
+#[test]
+fn the_engine_cannot_read_a_0_4_0_live_account() {
+    let fixture: Value = serde_json::from_str(WORKSPACE_0_4_0).unwrap();
+    for account in fixture["tables"]["accounts"].as_array().unwrap() {
+        let state: Value = serde_json::from_str(text(&account["state"])).unwrap();
+        if state["mode"] == "live" {
+            let read = serde_json::from_value::<transaction_rules::AccountState>(state["snapshot"].clone());
+            assert!(read.is_err(), "{}", account["id"]);
+        }
+    }
+}
+
+fn an_old_workspace_starts_clean(old: &str) {
     use crate::repo::{Workspace, WorkspaceDump};
     let fresh = seeded();
     let fresh_accounts = block_on(fresh.list_accounts()).unwrap();
 
     // A returning browser's OPFS store holds the old workspace as it was stored.
-    let fixture: Value = serde_json::from_str(OLD_WORKSPACE).unwrap();
+    let fixture: Value = serde_json::from_str(old).unwrap();
     let store = Arc::new(SqliteStore::in_memory().unwrap());
     block_on(store.import_workspace(WorkspaceDump {
         schema: fixture["schema"].as_i64().unwrap(),
@@ -2639,11 +2688,17 @@ fn a_0_3_1_workspace_starts_clean() {
 }
 
 #[test]
-fn importing_a_0_3_1_export_is_refused() {
+fn importing_an_export_of_an_earlier_engine_is_refused() {
+    for old in [WORKSPACE_0_3_1, WORKSPACE_0_4_0] {
+        importing_is_refused(old);
+    }
+}
+
+fn importing_is_refused(old: &str) {
     let service = seeded();
     let before = block_on(service.export_workspace()).unwrap();
     let accounts = block_on(service.list_accounts()).unwrap();
-    let fixture: Value = serde_json::from_str(OLD_WORKSPACE).unwrap();
+    let fixture: Value = serde_json::from_str(old).unwrap();
     let detail = failure(
         block_on(service.import_workspace(fixture)),
         422,
