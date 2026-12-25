@@ -65,9 +65,9 @@ export function InstalmentSection({ configuration: c, presentation: p, readOnly,
           <Field title="Posts"><Choice label="Posts" tour="studio:instalment:transaction-type" value={instalment.transaction_type} disabled={readOnly} pointer={base + '/transaction_type'}
             options={c.transaction_types.map((t): [string, string] => [t.name, label('transaction_types', t.name)])}
             onChange={transaction_type => patch({ transaction_type })} /></Field>
-          <Field title="Solve so this position reaches zero"><Choice label="Solve so this position reaches zero" tour="studio:instalment:position" value={instalment.solve_for_zero_position}
-            options={names(c.positions, 'positions')} disabled={readOnly} pointer={base + '/solve_for_zero_position'}
-            onChange={solve_for_zero_position => patch({ solve_for_zero_position })} /></Field>
+          <Field title="Solve so this position reaches zero"><Choice label="Solve so this position reaches zero" tour="studio:instalment:position" value={instalment.solve_for_zero}
+            options={names(c.positions, 'positions')} disabled={readOnly} pointer={base + '/solve_for_zero'}
+            onChange={solve_for_zero => patch({ solve_for_zero })} /></Field>
           <Field title="Solve for date"><Choice label="Solve for date" tour="studio:instalment:date" value={instalment.solve_for_date} options={names(c.dates, 'dates')}
             disabled={readOnly} pointer={base + '/solve_for_date'} onChange={solve_for_date => patch({ solve_for_date })} /></Field>
         </div>}

@@ -1,7 +1,7 @@
 import { displayModelName } from './model-name';
 export type Op = 'Credit' | 'Debit' | 'Set';
 export type Timing = 'StartOfDay' | 'EndOfDay';
-export type Frequency = 'Daily' | 'Monthly' | 'MonthEnd';
+export type Frequency = 'Daily' | 'Monthly';
 export type EndType = 'NoEnd' | 'EndDate' | 'EndRepeats';
 export type Adjustment =
   | 'AnyDay'
@@ -27,11 +27,19 @@ export interface ScheduleType {
   name: string; frequency: Frequency; end_type: EndType;
   business_day_adjustment?: Adjustment; calendar_names?: string[];
   interval_expression: string; start_date_expression: string;
+  /** Monthly only: the day the dates fall on, or the last day of a shorter month, so '31' is always the month end. */
+  day_of_month_expression?: string | null;
   end_date_expression?: string | null; number_of_repeats_expression?: string | null;
 }
+/** What the app offers as a schedule's frequency. The engine writes a month end as monthly on day 31. */
+export type FrequencyChoice = Frequency | 'MonthEnd';
+export const frequencyChoice = (s: Pick<ScheduleType, 'frequency' | 'day_of_month_expression'>): FrequencyChoice =>
+  s.frequency === 'Monthly' && s.day_of_month_expression?.trim() === '31' ? 'MonthEnd' : s.frequency;
+export const frequencyFields = (choice: FrequencyChoice): Pick<ScheduleType, 'frequency' | 'day_of_month_expression'> =>
+  choice === 'MonthEnd' ? { frequency: 'Monthly', day_of_month_expression: '31' } : { frequency: choice, day_of_month_expression: undefined };
 export interface ScheduledTransaction { name: string; schedule: string; timing: Timing; transaction_type: string; amount_expression: string }
 export interface TriggeredTransaction { name: string; trigger: string; generated: string; amount_expression: string }
-export interface Instalment { timing: Timing; schedule: string; transaction_type: string; solve_for_zero_position: string; solve_for_date: string }
+export interface Instalment { timing: Timing; schedule: string; transaction_type: string; solve_for_zero: string; solve_for_date: string }
 export interface RateTier { from: string; to: string; rate: string }
 export interface RateType { name: string; tiers: Record<string, RateTier[]> }
 export interface Configuration {
@@ -42,6 +50,24 @@ export interface Configuration {
   max_back_value_days?: number | null; constraints?: Rule[]; replay_minimums?: Record<string, string> | null;
   calendars?: unknown[];
   [key: string]: unknown;
+}
+
+/** A configuration written for transaction-rules 0.4, with the names 0.5 changed. It returns `value` itself when there are none. */
+export function upgradedConfiguration(value: Record<string, unknown>): Record<string, unknown> {
+  const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  const out = { ...value };
+  let changed = false;
+  if (Array.isArray(value.schedule_types)) out.schedule_types = value.schedule_types.map((s: unknown) => {
+    if (!isObject(s) || s.frequency !== 'MonthEnd') return s;
+    changed = true;
+    return { ...s, ...frequencyFields('MonthEnd') };
+  });
+  if (isObject(value.instalment) && 'solve_for_zero_position' in value.instalment) {
+    const { solve_for_zero_position, ...rest } = value.instalment;
+    out.instalment = { solve_for_zero: solve_for_zero_position, ...rest };
+    changed = true;
+  }
+  return changed ? out : value;
 }
 
 const LISTS = [

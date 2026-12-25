@@ -45,18 +45,24 @@ function adjust(date: Date, adjustment: Adjustment, closed: (d: Date) => boolean
   }
 }
 
-/** The first `count` dates of a schedule from `start`, or undefined when the interval is not a plain number. */
+/** The first `count` dates of a schedule from `start`, or undefined when the interval or day of month is not a plain number. */
 export function scheduleDates(s: ScheduleType, start: string, count: number, calendar?: PreviewCalendar): { date: string; moved: boolean }[] | undefined {
   const interval = Number(s.interval_expression.trim());
   if (s.interval_expression.trim() === '' || !Number.isInteger(interval) || interval < 1) return undefined;
   if (!isRealDate(start) || !Number.isFinite(count) || count < 1) return undefined;
   count = Math.min(Math.floor(count), MAX_DATES);
   const first = dayOf(start);
+  const dayText = s.frequency === 'Monthly' ? s.day_of_month_expression?.trim() : undefined;
+  const day = dayText ? Number(dayText) : first.getDate();
+  if (!Number.isInteger(day) || day < 1 || day > 31) return undefined;
   const raw: Date[] = [];
   for (let i = 0; raw.length < count; i++) {
     if (s.frequency === 'Daily') raw.push(addDays(first, i * interval));
-    else if (s.frequency === 'MonthEnd') raw.push(new Date(first.getFullYear(), first.getMonth() + i * interval + 1, 0));
-    else raw.push(monthDay(first.getFullYear(), first.getMonth() + i * interval, first.getDate()));
+    else {
+      // No date is before the start: a day of month earlier in the first month is passed over.
+      const date = monthDay(first.getFullYear(), first.getMonth() + i * interval, day);
+      if (date >= first) raw.push(date);
+    }
   }
   const closed = (d: Date) => !!calendar && (calendar.weekends.includes(d.getDay()) || calendar.holidays.some(h => h.value === isoDay(d)));
   const out: { date: string; moved: boolean }[] = [];

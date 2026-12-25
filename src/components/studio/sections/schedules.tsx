@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { CalendarRevision, ExpressionPlace } from '../../../account-api';
-import { ADJUSTMENTS, ADJUSTMENT_LABELS, type Adjustment, type EndType, type Frequency, type ScheduleType } from '../../../lib/configuration-doc';
+import { ADJUSTMENTS, ADJUSTMENT_LABELS, type Adjustment, frequencyChoice, frequencyFields, type EndType, type FrequencyChoice, type ScheduleType } from '../../../lib/configuration-doc';
 import { addSchedule, calendarChoices, removeSchedule, toggleCalendar, updateSchedule } from '../../../lib/configuration-edit';
 import { isRealDate } from '../../../lib/rate-tables';
 import { rename } from '../../../lib/configuration-rename';
@@ -18,8 +18,15 @@ import { DiagnosticBadge, DetailsModal, EditableTable, InlineName, SectionCard, 
 import { settled, useDriver } from '../tour-drivers';
 import type { SectionProps } from './types';
 
-const FREQUENCIES: [Frequency, string][] = [['Daily', 'Daily'], ['Monthly', 'Monthly'], ['MonthEnd', 'Month end']];
+const FREQUENCIES: [FrequencyChoice, string][] = [['Daily', 'Daily'], ['Monthly', 'Monthly'], ['MonthEnd', 'Month end']];
 const END_TYPES: [EndType, string][] = [['NoEnd', 'No end'], ['EndDate', 'End date'], ['EndRepeats', 'Number of repeats']];
+
+/** A day of month other than the month end is set in the advanced JSON; the table and the details say it. */
+function frequencyText(s: ScheduleType) {
+  const choice = frequencyChoice(s);
+  const name = FREQUENCIES.find(([v]) => v === choice)?.[1] ?? choice;
+  return choice === 'Monthly' && s.day_of_month_expression ? `${name}, on day ${s.day_of_month_expression}` : name;
+}
 
 function Pick({ label, value, options, onChange, disabled, pointer, tour }:
   { label: string; value: string; options: [string, string][]; onChange: (v: string) => void; disabled?: boolean; pointer?: string; tour?: string }) {
@@ -220,8 +227,8 @@ export function SchedulesSection(props: SectionProps) {
     const choices = calendarChoices(c, bound, s);
     const chosen = s.calendar_names ?? [];
     return {
-      frequency: <Pick label="Frequency" value={s.frequency} options={FREQUENCIES} disabled={readOnly}
-        pointer={`${where}/frequency`} tour={key('frequency')} onChange={v => patch(i, { frequency: v as Frequency })} />,
+      frequency: <Pick label="Frequency" value={frequencyChoice(s)} options={FREQUENCIES} disabled={readOnly}
+        pointer={`${where}/frequency`} tour={key('frequency')} onChange={v => patch(i, frequencyFields(v as FrequencyChoice))} />,
       every: text('Every', 'interval_expression', s.interval_expression, 'schedule_interval', key('interval')),
       starts: text('Starts', 'start_date_expression', s.start_date_expression, 'schedule_start', key('start')),
       rule: <Pick label="Business-day rule" value={s.business_day_adjustment ?? 'AnyDay'} disabled={readOnly}
@@ -245,7 +252,7 @@ export function SchedulesSection(props: SectionProps) {
     <ExpressionSummary label={`${field} of ${s.name}`} value={s[member] ?? ''} pointer={at(i, member)} configuration={c} presentation={presentation} />;
   const columns: Column<ScheduleType>[] = [
     { key: 'name', header: 'Name', width: '16%', cell: s => <InlineName label={s.name} value={s.name} tour={`schedule:${s.name}:name`} readOnly={readOnly} onRename={renameSchedule(s.name)} /> },
-    { key: 'frequency', header: 'Frequency', width: '11%', cell: (s, i) => <>{FREQUENCIES.find(([v]) => v === s.frequency)?.[1] ?? s.frequency}<DiagnosticBadge pointer={at(i, 'frequency')} /></> },
+    { key: 'frequency', header: 'Frequency', width: '11%', cell: (s, i) => <>{frequencyText(s)}<DiagnosticBadge pointer={at(i, 'frequency')} /><DiagnosticBadge pointer={at(i, 'day_of_month_expression')} /></> },
     { key: 'every', header: 'Every', width: '13%', cell: (s, i) => formula(s, i, 'Every', 'interval_expression') },
     { key: 'starts', header: 'Starts', width: '22%', cell: (s, i) => formula(s, i, 'Starts', 'start_date_expression') },
     { key: 'rule', header: 'Business-day rule', width: '16%', cell: (s, i) => <>{ADJUSTMENT_LABELS[s.business_day_adjustment ?? 'AnyDay']}<DiagnosticBadge pointer={at(i, 'business_day_adjustment')} /></> },
@@ -279,7 +286,7 @@ export function SchedulesSection(props: SectionProps) {
     </SectionCard>
     <DetailsModal title={panel ? 'Schedule ' + panel : 'Schedule'} open={open >= 0} onClose={() => setPanel(undefined)}>
       {panelFields && <div className="studio-panel-fields">
-        <Field title="Frequency">{panelFields.frequency}</Field>
+        <Field title="Frequency">{panelFields.frequency}{shown && frequencyChoice(shown) === 'Monthly' && shown.day_of_month_expression && <span className="studio-muted">{frequencyText(shown)}</span>}</Field>
         <Field title="Every">{panelFields.every}</Field>
         <Field title="Starts">{panelFields.starts}</Field>
         <Field title="Business-day rule">{panelFields.rule}</Field>

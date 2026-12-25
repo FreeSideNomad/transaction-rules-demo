@@ -59,13 +59,13 @@ export function usesOf(c: Configuration, kind: 'position' | 'property' | 'date' 
     if ((t.validations ?? []).some(rule => uses(rule.expression))) add(t.name);
   }
   for (const s of c.schedule_types) {
-    if ([s.interval_expression, s.start_date_expression, s.end_date_expression, s.number_of_repeats_expression].some(uses)) add(s.name);
+    if ([s.interval_expression, s.start_date_expression, s.day_of_month_expression, s.end_date_expression, s.number_of_repeats_expression].some(uses)) add(s.name);
   }
   for (const s of c.scheduled_transactions) if (uses(s.amount_expression)) add(s.name);
   for (const t of c.triggered_transactions) if (uses(t.amount_expression)) add(t.name);
   for (const rule of Array.isArray(c.constraints) ? c.constraints : []) if (uses(rule.expression)) add(rule.name);
   const i = c.instalment;
-  if (i && ((kind === 'position' && i.solve_for_zero_position === name) || (kind === 'date' && i.solve_for_date === name))) add('instalment');
+  if (i && ((kind === 'position' && i.solve_for_zero === name) || (kind === 'date' && i.solve_for_date === name))) add('instalment');
   return found;
 }
 
@@ -151,6 +151,7 @@ function renameConfiguration(c: Configuration, kind: NameKind, from: string, to:
     interval_expression: expr(s.interval_expression),
     start_date_expression: expr(s.start_date_expression),
     ...('end_date_expression' in s ? { end_date_expression: optExpr(s.end_date_expression) } : {}),
+    ...('day_of_month_expression' in s ? { day_of_month_expression: optExpr(s.day_of_month_expression) } : {}),
     ...('number_of_repeats_expression' in s ? { number_of_repeats_expression: optExpr(s.number_of_repeats_expression) } : {}),
   }));
   out.scheduled_transactions = c.scheduled_transactions.map(s => ({
@@ -174,7 +175,7 @@ function renameConfiguration(c: Configuration, kind: NameKind, from: string, to:
       ...i,
       schedule: kind === 'schedule_type' ? swap(i.schedule, from, to) : i.schedule,
       transaction_type: kind === 'transaction_type' ? swap(i.transaction_type, from, to) : i.transaction_type,
-      solve_for_zero_position: kind === 'position' ? swap(i.solve_for_zero_position, from, to) : i.solve_for_zero_position,
+      solve_for_zero: kind === 'position' ? swap(i.solve_for_zero, from, to) : i.solve_for_zero,
       solve_for_date: kind === 'date' ? swap(i.solve_for_date, from, to) : i.solve_for_date,
     };
   }

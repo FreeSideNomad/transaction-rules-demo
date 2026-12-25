@@ -1,4 +1,5 @@
 import type { Draft } from './studio-drafts';
+import { frequencyChoice, type ScheduleType } from './configuration-doc';
 import { compareDecimal, shiftDecimal } from './rate-tables';
 
 type Source = Record<string, unknown>;
@@ -14,7 +15,7 @@ export type Piece =
   | { kind: 'rule'; name: string; schedule: string; timing: string; transaction_type: string; amount: string }
   | { kind: 'trigger'; name: string; trigger: string; generated: string; amount: string }
   | { kind: 'constraint'; name: string; expression: string; reason: string }
-  | { kind: 'instalment'; schedule: string; transaction_type: string; solve_for_zero_position: string; solve_for_date: string; timing: string }
+  | { kind: 'instalment'; schedule: string; transaction_type: string; solve_for_zero: string; solve_for_date: string; timing: string }
   | { kind: 'field'; id: string; label: string; type: string; unit?: string; required?: boolean; min?: string; default?: string }
   | { kind: 'source'; target: string; value: Source }
   | { kind: 'opening_transaction'; transaction_type: string; amount: Source }
@@ -70,7 +71,7 @@ export function pieceHeld(piece: Piece, draft: DraftLike): boolean {
       const s = byName(c.schedule_types as Loose[], piece.name);
       if (!s) return false;
       const end = piece.end_type === 'EndDate' ? s.end_date_expression : s.number_of_repeats_expression;
-      return s.frequency === piece.frequency && sameExpression(s.interval_expression, piece.interval)
+      return frequencyChoice(s as ScheduleType) === piece.frequency && sameExpression(s.interval_expression, piece.interval)
         && sameExpression(s.start_date_expression, piece.start) && s.end_type === piece.end_type
         && (piece.end === undefined || sameExpression(end, piece.end))
         && (s.business_day_adjustment ?? 'AnyDay') === piece.adjustment
@@ -98,7 +99,7 @@ export function pieceHeld(piece: Piece, draft: DraftLike): boolean {
     case 'instalment': {
       const i = c.instalment as Loose | null | undefined;
       return !!i && i.schedule === piece.schedule && i.transaction_type === piece.transaction_type
-        && i.solve_for_zero_position === piece.solve_for_zero_position && i.solve_for_date === piece.solve_for_date && i.timing === piece.timing;
+        && i.solve_for_zero === piece.solve_for_zero && i.solve_for_date === piece.solve_for_date && i.timing === piece.timing;
     }
     case 'field': {
       const f = (p.opening?.fields as Loose[] | undefined)?.find(item => item.id === piece.id);
@@ -155,7 +156,7 @@ export function pieceLabel(piece: Piece): string {
     case 'rule': return `${piece.name} · ${piece.schedule}, ${piece.timing} → ${piece.transaction_type} of ${piece.amount}`;
     case 'trigger': return `${piece.name} · when ${piece.trigger} → ${piece.generated} of ${piece.amount}`;
     case 'constraint': return `${piece.name} · ${piece.expression} · “${piece.reason}”`;
-    case 'instalment': return `Instalment on ${piece.schedule} as ${piece.transaction_type}, ${piece.solve_for_zero_position} to 0 on ${piece.solve_for_date}`;
+    case 'instalment': return `Instalment on ${piece.schedule} as ${piece.transaction_type}, ${piece.solve_for_zero} to 0 on ${piece.solve_for_date}`;
     case 'field': return [piece.id, piece.label, piece.type, piece.unit, piece.required ? 'required' : '', piece.default !== undefined ? 'default ' + piece.default : ''].filter(Boolean).join(' · ');
     case 'source': return `${piece.target} comes from ${sourceText(piece.value)}`;
     case 'opening_transaction': return `On opening, post ${piece.transaction_type} of ${sourceText(piece.amount)}`;

@@ -218,6 +218,26 @@ describe('drafts saved before charts had lines and areas', () => {
   });
 });
 
+describe('a draft saved for an engine before 0.5', () => {
+  const pretty = (v: unknown) => JSON.stringify(v, null, 2);
+  const old = { ...revision.configuration, name: 'loan', dates: ['maturity'],
+    schedule_types: [
+      { name: 'cycle', frequency: 'MonthEnd', end_type: 'NoEnd', interval_expression: '1', start_date_expression: 'account.start_date' },
+      { name: 'monthly', frequency: 'Monthly', end_type: 'NoEnd', interval_expression: '1', start_date_expression: 'account.start_date' },
+    ],
+    instalment: { timing: 'EndOfDay', schedule: 'monthly', transaction_type: 'repayment', solve_for_zero_position: 'principal', solve_for_date: 'maturity' } };
+  const draft = { ...editDraft(revision, () => 'old'), updated_at: '2026-12-01T00:00:00Z', configuration: old,
+    json_pending: { configuration: { text: 'typed {', base: pretty(old) } } };
+
+  test('gets the names the engine has now, and keeps everything else', () => {
+    const got = createDraftStore(memory(JSON.stringify({ old: draft }))).get('old')!;
+    expect(got.configuration.schedule_types).toEqual([{ ...old.schedule_types[0], frequency: 'Monthly', day_of_month_expression: '31' }, old.schedule_types[1]] as never);
+    expect(got.configuration.instalment).toEqual({ timing: 'EndOfDay', schedule: 'monthly', transaction_type: 'repayment', solve_for_zero: 'principal', solve_for_date: 'maturity' });
+    expect(got.json_pending?.configuration?.text).toBe('typed {');
+    expect(JSON.parse(got.json_pending!.configuration!.base).instalment.solve_for_zero).toBe('principal');
+  });
+});
+
 describe('heldBack', () => {
   const rates = [{ name: 'interest', tiers: { '2027-01-01': [{ from: '0', to: '100', rate: '0.01' }] } }];
   const draft = { ...editDraft(revision, id), configuration: { ...editDraft(revision, id).configuration, rates } } as ReturnType<typeof editDraft>;

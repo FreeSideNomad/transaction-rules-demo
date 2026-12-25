@@ -113,8 +113,8 @@ describe('configuration edits', () => {
   });
   test('instalment turned on starts from the first schedule, transaction type, position and date, at the end of the day', () => {
     expect(defaultInstalment(mortgage)).toEqual({ timing: 'EndOfDay', schedule: mortgage.schedule_types[0].name,
-      transaction_type: mortgage.transaction_types[0].name, solve_for_zero_position: mortgage.positions[0], solve_for_date: mortgage.dates[0] });
-    expect(defaultInstalment(asConfiguration({ name: 'empty' }))).toEqual({ timing: 'EndOfDay', schedule: '', transaction_type: '', solve_for_zero_position: '', solve_for_date: '' });
+      transaction_type: mortgage.transaction_types[0].name, solve_for_zero: mortgage.positions[0], solve_for_date: mortgage.dates[0] });
+    expect(defaultInstalment(asConfiguration({ name: 'empty' }))).toEqual({ timing: 'EndOfDay', schedule: '', transaction_type: '', solve_for_zero: '', solve_for_date: '' });
   });
   test('constraints: set and clear', () => {
     const r = [{ name: 'cap', expression: 'true', reason: 'r' }];

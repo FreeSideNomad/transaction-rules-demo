@@ -17,7 +17,7 @@ const pieces = [
   { kind: 'rule', name: 'disburse', schedule: 'monthly', timing: 'StartOfDay', transaction_type: 'disburse', amount: 'account.loan_amount' },
   { kind: 'trigger', name: 'fee', trigger: 'disburse', generated: 'repayment', amount: 'transaction.amount * account.fee_rate' },
   { kind: 'constraint', name: 'covered', expression: 'account.principal >= 0', reason: 'Overpaid' },
-  { kind: 'instalment', schedule: 'monthly', transaction_type: 'repayment', solve_for_zero_position: 'principal', solve_for_date: 'maturity', timing: 'EndOfDay' },
+  { kind: 'instalment', schedule: 'monthly', transaction_type: 'repayment', solve_for_zero: 'principal', solve_for_date: 'maturity', timing: 'EndOfDay' },
   { kind: 'field', id: 'loan_amount', label: 'Loan amount', type: 'decimal', unit: 'currency', required: true, min: '1' },
   { kind: 'field', id: 'fee_percent', label: 'Fee', type: 'decimal', unit: 'percent', default: '1' },
   { kind: 'field', id: 'term_months', label: 'Term', type: 'integer', unit: 'months', default: '12' },

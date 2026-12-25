@@ -1,5 +1,5 @@
 import type { PublishedAccountType } from '../account-api';
-import { asConfiguration, type Configuration } from './configuration-doc';
+import { asConfiguration, upgradedConfiguration, type Configuration } from './configuration-doc';
 import { withoutCalendars } from './configuration-calendars';
 import { upgradedPresentation, type Presentation } from './presentation-doc';
 import { isRateTable, toRateTables, typedRateDiagnostics, type RateTable } from './rate-tables';
@@ -52,20 +52,23 @@ function withReadableValidation(draft: Draft): Draft {
 const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Only the bad parts go: an unusable binding entry or presentation does not cost the whole draft.
- * A presentation saved before charts had lines and areas is upgraded as the engine upgrades a stored one. */
+ * A presentation saved before charts had lines and areas is upgraded as the engine upgrades a stored one,
+ * and a configuration saved for an engine before 0.5 gets the names the engine has now. */
 function withReadableParts(draft: Draft): Draft {
   const bindings = draft.bindings.filter(b => isPlainObject(b) && typeof b.name === 'string' && typeof b.revision === 'string');
   const { presentation, typed_rates, json_pending, ...rest } = draft;
+  const configuration = upgradedConfiguration(draft.configuration) as Configuration;
   const typed = isPlainObject(typed_rates) ? Object.fromEntries(Object.entries(typed_rates).filter(([name, table]) => isRateTable(table) && table.name === name)) : {};
   const upgraded = isPlainObject(presentation) ? upgradedPresentation(presentation) : undefined;
   const pretty = (value: unknown) => JSON.stringify(value ?? {}, null, 2);
-  // A pending edit began from the presentation as it was; once that is upgraded, its base follows so the edit is not taken as stale. Its text is the user's and stays.
-  const rebased = (key: string, item: Record<string, unknown>) => key === 'presentation' && upgraded && presentation && item.base === pretty(presentation) && upgraded !== presentation
+  // A pending edit began from the document as it was; once that is upgraded, its base follows so the edit is not taken as stale. Its text is the user's and stays.
+  const rebased = (key: string, item: Record<string, unknown>) =>
+    key === 'configuration' && configuration !== draft.configuration && item.base === pretty(draft.configuration) ? { ...item, base: pretty(configuration) } : key === 'presentation' && upgraded && presentation && item.base === pretty(presentation) && upgraded !== presentation
     ? { ...item, base: pretty(upgraded) } : item;
   const pending = isPlainObject(json_pending) ? Object.fromEntries((['configuration', 'presentation'] as const)
     .filter(key => { const item = json_pending[key]; return isPlainObject(item) && typeof item.text === 'string' && typeof item.base === 'string'; })
     .map(key => [key, rebased(key, json_pending[key] as unknown as Record<string, unknown>)])) : {};
-  return { ...rest, bindings, ...(Object.keys(pending).length ? { json_pending: pending as Draft['json_pending'] } : {}), ...(upgraded ? { presentation: upgraded } : {}), ...(Object.keys(typed).length ? { typed_rates: typed as Record<string, RateTable> } : {}) };
+  return { ...rest, configuration, bindings, ...(Object.keys(pending).length ? { json_pending: pending as Draft['json_pending'] } : {}), ...(upgraded ? { presentation: upgraded } : {}), ...(Object.keys(typed).length ? { typed_rates: typed as Record<string, RateTable> } : {}) };
 }
 
 export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, now = () => new Date().toISOString(), _newId = randomId): DraftStore {
@@ -81,7 +84,10 @@ export function createDraftStore(storage: Pick<Storage, 'getItem' | 'setItem'>, 
       const parsed: unknown = JSON.parse(raw ?? '{}');
       if (isPlainObject(parsed)) {
         for (const [key, value] of Object.entries(parsed)) {
-          if (readable(value) && value.id === key) drafts[key] = { ...withReadableParts(withReadableValidation(value)), configuration: asConfiguration(value.configuration as unknown as Record<string, unknown>) };
+          if (readable(value) && value.id === key) {
+            const draft = withReadableParts(withReadableValidation(value));
+            drafts[key] = { ...draft, configuration: asConfiguration(draft.configuration as unknown as Record<string, unknown>) };
+          }
           else lost += 1;
         }
       } else lost += 1;

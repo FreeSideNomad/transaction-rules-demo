@@ -11,10 +11,18 @@ test('monthly dates move past weekends and holidays', () => {
 });
 
 test('month end and daily', () => {
-  expect(scheduleDates({ ...monthly, frequency: 'MonthEnd', business_day_adjustment: 'AnyDay' }, '2027-01-10', 2)?.map(d => d.date))
+  expect(scheduleDates({ ...monthly, day_of_month_expression: '31', business_day_adjustment: 'AnyDay' }, '2027-01-10', 2)?.map(d => d.date))
     .toEqual(['2027-01-31', '2027-02-28']);
   expect(scheduleDates({ ...monthly, frequency: 'Daily', interval_expression: '2', business_day_adjustment: 'AnyDay' }, '2027-01-01', 3)?.map(d => d.date))
     .toEqual(['2027-01-01', '2027-01-03', '2027-01-05']);
+});
+
+test('a day of month: from the first one on or after the start, and only when it is a plain day', () => {
+  const on = (day_of_month_expression: string) => scheduleDates({ ...monthly, day_of_month_expression, business_day_adjustment: 'AnyDay' }, '2027-01-15', 2)?.map(d => d.date);
+  expect(on('20')).toEqual(['2027-01-20', '2027-02-20']);
+  expect(on('10')).toEqual(['2027-02-10', '2027-03-10']);
+  expect(on('day(account.start_date)')).toBeUndefined();
+  expect(on('32')).toBeUndefined();
 });
 
 test('previous and closest working day', () => {

@@ -107,7 +107,7 @@ export function updateSchedule(c: Configuration, index: number, patch: Partial<S
  *  transaction type, solving its first position to zero by its first date. */
 export function defaultInstalment(c: Configuration): Instalment {
   return { timing: 'EndOfDay', schedule: c.schedule_types[0]?.name ?? '', transaction_type: c.transaction_types[0]?.name ?? '',
-    solve_for_zero_position: c.positions[0] ?? '', solve_for_date: c.dates[0] ?? '' };
+    solve_for_zero: c.positions[0] ?? '', solve_for_date: c.dates[0] ?? '' };
 }
 
 export function setInstalment(c: Configuration, instalment: Instalment | null): Configuration {

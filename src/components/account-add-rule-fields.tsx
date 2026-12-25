@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AccountOverride, AccountTerms, ScheduleDefinition } from '../account-api';
+import { frequencyFields, type FrequencyChoice } from '../lib/configuration-doc';
 import { displayModelName } from '../lib/model-name';
 import { Button } from './ui/button';
 
@@ -21,7 +22,7 @@ export function readAddRule(fields: FormData): AccountOverride {
   const name = value('rule-name');
   const definition = (scheduleName: string): ScheduleDefinition => ({
     name: scheduleName,
-    frequency: value('frequency') as ScheduleDefinition['frequency'],
+    ...frequencyFields(value('frequency') as FrequencyChoice),
     end_type: 'NoEnd',
     // Offered only when the Account Type registers calendars.
     business_day_adjustment: (value('adjustment') || 'AnyDay') as ScheduleDefinition['business_day_adjustment'],

@@ -293,7 +293,7 @@ async function playPiece(piece: Piece, x: Ctx) {
       await tick('studio:instalment:enabled', true, x);
       await put('studio:instalment:schedule', piece.schedule, x);
       await put('studio:instalment:transaction-type', piece.transaction_type, x);
-      await put('studio:instalment:position', piece.solve_for_zero_position, x);
+      await put('studio:instalment:position', piece.solve_for_zero, x);
       await put('studio:instalment:date', piece.solve_for_date, x);
       return put('studio:instalment:timing', piece.timing, x);
     case 'field': {
