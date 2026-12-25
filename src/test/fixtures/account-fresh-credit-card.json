@@ -1989,6 +1989,7 @@
       "instalment": null,
       "max_back_value_days": 0,
       "name": "tsys_credit_card",
+      "named_formulas": [],
       "positions": [
         "purchases",
         "cash_advances",
@@ -2059,6 +2060,7 @@
       "schedule_types": [
         {
           "business_day_adjustment": "AnyDay",
+          "day_of_month_expression": null,
           "end_date_expression": null,
           "end_type": "NoEnd",
           "frequency": "Daily",
@@ -2069,9 +2071,10 @@
         },
         {
           "business_day_adjustment": "AnyDay",
+          "day_of_month_expression": "31",
           "end_date_expression": null,
           "end_type": "NoEnd",
-          "frequency": "MonthEnd",
+          "frequency": "Monthly",
           "interval_expression": "1",
           "name": "cycle_cut",
           "number_of_repeats_expression": null,
@@ -2079,6 +2082,7 @@
         },
         {
           "business_day_adjustment": "NextBusinessDay",
+          "day_of_month_expression": null,
           "end_date_expression": null,
           "end_type": "NoEnd",
           "frequency": "Monthly",

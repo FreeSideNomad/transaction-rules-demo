@@ -15,7 +15,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     let mut p: AccountType = serde_json::from_str(json).unwrap();
     p.name = "commercial_balloon".into();
     let red = p.schedule_types.iter_mut().find(|s| s.name == "redemption").unwrap();
-    red.frequency = Frequency::MonthEnd;
+    red.frequency = Frequency::Monthly;
+    red.day_of_month_expression = Some("31".into());
     red.business_day_adjustment = BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious;
     (p, vec![us, gb])
 }

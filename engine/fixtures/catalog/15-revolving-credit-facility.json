@@ -3473,6 +3473,7 @@
   "instalment": null,
   "max_back_value_days": 0,
   "name": "corporate_rcf",
+  "named_formulas": [],
   "positions": [
     "drawn",
     "accrued_interest",
@@ -3512,6 +3513,7 @@
   "schedule_types": [
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -3522,9 +3524,10 @@
     },
     {
       "business_day_adjustment": "NextBusinessDayThisMonthOrPrevious",
+      "day_of_month_expression": "31",
       "end_date_expression": null,
       "end_type": "NoEnd",
-      "frequency": "MonthEnd",
+      "frequency": "Monthly",
       "interval_expression": "3",
       "name": "quarterly_bill",
       "number_of_repeats_expression": null,

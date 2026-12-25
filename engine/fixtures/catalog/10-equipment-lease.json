@@ -1527,12 +1527,13 @@
   "instalment": {
     "schedule": "monthly",
     "solve_for_date": "maturity",
-    "solve_for_zero_position": "lease_receivable",
+    "solve_for_zero": "lease_receivable",
     "timing": "StartOfDay",
     "transaction_type": "rental"
   },
   "max_back_value_days": 0,
   "name": "equipment_lease",
+  "named_formulas": [],
   "positions": [
     "lease_receivable",
     "accrued",
@@ -1560,6 +1561,7 @@
   "schedule_types": [
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": "account.start_date",
       "end_type": "EndDate",
       "frequency": "Daily",
@@ -1570,6 +1572,7 @@
     },
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -1583,6 +1586,7 @@
       "calendar_names": [
         "DE"
       ],
+      "day_of_month_expression": null,
       "end_date_expression": "account.maturity",
       "end_type": "EndDate",
       "frequency": "Monthly",

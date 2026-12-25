@@ -115,7 +115,8 @@
     },
     {
       "name": "month_end",
-      "frequency": "MonthEnd",
+      "frequency": "Monthly",
+      "day_of_month_expression": "31",
       "end_type": "NoEnd",
       "business_day_adjustment": "AnyDay",
       "interval_expression": "1",

@@ -3469,12 +3469,13 @@
   "instalment": {
     "schedule": "redemption",
     "solve_for_date": "end_date",
-    "solve_for_zero_position": "principal",
+    "solve_for_zero": "principal",
     "timing": "StartOfDay",
     "transaction_type": "redemption"
   },
   "max_back_value_days": 0,
   "name": "commercial_balloon",
+  "named_formulas": [],
   "positions": [
     "principal",
     "accrued",
@@ -3506,6 +3507,7 @@
   "schedule_types": [
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -3516,6 +3518,7 @@
     },
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": "account.end_date",
       "end_type": "EndDate",
       "frequency": "Monthly",
@@ -3526,9 +3529,10 @@
     },
     {
       "business_day_adjustment": "NextBusinessDayThisMonthOrPrevious",
+      "day_of_month_expression": "31",
       "end_date_expression": "account.end_date",
       "end_type": "EndDate",
-      "frequency": "MonthEnd",
+      "frequency": "Monthly",
       "interval_expression": "1",
       "name": "redemption",
       "number_of_repeats_expression": null,
@@ -3536,6 +3540,7 @@
     },
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": "account.start_date",
       "end_type": "EndDate",
       "frequency": "Daily",

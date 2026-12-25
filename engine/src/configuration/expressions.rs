@@ -87,6 +87,7 @@ impl Scope {
             positions: product.positions.clone(),
             properties: product.properties.clone(),
             dates: product.dates.clone(),
+            named_formulas: product.named_formulas.clone(),
             rates: product.rates.clone(),
             instalment: None,
             ..Default::default()
@@ -362,7 +363,16 @@ mod tests {
     fn every_listed_function_exists_with_its_arity() {
         let scope = Scope::new(&mortgage()).unwrap();
         for f in FUNCTIONS {
-            let args = vec!["1"; f.parameters.len()].join(", ");
+            // Formulas are type-checked when compiled, so a date needs a date.
+            let args: Vec<&str> = f
+                .parameters
+                .iter()
+                .map(|name| match *name {
+                    "date" | "from" | "to" => "account.start_date",
+                    _ => "1",
+                })
+                .collect();
+            let args = args.join(", ");
             let diags = scope.check(
                 &format!("{}({})", f.name, args),
                 Place::ScheduledAmount,

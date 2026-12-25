@@ -26,7 +26,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
 
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
-        ScheduleType::new("month_end", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date")
+        ScheduleType::new("month_end", Frequency::Monthly, EndType::NoEnd, "1", "account.start_date").with_day_of_month("31")
             .with_adjustment(BusinessDayCalculation::PreviousBusinessDay)
             .with_calendars(["GB"]),
     );
@@ -61,7 +61,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     // Withdrawing 1000 triggers a $5 draw fee (1% above $500), which pushes balance to -1005 -> rejected!
     assert!(matches!(
         rt.post(&mut acc, &ExternalTransaction {
-            transaction_type: "withdrawal".into(), amount: dec!(1000), value_date: d(2027, 1, 1),
+            transaction_type: "withdrawal".into(), amount: dec!(1000), value_date: d(2027, 1, 1), detail: None,
         })?,
         PostOutcome::Rejected { ref reason, .. } if reason == "overdraft_limit_exceeded"
     ));
@@ -71,7 +71,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
         name: "overdraft_limit".into(), from: d(2027, 1, 1), value: dec!(2000),
     }], &[])?;
     assert_eq!(rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "withdrawal".into(), amount: dec!(1000), value_date: d(2027, 1, 1),
+        transaction_type: "withdrawal".into(), amount: dec!(1000), value_date: d(2027, 1, 1), detail: None,
     })?, PostOutcome::Posted);
     assert_eq!(rt.position(&acc, "balance")?, dec!(-1005));
     assert_eq!(rt.position(&acc, "fees")?, dec!(5));

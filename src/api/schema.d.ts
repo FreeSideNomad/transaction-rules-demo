@@ -884,7 +884,7 @@ export interface components {
             /** @description Not blank, without a colon, and not the name of a product schedule. */
             name: string;
             /** @enum {string} */
-            frequency: "Daily" | "Monthly" | "MonthEnd";
+            frequency: "Daily" | "Monthly";
             /** @enum {string} */
             end_type: "NoEnd" | "EndDate" | "EndRepeats";
             /**
@@ -896,6 +896,8 @@ export interface components {
             calendar_names?: string[];
             interval_expression: string;
             start_date_expression: string;
+            /** @description For Monthly, the day from 1 to 31 the dates fall on, or the last day of a shorter month. The start date's day when omitted; 31 is always the month end. */
+            day_of_month_expression?: string | null;
             /** @description For EndDate. */
             end_date_expression?: string | null;
             /** @description For EndRepeats. */

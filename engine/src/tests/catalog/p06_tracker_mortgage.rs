@@ -13,7 +13,8 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     product.name = "arm_mortgage".into();
     product.add_property_type("margin");
     let red = product.schedule_types.iter_mut().find(|s| s.name == "redemption").unwrap();
-    red.frequency = Frequency::MonthEnd;
+    red.frequency = Frequency::Monthly;
+    red.day_of_month_expression = Some("31".into());
     red.business_day_adjustment = BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious;
     product.scheduled_transactions.iter_mut().find(|s| s.name == "interestAccrued").unwrap().amount_expression =
         "account.principal * (accountType.interest.get_rate(value_date, account.principal) + account.margin) / 365".into();

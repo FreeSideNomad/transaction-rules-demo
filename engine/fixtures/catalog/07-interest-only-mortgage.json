@@ -2152,12 +2152,13 @@
   "instalment": {
     "schedule": "redemption",
     "solve_for_date": "end_date",
-    "solve_for_zero_position": "principal",
+    "solve_for_zero": "principal",
     "timing": "StartOfDay",
     "transaction_type": "redemption"
   },
   "max_back_value_days": 0,
   "name": "io_then_amort_mortgage",
+  "named_formulas": [],
   "positions": [
     "principal",
     "accrued",
@@ -2184,6 +2185,7 @@
   "schedule_types": [
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": "account.start_date",
       "end_type": "EndDate",
       "frequency": "Daily",
@@ -2194,6 +2196,7 @@
     },
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -2207,6 +2210,7 @@
       "calendar_names": [
         "CA"
       ],
+      "day_of_month_expression": null,
       "end_date_expression": "account.io_end",
       "end_type": "EndDate",
       "frequency": "Monthly",
@@ -2220,6 +2224,7 @@
       "calendar_names": [
         "CA"
       ],
+      "day_of_month_expression": null,
       "end_date_expression": "account.end_date",
       "end_type": "EndDate",
       "frequency": "Monthly",
@@ -2233,6 +2238,7 @@
       "calendar_names": [
         "CA"
       ],
+      "day_of_month_expression": null,
       "end_date_expression": "account.end_date",
       "end_type": "EndDate",
       "frequency": "Monthly",

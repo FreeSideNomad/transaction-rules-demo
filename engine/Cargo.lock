@@ -160,9 +160,9 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "business-calendar"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26e4ea4aaa0ee61955873300e78ecb54ae68e8532f3f1a5557b56d9b4c5f0b0d"
+checksum = "437a4a44714a8bb1b74c2c897f859abbf209363643060c7b5446e41a432722a6"
 dependencies = [
  "jiff",
  "serde",
@@ -1027,9 +1027,9 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "safe-expr"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27cd7024c777975d6398ad9cb5d70c321c68d7e52667d6561cfd8d431d8e4b06"
+checksum = "32bd0b9445c684fdb8ac506ec2269fb82712e03608def5cf8783ebc930c8e17b"
 dependencies = [
  "jiff",
  "rust_decimal",
@@ -1297,15 +1297,14 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 
 [[package]]
 name = "transaction-rules"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb0f829d29c5fb82eacd14193be1a450094ec5168505c843b933dc9410ce4563"
+version = "0.6.0"
 dependencies = [
  "business-calendar",
  "jiff",
  "rust_decimal",
  "safe-expr",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

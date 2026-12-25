@@ -24,7 +24,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
     p.add_transaction_type("release", false).debit("escrow_balance").credit("disbursed");
 
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
-    p.add_schedule_type(ScheduleType::new("month_end", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date"));
+    p.add_schedule_type(ScheduleType::new("month_end", Frequency::Monthly, EndType::NoEnd, "1", "account.start_date").with_day_of_month("31"));
     p.add_schedule_type(
         ScheduleType::new("release", Frequency::Daily, EndType::EndDate, "1", "account.release_date")
             .with_end_date("account.release_date")
@@ -73,7 +73,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     assert!(rt.is_schedule_due(&acc, "release", d(2027, 6, 1))?);
 
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "deposit".into(), amount: dec!(100_000), value_date: d(2027, 5, 1),
+        transaction_type: "deposit".into(), amount: dec!(100_000), value_date: d(2027, 5, 1), detail: None,
     })?;
     rt.advance(&mut acc, d(2027, 5, 31))?;
     assert_eq!(rt.position(&acc, "escrow_balance")?, dec!(100_000));

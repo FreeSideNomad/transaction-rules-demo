@@ -5108,7 +5108,7 @@
     "instalment": {
       "schedule": "redemption",
       "solve_for_date": "end_date",
-      "solve_for_zero_position": "principal",
+      "solve_for_zero": "principal",
       "timing": "StartOfDay",
       "transaction_type": "redemption"
     },

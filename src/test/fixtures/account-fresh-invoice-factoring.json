@@ -4013,6 +4013,7 @@
       "instalment": null,
       "max_back_value_days": 0,
       "name": "invoice_factoring",
+      "named_formulas": [],
       "positions": [
         "advance",
         "reserve",
@@ -4041,6 +4042,7 @@
       "schedule_types": [
         {
           "business_day_adjustment": "AnyDay",
+          "day_of_month_expression": null,
           "end_date_expression": null,
           "end_type": "NoEnd",
           "frequency": "Daily",
@@ -4055,6 +4057,7 @@
             "US",
             "IL"
           ],
+          "day_of_month_expression": null,
           "end_date_expression": "account.settlement_date",
           "end_type": "EndDate",
           "frequency": "Daily",

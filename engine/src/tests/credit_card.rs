@@ -156,11 +156,11 @@ fn blueprint() -> AccountType {
     ));
     p.add_schedule_type(ScheduleType::new(
         "cycle_cut",
-        Frequency::MonthEnd,
+        Frequency::Monthly,
         EndType::NoEnd,
         "1",
         "account.start_date",
-    ));
+    ).with_day_of_month("31"));
     p.add_schedule_type(
         ScheduleType::new(
             "due_date",

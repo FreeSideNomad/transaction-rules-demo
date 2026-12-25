@@ -77,7 +77,7 @@
       "why": "The engine solves the one payment that clears the loan, so a different amount or term never needs a new formula.",
       "build": [
         { "kind": "transaction_type", "name": "repayment", "label": "Repayment", "rules": [["Debit", "principal"]] },
-        { "kind": "instalment", "schedule": "monthly", "transaction_type": "repayment", "solve_for_zero_position": "principal", "solve_for_date": "maturity", "timing": "EndOfDay" }
+        { "kind": "instalment", "schedule": "monthly", "transaction_type": "repayment", "solve_for_zero": "principal", "solve_for_date": "maturity", "timing": "EndOfDay" }
       ],
       "expect": { "valid": true } },
     { "id": "opening", "screen": "studio:opening", "anchor": "opening-fields", "title": "The opening form",

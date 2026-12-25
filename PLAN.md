@@ -1,8 +1,8 @@
 # Transaction Rules Demo
 
-Build a browser-only financial application that lets someone work an account, inspect how the engine arrived at its numbers, and change the product rules that drive the result. Use React, TypeScript, shadcn/ui, and Tailwind for the interface. Use Zustand for UI state and Bun with Vite for development. Pin the Rust adapter to `transaction-rules = "=0.4.0"`.
+Build a browser-only financial application that lets someone work an account, inspect how the engine arrived at its numbers, and change the product rules that drive the result. Use React, TypeScript, shadcn/ui, and Tailwind for the interface. Use Zustand for UI state and Bun with Vite for development. Pin the Rust adapter to `transaction-rules = "=0.6.0"`.
 
-The first polished release centers on tiered savings, a fixed-rate mortgage, and a revolving credit card. The full scope includes all 20 products from [PRODUCTS.md at v0.4.0](https://github.com/FreeSideNomad/transaction-rules/blob/v0.4.0/PRODUCTS.md). The catalog refers to 0.3.0 because that release introduced the features. The [0.4.0 changelog](https://github.com/FreeSideNomad/transaction-rules/blob/v0.4.0/CHANGELOG.md) records the release that renamed the business-day adjustments (for example `NoAdjustment` became `AnyDay` and `NextWorkingDay` became `NextBusinessDay`) and made live instalment accounts possible.
+The first polished release centers on tiered savings, a fixed-rate mortgage, and a revolving credit card. The full scope includes all 20 products from [PRODUCTS.md at v0.6.0](https://github.com/FreeSideNomad/transaction-rules/blob/v0.6.0/PRODUCTS.md). The catalog refers to 0.3.0 because that release introduced the features. The [0.4.0 changelog](https://github.com/FreeSideNomad/transaction-rules/blob/v0.6.0/CHANGELOG.md) records the release that renamed the business-day adjustments (for example `NoAdjustment` became `AnyDay` and `NextWorkingDay` became `NextBusinessDay`) and made live instalment accounts possible.
 
 The [information architecture](INFORMATION-ARCHITECTURE.md) defines the self-directed product experience and approved visual direction. The walkthroughs below are optional scenario overlays.
 
@@ -60,7 +60,7 @@ Make the chart crosshair select the corresponding day in the ledger or schedule.
 7. **Revisions.** Bind accounts to the product and calendar revisions they opened with. Editing a shared calendar or product makes a new draft and comparing it uses a fresh account or explicit scenario rerun. An account's dated terms and overrides change through engine operations. Product upgrades of existing live accounts can be added after the engine's compatibility and replay behavior is demonstrated.
 8. **Read models.** Return bounded posting pages, chart series, and schedule windows to React. Use engine results for projection, calendar adjustment, and valuation differences. Expose only provenance the engine reports or the adapter can establish, such as a posting's parent or the rule resolved on a date.
 
-See the [engine guide for v0.4.0](https://github.com/FreeSideNomad/transaction-rules/blob/v0.4.0/GUIDE.md) for engine persistence, rule resolution, and replay behavior.
+See the [engine guide for v0.6.0](https://github.com/FreeSideNomad/transaction-rules/blob/v0.6.0/GUIDE.md) for engine persistence, rule resolution, and replay behavior.
 
 ## Delivery order
 

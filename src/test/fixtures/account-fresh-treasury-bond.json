@@ -4132,6 +4132,7 @@
       "instalment": null,
       "max_back_value_days": 0,
       "name": "treasury_bond",
+      "named_formulas": [],
       "positions": [
         "face_value",
         "accrued_coupon",
@@ -4146,6 +4147,7 @@
       "schedule_types": [
         {
           "business_day_adjustment": "AnyDay",
+          "day_of_month_expression": null,
           "end_date_expression": "account.start_date",
           "end_type": "EndDate",
           "frequency": "Daily",
@@ -4156,6 +4158,7 @@
         },
         {
           "business_day_adjustment": "AnyDay",
+          "day_of_month_expression": null,
           "end_date_expression": null,
           "end_type": "NoEnd",
           "frequency": "Daily",
@@ -4166,6 +4169,7 @@
         },
         {
           "business_day_adjustment": "NextBusinessDayThisMonthOrPrevious",
+          "day_of_month_expression": null,
           "end_date_expression": "account.maturity",
           "end_type": "EndDate",
           "frequency": "Monthly",
@@ -4176,6 +4180,7 @@
         },
         {
           "business_day_adjustment": "NextBusinessDay",
+          "day_of_month_expression": null,
           "end_date_expression": "account.maturity",
           "end_type": "EndDate",
           "frequency": "Daily",

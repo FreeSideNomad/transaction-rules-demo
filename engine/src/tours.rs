@@ -91,7 +91,7 @@ pub enum Piece {
     Rule { name: String, schedule: String, timing: String, transaction_type: String, amount: String },
     Trigger { name: String, trigger: String, generated: String, amount: String },
     Constraint { name: String, expression: String, reason: String },
-    Instalment { schedule: String, transaction_type: String, solve_for_zero_position: String, solve_for_date: String, timing: String },
+    Instalment { schedule: String, transaction_type: String, solve_for_zero: String, solve_for_date: String, timing: String },
     Field {
         id: String, label: String,
         #[serde(rename = "type")] field_type: String,
@@ -459,10 +459,10 @@ fn piece_problems(piece: &Piece, d: &mut Declared) -> Vec<String> {
             out.extend(d.add("rule", name));
         }
         Piece::Constraint { name, .. } => out.extend(d.add("constraint", name)),
-        Piece::Instalment { schedule, transaction_type, solve_for_zero_position, solve_for_date, timing } => {
+        Piece::Instalment { schedule, transaction_type, solve_for_zero, solve_for_date, timing } => {
             need(d, "schedule", schedule, &mut out);
             need(d, "transaction type", transaction_type, &mut out);
-            need(d, "position", solve_for_zero_position, &mut out);
+            need(d, "position", solve_for_zero, &mut out);
             need(d, "date", solve_for_date, &mut out);
             one_of("timing", timing, TIMINGS, &mut out);
             if d.instalment {
@@ -806,7 +806,11 @@ fn apply(piece: &Piece, c: &mut Value, p: &mut Value, calendars: &mut Vec<String
         Piece::Calendar { name } => calendars.push(name.clone()),
         Piece::Schedule { name, frequency, interval, start, end_type, end, adjustment, calendar } => {
             let mut schedule = json!({
-                "name": name, "frequency": frequency, "interval_expression": interval,
+                "name": name,
+                // The Studio's "Month end" choice: the engine writes it as monthly on day 31.
+                "frequency": if frequency == "MonthEnd" { "Monthly" } else { frequency.as_str() },
+                "day_of_month_expression": (frequency == "MonthEnd").then_some("31"),
+                "interval_expression": interval,
                 "start_date_expression": start, "end_type": end_type,
                 "end_date_expression": if end_type == "EndDate" { json!(end) } else { Value::Null },
                 "number_of_repeats_expression": if end_type == "EndRepeats" { json!(end) } else { Value::Null },
@@ -836,10 +840,10 @@ fn apply(piece: &Piece, c: &mut Value, p: &mut Value, calendars: &mut Vec<String
         Piece::Constraint { name, expression, reason } => {
             push(c, "constraints", json!({ "name": name, "expression": expression, "reason": reason }));
         }
-        Piece::Instalment { schedule, transaction_type, solve_for_zero_position, solve_for_date, timing } => {
+        Piece::Instalment { schedule, transaction_type, solve_for_zero, solve_for_date, timing } => {
             c["instalment"] = json!({
                 "schedule": schedule, "transaction_type": transaction_type,
-                "solve_for_zero_position": solve_for_zero_position, "solve_for_date": solve_for_date, "timing": timing,
+                "solve_for_zero": solve_for_zero, "solve_for_date": solve_for_date, "timing": timing,
             });
         }
         Piece::Field { id, label, field_type, unit, required, min, default } => {

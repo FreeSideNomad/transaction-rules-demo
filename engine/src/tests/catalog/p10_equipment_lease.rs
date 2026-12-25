@@ -43,7 +43,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         timing: Timing::StartOfDay,
         schedule: "monthly".into(),
         transaction_type: "rental".into(),
-        solve_for_zero_position: "lease_receivable".into(),
+        solve_for_zero: "lease_receivable".into(),
         solve_for_date: "maturity".into(),
     });
 

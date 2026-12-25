@@ -227,6 +227,7 @@ impl OpenInputs {
                 transaction_type: posting.transaction_type.clone(),
                 amount: posting.amount,
                 value_date: self.opened_on,
+                detail: None,
             })
     }
 }
@@ -494,7 +495,7 @@ pub(crate) fn chart(
             let copy = runtime.projection(&account)?;
             (
                 account.start_date(),
-                Some(account.open_day()),
+                Some(account.business_date()),
                 last_instalment,
                 copy,
             )
@@ -701,11 +702,11 @@ fn apply(
         ) => {
             let mut account = runtime.load_state((**snapshot).clone())?;
             stored.extensions.attach_live(&mut account);
-            let action_date = account.open_day();
+            let action_date = account.business_date();
             match action {
                 AccountAction::Post(transaction) => {
                     require_external(runtime.product(), &transaction.transaction_type)?;
-                    let outcome = if transaction.value_date < account.open_day() {
+                    let outcome = if transaction.value_date < account.business_date() {
                         {
                             let window = journal
                                 .entries
@@ -870,8 +871,8 @@ fn apply(
                             "Target business date must be after the current business date.".into(),
                         );
                     }
-                    while account.open_day() < to {
-                        let day = account.open_day();
+                    while account.business_date() < to {
+                        let day = account.business_date();
                         let pending = runtime.pending(&account)?;
                         runtime.roll(&mut account, &pending)?;
                         journal.record(
@@ -1204,13 +1205,13 @@ fn view(runtime: &AccountTypeRuntime, stored: StoredAccount) -> EngineResult<Val
             let mut live = json!({
                 "mode": "live",
                 "openedOn": account.start_date(),
-                "businessDate": account.open_day(),
+                "businessDate": account.business_date(),
                 "positions": positions(runtime, &account),
                 "postings": journal.rows(runtime.product())?,
                 "operations": journal.operations,
             });
             if runtime.product().instalment.is_some() {
-                let today = account.open_day();
+                let today = account.business_date();
                 live["instalments"] = runtime
                     .instalments(&account)
                     .into_iter()

@@ -71,7 +71,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
 
     // Advance 80,000 on a 100,000 invoice -> reserve = 20,000, commission = 1,500 (from reserve -> 18,500 net reserve).
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "fund_invoice".into(), amount: dec!(80_000), value_date: d(2027, 2, 1),
+        transaction_type: "fund_invoice".into(), amount: dec!(80_000), value_date: d(2027, 2, 1), detail: None,
     })?;
     assert_eq!(rt.position(&acc, "advance")?, dec!(80_000));
     assert_eq!(rt.position(&acc, "commission_earned")?, dec!(1500));
@@ -80,7 +80,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     rt.advance(&mut acc, d(2027, 2, 11))?; // 10 days * 80,000 * 0.0002 = 160 discount fee
     assert_eq!(rt.position(&acc, "discount_accrued")?, dec!(160));
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "settle_invoice".into(), amount: dec!(80_000), value_date: d(2027, 2, 11),
+        transaction_type: "settle_invoice".into(), amount: dec!(80_000), value_date: d(2027, 2, 11), detail: None,
     })?;
     assert_eq!(rt.position(&acc, "advance")?, dec!(0));
 

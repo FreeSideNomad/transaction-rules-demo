@@ -26,7 +26,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
 
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
-        ScheduleType::new("quarterly_bill", Frequency::MonthEnd, EndType::NoEnd, "3", "date(2026, 2, 28)")
+        ScheduleType::new("quarterly_bill", Frequency::Monthly, EndType::NoEnd, "3", "date(2026, 2, 28)").with_day_of_month("31")
             .with_adjustment(BusinessDayCalculation::NextBusinessDayThisMonthOrPrevious),
     );
     p.add_scheduled_transaction(
@@ -63,7 +63,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     assert!(!rt.is_schedule_due(&acc, "quarterly_bill", d(2027, 5, 31))?);
 
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "draw".into(), amount: dec!(400_000), value_date: d(2027, 1, 1),
+        transaction_type: "draw".into(), amount: dec!(400_000), value_date: d(2027, 1, 1), detail: None,
     })?;
     rt.take_postings(&mut acc)?;
 

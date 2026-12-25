@@ -64,12 +64,12 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
         OpenParams::new(d(2027, 1, 1)).with_date("maturity", d(2027, 1, 11)),
     )?;
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "fund".into(), amount: dec!(10_000), value_date: d(2027, 1, 1),
+        transaction_type: "fund".into(), amount: dec!(10_000), value_date: d(2027, 1, 1), detail: None,
     })?;
     rt.advance(&mut acc, d(2027, 1, 6))?;
     // Take 1,000 early on Jan 6 -> 2% penalty (20) reduces principal from 9,000 to 8,980.
     assert_eq!(rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "early_withdrawal".into(), amount: dec!(1000), value_date: d(2027, 1, 6),
+        transaction_type: "early_withdrawal".into(), amount: dec!(1000), value_date: d(2027, 1, 6), detail: None,
     })?, PostOutcome::Posted);
     assert_eq!(rt.position(&acc, "penalties")?, dec!(20));
     assert_eq!(rt.position(&acc, "principal")?, dec!(8980));

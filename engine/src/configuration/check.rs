@@ -304,10 +304,12 @@ fn references(c: &ProductConfiguration, out: &mut Vec<Diagnostic>) {
             "unknown_transaction_type",
             "transaction type",
         );
+        // The engine also solves for a named formula.
+        let solvable = p.named_formulas.iter().map(|f| f.name.as_str());
         need(
-            &positions,
-            &i.solve_for_zero_position,
-            format!("{base}/solve_for_zero_position"),
+            &positions.iter().copied().chain(solvable).collect(),
+            &i.solve_for_zero,
+            format!("{base}/solve_for_zero"),
             "unknown_position",
             "position",
         );
@@ -441,6 +443,10 @@ fn expressions(c: &ProductConfiguration, out: &mut Vec<Diagnostic>) {
             Place::ScheduleStart,
             "start_date_expression",
         );
+        if let Some(source) = &s.day_of_month_expression {
+            // A whole number, as a number of repeats is.
+            one(source, Place::ScheduleRepeats, "day_of_month_expression");
+        }
         if let Some(source) = &s.end_date_expression {
             one(source, Place::ScheduleEnd, "end_date_expression");
         }

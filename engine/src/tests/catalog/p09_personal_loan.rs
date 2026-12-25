@@ -71,7 +71,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
         timing: Timing::EndOfDay,
         schedule: "repay".into(),
         transaction_type: "repay".into(),
-        solve_for_zero_position: "principal".into(),
+        solve_for_zero: "principal".into(),
         solve_for_date: "maturity".into(),
     });
     (p, vec![us])

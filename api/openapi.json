@@ -2856,8 +2856,7 @@
             "type": "string",
             "enum": [
               "Daily",
-              "Monthly",
-              "MonthEnd"
+              "Monthly"
             ]
           },
           "end_type": {
@@ -2891,6 +2890,13 @@
           },
           "start_date_expression": {
             "type": "string"
+          },
+          "day_of_month_expression": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For Monthly, the day from 1 to 31 the dates fall on, or the last day of a shorter month. The start date's day when omitted; 31 is always the month end."
           },
           "end_date_expression": {
             "type": [

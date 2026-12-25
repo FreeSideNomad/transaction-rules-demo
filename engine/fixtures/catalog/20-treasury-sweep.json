@@ -3491,6 +3491,7 @@
   "instalment": null,
   "max_back_value_days": 0,
   "name": "treasury_zba_sweep",
+  "named_formulas": [],
   "positions": [
     "operating",
     "sweep_reserve",
@@ -3516,6 +3517,7 @@
   "schedule_types": [
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -3526,6 +3528,7 @@
     },
     {
       "business_day_adjustment": "NextBusinessDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",

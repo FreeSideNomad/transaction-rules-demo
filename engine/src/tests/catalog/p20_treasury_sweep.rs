@@ -83,7 +83,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     )?;
 
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "cash_in".into(), amount: dec!(60_000), value_date: d(2027, 1, 1),
+        transaction_type: "cash_in".into(), amount: dec!(60_000), value_date: d(2027, 1, 1), detail: None,
     })?;
     // Fri Jan 1 (New Year's Day) + Sat Jan 2 + Sun Jan 3: no sweep occurs until Mon Jan 4 EOD!
     rt.advance(&mut acc, d(2027, 1, 4))?;
@@ -98,7 +98,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
 
     // Tue Jan 5 wire out of 8,000 drops operating to 2,000 -> EOD pulls 8,000 back from sweep_reserve.
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "cash_out".into(), amount: dec!(8_000), value_date: d(2027, 1, 5),
+        transaction_type: "cash_out".into(), amount: dec!(8_000), value_date: d(2027, 1, 5), detail: None,
     })?;
     rt.advance(&mut acc, d(2027, 1, 6))?;
     assert_eq!(rt.position(&acc, "operating")?, dec!(10_000));

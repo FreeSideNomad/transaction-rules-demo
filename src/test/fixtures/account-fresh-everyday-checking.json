@@ -1989,6 +1989,7 @@
       "instalment": null,
       "max_back_value_days": 0,
       "name": "everyday_checking",
+      "named_formulas": [],
       "positions": [
         "balance",
         "accrued"
@@ -2016,6 +2017,7 @@
       "schedule_types": [
         {
           "business_day_adjustment": "AnyDay",
+          "day_of_month_expression": null,
           "end_date_expression": null,
           "end_type": "NoEnd",
           "frequency": "Daily",
@@ -2026,9 +2028,10 @@
         },
         {
           "business_day_adjustment": "PreviousBusinessDay",
+          "day_of_month_expression": "31",
           "end_date_expression": null,
           "end_type": "NoEnd",
-          "frequency": "MonthEnd",
+          "frequency": "Monthly",
           "interval_expression": "1",
           "name": "month_end",
           "number_of_repeats_expression": null,

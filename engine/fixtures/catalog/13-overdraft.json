@@ -1507,6 +1507,7 @@
   "instalment": null,
   "max_back_value_days": 0,
   "name": "overdraft_facility",
+  "named_formulas": [],
   "positions": [
     "balance",
     "debit_interest",
@@ -1549,6 +1550,7 @@
   "schedule_types": [
     {
       "business_day_adjustment": "AnyDay",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "end_type": "NoEnd",
       "frequency": "Daily",
@@ -1562,9 +1564,10 @@
       "calendar_names": [
         "GB"
       ],
+      "day_of_month_expression": "31",
       "end_date_expression": null,
       "end_type": "NoEnd",
-      "frequency": "MonthEnd",
+      "frequency": "Monthly",
       "interval_expression": "1",
       "name": "month_end",
       "number_of_repeats_expression": null,

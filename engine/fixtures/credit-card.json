@@ -18,6 +18,7 @@
     "min_due_floor"
   ],
   "dates": [],
+  "named_formulas": [],
   "rates": [
     {
       "name": "purchase_apr",
@@ -398,12 +399,14 @@
       "business_day_adjustment": "AnyDay",
       "interval_expression": "1",
       "start_date_expression": "account.start_date",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "number_of_repeats_expression": null
     },
     {
       "name": "cycle_cut",
-      "frequency": "MonthEnd",
+      "frequency": "Monthly",
+      "day_of_month_expression": "31",
       "end_type": "NoEnd",
       "business_day_adjustment": "AnyDay",
       "interval_expression": "1",
@@ -418,6 +421,7 @@
       "business_day_adjustment": "NextBusinessDay",
       "interval_expression": "1",
       "start_date_expression": "account.start_date + months(1) + days(14)",
+      "day_of_month_expression": null,
       "end_date_expression": null,
       "number_of_repeats_expression": null
     }

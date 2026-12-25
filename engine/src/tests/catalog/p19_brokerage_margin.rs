@@ -34,7 +34,7 @@ fn catalog() -> (AccountType, Vec<Calendar>) {
 
     p.add_schedule_type(ScheduleType::new("daily", Frequency::Daily, EndType::NoEnd, "1", "account.start_date"));
     p.add_schedule_type(
-        ScheduleType::new("monthly_settle", Frequency::MonthEnd, EndType::NoEnd, "1", "account.start_date")
+        ScheduleType::new("monthly_settle", Frequency::Monthly, EndType::NoEnd, "1", "account.start_date").with_day_of_month("31")
             .with_adjustment(BusinessDayCalculation::ClosestBusinessDayOrNext)
             .with_calendars(["US", "JP"]),
     );
@@ -98,7 +98,7 @@ fn the_catalog_scenario_holds_on_the_bundled_fixture() -> Result<(), transaction
     assert!(rt.is_schedule_due(&acc, "monthly_settle", d(2027, 7, 30))?);
 
     rt.post(&mut acc, &ExternalTransaction {
-        transaction_type: "margin_borrow".into(), amount: dec!(50_000), value_date: d(2027, 2, 1),
+        transaction_type: "margin_borrow".into(), amount: dec!(50_000), value_date: d(2027, 2, 1), detail: None,
     })?;
     // Feb 2027 has 28 days: 10 custody units * $28 = $280/mo = $10/day; net margin 50k * (7.3%-3.65%)/365 = $5/day.
     rt.advance(&mut acc, d(2027, 2, 15))?; // 14 days
