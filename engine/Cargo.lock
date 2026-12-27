@@ -1298,6 +1298,8 @@ checksum = "8df9b6e13f2d32c91b9bd719c00d1958837bc7dec474d94952798cc8e69eeec3"
 [[package]]
 name = "transaction-rules"
 version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d8848d2bff01a3a961632e7dd463f09df69dcdfefb9b20f8a98af511ebec7750"
 dependencies = [
  "business-calendar",
  "jiff",
